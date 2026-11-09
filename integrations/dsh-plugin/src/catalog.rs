@@ -1,39 +1,26 @@
 use crate::models::{PromptExample, Registry, SkillMeta};
+// Path resolution is owned by ohmyskills-core so the CLI, the desktop app and
+// this panel can never disagree about where the catalog or data root lives.
+use ohmyskills_core::paths;
+
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+/// `~/Skills/catalog`.
 pub fn get_catalog_dir() -> PathBuf {
-    dirs_home().join("Skills").join("catalog")
+    paths::catalog_dir()
 }
 
+/// `~/.ohmyskills` (created on first use; legacy `~/.myskills` migrated once).
 pub fn get_ohmyskills_dir() -> PathBuf {
-    let new_dir = dirs_home().join(".ohmyskills");
-    let old_dir = dirs_home().join(".myskills");
-    if !new_dir.exists() && old_dir.exists() {
-        let _ = fs::rename(&old_dir, &new_dir);
-    }
-    if !new_dir.exists() {
-        let _ = fs::create_dir_all(&new_dir);
-    }
-    new_dir
+    paths::data_dir()
 }
 
+/// `~/.ohmyskills/registry.json`.
 pub fn get_registry_path() -> PathBuf {
-    get_ohmyskills_dir().join("registry.json")
-}
-
-pub fn dirs_home() -> PathBuf {
-    #[cfg(windows)]
-    {
-        if let Ok(p) = std::env::var("USERPROFILE") {
-            return PathBuf::from(p);
-        }
-    }
-    std::env::var("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| PathBuf::from("/Users/mac"))
+    paths::data_file("registry.json")
 }
 
 pub fn determine_domain(name: &str, desc: &str) -> (&'static str, &'static str) {
@@ -355,7 +342,7 @@ pub fn scan_and_rebuild_registry() -> std::io::Result<Registry> {
         for entry in fs::read_dir(&catalog_dir)? {
             let entry = entry?;
             let path = entry.path();
-            if path.is_dir() || path.extension().map_or(false, |ext| ext == "md") {
+            if paths::is_catalog_entry(&path) {
                 if let Some(meta) = parse_skill_file(&path) {
                     *domain_counts.entry(meta.domain.clone()).or_insert(0) += 1;
                     registry.skills.insert(meta.name.clone(), meta);

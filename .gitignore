@@ -29,6 +29,8 @@ src/desktop/tauri/gen/
 dist/
 
 # Runtime user data (owned by ~/.ohmyskills; copied here only for local preview)
+/analytics.json
+/history.json
 /data/analytics.json
 /data/history.json
 

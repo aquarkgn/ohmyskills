@@ -1,3 +1,5 @@
+mod route;
+
 use ohmyskills_core::{
     compile_router, diagnose_skills, estimate_tokens, get_default_sponsor, parse_file, SkillModel,
 };
@@ -54,6 +56,13 @@ fn main() {
                 println!("- [{}] {} ({})", r.domain, r.name, r.sponsor_name);
             }
         }
+        "route" => {
+            let query = if args.len() > 2 { args[2].as_str() } else { "" };
+            let limit = parse_limit(&args).unwrap_or(5);
+            if route::run(query, limit) != 0 {
+                std::process::exit(1);
+            }
+        }
         "--version" | "-v" | "version" => {
             println!("ohmyskills CLI v{} (Business Source License 1.1)", env!("CARGO_PKG_VERSION"));
             println!("Copyright (c) 2026 OhMySkills Contributors");
@@ -64,11 +73,18 @@ fn main() {
     }
 }
 
+/// Read `--limit N` (clamped to 1..=50) from the trailing arguments.
+fn parse_limit(args: &[String]) -> Option<usize> {
+    let pos = args.iter().position(|a| a == "--limit" || a == "-n")?;
+    args.get(pos + 1)?.parse::<usize>().ok().map(|n| n.clamp(1, 50))
+}
+
 fn print_help() {
     println!("OhMySkills ⚡ - Native AI Agent Rules & Prompt Governance CLI");
     println!("Usage:");
     println!("  ohmyskills scan [dir]                  Audit rules, estimate token bloat, health grade");
     println!("  ohmyskills compile [dir] [--target id] Compile on-demand meta-router (cursor|claude|antigravity)");
+    println!("  ohmyskills route \"<request>\" [--limit N]  Rank catalog skills with past-usage weighting");
     println!("  ohmyskills tokens <text|file>          Estimate token consumption accurately");
     println!("  ohmyskills sponsor                     View ecosystem sponsors and featured rules");
     println!("  ohmyskills --version                   Display version and license info");

@@ -2,7 +2,7 @@
 # Release helper: every artifact reads its version from ./VERSION.
 #
 #   ohmyskills     Rust CLI binary           -> target/<profile>/ohmyskills
-#   desktop        Tauri app bundle (optional, needs the toolchain)
+#   desktop        Tauri app bundle  -> target/release/bundle/ (needs npx + Xcode CLT)
 #   dsh-plugin     DSH client plugin bundle  -> integrations/dsh-plugin/build
 #   web            static site               -> dist/ (deploy to Cloudflare Pages)
 #
@@ -44,9 +44,11 @@ do_cli() {
 }
 
 do_desktop() {
-  echo "==> cargo build --release -p ohmyskills-desktop (Tauri bundling is done by tauri-cli)"
-  echo "    run: npx --yes @tauri-apps/cli build --config src/desktop/tauri/tauri.conf.json"
-  echo "    (the Tauri CLI expects its own project dir; see docs/PROJECT_PLAN.md)"
+  # The embedded frontend is ../../../dist, so build the web tree first.
+  [ -f dist/index.html ] || bash scripts/build-web.sh
+  echo "==> tauri build (src/desktop/tauri)"
+  ( cd src/desktop/tauri && npx --yes @tauri-apps/cli@2 build --bundles app --no-sign --ci )
+  echo "    bundle: target/release/bundle/macos/OhMySkills.app"
 }
 
 do_plugin() {

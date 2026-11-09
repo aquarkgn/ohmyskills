@@ -143,6 +143,107 @@ window.__ModuleLoader__.load({
 		}
 		const MAX_HISTORY = maxHistory();
 
+		// Scoring mirrors `ohmyskills route` (ohmyskills-core/src/ranking.rs):
+		// triggers, then the request's content words hit against the description's
+		// scope statement, damped by description length.
+		const FILLER = ["帮我", "帮忙", "麻烦", "请", "一下", "这个", "那个", "怎样", "怎么", "如何", "可以", "能否", "我想", "我要", "给我", "需要", "帮我做", "用于", "关于", "以及", "然后", "并且", "还有", "处理"];
+		const NAME_FRAGMENT_WEIGHT = 0.2;
+		const KEY_TRIGGER_WEIGHT = 1.6;
+		const TRIGGER_WEIGHT = 1;
+		const DESC_COVERAGE_WEIGHT = 2.4;
+
+		function round2(v) {
+			return Math.round(v * 100) / 100;
+		}
+
+		function stripFiller(text) {
+			let out = text;
+			for (const word of FILLER) out = out.split(word).join("");
+			return out.replace(/[^\p{L}\p{N}]/gu, "");
+		}
+
+		function runs(text, min) {
+			const list = [];
+			let current = "";
+			for (const ch of text) {
+				if (/[\p{L}\p{N}]/u.test(ch)) current += ch;
+				else {
+					if (Array.from(current).length >= min) list.push(current);
+					current = "";
+				}
+			}
+			if (Array.from(current).length >= min) list.push(current);
+			return list;
+		}
+
+		function commonRun(a, b) {
+			const x = Array.from(a);
+			const y = Array.from(b);
+			let best = 0;
+			let prev = new Array(y.length + 1).fill(0);
+			for (let i = 1; i <= x.length; i += 1) {
+				const cur = new Array(y.length + 1).fill(0);
+				for (let j = 1; j <= y.length; j += 1) {
+					if (x[i - 1] === y[j - 1]) {
+						cur[j] = prev[j - 1] + 1;
+						if (cur[j] > best) best = cur[j];
+					}
+				}
+				prev = cur;
+			}
+			return best;
+		}
+
+		function scoreSkill(skill, q) {
+			if (!q) return { points: 0, reason: "" };
+			const name = lower(skill.name);
+			const desc = lower(skill.desc || "");
+			const reasons = [];
+			let points = 0;
+			if (name === q) {
+				points += 1.5;
+				reasons.push("名称完全匹配");
+			} else if (q.indexOf(name) !== -1) {
+				points += 1;
+				reasons.push("名称包含匹配");
+			}
+			// Longest first so overlapping phrases do not double count; the first
+			// surviving phrase is the skill's key trigger.
+			const phrases = skill.triggers
+				.map((t) => lower(t).trim())
+				.filter((t) => Array.from(t).length >= 2 && t !== name)
+				.sort((a, b) => Array.from(b).length - Array.from(a).length);
+			const key = phrases[0];
+			const hits = [];
+			for (const phrase of phrases) {
+				if (q.indexOf(phrase) === -1) continue;
+				let weight = TRIGGER_WEIGHT;
+				if (phrase === key) weight = KEY_TRIGGER_WEIGHT;
+				else if (/^[\x00-\x7f]+$/.test(phrase) && (name.indexOf(phrase) !== -1 || phrase.indexOf(name) !== -1)) weight = NAME_FRAGMENT_WEIGHT;
+				points += weight * Array.from(phrase).length;
+				hits.push(phrase);
+			}
+			if (hits.length > 0) reasons.push("命中触发词 [" + hits.slice(0, 5).join(" / ") + "]");
+			// Content-word hit rate against the scope statement (text before "不做…");
+			// the same runs elsewhere in the description count at half weight.
+			const stripped = stripFiller(q);
+			const probe = Array.from(stripped).length >= 2 ? stripped : q;
+			const probeRuns = runs(probe, 2);
+			const probeLen = probeRuns.reduce((n, r) => n + Array.from(r).length, 0) || 1;
+			for (const [scope, penalty] of [[(desc.split(/[不做不用不适用⚠]/)[0] || "").trim(), 1], [desc, 0.5]]) {
+				if (!scope) continue;
+				const scopeRuns = runs(scope, 2);
+				const matched = probeRuns.filter((r) => scopeRuns.some((c) => c.indexOf(r) !== -1 || r.indexOf(c) !== -1 || commonRun(r, c) >= 2));
+				if (matched.length === 0) continue;
+				const covered = matched.reduce((n, r) => n + Array.from(r).length, 0);
+				const focus = Math.min(Math.max(Math.sqrt(75 / Math.max(Array.from(scope).length, 60)), 0.35), 1);
+				points += DESC_COVERAGE_WEIGHT * matched.length * focus * Math.pow(covered / probeLen, 2) * penalty;
+				reasons.push("描述共享词 " + matched.slice(0, 3).join("/") + (penalty < 1 ? "（仅出现在排除条款中）" : ""));
+				break;
+			}
+			return { points, reason: reasons.join(" · ") };
+		}
+
 		function routeSkills(query, limit) {
 			const q = lower(query).trim();
 			const cap = limit || 5;
@@ -152,44 +253,12 @@ window.__ModuleLoader__.load({
 					.slice(0, cap)
 					.map((s) => ({ skill: s, score: s.history > 0 ? 1 + s.history / MAX_HISTORY : 0.2, reason: s.history > 0 ? "最近最常用（已调度 " + s.history + " 次）" : "高频日常场景精选", history: s.history }));
 			}
-			const chars = Array.from(q);
 			const out = [];
 			for (const skill of SKILLS) {
-				const name = lower(skill.name);
-				const desc = lower(skill.desc);
-				let score = 0;
-				const reasons = [];
-				if (name === q) {
-					score += 1.5;
-					reasons.push("名称完全匹配");
-				} else if (name.indexOf(q) !== -1) {
-					score += 1;
-					reasons.push("名称包含匹配");
-				}
-				const hits = [];
-				for (const trigger of skill.triggers) {
-					const t = lower(trigger);
-					if (t && q.indexOf(t) !== -1) {
-						hits.push(trigger);
-						score += 0.8;
-					}
-				}
-				if (hits.length > 0) reasons.push("命中触发词 [" + hits.slice(0, 5).join(" / ") + "]");
-				let overlap = 0;
-				for (const size of [4, 3, 2]) {
-					if (chars.length < size) continue;
-					for (let i = 0; i <= chars.length - size; i += 1) {
-						const piece = chars.slice(i, i + size).join("");
-						if (piece.trim() && desc.indexOf(piece) !== -1) {
-							overlap += 1;
-							score += 0.15;
-						}
-					}
-				}
-				if (score === 0 && overlap > 0) reasons.push("描述重叠 " + overlap + " 处");
-				if (score < 0.6) continue;
+				const { points, reason } = scoreSkill(skill, q);
+				if (points <= 0) continue;
 				const histWeight = Math.min(skill.history / MAX_HISTORY, 1);
-				out.push({ skill, score: score * 0.7 + histWeight * 0.3, reason: reasons.join(" · ") || "描述重叠", history: skill.history });
+				out.push({ skill, score: round2(points * (1 + 0.25 * histWeight)), reason: reason || "描述相关", history: skill.history });
 			}
 			out.sort((a, b) => b.score - a.score || a.skill.name.localeCompare(b.skill.name));
 			return out.slice(0, cap);
@@ -841,6 +910,9 @@ window.__ModuleLoader__.load({
 			);
 
 			// Keyboard arbitration while any part of the panel is visible.
+			// Both shapes own the same keys: the compact bar expands on ↓/↑ and
+			// Enter fills the highlighted row, instead of the keystroke landing in
+			// the composer and inserting a newline or submitting the draft.
 			const panelOpen = !hidden;
 			React.useEffect(() => {
 				const onKeyDown = (event) => {
@@ -870,7 +942,21 @@ window.__ModuleLoader__.load({
 						setClosedFor(settled);
 						return;
 					}
-					if (!wide) return;
+					if (!wide) {
+						// Compact bar: expand into the wide panel, pick the skill that was
+						// showing, and for ↓ move on to the next candidate. Only inside the
+						// composer, so a page-level arrow key keeps its native behaviour.
+						if (!inComposer || !top) return;
+						if (event.key === "ArrowDown" || event.key === "ArrowUp" || (event.key === "Enter" && !event.shiftKey)) {
+							event.preventDefault();
+							event.stopPropagation();
+							setMode("wide");
+							setTab("suggest");
+							setEngaged(true);
+							setActive(event.key === "ArrowDown" && rows.length > 1 ? 1 : 0);
+						}
+						return;
+					}
 					if (event.key === "Tab") {
 						event.preventDefault();
 						event.stopPropagation();
@@ -902,7 +988,7 @@ window.__ModuleLoader__.load({
 				};
 				document.addEventListener("keydown", onKeyDown, true);
 				return () => document.removeEventListener("keydown", onKeyDown, true);
-			}, [panelOpen, mode, doc, rows, active, tab, slimQuery, settled, fill]);
+			}, [panelOpen, mode, doc, rows, active, tab, slimQuery, settled, fill, top]);
 
 			// Clicks inside the composer keep the pinned panel; elsewhere it collapses.
 			React.useEffect(() => {
@@ -941,7 +1027,7 @@ window.__ModuleLoader__.load({
 						{
 							type: "button",
 							className: "oms-bar",
-							title: "点击或 ⌘K 展开 OhMySkills 面板",
+							title: "点击、按 ↓ 或 ⌘K 展开 OhMySkills 面板",
 							onMouseDown: (event) => {
 								event.preventDefault();
 								event.stopPropagation();
@@ -1204,6 +1290,8 @@ window.__ModuleLoader__.load({
 						h("span", null, "切换"),
 						h("span", { className: "oms-key" }, "Esc"),
 						h("span", null, "收起"),
+						h("span", { className: "oms-key" }, "⌘K"),
+						h("span", null, "收起/展开"),
 						h(
 							"span",
 							{ className: "oms-src" },
