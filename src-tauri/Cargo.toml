@@ -1,0 +1,20 @@
+[package]
+name = "ohmyskills-desktop"
+version = "0.2.0"
+edition = "2021"
+authors = ["OhMySkills Contributors"]
+description = "Desktop workbench for OhMySkills prompt governance"
+license = "BSL-1.1"
+
+[lib]
+name = "ohmyskills_desktop"
+crate-type = ["lib"]
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+ohmyskills-core = { path = "../crates/ohmyskills-core" }
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }

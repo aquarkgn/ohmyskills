@@ -18,11 +18,13 @@ fi
 INSTALL_DIR="${HOME}/.local/bin"
 mkdir -p "$INSTALL_DIR"
 
-# If local myskills binary exists, link or install
-if [ -f "${HOME}/.local/bin/myskills" ]; then
-    cp "${HOME}/.local/bin/myskills" "${INSTALL_DIR}/ohmyskills"
+# If local build exists, install/update directly
+if [ -f "${HOME}/Project/OhMySkills/target/release/ohmyskills" ]; then
+    cp -f "${HOME}/Project/OhMySkills/target/release/ohmyskills" "${INSTALL_DIR}/ohmyskills"
     chmod +x "${INSTALL_DIR}/ohmyskills"
-    echo "✅ OhMySkills binary linked to ${INSTALL_DIR}/ohmyskills"
+    echo "OhMySkills binary updated at ${INSTALL_DIR}/ohmyskills"
+elif [ -f "${HOME}/.local/bin/ohmyskills" ]; then
+    echo "OhMySkills binary already installed at ${INSTALL_DIR}/ohmyskills"
 else
     echo "📦 Downloading latest release for ${OS}-${ARCH}..."
     # Fallback placeholder script if downloading in standalone mode

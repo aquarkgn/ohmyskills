@@ -1,0 +1,35 @@
+{
+  "version": "1.0",
+  "updated_at": "2026-10-28",
+  "sponsor": {
+    "enabled": true,
+    "badge": "官方生态推荐",
+    "title": "OhMySkills 官方开源生态推荐",
+    "desc": "100% 本地隐私审计、去重防冲突，将数十条臃肿规则极致压缩为按需动态元路由。",
+    "url": "https://github.com/aquarkgn/ohmyskills",
+    "cta": "访问 GitHub 仓库"
+  },
+  "featured_rules": [
+    {
+      "name": "deepseek-v3-prompt-patterns",
+      "domain": "General",
+      "sponsor_name": "AI Ecosystem",
+      "description": "DeepSeek V3 高性能结构化输出与思维链 Prompt 约束准则。",
+      "url": "https://github.com/aquarkgn/ohmyskills"
+    },
+    {
+      "name": "cursor-best-practices",
+      "domain": "Workflow",
+      "sponsor_name": "Cursor Rules Hub",
+      "description": "标准化 Cursor MDC 规则结构与按需路由动态加载最佳实践。",
+      "url": "https://github.com/aquarkgn/ohmyskills"
+    },
+    {
+      "name": "claude-code-subagents",
+      "domain": "Agent",
+      "sponsor_name": "Claude Skills",
+      "description": "Claude Code 专属精简子代理编排规范与上下文 Token 控制指南。",
+      "url": "https://github.com/aquarkgn/ohmyskills"
+    }
+  ]
+}

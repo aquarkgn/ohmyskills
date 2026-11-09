@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OhMySkills ⚡ AI 技能与会话调用本地功能主页 • Local Workbench</title>
+  <meta name="description" content="OhMySkills 本地离线技能管理、场景提示词指南与多端会话调用分析控制台。">
+  
+  <!-- Favicons -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="alternate icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+  <!-- Tailwind CSS & Lucide Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- i18n, Editors Registry, Native Engine Bridge & Analytics Engine -->
+  <script src="i18n.js"></script>
+  <script src="editors.js"></script>
+  <script src="bridge.js"></script>
+  <script src="analytics.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              300: '#6ee7b7',
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46'
+            },
+            dark: {
+              950: '#060a12',
+              900: '#0a101d',
+              850: '#0f1728',
+              800: '#162238',
+              700: '#213352'
+            }
+          },
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'Menlo', 'Monaco', 'Courier New', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Industrial Terminal Grid & Ambient Glow */
+    .bg-stellar-grid {
+      background-size: 36px 36px;
+      background-image: 
+        linear-gradient(to right, rgba(16, 185, 129, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(16, 185, 129, 0.04) 1px, transparent 1px);
+    }
+    .glow-stellar {
+      background: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.16) 0%, rgba(6, 182, 212, 0.06) 40%, rgba(6, 10, 18, 0) 70%);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0a101d; }
+    ::-webkit-scrollbar-thumb { background: #213352; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #059669; }
+
+    /* Fused Skill Card & Smooth Hover Expansion */
+    .fused-skill-card {
+      background: #0d1527;
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+    .fused-skill-card:hover {
+      border-color: rgba(16, 185, 129, 0.7);
+      box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(16, 185, 129, 0.25);
+      transform: translateY(-2px);
+    }
+    .fused-card-hover-panel {
+      transition: max-height 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease-in-out, padding 0.25s ease-in-out;
+    }
+
+    /* Desktop Inspector Drawer (Slide-Over Panel) */
+    .skill-popover {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      bottom: 24px;
+      width: 440px;
+      max-width: calc(100vw - 48px);
+      background: rgba(10, 16, 29, 0.98);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(16, 185, 129, 0.25);
+      border-radius: 16px;
+      padding: 20px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(40px);
+      transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.2s;
+      pointer-events: none;
+    }
+    .skill-popover.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+    .card-item.active-inspect {
+      border-color: #10b981;
+      background: #0f1728;
+      box-shadow: 0 0 0 1px #10b981;
+    }
+  </style>
+</head>
+
+<body class="bg-dark-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-brand-500 selection:text-white">
+
+  <!-- LOCAL WORKBENCH IDENTIFIER TOPBAR -->
+  <div class="bg-gradient-to-r from-emerald-950/95 via-dark-900 to-cyan-950/95 border-b border-emerald-500/50 text-emerald-300 text-xs py-2 px-4 flex flex-col sm:flex-row sm:items-center justify-between font-mono gap-2 shadow-md">
+    <div class="flex items-center space-x-2">
+      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse inline-block shadow-sm shadow-emerald-400"></span>
+      <span class="font-bold text-white">[ 本地功能主页 • LOCAL FUNCTIONAL WORKBENCH ]</span>
+      <span class="text-emerald-400/80">• 纯本地离线执行 • 零外部数据上报</span>
+    </div>
+    <div class="flex items-center space-x-4 text-[11px] text-slate-300">
+      <span>DEV_PORT: <span class="text-emerald-400 font-bold">39090</span></span>
+      <span>STORAGE: <span class="text-slate-200">~/.ohmyskills/</span></span>
+      <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold">OFFLINE CONSOLE</span>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-14 right-5 z-[110] flex flex-col space-y-2 pointer-events-none"></div>
+
+  <!-- Ambient Glow & Grid -->
+  <div class="fixed inset-0 glow-stellar pointer-events-none z-0"></div>
+  <div class="fixed inset-0 bg-stellar-grid pointer-events-none z-0 opacity-70"></div>
+
+  <!-- Platform Header -->
+  <header class="relative z-30 border-b border-dark-800/80 bg-dark-950/90 backdrop-blur-md sticky top-0">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      
+      <!-- Brand Logo -->
+      <div class="flex items-center space-x-3">
+        <img src="favicon.svg" alt="OhMySkills Logo" class="w-9 h-9 rounded-xl shadow-lg shadow-emerald-500/20 object-contain">
+        <div>
+          <div class="flex items-center space-x-2">
+            <span class="font-extrabold tracking-tight text-white text-base sm:text-lg">OhMySkills</span>
+            <span class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 uppercase">LOCAL CONSOLE</span>
+          </div>
+          <p class="text-[11px] text-emerald-400/80 hidden sm:block">本地 AI 技能与会话记录管理看板</p>
+        </div>
+      </div>
+
+      <!-- Main Navigation Tabs (Skills + Editors + Sessions + Guide + FAQ) -->
+      <nav class="flex items-center space-x-1.5 bg-dark-900 border border-dark-800 rounded-xl p-1 text-xs">
+        <button id="nav-btn-skills" onclick="switchMainTab('skills')" class="nav-tab-btn px-3 sm:px-4 py-1.5 rounded-lg font-bold text-white bg-brand-600 shadow-sm transition flex items-center space-x-1.5">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+          <span>技能全景卡片</span>
+        </button>
+        <button id="nav-btn-editors" onclick="switchMainTab('editors')" class="nav-tab-btn px-3 sm:px-4 py-1.5 rounded-lg font-medium text-slate-300 hover:text-white hover:bg-dark-850 transition flex items-center space-x-1.5">
+          <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+          <span>编辑器维度</span>
+        </button>
+        <button id="nav-btn-sessions" onclick="switchMainTab('sessions')" class="nav-tab-btn px-3 sm:px-4 py-1.5 rounded-lg font-medium text-slate-300 hover:text-white hover:bg-dark-850 transition flex items-center space-x-1.5">
+          <i data-lucide="history" class="w-3.5 h-3.5"></i>
+          <span>对话历史</span>
+        </button>
+        <button id="nav-btn-guide" onclick="switchMainTab('guide')" class="nav-tab-btn px-3 sm:px-4 py-1.5 rounded-lg font-medium text-slate-300 hover:text-white hover:bg-dark-850 transition flex items-center space-x-1.5">
+          <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+          <span>使用引导</span>
+        </button>
+        <button id="nav-btn-faq" onclick="switchMainTab('faq')" class="nav-tab-btn px-3 sm:px-4 py-1.5 rounded-lg font-medium text-slate-300 hover:text-white hover:bg-dark-850 transition flex items-center space-x-1.5">
+          <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+          <span>常见问题</span>
+        </button>
+      </nav>
+
+      <!-- Right Action Tools -->
+      <div class="flex items-center space-x-2.5">
+        <button onclick="reloadAllLocalData()" title="从本地磁盘重新加载最新数据" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-200 border border-dark-700 transition flex items-center space-x-1.5">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span class="hidden sm:inline">刷新数据</span>
+        </button>
+
+        <a href="index.html" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-dark-900 hover:bg-dark-850 text-slate-300 hover:text-white border border-dark-700 transition flex items-center space-x-1" title="切换至对外官网主页">
+          <i data-lucide="external-link" class="w-3.5 h-3.5 text-cyan-400"></i>
+          <span class="hidden sm:inline">官网主页</span>
+        </a>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="relative z-10 flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 0: ONBOARDING & BEGINNER GUIDE (TAB: 使用引导)                       -->
+    <!-- 极简两步上手指南：为什么要用我 -> 一键复制引导提示词                        -->
+    <!-- ========================================================================= -->
+    <div id="tab-view-guide" class="space-y-6 hidden">
+      <div class="bg-dark-900 border border-emerald-500/40 rounded-2xl p-6 sm:p-8 space-y-7 shadow-2xl relative overflow-hidden">
+        
+        <!-- Header Section -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between border-b border-dark-800 pb-5 gap-4">
+          <div class="space-y-2 max-w-3xl">
+            <div class="flex items-center space-x-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-mono font-bold uppercase">快速上手 · QUICKSTART</span>
+              <span id="guide-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">首次访问优先引导</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-white">两步开启 OhMySkills：全局管理与自然调用</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              只需将引导提示词复制发给您的 AI 助手，一次配置全局生效。无需记忆复杂命令，AI 会按需自动装配技能。
+            </p>
+          </div>
+          <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2 flex-shrink-0">
+            <button onclick="switchMainTab('skills')" class="px-4 py-2 text-xs font-bold rounded-xl bg-brand-600 hover:bg-brand-500 text-white shadow-lg shadow-emerald-900/30 transition flex items-center space-x-1.5">
+              <span>进入技能全景卡片</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 步骤 1：OhMySkills 核心功能与使用价值 -->
+        <div class="space-y-3">
+          <div class="flex items-center space-x-2">
+            <span class="w-6 h-6 rounded-full bg-emerald-500 text-dark-950 font-bold text-xs flex items-center justify-center font-mono shadow-sm">1</span>
+            <h3 class="text-sm sm:text-base font-bold text-white">为什么要用 OhMySkills？（核心价值与好处）</h3>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- 好处 1 -->
+            <div class="p-4 rounded-xl bg-[#0e1626] border border-slate-800 hover:border-emerald-500/60 transition space-y-2 shadow-sm">
+              <div class="flex items-center space-x-2 text-emerald-400 font-bold text-xs">
+                <i data-lucide="layers" class="w-4 h-4"></i>
+                <span>一次配置，全局生效</span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                将提示词统一配置给 AI 助手，在所有项目与会话中即时可用，无需在各环境反复复制粘贴规则。
+              </p>
+            </div>
+            <!-- 好处 2 -->
+            <div class="p-4 rounded-xl bg-[#0e1626] border border-slate-800 hover:border-emerald-500/60 transition space-y-2 shadow-sm">
+              <div class="flex items-center space-x-2 text-cyan-400 font-bold text-xs">
+                <i data-lucide="cpu" class="w-4 h-4"></i>
+                <span>多端主流助手全面兼容</span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                无缝适配 Cursor、Claude Code、Google Antigravity 与 Qoder 等主流 AI 编码助手，随处可用。
+              </p>
+            </div>
+            <!-- 好处 3 -->
+            <div class="p-4 rounded-xl bg-[#0e1626] border border-slate-800 hover:border-emerald-500/60 transition space-y-2 shadow-sm">
+              <div class="flex items-center space-x-2 text-purple-400 font-bold text-xs">
+                <i data-lucide="message-square" class="w-4 h-4"></i>
+                <span>日常大白话自然交互</span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                无需死记特定技能名或命令参数，直接用日常口语描述诉求，AI 自动理解并调配对应的专业能力。
+              </p>
+            </div>
+            <!-- 好处 4 -->
+            <div class="p-4 rounded-xl bg-[#0e1626] border border-slate-800 hover:border-emerald-500/60 transition space-y-2 shadow-sm">
+              <div class="flex items-center space-x-2 text-amber-400 font-bold text-xs">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                <span>纯本地离线执行，安全可靠</span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                所有技能扫描、索引与配置均在您的本地设备完成，零外部数据上报，代码资产与隐私绝不外泄。
+              </p>
+            </div>
+            <!-- 好处 5 (全球主流技能平台自动检索安装) -->
+            <div onclick="openRegistriesModal()" class="p-4 rounded-xl bg-[#0e1626] border border-emerald-500/50 hover:border-emerald-400 transition space-y-2 cursor-pointer group shadow-sm hover:shadow-lg hover:shadow-emerald-500/10 md:col-span-2 lg:col-span-2" title="点击查看关联的全球前几名 Skills 平台详情">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2 text-emerald-400 font-bold text-xs">
+                  <i data-lucide="globe" class="w-4 h-4"></i>
+                  <span>全球主流技能平台自动检索安装</span>
+                </div>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 group-hover:bg-emerald-500 group-hover:text-dark-950 font-bold transition flex items-center space-x-1">
+                  <span>查看关联站点与详情</span>
+                  <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                </span>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                聚合全球顶尖 Agent Skills 平台与开源规则生态（skills.sh、cursor.directory、awesome-cursorrules、Smithery 等），说出需求即可全网检索匹配并一键装配至本地。
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 步骤 2：一个引导提示词（复制并发送给 AI 助手） -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+              <span class="w-6 h-6 rounded-full bg-emerald-500 text-dark-950 font-bold text-xs flex items-center justify-center font-mono shadow-sm">2</span>
+              <h3 class="text-sm sm:text-base font-bold text-white">一键复制引导提示词，直接发给 AI 助手</h3>
+            </div>
+            <span class="text-xs text-emerald-400 font-mono hidden sm:inline">点击即可一键复制</span>
+          </div>
+
+          <div class="p-5 rounded-xl bg-dark-950 border border-emerald-500/40 shadow-inner space-y-4">
+            <div class="flex items-center justify-between border-b border-dark-800 pb-2.5">
+              <div class="flex items-center space-x-2 text-xs font-mono text-emerald-400 font-bold">
+                <i data-lucide="terminal" class="w-4 h-4 text-emerald-400"></i>
+                <span>OhMySkills 官方通用引导提示词</span>
+              </div>
+              <span class="text-[11px] text-slate-400 font-sans">跨助手通用 (Cursor / Claude Code / Antigravity / Qoder)</span>
+            </div>
+
+            <!-- 提示词展示区 -->
+            <div id="guidePromptBox" class="p-4 rounded-xl bg-dark-900 border border-dark-800 font-mono text-xs text-slate-200 select-text leading-relaxed whitespace-pre-wrap">自检本机 OhMySkills CLI 与技能纳管状态；未就绪则自动安装并运行 ohmyskills scan 完成扫描。就绪后简要询问当前需求，并提供操作选项：
+1. 生态检索：输入业务诉求，检索并推荐开源技能；
+2. 本地调用：列出已纳管的本地技能并指定执行；
+3. 任务规划：输入任务目标，自动分析需求并输出实施步骤。</div>
+
+            <!-- 操作按钮与操作提示 -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
+              <div class="flex items-center space-x-2 text-xs text-slate-400">
+                <i data-lucide="info" class="w-4 h-4 text-cyan-400 flex-shrink-0"></i>
+                <span>复制后粘贴到 AI 对话框直接回车即可，无需任何额外配置</span>
+              </div>
+              <div class="flex items-center space-x-2.5 flex-shrink-0">
+                <button onclick="copyGuidePrompt()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs transition flex items-center space-x-1.5 shadow-lg shadow-emerald-900/30">
+                  <i data-lucide="copy" class="w-4 h-4"></i>
+                  <span>一键复制引导提示词</span>
+                </button>
+                <button onclick="copyGuidePromptAndGo()" class="px-4 py-2 rounded-xl bg-dark-850 hover:bg-dark-800 text-slate-200 hover:text-white border border-dark-700 font-bold text-xs transition flex items-center space-x-1.5">
+                  <span>复制并前往技能卡片</span>
+                  <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-emerald-400"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- 极简使用流程引导 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 text-xs border-t border-dark-800/80">
+              <div class="p-2.5 rounded-lg bg-dark-900/60 border border-dark-800/60 flex items-start space-x-2">
+                <span class="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-[10px] flex items-center justify-center font-bold flex-shrink-0 mt-0.5">1</span>
+                <p class="text-slate-300">点击按钮复制上方提示词</p>
+              </div>
+              <div class="p-2.5 rounded-lg bg-dark-900/60 border border-dark-800/60 flex items-start space-x-2">
+                <span class="w-4 h-4 rounded-full bg-cyan-500/20 text-cyan-300 font-mono text-[10px] flex items-center justify-center font-bold flex-shrink-0 mt-0.5">2</span>
+                <p class="text-slate-300">粘贴发送至任意 AI 助手</p>
+              </div>
+              <div class="p-2.5 rounded-lg bg-dark-900/60 border border-dark-800/60 flex items-start space-x-2">
+                <span class="w-4 h-4 rounded-full bg-purple-500/20 text-purple-300 font-mono text-[10px] flex items-center justify-center font-bold flex-shrink-0 mt-0.5">3</span>
+                <p class="text-slate-300">AI 自动就绪并列出交互选项</p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 底部栏：FAQ 入口与下一步 -->
+        <div class="flex flex-col sm:flex-row items-center justify-between pt-5 border-t border-dark-800/80 gap-3 text-xs text-slate-400">
+          <div class="flex items-center space-x-2">
+            <i data-lucide="help-circle" class="w-4 h-4 text-cyan-400"></i>
+            <span>有其他疑问？</span>
+            <button onclick="switchMainTab('faq')" class="text-cyan-300 hover:text-cyan-200 underline font-semibold transition">查看常用问题页面 (FAQ) →</button>
+          </div>
+          <button onclick="switchMainTab('skills')" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold transition flex items-center space-x-1.5 shadow-md">
+            <span>我已掌握用法，立即进入技能全景卡片</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 1: SKILLS FUSED CARDS (TAB: 技能全景卡片)                             -->
+    <!-- 融合原“已纳管技能广场”与“Skills画像”为统一卡片，鼠标移入展开技能说明与提示词排序 -->
+    <!-- ========================================================================= -->
+    <div id="tab-view-skills" class="space-y-8">
+
+      <!-- ========================================================================= -->
+      <!-- GLOBAL TOP SECTION: CROSS-PLATFORM ANALYTICS HUD (仅在全景 TAB 中展示)      -->
+      <!-- ========================================================================= -->
+      <section class="space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center space-x-2">
+              <span class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 uppercase font-semibold border border-emerald-500/30">Three Dimensions</span>
+              <h2 class="text-xl sm:text-2xl font-bold text-white">本地 AI 技能与会话管理中枢</h2>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">
+              自动解析 Antigravity、Claude Code、Codex 与 Qoder CN 本地技能配置与调用记录，清晰掌握使用情况。
+            </p>
+          </div>
+
+          <div class="flex items-center space-x-3">
+            <div class="text-[11px] text-slate-400 flex items-center space-x-1.5 bg-dark-900 border border-dark-700 rounded-lg px-3 py-1.5 font-mono">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>最后扫描: <span id="analytics-updated-at" class="text-slate-200 font-bold">-</span></span>
+            </div>
+            <button onclick="reloadAllLocalData()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-200 border border-dark-700 transition flex items-center space-x-1.5">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span>刷新分析</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- SECTION: SPONSOR TOP BANNER (双轨商业化赞助位) -->
+        <section id="sponsor-top-banner" class="hidden bg-[#0d1527] border border-amber-500/40 rounded-xl px-4 py-2.5 shadow-md transition-all flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+          <div class="flex items-center space-x-2.5 min-w-0 flex-1">
+            <span id="sponsor-badge" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-mono font-bold flex-shrink-0 flex items-center space-x-1">
+              <i data-lucide="award" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span id="sponsor-badge-text">官方生态推荐</span>
+            </span>
+            <div class="truncate text-slate-200 text-xs flex-1">
+              <span id="sponsor-title" class="font-semibold text-white mr-1.5"></span>
+              <span id="sponsor-desc" class="text-slate-400"></span>
+            </div>
+          </div>
+          <div class="flex items-center space-x-2 flex-shrink-0">
+            <a id="sponsor-link" href="https://github.com/aquarkgn/ohmyskills" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 text-xs rounded bg-amber-600 hover:bg-amber-500 text-white font-mono font-semibold transition flex items-center space-x-1 shadow-sm">
+              <span id="sponsor-cta">了解详情</span>
+              <i data-lucide="external-link" class="w-3 h-3"></i>
+            </a>
+          </div>
+        </section>
+
+        <!-- SECTION: OHMYSKILLS TOP BANNER (位置移动至标题下方、指标卡片上方，突出核心引导) -->
+        <section id="ohmyskills-top-banner" class="bg-[#0e1626] border border-emerald-500/40 rounded-xl p-3 sm:p-4 shadow-md transition-all">
+          <!-- Rendered dynamically by renderTopBanner() in analytics.js -->
+        </section>
+
+        <!-- 4 Core Metric HUD Cards (高对比度边框与深色底色) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-[#0e1626] border border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-sm">
+            <div>
+              <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">识别调用总数</p>
+              <div class="flex items-baseline space-x-2 mt-1">
+                <span id="stat-analytics-total" class="text-2xl font-extrabold text-white">1,003</span>
+                <span class="text-xs text-emerald-400 font-mono">次调用</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1">全编辑器去重统计</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-dark-800 flex items-center justify-center text-emerald-400"><i data-lucide="zap" class="w-5 h-5"></i></div>
+          </div>
+
+          <div class="bg-[#0e1626] border border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-sm">
+            <div>
+              <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">适配活跃编辑器</p>
+              <div class="flex items-baseline space-x-2 mt-1">
+                <span id="stat-analytics-editors" class="text-2xl font-extrabold text-cyan-400">4</span>
+                <span class="text-xs text-slate-400 font-mono">端环境</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1">Antigravity · Claude · Codex · Qoder</p>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 p-2 rounded-xl bg-dark-950 border border-dark-800 shadow-inner" id="hud-editor-logos">
+              <span class="w-4 h-4 flex items-center justify-center"></span>
+              <span class="w-4 h-4 flex items-center justify-center"></span>
+              <span class="w-4 h-4 flex items-center justify-center"></span>
+              <span class="w-4 h-4 flex items-center justify-center"></span>
+            </div>
+          </div>
+
+          <div class="bg-[#0e1626] border border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-sm">
+            <div>
+              <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">纳管技能总量</p>
+              <div class="flex items-baseline space-x-2 mt-1">
+                <span id="stat-analytics-skills" class="text-2xl font-extrabold text-emerald-400">112</span>
+                <span class="text-xs text-emerald-400 font-mono">项场景</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1">支持随端装配与即时启用</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-dark-800 flex items-center justify-center text-emerald-400"><i data-lucide="layers" class="w-5 h-5"></i></div>
+          </div>
+
+          <div class="bg-[#0e1626] border border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-sm">
+            <div>
+              <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">计划任务调度</p>
+              <div class="flex items-baseline space-x-2 mt-1">
+                <span class="text-2xl font-extrabold text-purple-400">已就绪</span>
+                <span class="text-xs text-purple-400 font-mono">周期自检</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1">LaunchAgent / systemd / 定时守护</p>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-dark-800 flex items-center justify-center text-purple-400"><i data-lucide="clock" class="w-5 h-5"></i></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: FUSED SKILLS CATALOG GRID -->
+      <section class="space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-white flex items-center space-x-2">
+              <span>已纳管技能全景卡片</span>
+              <span id="filtered-skills-count" class="text-xs font-mono font-normal px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">共 112 项</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">置顶包含 OhMySkills 核心元技能 · 正面展示调用指标与跨端分布 · 鼠标移入展开技能介绍与调用提示词历史</p>
+          </div>
+
+          <!-- Controls: Search & Sort -->
+          <div class="flex items-center space-x-2.5 w-full sm:w-auto">
+            <div class="relative w-full sm:w-72">
+              <input type="text" id="skillSearchInput" oninput="handleSkillSearch(this.value)" placeholder="搜索技能、触发词、描述、提示词..." class="w-full bg-dark-900 border border-dark-700 rounded-xl px-3.5 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500">
+              <span class="absolute right-3 top-2 text-[10px] text-slate-500 font-mono">⌘K</span>
+            </div>
+
+            <!-- Sorting Select -->
+            <select id="skillSortSelect" onchange="handleSkillSort(this.value)" class="bg-dark-900 border border-dark-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-brand-500">
+              <option value="calls_desc">调用次数降序</option>
+              <option value="last_used">最近使用时间</option>
+              <option value="name_asc">技能名称 (A-Z)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Type Filter & Domain Filter Tabs -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-dark-900/60 p-2.5 rounded-xl border border-dark-800/80">
+          <!-- Left: Skill Type Filter (All / Built-in / Custom) -->
+          <div class="flex items-center space-x-1 text-xs" id="skillTypeFilterGroup">
+            <span class="text-[11px] text-slate-400 font-mono mr-1">类型:</span>
+            <button onclick="setSkillTypeFilter('all')" data-type="all" class="type-filter-btn active px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition text-xs">全部</button>
+            <button onclick="setSkillTypeFilter('builtin')" data-type="builtin" class="type-filter-btn px-2.5 py-1 rounded-lg font-medium bg-dark-950 text-purple-300 hover:text-white border border-dark-800 transition flex items-center space-x-1 text-xs">
+              <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
+              <span>官方内置技能</span>
+            </button>
+            <button onclick="setSkillTypeFilter('custom')" data-type="custom" class="type-filter-btn px-2.5 py-1 rounded-lg font-medium bg-dark-950 text-emerald-300 hover:text-white border border-dark-800 transition flex items-center space-x-1 text-xs">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span>用户自定义技能</span>
+            </button>
+          </div>
+
+          <!-- Right: Quick Translation Notice -->
+          <div class="text-[11px] text-cyan-300/80 font-mono flex items-center space-x-1.5 bg-dark-950 px-2.5 py-1 rounded-lg border border-cyan-500/20">
+            <i data-lucide="languages" class="w-3.5 h-3.5 text-cyan-400"></i>
+            <span>双语模式：异语种优先展示翻译卡片，保留原文对照</span>
+          </div>
+        </div>
+
+        <!-- Domain Filter Tabs -->
+        <div class="flex flex-wrap items-center gap-1.5 text-xs" id="domainFilterTabs">
+          <button onclick="setDomainFilter('all')" data-domain="all" class="domain-tab-btn active px-3 py-1.5 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition">全部领域</button>
+          <button onclick="setDomainFilter('governance')" data-domain="governance" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">治理与开发底座</button>
+          <button onclick="setDomainFilter('dingtalk')" data-domain="dingtalk" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">钉钉企业协同</button>
+          <button onclick="setDomainFilter('gstack')" data-domain="gstack" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">研发质量工作流</button>
+          <button onclick="setDomainFilter('platform')" data-domain="platform" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">企业平台与服务</button>
+          <button onclick="setDomainFilter('hardware')" data-domain="hardware" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">AI与设备外设</button>
+          <button onclick="setDomainFilter('efficiency')" data-domain="efficiency" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">办公效能与图表</button>
+        </div>
+
+        <!-- Fused Skills Grid Container -->
+        <div id="skillsCatalogGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Dynamically populated from JS -->
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 2: EDITORS DIMENSION (TAB 2)                                         -->
+    <!-- 显示各个编辑器的内置技能列表、技能完整说明和在该编辑器下的调用情况             -->
+    <!-- ========================================================================= -->
+    <div id="tab-view-editors" class="space-y-6 hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-dark-800 pb-4">
+        <div>
+          <h2 class="text-lg font-bold text-white flex items-center space-x-2">
+            <span>编辑器内置技能与调用画像</span>
+            <span class="text-xs font-mono font-normal px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">4 端环境已纳管</span>
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">选择不同编辑器环境，查看该端内置装配的技能列表、功能详细说明及端内调用情况</p>
+        </div>
+
+        <!-- Search in Editor Skills -->
+        <div class="w-full sm:w-72">
+          <input type="text" oninput="handleEditorSkillSearch(this.value)" placeholder="在当前编辑器中检索技能名称或说明..." class="w-full bg-dark-900 border border-dark-700 rounded-xl px-3.5 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500">
+        </div>
+      </div>
+
+      <!-- Editor Selector Pills -->
+      <div class="flex flex-wrap items-center gap-2" id="editorTabsPills">
+        <!-- Populated from JS -->
+      </div>
+
+      <!-- Active Editor Metadata Overview Header -->
+      <div id="editorOverviewHeader">
+        <!-- Populated from JS -->
+      </div>
+
+      <!-- Editor Built-in Skills List Container -->
+      <div id="editorSkillsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Populated from JS -->
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 3: SESSIONS & PROMPT GOVERNANCE (TAB 3)                              -->
+    <!-- 治理管理所属编辑器、关联技能与调用提示词三要素，提供多维联动检索与复制        -->
+    <!-- ========================================================================= -->
+    <div id="tab-view-sessions" class="space-y-6 hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-dark-800 pb-4">
+        <div>
+          <h2 class="text-lg font-bold text-white flex items-center space-x-2">
+            <span>跨平台对话历史与提示词检索</span>
+            <span id="sessions-match-count" class="text-xs font-mono font-normal px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20">共匹配 0 条会话调用记录</span>
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">按编辑器、技能与调用提示词快速检索，支持查看完整 AI 回答与一键复用指令</p>
+        </div>
+
+        <!-- View Mode Toggle (History Tree FIRST, then Prompt Cards) -->
+        <div class="flex items-center bg-dark-900 border border-dark-800 rounded-xl p-1 text-xs font-medium space-x-1 flex-shrink-0">
+          <button id="session-view-tree-btn" onclick="AnalyticsEngine.setSessionViewMode('tree')" class="session-view-btn active px-3 py-1.5 rounded-lg text-white bg-brand-600 shadow-sm transition flex items-center space-x-1.5 font-bold">
+            <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+            <span>对话历史树</span>
+          </button>
+          <button id="session-view-cards-btn" onclick="AnalyticsEngine.setSessionViewMode('cards')" class="session-view-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-dark-850 transition flex items-center space-x-1.5 font-medium">
+            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+            <span>提示词速查卡片</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Toolbar: [Editor] + [Association Status] + [Skill] + [Prompt Keyword] -->
+      <div class="bg-[#0e1626] border border-slate-800 rounded-xl p-4 flex flex-col lg:flex-row items-stretch lg:items-center gap-3 shadow-sm">
+        <!-- 1. Editor Filter Select -->
+        <div class="flex items-center space-x-2 flex-shrink-0">
+          <span class="text-xs text-slate-400 font-mono">编辑器:</span>
+          <select id="sessionEditorSelect" onchange="AnalyticsEngine.setSessionEditorFilter(this.value)" class="bg-dark-950 border border-dark-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-brand-500">
+            <option value="all">全部编辑器 (All)</option>
+            <option value="antigravity">Google Antigravity</option>
+            <option value="claude">Claude Code</option>
+            <option value="codex">OpenAI Codex</option>
+            <option value="qoder">Qoder CN</option>
+          </select>
+        </div>
+
+        <!-- 2. Association Status Filter Group -->
+        <div class="flex items-center space-x-1.5 flex-shrink-0 text-xs">
+          <span class="text-xs text-slate-400 font-mono">关联状态:</span>
+          <div class="inline-flex rounded-lg bg-dark-950 p-1 border border-dark-700 text-xs" id="sessionAssocFilterGroup">
+            <button onclick="AnalyticsEngine.setSessionAssocFilter('all')" data-assoc="all" class="session-assoc-btn active px-2.5 py-0.5 rounded-md font-bold bg-brand-600 text-white transition text-xs">全部</button>
+            <button onclick="AnalyticsEngine.setSessionAssocFilter('associated')" data-assoc="associated" class="session-assoc-btn px-2.5 py-0.5 rounded-md text-slate-300 hover:text-white transition text-xs">仅有关联技能</button>
+          </div>
+        </div>
+
+        <!-- 3. Skill Filter Select -->
+        <div class="flex items-center space-x-2 flex-shrink-0" id="sessionSkillSelectWrapper">
+          <span class="text-xs text-slate-400 font-mono">具体技能:</span>
+          <select id="sessionSkillSelect" onchange="AnalyticsEngine.setSessionSkillFilter(this.value)" class="bg-dark-950 border border-dark-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-brand-500 max-w-[180px]">
+            <option value="all">全部关联技能 (All)</option>
+            <!-- Populated from JS -->
+          </select>
+        </div>
+
+        <!-- 4. Prompt Keyword Search Input -->
+        <div class="flex-grow">
+          <input type="text" id="sessionPromptSearchInput" oninput="handleSessionPromptSearch(this.value)" placeholder="全文检索用户调用的提示词关键词 / 会话指令内容 / SESSION ID..." class="w-full bg-dark-950 border border-dark-700 rounded-lg px-3.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500">
+        </div>
+      </div>
+
+      <!-- View 1: Sessions Cards Grid -->
+      <div id="sessionsCardsContainer">
+        <div id="sessionsFeedGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated from JS -->
+        </div>
+      </div>
+
+      <!-- View 2: Sessions History Tree -->
+      <div id="sessionsTreeContainer" class="space-y-4 hidden">
+        <!-- Populated from JS -->
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 4: FAQ (TAB: 常见问题)                                               -->
+    <!-- 独立的常用问题页面，解答多端配置、使用方式与安全保障                        -->
+    <!-- ========================================================================= -->
+    <div id="tab-view-faq" class="space-y-6 hidden">
+      <div class="bg-dark-900 border border-cyan-500/30 rounded-2xl p-6 sm:p-8 space-y-7 shadow-2xl relative overflow-hidden">
+        
+        <!-- Header Section -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between border-b border-dark-800 pb-5 gap-4">
+          <div class="space-y-2 max-w-3xl">
+            <div class="flex items-center space-x-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-xs font-mono font-bold uppercase">常见问题与解答 · FAQ</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">持续更新</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-white">常用问题解答 (FAQ)</h2>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              关于 OhMySkills 的使用流程、多端支持、全局管理及安全保障的常见疑问解答。
+            </p>
+          </div>
+          <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2 flex-shrink-0">
+            <button onclick="switchMainTab('guide')" class="px-3.5 py-1.5 text-xs font-medium rounded-xl bg-dark-850 hover:bg-dark-800 text-slate-200 border border-dark-700 transition flex items-center space-x-1.5">
+              <i data-lucide="compass" class="w-3.5 h-3.5 text-cyan-400"></i>
+              <span>返回使用引导</span>
+            </button>
+            <button onclick="switchMainTab('skills')" class="px-4 py-2 text-xs font-bold rounded-xl bg-brand-600 hover:bg-brand-500 text-white shadow-lg shadow-emerald-900/30 transition flex items-center space-x-1.5">
+              <span>进入技能全景卡片</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- FAQ Cards Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <!-- Q1 -->
+          <div class="p-4 rounded-xl bg-dark-950 border border-dark-800 space-y-2 hover:border-cyan-500/40 transition">
+            <div class="flex items-center space-x-2 text-white font-bold text-sm">
+              <span class="text-cyan-400 font-mono">Q1:</span>
+              <span>引导提示词发送给 AI 助手后，我还需要做手动配置吗？</span>
+            </div>
+            <p class="text-slate-300 leading-relaxed">
+              完全不需要。AI 助手收到引导提示词后，会自动检测环境并在本地完成安装与技能扫描。一切就绪后，AI 会主动询问您的业务诉求并展示选项供您选择。
+            </p>
+          </div>
+
+          <!-- Q2 -->
+          <div class="p-4 rounded-xl bg-dark-950 border border-dark-800 space-y-2 hover:border-cyan-500/40 transition">
+            <div class="flex items-center space-x-2 text-white font-bold text-sm">
+              <span class="text-cyan-400 font-mono">Q2:</span>
+              <span>我平时需要保持这个控制台网页一直打开吗？</span>
+            </div>
+            <p class="text-slate-300 leading-relaxed">
+              完全不需要！本网页是一个纯本地离线看板，仅用于直观浏览技能卡片与会话历史。关闭此网页不会对 AI 助手的技能执行产生任何影响。
+            </p>
+          </div>
+
+          <!-- Q3 -->
+          <div class="p-4 rounded-xl bg-dark-950 border border-dark-800 space-y-2 hover:border-cyan-500/40 transition">
+            <div class="flex items-center space-x-2 text-white font-bold text-sm">
+              <span class="text-cyan-400 font-mono">Q3:</span>
+              <span>提示词放进 AI 助手后，是如何实现“全局管理”的？</span>
+            </div>
+            <p class="text-slate-300 leading-relaxed">
+              OhMySkills 会自动将技能纳管到您助手支持的全局规范或系统提示词中。不论您打开哪个工作区或开启全新会话，AI 都能随时随地调用已纳管的技能。
+            </p>
+          </div>
+
+          <!-- Q4 -->
+          <div class="p-4 rounded-xl bg-dark-950 border border-dark-800 space-y-2 hover:border-cyan-500/40 transition">
+            <div class="flex items-center space-x-2 text-white font-bold text-sm">
+              <span class="text-cyan-400 font-mono">Q4:</span>
+              <span>如果我不确定该用哪个技能，该怎么向 AI 提问？</span>
+            </div>
+            <p class="text-slate-300 leading-relaxed">
+              您完全无需记忆任何技能名！直接用日常大白话对 AI 描述您的具体目标（如“帮我写周报”、“检查代码规范”、“搜索一个处理 Docker 的技能”），AI 会自动分析您的需求并为您推荐或执行最匹配的技能。
+            </p>
+          </div>
+
+          <!-- Q5 -->
+          <div class="p-4 rounded-xl bg-dark-950 border border-dark-800 space-y-2 hover:border-cyan-500/40 transition">
+            <div class="flex items-center space-x-2 text-white font-bold text-sm">
+              <span class="text-cyan-400 font-mono">Q5:</span>
+              <span>是否存在网络隐私或数据泄露隐患？</span>
+            </div>
+            <p class="text-slate-300 leading-relaxed">
+              没有任何隐患。OhMySkills 采用 100% 纯本地离线架构，所有扫描、索引与执行日志均保存在您的本地磁盘（~/.ohmyskills/），绝不向任何外部服务器上传代码或个人隐私。
+            </p>
+          </div>
+
+          <!-- Q6 -->
+          <div class="p-4 rounded-xl bg-dark-950 border border-dark-800 space-y-2 hover:border-cyan-500/40 transition">
+            <div class="flex items-center space-x-2 text-white font-bold text-sm">
+              <span class="text-cyan-400 font-mono">Q6:</span>
+              <span>如何从开源生态导入更多优质技能？</span>
+            </div>
+            <p class="text-slate-300 leading-relaxed">
+              您可以直接告诉 AI 助手您的诉求，让 AI 帮您去开源技能生态查找并一键安装；也可以在本控制台的技能卡片广场中浏览和一键导入。
+            </p>
+          </div>
+
+          <!-- Q7 -->
+          <div class="p-4 rounded-xl bg-dark-950 border border-dark-800 space-y-2 hover:border-cyan-500/40 transition">
+            <div class="flex items-center space-x-2 text-white font-bold text-sm">
+              <span class="text-cyan-400 font-mono">Q7:</span>
+              <span>目前支持哪些主流的 AI 编码助手？</span>
+            </div>
+            <p class="text-slate-300 leading-relaxed">
+              原生全面兼容 Google Antigravity、Cursor、Claude Code、Qoder CN 等主流开发环境，提供统一的无缝体验。
+            </p>
+          </div>
+
+          <!-- Q8 -->
+          <div class="p-4 rounded-xl bg-dark-950 border border-dark-800 space-y-2 hover:border-cyan-500/40 transition">
+            <div class="flex items-center space-x-2 text-white font-bold text-sm">
+              <span class="text-cyan-400 font-mono">Q8:</span>
+              <span>本地技能更新或新增后，需要如何同步？</span>
+            </div>
+            <p class="text-slate-300 leading-relaxed">
+              点击控制台右上角的「刷新数据」按钮，或在终端执行 ohmyskills scan，即可毫秒级同步最新的技能列表与画像数据。
+            </p>
+          </div>
+        </div>
+
+        <!-- 底部通关动作栏 -->
+        <div class="flex flex-col sm:flex-row items-center justify-between pt-5 border-t border-dark-800/80 gap-3 text-xs text-slate-400">
+          <button onclick="switchMainTab('guide')" class="px-4 py-2 rounded-xl bg-dark-850 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700 transition flex items-center space-x-1.5">
+            <i data-lucide="compass" class="w-4 h-4 text-cyan-400"></i>
+            <span>查看极简两步使用引导</span>
+          </button>
+          <button onclick="switchMainTab('skills')" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold transition flex items-center space-x-1.5 shadow-md">
+            <span>进入技能全景卡片</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- DESKTOP SKILL INSPECTOR DRAWER (SLIDE-OVER PANEL) -->
+  <div id="skillPopover" class="skill-popover">
+    <div class="flex items-center justify-between border-b border-dark-800 pb-3 mb-3">
+      <div class="flex items-center space-x-2 truncate">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+        <h3 id="popover-skill-name" class="font-bold text-white text-base truncate">Skill Details</h3>
+        <span id="popover-skill-type-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-full"></span>
+      </div>
+      <button onclick="closeSkillInspector()" class="p-1 rounded-lg hover:bg-dark-800 text-slate-400 hover:text-white transition">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <div class="flex-grow overflow-y-auto space-y-4 pr-1 text-xs">
+      <!-- 技能功能说明与双语对照 -->
+      <div id="popover-desc-container" class="space-y-2">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">功能描述 (Description)</p>
+            <span id="popover-trans-badge" class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20"></span>
+          </div>
+          <p id="popover-skill-desc" class="text-slate-200 leading-relaxed bg-dark-950 p-2.5 rounded-lg border border-dark-800"></p>
+        </div>
+        <div id="popover-original-block" class="hidden bg-dark-900/60 p-2.5 rounded-lg border border-dark-800/80 space-y-1">
+          <div class="flex items-center justify-between text-[10px] text-slate-500 font-mono">
+            <span>定义原文 (Original)</span>
+            <span class="text-slate-600">Raw Specification</span>
+          </div>
+          <p id="popover-original-desc" class="text-slate-400 text-xs leading-relaxed font-sans"></p>
+        </div>
+      </div>
+
+      <div id="popover-triggers-section">
+        <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">触发关键词 (Triggers)</p>
+        <div id="popover-skill-triggers" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div id="popover-prompts-section">
+        <div class="flex items-center justify-between mb-1.5">
+          <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">可执行提示词 (Click to Copy)</p>
+          <span class="text-[10px] text-emerald-400">点击直接复制</span>
+        </div>
+        <div id="popover-skill-prompts" class="space-y-2"></div>
+      </div>
+
+      <!-- 独立提示词全文展开抽屉 (用于长提示词 >200 字点击展开) -->
+      <div id="popover-fullprompt-container" class="hidden space-y-3">
+        <div class="flex items-center justify-between bg-dark-950 p-2.5 rounded-lg border border-dark-800 text-[11px] font-mono">
+          <span id="popover-fullprompt-count" class="text-emerald-400 font-semibold">共 0 字</span>
+          <button id="popover-fullprompt-copy-btn" class="px-2.5 py-1 rounded bg-brand-600 hover:bg-brand-500 text-white font-mono text-xs transition flex items-center space-x-1">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>复制提示词全文</span>
+          </button>
+        </div>
+        <div>
+          <span class="text-slate-500 font-mono text-[10px] block mb-1">提示词内容 (PROMPT CONTENT):</span>
+          <div id="popover-fullprompt-body" class="p-3.5 rounded-xl bg-dark-950 border border-dark-800/80 text-slate-200 text-xs font-mono leading-relaxed select-text whitespace-pre-wrap break-words max-h-[60vh] overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <!-- 独立 AI 回答全文展开抽屉 (用于对话历史查看完整模型回答) -->
+      <div id="popover-response-container" class="hidden space-y-3">
+        <div class="flex items-center justify-between bg-dark-950 p-2.5 rounded-lg border border-dark-800 text-[11px] font-mono">
+          <span id="popover-response-meta" class="text-cyan-400 font-semibold">共 0 字</span>
+          <button id="popover-response-copy-btn" class="px-2.5 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-mono text-xs transition flex items-center space-x-1 shadow-sm">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>复制完整回答</span>
+          </button>
+        </div>
+        <div>
+          <span class="text-slate-500 font-mono text-[10px] block mb-1">AI 助手完整回答 (ASSISTANT RESPONSE):</span>
+          <div id="popover-response-body" class="p-3.5 rounded-xl bg-dark-950 border border-dark-800/80 text-slate-200 text-xs font-mono leading-relaxed select-text whitespace-pre-wrap break-words max-h-[65vh] overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GLOBAL AGENT SKILLS PLATFORMS -->
+  <div id="registriesModal" class="fixed inset-0 z-[120] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm" onclick="if (event.target === this) closeRegistriesModal()">
+    <div class="bg-[#0e1626] border border-emerald-500/50 rounded-2xl p-6 max-w-2xl w-full max-h-[85vh] overflow-y-auto space-y-5 shadow-2xl relative">
+      <div class="flex items-center justify-between border-b border-dark-800 pb-3.5">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
+            <i data-lucide="globe" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">全球主流 Agent Skills 平台生态</h3>
+            <p class="text-xs text-slate-400">OhMySkills 原生支持自动检索、索引与一键装配的权威技能来源</p>
+          </div>
+        </div>
+        <button onclick="closeRegistriesModal()" class="p-1 rounded-lg hover:bg-dark-800 text-slate-400 hover:text-white transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3" id="registriesListContainer">
+        <!-- Populated dynamically by openRegistriesModal() in analytics.js -->
+      </div>
+
+      <div class="pt-3 border-t border-dark-800 flex justify-end">
+        <button onclick="closeRegistriesModal()" class="px-4 py-1.5 rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-200 text-xs font-bold transition">
+          关闭
+        </button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

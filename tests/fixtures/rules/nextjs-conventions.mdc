@@ -1,0 +1,8 @@
+---
+name: nextjs-conventions
+description: Enforce Next.js App Router and server actions
+globs: app/**/*.tsx
+alwaysApply: false
+---
+# Next.js Rules
+1. Use server components unless client interactivity is required.

@@ -1,0 +1,8 @@
+---
+name: postgres-rules
+description: PostgreSQL migration guidelines and index strategies
+globs: db/**/*.sql
+alwaysApply: true
+---
+# Database Rules
+1. Never run destructive migrations without down scripts.

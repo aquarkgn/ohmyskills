@@ -1,48 +1,160 @@
 /**
- * OhMySkills - Dynamic Meta-Router Prompt Compiler
- * Compiles dozens of static rules into 1 lean on-demand router prompt.
+ * OhMySkills - Dynamic Meta-Router Prompt Compiler & Universal Exporter
+ * Compiles dozens of static rules into lean on-demand router prompts
+ * tailored for Cursor, Claude Code, Antigravity, and Copilot.
  */
 
 const Router = {
   /**
-   * Compile skills into a single Meta-Router system prompt
+   * Compile skills into a single Meta-Router system prompt based on target editor
+   * @param {Array} skills 
+   * @param {'cursor'|'claude'|'antigravity'|'copilot'} targetPlatform
    */
-  compileRouterPrompt(skills) {
+  compileRouterPrompt(skills, targetPlatform = 'cursor') {
     if (!skills || skills.length === 0) {
       return '';
     }
 
     const validSkills = skills.filter(s => s.name && s.description);
 
-    let prompt = `You are an expert AI software engineer equipped with an on-demand skill library.
-To keep the context window lean and avoid instruction hallucination, you must dynamically read and apply rules ONLY when relevant.
+    if (targetPlatform === 'claude') {
+      return this.compileForClaude(validSkills);
+    } else if (targetPlatform === 'antigravity') {
+      return this.compileForAntigravity(validSkills);
+    } else if (targetPlatform === 'copilot') {
+      return this.compileForCopilot(validSkills);
+    }
+    // Default: Cursor
+    return this.compileForCursor(validSkills);
+  },
 
-# Available On-Demand Skills Registry
+  /**
+   * Cursor Rules Format (.cursor/rules/*.mdc + 00-meta-router.mdc)
+   */
+  compileForCursor(validSkills) {
+    let prompt = `---
+description: Dynamic on-demand meta-router for modular project rules
+globs: *
+alwaysApply: true
+---
 
-| Skill Identifier | Domain | When to Activate / Triggers | Target Rule Path |
+You are an expert AI software engineer operating in Cursor.
+To prevent context window bloat and instruction hallucination, dozens of project rules have been modularized.
+You MUST NOT load all rules eagerly. Instead, dynamically inspect and read the relevant rule file when user intent or file patterns match.
+
+# Available Skills & Rules Index
+
+| Skill Identifier | Domain | When to Activate (Triggers & Scenarios) | Rule File Path |
 | :--- | :--- | :--- | :--- |
 `;
 
     validSkills.forEach(skill => {
       const triggersText = (skill.triggers && skill.triggers.length > 0)
-        ? skill.triggers.slice(0, 2).join('; ')
+        ? skill.triggers.slice(0, 3).join('; ')
         : (skill.description || 'General task assistance');
 
       const safeTriggers = triggersText.replace(/\|/g, '\\|');
-      const safeDesc = (skill.description || '').replace(/\|/g, '\\|');
-      const summary = safeTriggers.length > 80 ? safeTriggers.slice(0, 77) + '...' : safeTriggers;
+      const filename = skill.filename ? skill.filename : `${skill.name}.mdc`;
+      const rulePath = `.cursor/rules/${filename.endsWith('.mdc') ? filename : filename + '.mdc'}`;
 
-      prompt += `| \`${skill.name}\` | ${skill.domain} | ${summary} | \`${skill.path || skill.filename}\` |\n`;
+      prompt += `| \`${skill.name}\` | ${skill.domain || 'General'} | ${safeTriggers} | \`${rulePath}\` |\n`;
     });
 
     prompt += `
-# Execution Contract & Routing Protocol
-1. **Zero Eager Loading**: Do not assume rules are active unless the user's current request, code context, or target file matches a skill's triggers or globs.
-2. **On-Demand Loading**: When a match occurs, read the target rule file into context and follow its constraints strictly.
-3. **Priority & Precedence**: If multiple skills match, prioritize domain-specific rules over general standards.
-4. **Clean Exit**: Do not retain unrelated skill instructions across unrelated conversational steps.
+# Execution Protocol
+1. **On-Demand Loading**: When the user's task or target files match a skill's triggers, read the rule file and enforce its directives strictly.
+2. **Zero Context Dilution**: Do not retain inactive skill instructions across unrelated turns.
+3. **Conflict Resolution**: If two skills overlap, domain-specific rules override general guidelines.
 `;
+    return prompt;
+  },
 
+  /**
+   * Claude Code Format (CLAUDE.md)
+   */
+  compileForClaude(validSkills) {
+    let prompt = `# CLAUDE.md - Project Skills & Operating Guidelines
+
+This repository uses modular on-demand skills to keep Claude Code context lean and focused.
+
+## Available Agent Skills
+
+| Skill | Domain | Activation Triggers | Location |
+| :--- | :--- | :--- | :--- |
+`;
+    validSkills.forEach(skill => {
+      const triggersText = (skill.triggers && skill.triggers.length > 0)
+        ? skill.triggers.slice(0, 3).join('; ')
+        : (skill.description || 'General');
+      const safeTriggers = triggersText.replace(/\|/g, '\\|');
+      const path = `.claude/skills/${skill.name.toLowerCase().replace(/[^a-z0-9_-]/g, '-')}.md`;
+      prompt += `| \`${skill.name}\` | ${skill.domain || 'General'} | ${safeTriggers} | \`${path}\` |\n`;
+    });
+
+    prompt += `
+## Claude Operating Rules
+- Check the skill index when handling specialized tasks (e.g. database migrations, framework upgrades, Docker configs).
+- Read the corresponding skill file before implementing complex logic.
+- Preserve existing comments and docstrings unless explicitly requested otherwise.
+`;
+    return prompt;
+  },
+
+  /**
+   * Google Antigravity & Windsurf Format (AGENTS.md)
+   */
+  compileForAntigravity(validSkills) {
+    let prompt = `# AGENTS.md - Agent Operating Standards & Dynamic Skill Router
+
+## On-Demand Skill Registry
+
+To maintain high agentic accuracy and prevent context window pollution, load the following skills strictly on-demand.
+
+| Skill | Domain | Intent Keywords & Triggers | Target File |
+| :--- | :--- | :--- | :--- |
+`;
+    validSkills.forEach(skill => {
+      const triggersText = (skill.triggers && skill.triggers.length > 0)
+        ? skill.triggers.slice(0, 3).join('; ')
+        : (skill.description || 'General');
+      const safeTriggers = triggersText.replace(/\|/g, '\\|');
+      const path = `.agent/skills/${skill.name.toLowerCase().replace(/[^a-z0-9_-]/g, '-')}.md`;
+      prompt += `| \`${skill.name}\` | ${skill.domain || 'General'} | ${safeTriggers} | \`${path}\` |\n`;
+    });
+
+    prompt += `
+## Agent Execution Principles
+1. **Evidence-Based Action**: Verify actual codebase state before applying transformations.
+2. **Minimal Necessary Scope**: Apply only the matching skill required for the active subtask.
+3. **Structured Verification**: Verify single-point modifications with focused test commands or scripts.
+`;
+    return prompt;
+  },
+
+  /**
+   * GitHub Copilot Format (.github/copilot-instructions.md)
+   */
+  compileForCopilot(validSkills) {
+    let prompt = `# GitHub Copilot Custom Instructions
+
+## Project Skill & Architecture Matrix
+
+| Capability | Domain | Scope & Triggers |
+| :--- | :--- | :--- |
+`;
+    validSkills.forEach(skill => {
+      const triggersText = (skill.triggers && skill.triggers.length > 0)
+        ? skill.triggers.slice(0, 3).join('; ')
+        : (skill.description || 'General');
+      const safeTriggers = triggersText.replace(/\|/g, '\\|');
+      prompt += `| **${skill.name}** | ${skill.domain || 'General'} | ${safeTriggers} |\n`;
+    });
+
+    prompt += `
+## Engineering Rules
+- Follow current project conventions and language idiomatic practices.
+- Ensure strict type safety and structured error handling.
+`;
     return prompt;
   },
 
@@ -78,12 +190,12 @@ To keep the context window lean and avoid instruction hallucination, you must dy
     <header class="flex items-center justify-between border-b border-slate-800 pb-4">
       <div>
         <h1 class="text-xl font-bold flex items-center gap-2">
-          <span>⚡ OhMySkills Portable Catalog</span>
+          <span>OhMySkills Portable Catalog</span>
           <span class="text-xs font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">Offline Ready</span>
         </h1>
         <p class="text-xs text-slate-400 mt-1">Exported on ${new Date().toISOString().split('T')[0]} • ${skills.length} Skills • Health Grade: ${doctorResult.grade} (${doctorResult.score}/100)</p>
       </div>
-      <a href="https://ohmyskills.dev" target="_blank" class="text-xs text-indigo-400 hover:text-indigo-300">Visit OhMySkills.dev &rarr;</a>
+      <a href="https://github.com/aquarkgn/ohmyskills" target="_blank" class="text-xs text-indigo-400 hover:text-indigo-300">GitHub Repository &rarr;</a>
     </header>
 
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="cards-container"></div>
@@ -99,15 +211,15 @@ To keep the context window lean and avoid instruction hallucination, you must dy
       card.innerHTML = \`
         <div>
           <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">\${s.domain}</span>
+            <span class="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">\${s.domain || 'General'}</span>
             <span class="text-xs font-mono text-slate-500">~\${s.tokenCount || 0} tokens</span>
           </div>
           <h3 class="font-bold text-white text-sm mb-1">\${s.name}</h3>
           <p class="text-xs text-slate-400 line-clamp-3 leading-relaxed">\${s.description || 'No description provided.'}</p>
         </div>
         <div class="pt-2 border-t border-slate-800/60 flex items-center justify-between text-xs font-mono text-slate-500">
-          <span>\${s.platform}</span>
-          <button onclick="navigator.clipboard.writeText(\\\`\${(s.rawContent || '').replace(/\\\`/g, '\\\\\\\\\`')}\\\`); alert('Copied skill prompt!');" class="text-indigo-400 hover:underline">Copy Prompt</button>
+          <span>\${s.platform || 'Markdown'}</span>
+          <button onclick="navigator.clipboard.writeText(\\\`\${(s.rawContent || s.content || '').replace(/\\\`/g, '\\\\\\\\\`')}\\\`); alert('Copied skill prompt!');" class="text-indigo-400 hover:underline">Copy Prompt</button>
         </div>
       \`;
       container.appendChild(card);

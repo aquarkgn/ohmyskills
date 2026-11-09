@@ -1,0 +1,13 @@
+<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="256" height="256" rx="60" fill="#141414"/>
+  <path d="M128 42L204 86V174L128 218L52 174V86L128 42Z" fill="#1E1E1E" stroke="#333333" stroke-width="4"/>
+  <path d="M128 42L204 86L128 130L52 86L128 42Z" fill="#2E2E2E"/>
+  <path d="M128 130V218L204 174V86L128 130Z" fill="#242424"/>
+  <path d="M52 86V174L128 218V130L52 86Z" fill="#1A1A1A"/>
+  <path d="M128 130L204 86" stroke="#444444" stroke-width="3"/>
+  <path d="M128 130V218" stroke="#444444" stroke-width="3"/>
+  <path d="M128 130L52 86" stroke="#444444" stroke-width="3"/>
+  <polygon points="128,68 180,98 128,128 76,98" fill="#00E5FF" fill-opacity="0.9"/>
+  <polygon points="128,128 180,98 180,158 128,188" fill="#00B0FF" fill-opacity="0.8"/>
+  <polygon points="128,128 76,98 76,158 128,188" fill="#0081CB" fill-opacity="0.85"/>
+</svg>
