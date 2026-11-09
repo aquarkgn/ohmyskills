@@ -1,0 +1,153 @@
+# OhMySkills (ohmyskills) 项目全景开发计划手册
+
+> **项目代号**：OhMySkills (`ohmyskills`)  
+> **核心定位**：对标 `oh-my-zsh` 开发者心智的 0 后端极简纯前端 AI 技能与规则治理工作台 + 跨平台系统级调用分析治理引擎，专注解决 Cursor Rules、Claude Skills、Antigravity 与 Codex 在多端共存下的上下文膨胀、规则冲突、会话日志离散与缺乏可视化溯源的三大致命痛点。
+
+---
+
+## 一、 品牌定位与生态战略 (Brand & Strategic Vision)
+
+### 1. 品牌心智分析
+* **开发者文化共鸣**：`oh-my-zsh`、`oh-my-posh` 奠定了开源界“将混乱、碎片化的底层配置统一梳理为模块化、高美观度、即用即爽的生态体系”的统领级心智。`OhMySkills` 承接了这层天然信任感。
+* **统一命令认知**：全端统一命令为 `ohmyskills`，彻底淘汰分散旧指令，提供统一的 CLI 交互心智与标准化本地数据存储规范（`~/.ohmyskills/`）。
+* **全生命周期闭环**：
+  1. **规则编写与体检 (Doctor & Linter)**：检测死链、规范 Frontmatter、量化 Token 膨胀；
+  2. **动态元路由 (Meta-Router)**：将 50+ 个分散规则平铺收敛为 1 条动态调度 Prompt，节约 85% 上下文；
+  3. **多端会话日志增量扫描 (Session Analytics)**：全平台（Win/Mac/Linux）跨编辑器（Antigravity、Claude Code、Codex、Qoder CN、Cursor）增量提取会话历史；
+  4. **三维度全景看板 (Three-Dimension Insights)**：Skills 列表画像、编辑器维度下钻、会话历史时间轴全景。
+
+### 2. TLD 域名矩阵
+
+| 后缀建议 | 优先级 | 适用场景与优势 | 建议策略 |
+| :--- | :--- | :--- | :--- |
+| **`ohmyskills.dev`** | **首选推荐** | Google 专为开发者工具打造，自带 HSTS 强制 HTTPS，极客辨识度极高。 | 推荐作为正式主域名使用。 |
+| **`ohmyskills.com`** | **商业首选** | 泛商业通用性最高，利于防御性注册及后续商业化扩张。 | 若原价建议同步购入保护。 |
+| **`ohmyskills.org`** | **备选方案** | 开源/社区/工具站公信力强。 | 作为备用或镜像域名。 |
+| **`ohmyskills.sh`** | **极客备选** | 呼应 Shell/脚本自动化属性。 | 预算充裕时可考虑。 |
+
+---
+
+## 二、 系统架构与双引擎体系 (Architecture)
+
+OhMySkills 采用**双引擎协同架构**：纯客户端浏览器工作台（Web Workbench）+ 跨平台原生极速 CLI（Rust 编译），并在前端严格保持**官网推广主页**与**治理分析平台**的物理分离解耦：
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                           OhMySkills 治理生态体系                                │
+├──────────────────────────────────────┬──────────────────────────────────────────┤
+│ 1. 纯前端 Web 架构 (Client Frontend) │ 2. 跨平台底层引擎 (ohmyskills CLI in Rust)│
+├──────────────────────────────────────┼──────────────────────────────────────────┤
+│ • 官网推广落地页 (index.html, 公开部署)│ • 零 C 依赖纯原生编译 (Windows/macOS/Linux)│
+│ • 独立治理与分析平台 (app.html, 本地工作台)│ • 毫秒级多端增量日志扫描 (JSONL / SQLite) │
+│ • 0 后端、0 数据库、100% 浏览器内运行   │ • 自动适配系统原生计划调度 (LaunchAgent) │
+│ • 动态元路由编译器 (Meta-Router)     │ • 大白话智能意图与历史加权检索 (route/load)│
+│ • 三维度调用全景分析面板 (Analytics)  │ • 本地会话提示词自动记录与冷热库治理      │
+│ • 一键导出便携独立 HTML 与标准 ZIP 归档│ • 智能唤起 (ohmyskills open 默认进工作台) │
+└──────────────────────────────────────┴──────────────────────────────────────────┘
+```
+
+### 前端页面物理职责解耦准则
+
+| 页面文件 | 物理定位 | 核心职责与边界 | 唤起/部署方式 |
+| :--- | :--- | :--- | :--- |
+| **`index.html`** | 对外宣传推广落地页 (Landing Page) | 面向 Cloudflare Pages / GitHub Pages 等公开托管发布。聚焦品牌介绍、极速安装命令盒、特性卡片、三维度调用全景/Token减负效果演示（Showcase & Demos）与架构图解。绝无本地重型分析或未安装报错。 | 部署至公网，或本地执行 `ohmyskills open --landing` 预览 |
+| **`app.html`** | 服务治理与三维度分析平台 (Workbench & Analytics) | 面向开发者日常治理与数据透视的高频工作台。首屏默认呈现三维度会话调用分析专区（996+ 真实会话归集、技能画像、时间轴溯源），配合规则 AST 静态体检与公共规则市场。绝不包含任何安装 CLI 冗余提示。 | 本地执行 `ohmyskills open` 默认打开 |
+
+### 仓库物理布局（2026-11 整理）
+
+页面按上述职责拆分到 `web/landing/` 与 `web/app/`，共享模块位于 `web/shared/`，构建产物统一输出到 `dist/`（`bash scripts/build-web.sh`，Cloudflare Pages 的 Build output directory）。Rust 引擎在 `src/crates/`，Tauri 桌面端在 `src/desktop/tauri/`，DSH 插件在 `integrations/dsh-plugin/`。完整目录见 `docs/PROJECT_INFO.md` 第 2 节。
+
+
+---
+
+## 三、 全阶段里程碑实施路线图 (Milestones & Roadmap)
+
+### Phase 1: 核心解析与体检算法库 (已完成)
+* **核心交付**：
+  1. 引入轻量级 `js-yaml` 与 `tiktoken` 客户端打包版本；
+  2. 实现 `parser.js`：解析 Markdown 头部 YAML Frontmatter（`name`, `description`, `globs`, `alwaysApply` 等）；
+  3. 实现 `doctor.js` 诊断引擎：
+     - 检测缺少 `description` 或意图描述模糊的规则；
+     - 检测同名/重复命名的规则；
+     - 检测失效的关联文件链接；
+     - 准确计算静态注入将占用的 Context Tokens 数量，并给出优化评级（A/B/C/F）。
+
+### Phase 2: 沉浸式工作台与交互式看板 (已完成)
+* **核心交付**：
+  1. 基于 Tailwind CSS 打造高质感暗黑主题全景工作台；
+  2. 实现主拖拽区：支持直接拖拽整个项目目录或多个 `.md` / `.mdc` 文件；
+  3. 渲染交互式技能卡片广场：
+     - 领域分类筛选（前端/后端/测试/DevOps/协同）；
+     - 实时模糊搜索（名称、描述、关键词）；
+     - 场景提示词（Scenario Prompts）一键复制。
+
+### Phase 3: 智能路由生成与打包导出套件 (已完成)
+* **核心交付**：
+  1. 实现 `router.js`：提取全部技能的核心触发词与描述，合成动态调度 Meta-Router Prompt；
+  2. 针对目标平台（Cursor、Claude Code、Antigravity、Copilot）一键自适应导出格式；
+  3. 实现一键打包 ZIP 归档与一键导出便携单文件离线 HTML 看板。
+
+### Phase 4: 全局公共规则市场与 SEO 矩阵 (已完成)
+* **核心交付**：
+  1. 整合 skills.sh、cursor.directory、awesome-cursorrules 精选规则，提供即时搜索与一键导入；
+  2. 实现 `i18n.js` 中英双语无缝切换引擎；
+  3. 建立 SEO 静态承接页集群（`build-seo-pages.js`）与 sitemap 索引。
+
+### Phase 5: 跨系统会话日志增量采集引擎 (本次重点交付)
+* **目标**：实现无侵入、零依赖、跨全平台（Win/Mac/Linux）的多编辑器本地会话日志增量扫描。
+* **核心交付**：
+  1. **架构统一更名**：底层引擎升级为 `ohmyskills`（v0.2.0），本地环境彻底淘汰旧命令；
+  2. **多端物理日志解析适配器**：
+     - **Google Antigravity**：自动读取 `~/.gemini/antigravity/brain/*/transcript.jsonl`，精确提取 `USER_INPUT`、`<SKILL>` 标签与工具读取记录；
+     - **Claude Code**：自动扫描 `~/.claude/projects/*/*.jsonl` 与 `history.jsonl`；
+     - **OpenAI Codex**：自动解析 `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl` 与 `history.jsonl`；
+     - **Qoder CN**：自动解析 `~/.qoder-cn/skill-usage.json` 与任务执行记录；
+  3. **双重证据链判别机制**：优先关联用户显式指令（`/skill`、`ohmyskills load`），辅以模型执行步骤中对 `SKILL.md` 的读取路径，关联最临近用户 Prompt；
+  4. **幂等去重与增量存储**：以 `(editor, session_id, matched_skill, timestamp)` 为唯一复合主键，毫秒级输出规范化 `~/.ohmyskills/analytics.json`。
+
+### Phase 6: 三维度会话与技能调用分析看板 (本次重点交付)
+* **目标**：在 Web 工作台与本地看板中提供专业的数据透视与溯源能力。
+* **核心交付**：
+  1. **维度 1：Skills 列表画像**
+     - 技能名称、所属领域、调用总数、最近调用时间（精确到秒）；
+     - 跨编辑器调用占比彩色进度条（Antigravity、Claude Code、Codex、Qoder）；
+     - TOP 3 高频真实会话提示词与一键复制。
+  2. **维度 2：编辑器维度下钻**
+     - 支持编辑器切换筛选（全部 / Antigravity / Claude Code / Codex / Qoder）；
+     - 独立会话卡片流：展示触发时间、用户原始输入 (User Input)、命中技能徽标与提示词摘要。
+  3. **维度 3：会话历史时间轴全景**
+     - 全量时间倒序垂直流式时间轴（Timeline）；
+     - 包含时间戳、编辑器徽标、用户原始输入项、关联激活技能标签与一键复用提示词。
+  4. **交互体验**：提供全文模糊检索、编辑器即时切换与秒级刷新。
+
+### Phase 7: 全平台原生零常驻计划调度套件 (本次重点交付)
+* **目标**：实现各操作系统原生定时调度，空闲时内存占用 0 MB。
+* **核心交付**：
+  1. **macOS**：自动生成并加载 LaunchAgent 描述文件 `~/Library/LaunchAgents/dev.ohmyskills.scanner.plist`（1 小时周期）；
+  2. **Linux (Desktop)**：自动生成 systemd user service 与 timer（`~/.config/systemd/user/ohmyskills-scan.timer`）；
+  3. **Windows**：通过 `schtasks /create` 注册每小时静默后台增量扫描任务；
+  4. 统一命令控制：`ohmyskills daemon install` 与 `ohmyskills daemon uninstall`。
+
+### Phase 8: 社区生态扩张与私有 Registry (未来规划)
+* **目标**：企业私有规则库托管与编辑器扩展。
+* **核心任务**：
+  1. 支持配置企业内网 Private Skills Registry（GitLab/GitHub 规则源同步）；
+  2. 开发 VSCode / Cursor 专属 Extension，在侧边栏直接唤起 OhMySkills 诊断面板。
+
+---
+
+## 四、 跨平台物理日志与路径映射标准
+
+| 操作系统 | Antigravity 路径 | Claude Code 路径 | Codex 路径 | Qoder CN 路径 |
+| :--- | :--- | :--- | :--- | :--- |
+| **macOS** | `~/.gemini/antigravity/` | `~/.claude/` | `~/.codex/` | `~/.qoder-cn/` |
+| **Linux** | `~/.gemini/antigravity/` | `~/.claude/` | `~/.codex/` | `~/.qoder-cn/` |
+| **Windows** | `%USERPROFILE%\.gemini\antigravity\` | `%USERPROFILE%\.claude\` | `%USERPROFILE%\.codex\` | `%USERPROFILE%\.qoder-cn\` |
+
+---
+
+## 五、 数据安全与隐私合规原则
+
+1. **100% 纯本地离线解析**：所有会话日志扫描、输入项清洗与统计完全在本地操作系统内存中完成，绝无任何远程日志收集或上传端点。
+2. **敏感信息脱敏保护**：用户输入项在截取摘要时自动剥离系统内置的 XML/System 指令包装（如 `<USER_REQUEST>`、`<permissions>` 等），仅保留核心意图词。
+3. **零侵入与只读保障**：扫描引擎对各编辑器的日志文件仅执行读操作（Read-Only BufReader），绝不修改或锁定各编辑器的历史记录。

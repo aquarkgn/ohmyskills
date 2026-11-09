@@ -1,15 +1,24 @@
 [workspace]
 members = [
-    "crates/ohmyskills-core",
-    "crates/ohmyskills-cli",
-    "src-tauri",
+    "src/crates/ohmyskills-core",
+    "src/crates/ohmyskills-cli",
+    "src/desktop/tauri",
 ]
 resolver = "2"
+
+[workspace.package]
+version = "0.2.0"
+edition = "2021"
+authors = ["OhMySkills Contributors"]
+license = "BSL-1.1"
+repository = "https://github.com/aquarkgn/ohmyskills"
 
 [profile.release]
 opt-level = 2
 strip = true
 
+# The CLI ships as a tiny static binary; the desktop bundle keeps the default
+# release profile above.
 [profile.release.package.ohmyskills-cli]
 opt-level = "z"
 

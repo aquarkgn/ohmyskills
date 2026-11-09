@@ -1,0 +1,7 @@
+total_skills: 112
+skills_with_suggestions: 112
+artifacts:
+  data.js: stage1/data.js
+  client_src: src/client.js
+  client_built: build/lib/client.js
+  server_src: src/server.rs

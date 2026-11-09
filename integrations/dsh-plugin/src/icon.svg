@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="OhMySkills">
+  <defs>
+    <linearGradient id="oms-g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c5cff"/>
+      <stop offset="1" stop-color="#3b82f6"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#oms-g)"/>
+  <path d="M32 13 L46 21 L46 37 L32 45 L18 37 L18 21 Z"
+        fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round"/>
+  <circle cx="32" cy="29" r="5.4" fill="#ffffff"/>
+  <path d="M25 51 L39 51" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+</svg>

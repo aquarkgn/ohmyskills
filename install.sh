@@ -30,7 +30,7 @@ else
     # Fallback placeholder script if downloading in standalone mode
     cat << 'EOF' > "${INSTALL_DIR}/ohmyskills"
 #!/bin/bash
-echo "OhMySkills CLI v3.0 - The Oh-My-Zsh for AI Skills"
+echo "OhMySkills CLI - The Oh-My-Zsh for AI Skills"
 echo "Run 'ohmyskills doctor' to audit your .cursor/rules directory."
 echo "Run 'ohmyskills scan' to refresh index and open local dashboard."
 EOF
