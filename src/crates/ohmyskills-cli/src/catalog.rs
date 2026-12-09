@@ -5,35 +5,19 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub fn get_catalog_dir() -> PathBuf {
-    dirs_home().join("Skills").join("catalog")
+    ohmyskills_core::catalog_dir()
 }
 
 pub fn get_ohmyskills_dir() -> PathBuf {
-    let new_dir = dirs_home().join(".ohmyskills");
-    let old_dir = dirs_home().join(".myskills");
-    if !new_dir.exists() && old_dir.exists() {
-        let _ = fs::rename(&old_dir, &new_dir);
-    }
-    if !new_dir.exists() {
-        let _ = fs::create_dir_all(&new_dir);
-    }
-    new_dir
+    ohmyskills_core::data_dir()
 }
 
 pub fn get_registry_path() -> PathBuf {
-    get_ohmyskills_dir().join("registry.json")
+    ohmyskills_core::data_file("registry.json")
 }
 
 pub fn dirs_home() -> PathBuf {
-    #[cfg(windows)]
-    {
-        if let Ok(p) = std::env::var("USERPROFILE") {
-            return PathBuf::from(p);
-        }
-    }
-    std::env::var("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| PathBuf::from("/Users/mac"))
+    ohmyskills_core::home_dir()
 }
 
 pub fn determine_domain(name: &str, desc: &str) -> (&'static str, &'static str) {

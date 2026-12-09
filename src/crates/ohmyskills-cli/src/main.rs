@@ -454,9 +454,14 @@ fn handle_scan() {
             // 同步最新治理工作台 app.html、官网 index.html 与分析脚本至本地配置目录
             let repo_dir = catalog::dirs_home().join("Project").join("OhMySkills");
             let target_dir = catalog::get_ohmyskills_dir();
-            for f in &["app.html", "index.html", "analytics.js"] {
-                let src = repo_dir.join(f);
-                let dst = target_dir.join(f);
+            let assets = [
+                ("web/app/app.html", "app.html"),
+                ("web/landing/index.html", "index.html"),
+                ("web/shared/analytics.js", "analytics.js"),
+            ];
+            for (rel_src, dst_name) in &assets {
+                let src = repo_dir.join(rel_src);
+                let dst = target_dir.join(dst_name);
                 if src.exists() {
                     let _ = fs::copy(&src, &dst);
                 }
@@ -477,16 +482,23 @@ fn handle_open(landing: bool) {
         "OhMySkills 技能治理与跨端会话调用分析工作台"
     };
 
+    let port = server::default_port();
+    let addr: std::net::SocketAddr = format!("127.0.0.1:{}", port).parse().unwrap();
     let is_server_alive = std::net::TcpStream::connect_timeout(
-        &"127.0.0.1:39090".parse().unwrap(),
+        &addr,
         std::time::Duration::from_millis(150),
     )
     .is_ok();
 
     let target_url = if is_server_alive {
-        format!("http://localhost:39090/{}", filename)
+        format!("http://localhost:{}/{}", port, filename)
     } else {
-        let repo_path = catalog::dirs_home().join("Project").join("OhMySkills").join(filename);
+        let rel_repo = if landing {
+            "web/landing/index.html"
+        } else {
+            "web/app/app.html"
+        };
+        let repo_path = catalog::dirs_home().join("Project").join("OhMySkills").join(rel_repo);
         let user_path = catalog::get_ohmyskills_dir().join(filename);
         let final_path = if repo_path.exists() {
             repo_path

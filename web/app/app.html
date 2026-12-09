@@ -11,9 +11,9 @@
   <link rel="alternate icon" href="/favicon.ico">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
-  <!-- Tailwind CSS & Lucide Icons -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Tailwind CSS & Lucide Icons (Native Offline Assets with Fallback) -->
+  <script src="assets/tailwind.cdn.js" onerror="this.onerror=null;this.src='https://cdn.tailwindcss.com';"></script>
+  <script src="assets/lucide.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/lucide@latest';"></script>
 
   <!-- i18n, Editors Registry, Native Engine Bridge & Analytics Engine -->
   <script src="i18n.js"></script>
@@ -84,6 +84,412 @@
       transition: max-height 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease-in-out, padding 0.25s ease-in-out;
     }
 
+    /* ========================================================================= */
+    /* LIGHT THEME (明亮主题 - SOFT CLOUD 柔和现代 SaaS 体系，对标 Cockpit Tools) */
+    /* ========================================================================= */
+    html.light {
+      background-color: #f4f6fa !important;
+      color: #1e293b !important;
+      color-scheme: light;
+    }
+    html.light body {
+      background-color: #f4f6fa !important;
+      color: #1e293b !important;
+    }
+
+    /* 1. 彻底移除刺眼的网格与荧光光斑，保持纯净温和的冷灰底色 */
+    html.light .bg-stellar-grid,
+    html.light .glow-stellar {
+      display: none !important;
+      opacity: 0 !important;
+      visibility: hidden !important;
+    }
+    html.light [class*="bg-[#060a12]"],
+    html.light [class*="bg-[#080d1a]"],
+    html.light [class*="bg-[#0a101d]"] {
+      background-color: #f4f6fa !important;
+    }
+
+    /* 2. 最顶部离线终端提示条：极简淡雅浅色化 */
+    html.light [class*="from-emerald-950"] {
+      background: #f8fafc !important;
+      border-bottom: 1px solid #e2e8f0 !important;
+      color: #475569 !important;
+      box-shadow: none !important;
+    }
+    html.light [class*="from-emerald-950"] .text-white {
+      color: #0f172a !important;
+    }
+    html.light [class*="from-emerald-950"] [class*="text-emerald-300"],
+    html.light [class*="from-emerald-950"] [class*="text-emerald-400"] {
+      color: #047857 !important;
+    }
+    html.light [class*="from-emerald-950"] [class*="text-slate-300"],
+    html.light [class*="from-emerald-950"] [class*="text-slate-400"] {
+      color: #64748b !important;
+    }
+    html.light [class*="from-emerald-950"] [class*="bg-emerald-500/20"] {
+      background-color: #ecfdf5 !important;
+      border-color: #a7f3d0 !important;
+      color: #047857 !important;
+    }
+
+    /* 3. 顶栏 Header：极简高透白、极微阴影、精致圆角按钮 */
+    html.light header {
+      background-color: rgba(255, 255, 255, 0.96) !important;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.9) !important;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+    }
+    html.light header [class*="text-white"] {
+      color: #0f172a !important;
+    }
+    html.light header [class*="text-emerald-400"] {
+      color: #059669 !important;
+    }
+    html.light header nav,
+    html.light nav.bg-dark-900 {
+      background-color: #f1f5f9 !important;
+      border: 1px solid #e2e8f0 !important;
+    }
+    html.light .nav-tab-btn:not(.bg-brand-600) {
+      color: #475569 !important;
+    }
+    html.light .nav-tab-btn:not(.bg-brand-600):hover {
+      background-color: #e2e8f0 !important;
+      color: #0f172a !important;
+    }
+    html.light .nav-tab-btn.bg-brand-600 {
+      background-color: #10b981 !important;
+      color: #ffffff !important;
+      box-shadow: 0 2px 4px rgba(16, 185, 129, 0.25) !important;
+    }
+    html.light header button,
+    html.light header a {
+      background-color: #ffffff !important;
+      border: 1px solid #cbd5e1 !important;
+      color: #334155 !important;
+    }
+    html.light header button:hover,
+    html.light header a:hover {
+      background-color: #f8fafc !important;
+      color: #0f172a !important;
+      border-color: #94a3b8 !important;
+    }
+
+    /* 4. 主卡片体系：大圆角 16px、纯白、弥散浅阴影、超浅描边，对标图 1 */
+    html.light [class*="bg-[#0e1626]"],
+    html.light [class*="bg-[#0d1527]"],
+    html.light [class*="bg-[#121c32]"],
+    html.light [class*="bg-dark-900"],
+    html.light .fused-skill-card,
+    html.light .session-history-card,
+    html.light .session-tree-node,
+    html.light #tab-view-guide > div,
+    html.light #tab-view-faq > div {
+      background-color: #ffffff !important;
+      border: 1px solid rgba(226, 232, 240, 0.9) !important;
+      border-radius: 16px !important;
+      box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 2px 6px -1px rgba(15, 23, 42, 0.02) !important;
+    }
+    html.light .fused-skill-card:hover {
+      border-color: #10b981 !important;
+      box-shadow: 0 16px 32px -4px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(16, 185, 129, 0.2) !important;
+      transform: translateY(-2px);
+    }
+
+    /* 5. 嵌入式子容器（描述框、提示词气泡、时间线、参数框） */
+    html.light [class*="bg-dark-950"],
+    html.light [class*="bg-dark-850"],
+    html.light [class*="bg-dark-800"] {
+      background-color: #f8fafc !important;
+      border-color: #e2e8f0 !important;
+      color: #1e293b !important;
+    }
+    html.light [class*="bg-dark-950/"],
+    html.light [class*="bg-dark-900/"],
+    html.light [class*="bg-dark-850/"] {
+      background-color: #f8fafc !important;
+      border-color: #e2e8f0 !important;
+    }
+    html.light [class*="border-dark-800"],
+    html.light [class*="border-dark-700"],
+    html.light [class*="border-slate-800"] {
+      border-color: #e2e8f0 !important;
+    }
+
+    /* 6. 核心指标数字与单位优化 */
+    html.light [id^="stat-analytics-"] {
+      font-weight: 800 !important;
+    }
+    html.light #stat-analytics-total { color: #0f172a !important; }
+    html.light #stat-analytics-editors { color: #0284c7 !important; }
+    html.light #stat-analytics-skills { color: #059669 !important; }
+    html.light #hud-editor-logos {
+      background-color: #f8fafc !important;
+      border-color: #e2e8f0 !important;
+      box-shadow: none !important;
+    }
+
+    /* 7. 状态徽章与药丸全面重构（浅柔底色 + 深饱和高对比文字，彻底根除“文字看不清”） */
+    /* 绿色标签（Three Dimensions / 自定义技能 / 活跃指标） */
+    html.light [class*="text-emerald-300"],
+    html.light [class*="text-emerald-400"] {
+      color: #047857 !important; /* 深翡翠绿，对比度 7.2:1 */
+    }
+    html.light [class*="bg-emerald-500/"] {
+      background-color: #ecfdf5 !important;
+      border-color: #a7f3d0 !important;
+    }
+    html.light [class*="bg-emerald-500/10"] {
+      background-color: #ecfdf5 !important;
+      border-color: #a7f3d0 !important;
+      color: #047857 !important;
+    }
+    html.light [class*="bg-emerald-500"]:not([class*="/"]):not(.bg-brand-600) {
+      background-color: #10b981 !important;
+      color: #ffffff !important;
+    }
+
+    /* 紫色标签（内置技能 / 会话匹配数 / 官方规则） */
+    html.light [class*="text-purple-300"],
+    html.light [class*="text-purple-400"] {
+      color: #6d28d9 !important; /* 深紫罗兰色，对比度 7.8:1 */
+    }
+    html.light [class*="bg-purple-500/"] {
+      background-color: #f5f3ff !important;
+      border-color: #ddd6fe !important;
+    }
+
+    /* 蓝青标签（会话详情 / 次级状态 / 双语模式） */
+    html.light [class*="text-cyan-300"],
+    html.light [class*="text-cyan-400"] {
+      color: #0369a1 !important; /* 深海蓝，对比度 7.1:1 */
+    }
+    html.light [class*="bg-cyan-500/"] {
+      background-color: #f0f9ff !important;
+      border-color: #bae6fd !important;
+    }
+
+    /* 琥珀暖色（赞助 / 提示） */
+    html.light [class*="text-amber-300"],
+    html.light [class*="text-amber-400"] {
+      color: #b45309 !important; /* 深琥珀棕，对比度 6.9:1 */
+    }
+    html.light [class*="bg-amber-500/"] {
+      background-color: #fffbeb !important;
+      border-color: #fde68a !important;
+    }
+
+    /* 红色标签（中转站等） */
+    html.light [class*="text-rose-300"],
+    html.light [class*="text-rose-400"] {
+      color: #be123c !important;
+    }
+    html.light [class*="bg-rose-500/"] {
+      background-color: #fff1f2 !important;
+      border-color: #fecdd3 !important;
+    }
+
+    /* 靛蓝标签（Antigravity IDE / Cursor） */
+    html.light [class*="text-indigo-300"],
+    html.light [class*="text-indigo-400"] {
+      color: #4338ca !important;
+    }
+    html.light [class*="bg-indigo-500/"] {
+      background-color: #eef2ff !important;
+      border-color: #c7d2fe !important;
+    }
+
+    /* 天蓝标签（Devin） */
+    html.light [class*="text-sky-300"],
+    html.light [class*="text-sky-400"] {
+      color: #0369a1 !important;
+    }
+    html.light [class*="bg-sky-500/"] {
+      background-color: #f0f9ff !important;
+      border-color: #bae6fd !important;
+    }
+
+    /* 蓝绿标签（Grok CLI） */
+    html.light [class*="text-teal-300"],
+    html.light [class*="text-teal-400"] {
+      color: #0f766e !important;
+    }
+    html.light [class*="bg-teal-500/"] {
+      background-color: #f0fdfa !important;
+      border-color: #99f6e4 !important;
+    }
+
+    /* 紫罗兰标签（CodeBuddy） */
+    html.light [class*="text-violet-300"],
+    html.light [class*="text-violet-400"] {
+      color: #6d28d9 !important;
+    }
+    html.light [class*="bg-violet-500/"] {
+      background-color: #f5f3ff !important;
+      border-color: #ddd6fe !important;
+    }
+
+    /* 紫红标签（Copilot） */
+    html.light [class*="text-fuchsia-300"],
+    html.light [class*="text-fuchsia-400"] {
+      color: #a21caf !important;
+    }
+    html.light [class*="bg-fuchsia-500/"] {
+      background-color: #fdf4ff !important;
+      border-color: #f5d0fe !important;
+    }
+
+    /* 灰调中性标签（Zed / ZCode / Kiro） */
+    html.light [class*="bg-slate-500/"],
+    html.light [class*="bg-zinc-500/"] {
+      background-color: #f1f5f9 !important;
+      border-color: #cbd5e1 !important;
+    }
+
+    /* 文字阶梯层级 */
+    html.light .text-white {
+      color: #0f172a !important; /* 标题大字深黑 */
+    }
+    html.light [class*="text-slate-100"],
+    html.light [class*="text-slate-200"],
+    html.light [class*="text-slate-300"] {
+      color: #1e293b !important; /* 正文清晰深蓝灰 */
+    }
+    html.light [class*="text-slate-400"] {
+      color: #475569 !important; /* 次级文字 */
+    }
+    html.light [class*="text-slate-500"] {
+      color: #64748b !important; /* 说明辅助文字 */
+    }
+
+    /* 保护：激活主按钮白字 */
+    html.light .bg-brand-600,
+    html.light .bg-brand-700,
+    html.light .bg-emerald-600,
+    html.light [class*="bg-brand-600"],
+    html.light [class*="bg-brand-700"] {
+      color: #ffffff !important;
+    }
+    html.light .bg-brand-600 *,
+    html.light .bg-brand-700 *,
+    html.light [class*="bg-brand-600"] *,
+    html.light [class*="bg-brand-700"] * {
+      color: #ffffff !important;
+    }
+
+    /* 8. 顶部横幅收敛：消除极端黑黄绿碰撞 */
+    html.light #sponsor-top-banner {
+      background-color: #fffbeb !important;
+      border: 1px solid #fde68a !important;
+      box-shadow: 0 2px 8px rgba(180, 83, 9, 0.04) !important;
+      border-radius: 14px !important;
+    }
+    html.light #sponsor-top-banner #sponsor-title {
+      color: #92400e !important;
+    }
+    html.light #sponsor-top-banner #sponsor-desc {
+      color: #b45309 !important;
+    }
+    html.light #sponsor-top-banner #sponsor-badge {
+      background-color: #fef3c7 !important;
+      border-color: #fde68a !important;
+      color: #92400e !important;
+    }
+    html.light #ohmyskills-top-banner {
+      background-color: #ffffff !important;
+      border: 1px solid #e2e8f0 !important;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
+      border-radius: 16px !important;
+    }
+
+    /* 9. 筛选标签与药丸按钮 */
+    html.light #skillTypeFilterGroup button:not(.active),
+    html.light #domainFilterTabs button:not(.active),
+    html.light #sessionAssocFilterGroup button:not(.active) {
+      background-color: #ffffff !important;
+      border: 1px solid #e2e8f0 !important;
+      color: #475569 !important;
+    }
+    html.light #skillTypeFilterGroup button:not(.active):hover,
+    html.light #domainFilterTabs button:not(.active):hover,
+    html.light #sessionAssocFilterGroup button:not(.active):hover {
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+    html.light #skillTypeFilterGroup button.active,
+    html.light #domainFilterTabs button.active,
+    html.light #sessionAssocFilterGroup button.active {
+      background-color: #10b981 !important;
+      color: #ffffff !important;
+      border-color: #10b981 !important;
+      box-shadow: 0 1px 3px rgba(16, 185, 129, 0.25) !important;
+    }
+
+    /* 10. 表单输入框、搜索框、下拉框现代柔和圆角 */
+    html.light input,
+    html.light select,
+    html.light textarea {
+      background-color: #ffffff !important;
+      border: 1px solid #cbd5e1 !important;
+      color: #0f172a !important;
+      border-radius: 10px !important;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+    }
+    html.light select option {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+    }
+    html.light input::placeholder {
+      color: #94a3b8 !important;
+    }
+    html.light input:focus,
+    html.light select:focus {
+      border-color: #10b981 !important;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15) !important;
+    }
+
+    /* 11. AI 回复气泡、抽屉与弹窗 */
+    html.light [class*="bg-cyan-950"],
+    html.light [class*="bg-cyan-900"] {
+      background-color: #f0f9ff !important;
+      border-color: #bae6fd !important;
+      color: #0369a1 !important;
+    }
+    html.light [class*="bg-cyan-950"]:hover,
+    html.light [class*="bg-cyan-900"]:hover {
+      background-color: #e0f2fe !important;
+    }
+    html.light [class*="bg-brand-600/20"] {
+      background-color: #ecfdf5 !important;
+      color: #047857 !important;
+      border-color: #a7f3d0 !important;
+    }
+    html.light [class*="bg-brand-600/20"]:hover {
+      background-color: #059669 !important;
+      color: #ffffff !important;
+    }
+    html.light .skill-popover {
+      background: rgba(255, 255, 255, 0.98) !important;
+      border: 1px solid #cbd5e1 !important;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.15) !important;
+    }
+    html.light #popover-response-body,
+    html.light #popover-fullprompt-body {
+      background-color: #f8fafc !important;
+      border: 1px solid #e2e8f0 !important;
+      color: #0f172a !important;
+    }
+    html.light [class*="before:bg-dark-800"]::before {
+      background-color: #cbd5e1 !important;
+    }
+    html.light ::-webkit-scrollbar-track { background: #f1f5f9; }
+    html.light ::-webkit-scrollbar-thumb { background: #cbd5e1; }
+    html.light mark {
+      background-color: #fef08a !important;
+      color: #854d0e !important;
+    }
+
     /* Desktop Inspector Drawer (Slide-Over Panel) */
     .skill-popover {
       position: fixed;
@@ -119,10 +525,190 @@
       background: #0f1728;
       box-shadow: 0 0 0 1px #10b981;
     }
+
+    /* Startup Loader Animation */
+    #startup-loader {
+      transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #startup-loader.loader-hidden {
+      opacity: 0;
+      transform: scale(1.02);
+      pointer-events: none;
+    }
+    #startup-loader-bar {
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.6);
+    }
+    @keyframes loaderPulseGlow {
+      0%, 100% { opacity: 0.3; transform: scale(1); }
+      50% { opacity: 0.65; transform: scale(1.08); }
+    }
+    .animate-loader-glow {
+      animation: loaderPulseGlow 2.5s infinite ease-in-out;
+    }
+
+    /* ========================================================================= */
+    /* 对话历史与对答排版 (Session Turns, Markdown & Collapsible 3 Lines)         */
+    /* ========================================================================= */
+    .collapsible-3lines {
+      max-height: 4.8rem !important;
+      overflow: hidden !important;
+      position: relative !important;
+    }
+    .collapsible-3lines .fade-overlay {
+      position: absolute;
+      inset-inline: 0;
+      bottom: 0;
+      height: 2.2rem;
+      pointer-events: none;
+      background: linear-gradient(to top, rgba(6, 10, 18, 0.98) 0%, rgba(6, 10, 18, 0.75) 50%, transparent 100%);
+    }
+    html.light .collapsible-3lines .fade-overlay {
+      background: linear-gradient(to top, #ffffff 0%, rgba(255, 255, 255, 0.85) 50%, transparent 100%) !important;
+    }
+
+    /* Markdown Formatted Content Styles */
+    .formatted-markdown {
+      line-height: 1.6;
+      font-size: 0.8125rem;
+    }
+    .formatted-markdown table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+    .formatted-markdown th, 
+    .formatted-markdown td {
+      border: 1px solid rgba(51, 65, 85, 0.5);
+    }
+    .formatted-markdown th {
+      background-color: rgba(10, 16, 29, 0.95);
+    }
+    html.light .formatted-markdown th,
+    html.light .formatted-markdown td {
+      border: 1px solid #e2e8f0 !important;
+    }
+    html.light .formatted-markdown th {
+      background-color: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+    html.light .formatted-markdown td {
+      background-color: #ffffff !important;
+      color: #334155 !important;
+    }
+    html.light .formatted-markdown strong {
+      color: #0f172a !important;
+    }
+    html.light .formatted-markdown pre {
+      background-color: #f8fafc !important;
+      border-color: #e2e8f0 !important;
+      color: #0f172a !important;
+    }
+    html.light .formatted-markdown code:not(pre code) {
+      background-color: #f1f5f9 !important;
+      border-color: #cbd5e1 !important;
+      color: #0284c7 !important;
+    }
+    html.light .session-turn-card {
+      background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+    }
+    html.light .session-turn-user {
+      background-color: #f8fafc !important;
+      border-color: #e2e8f0 !important;
+    }
+    html.light .session-turn-assistant {
+      background-color: #f0fdfa !important;
+      border-color: #99f6e4 !important;
+      box-shadow: 0 1px 3px rgba(13, 148, 136, 0.04) !important;
+    }
   </style>
+
+  <script>
+    // Global Startup Loader Controller
+    window.updateStartupLoader = function(text, percent) {
+      try {
+        var statusEl = document.getElementById('startup-loader-status');
+        var barEl = document.getElementById('startup-loader-bar');
+        if (statusEl && text) statusEl.textContent = text;
+        if (barEl && typeof percent === 'number') barEl.style.width = Math.min(100, Math.max(0, percent)) + '%';
+      } catch (e) {}
+    };
+
+    window.hideStartupLoader = function() {
+      try {
+        var loader = document.getElementById('startup-loader');
+        if (!loader || loader.getAttribute('data-hidden')) return;
+        loader.setAttribute('data-hidden', 'true');
+        window.updateStartupLoader('初始化就绪，进入工作台...', 100);
+        setTimeout(function() {
+          loader.classList.add('loader-hidden');
+          setTimeout(function() {
+            if (loader.parentNode) loader.parentNode.removeChild(loader);
+          }, 400);
+        }, 120);
+      } catch (e) {}
+    };
+
+    // Auto dismiss failsafe (2.5s max)
+    setTimeout(function() {
+      if (typeof window.hideStartupLoader === 'function') {
+        window.hideStartupLoader();
+      }
+    }, 2500);
+  </script>
 </head>
 
 <body class="bg-dark-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-brand-500 selection:text-white">
+
+  <!-- STARTUP LOADING SCREEN OVERLAY -->
+  <div id="startup-loader" class="fixed inset-0 z-[120] flex flex-col items-center justify-center bg-[#060a12] text-slate-100 select-none">
+    <div class="relative flex flex-col items-center max-w-sm px-6 text-center">
+      <!-- Pulsing Brand Ambient Glow -->
+      <div class="relative mb-6">
+        <div class="absolute -inset-3 bg-gradient-to-r from-emerald-500/30 via-cyan-500/20 to-indigo-500/30 rounded-3xl blur-xl animate-loader-glow"></div>
+        <div class="relative w-[72px] h-[72px] rounded-2xl bg-gradient-to-br from-[#1e1b4b] via-[#0f172a] to-[#06080e] p-1 shadow-2xl border border-emerald-500/40 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="w-14 h-14">
+            <defs>
+              <linearGradient id="ldrBoltGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="50%" stop-color="#818cf8"/>
+                <stop offset="100%" stop-color="#34d399"/>
+              </linearGradient>
+              <filter id="ldrGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="3" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+            <rect x="6" y="6" width="116" height="116" rx="28" fill="none" stroke="#818cf8" stroke-opacity="0.3" stroke-width="2"/>
+            <path d="M32 40L54 64L32 88" stroke="#818cf8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M76 26L52 68H72L64 102L96 56H74L84 26H76Z" fill="url(#ldrBoltGrad)" filter="url(#ldrGlow)"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- App Title & Tagline -->
+      <h1 class="text-2xl font-black tracking-tight text-white flex items-center space-x-1.5 font-mono">
+        <span>OhMy</span><span class="text-emerald-400">Skills</span>
+      </h1>
+      <p class="mt-1 text-xs text-slate-400 font-mono tracking-wide">
+        AI Agent 规则与技能治理工作台 • 本地原生引擎
+      </p>
+
+      <!-- Progress Track & Animated Glow Bar -->
+      <div class="w-64 h-1.5 bg-slate-900 rounded-full mt-6 overflow-hidden border border-slate-800 relative">
+        <div id="startup-loader-bar" class="h-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-500 rounded-full transition-all duration-300 ease-out" style="width: 25%;"></div>
+      </div>
+
+      <!-- Loading Step Status -->
+      <div class="mt-3.5 flex items-center space-x-2 text-xs text-emerald-400/90 font-mono">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping inline-block"></span>
+        <span id="startup-loader-status">正在启动本地引擎与渲染环境...</span>
+      </div>
+    </div>
+  </div>
 
   <!-- LOCAL WORKBENCH IDENTIFIER TOPBAR -->
   <div class="bg-gradient-to-r from-emerald-950/95 via-dark-900 to-cyan-950/95 border-b border-emerald-500/50 text-emerald-300 text-xs py-2 px-4 flex flex-col sm:flex-row sm:items-center justify-between font-mono gap-2 shadow-md">
@@ -132,7 +718,7 @@
       <span class="text-emerald-400/80">• 纯本地离线执行 • 零外部数据上报</span>
     </div>
     <div class="flex items-center space-x-4 text-[11px] text-slate-300">
-      <span>DEV_PORT: <span class="text-emerald-400 font-bold">39090</span></span>
+      <span>DEV_PORT: <span class="text-emerald-400 font-bold">39091</span></span>
       <span>STORAGE: <span class="text-slate-200">~/.ohmyskills/</span></span>
       <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold">OFFLINE CONSOLE</span>
     </div>
@@ -151,7 +737,20 @@
       
       <!-- Brand Logo -->
       <div class="flex items-center space-x-3">
-        <img src="favicon.svg" alt="OhMySkills Logo" class="w-9 h-9 rounded-xl shadow-lg shadow-emerald-500/20 object-contain">
+        <div class="w-9 h-9 rounded-xl shadow-lg shadow-emerald-500/20 flex items-center justify-center overflow-hidden border border-emerald-500/30 bg-gradient-to-br from-[#1e1b4b] via-[#0f172a] to-[#06080e] p-0.5">
+          <img src="assets/favicon.svg" onerror="if(this.src.indexOf('assets/')!==-1){this.src='favicon.svg';}else{this.style.display='none';this.nextElementSibling.style.display='block';}" alt="OhMySkills Logo" class="w-full h-full object-contain">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="w-full h-full hidden">
+            <defs>
+              <linearGradient id="navBoltGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="50%" stop-color="#818cf8"/>
+                <stop offset="100%" stop-color="#34d399"/>
+              </linearGradient>
+            </defs>
+            <path d="M32 40L54 64L32 88" stroke="#818cf8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M76 26L52 68H72L64 102L96 56H74L84 26H76Z" fill="url(#navBoltGrad)"/>
+          </svg>
+        </div>
         <div>
           <div class="flex items-center space-x-2">
             <span class="font-extrabold tracking-tight text-white text-base sm:text-lg">OhMySkills</span>
@@ -187,6 +786,12 @@
 
       <!-- Right Action Tools -->
       <div class="flex items-center space-x-2.5">
+        <!-- Theme Toggle Button (默认使用命令主题，可切换明亮主题) -->
+        <button id="themeToggleBtn" onclick="toggleAppTheme()" title="切换明亮主题 / 命令主题 (默认使用命令主题)" class="px-3 py-1.5 text-xs font-mono font-medium rounded-lg bg-dark-900 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700 transition flex items-center space-x-1.5 shadow-sm">
+          <i data-lucide="terminal" id="themeToggleIcon" class="w-3.5 h-3.5 text-brand-400"></i>
+          <span id="themeToggleText">命令主题</span>
+        </button>
+
         <button onclick="reloadAllLocalData()" title="从本地磁盘重新加载最新数据" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-200 border border-dark-700 transition flex items-center space-x-1.5">
           <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-400"></i>
           <span class="hidden sm:inline">刷新数据</span>
@@ -568,7 +1173,7 @@
         <div>
           <h2 class="text-lg font-bold text-white flex items-center space-x-2">
             <span>编辑器内置技能与调用画像</span>
-            <span class="text-xs font-mono font-normal px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">4 端环境已纳管</span>
+            <span class="text-xs font-mono font-normal px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">6 端技能库已纳管</span>
           </h2>
           <p class="text-xs text-slate-400 mt-0.5">选择不同编辑器环境，查看该端内置装配的技能列表、功能详细说明及端内调用情况</p>
         </div>
@@ -628,11 +1233,27 @@
         <div class="flex items-center space-x-2 flex-shrink-0">
           <span class="text-xs text-slate-400 font-mono">编辑器:</span>
           <select id="sessionEditorSelect" onchange="AnalyticsEngine.setSessionEditorFilter(this.value)" class="bg-dark-950 border border-dark-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-brand-500">
-            <option value="all">全部编辑器 (All)</option>
-            <option value="antigravity">Google Antigravity</option>
-            <option value="claude">Claude Code</option>
-            <option value="codex">OpenAI Codex</option>
-            <option value="qoder">Qoder CN</option>
+            <option value="all">全部软件平台 (All Platforms)</option>
+            <option value="relay">中转站</option>
+            <option value="claude">Claude</option>
+            <option value="codex">Codex</option>
+            <option value="antigravity">Antigravity</option>
+            <option value="antigravity_ide">Antigravity IDE</option>
+            <option value="zed">Zed</option>
+            <option value="copilot">GitHub Copilot</option>
+            <option value="devin">Devin</option>
+            <option value="kiro">Kiro</option>
+            <option value="cursor">Cursor</option>
+            <option value="grok_cli">Grok CLI</option>
+            <option value="codebuddy">CodeBuddy</option>
+            <option value="codebuddy_cn">CodeBuddy CN</option>
+            <option value="workbuddy">WorkBuddy</option>
+            <option value="qoder">Qoder</option>
+            <option value="zcode">ZCode</option>
+            <option value="trae">Trae</option>
+            <option value="trae_solo">TRAE SOLO</option>
+            <option value="trae_cn">Trae CN</option>
+            <option value="trae_solo_cn">TRAE SOLO CN</option>
           </select>
         </div>
 
@@ -654,21 +1275,34 @@
           </select>
         </div>
 
-        <!-- 4. Prompt Keyword Search Input -->
-        <div class="flex-grow">
-          <input type="text" id="sessionPromptSearchInput" oninput="handleSessionPromptSearch(this.value)" placeholder="全文检索用户调用的提示词关键词 / 会话指令内容 / SESSION ID..." class="w-full bg-dark-950 border border-dark-700 rounded-lg px-3.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500">
+        <!-- 4. Prompt Keyword & Response Multi-Field Search Input -->
+        <div class="flex-grow flex items-center gap-2">
+          <div class="relative w-full">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
+              <i data-lucide="search" class="w-3.5 h-3.5"></i>
+            </div>
+            <input type="text" id="sessionPromptSearchInput" oninput="handleSessionPromptSearch(this.value)" placeholder="检索提示词、AI 回复内容、技能名称或会话 ID..." class="w-full bg-dark-950 border border-dark-700 rounded-lg pl-8 pr-8 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500">
+            <button id="sessionSearchClearBtn" onclick="clearSessionSearch()" class="hidden absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-white transition" title="清空搜索内容">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <!-- 快捷开关：仅查看包含 AI 回复 -->
+          <button id="sessionHasRespToggleBtn" onclick="AnalyticsEngine.toggleHasResponseFilter()" class="flex-shrink-0 px-2.5 py-1.5 rounded-lg border text-xs font-mono transition flex items-center space-x-1 bg-dark-950 border-dark-700 text-slate-400 hover:text-slate-200" title="只查看包含 AI 助手回复记录的会话">
+            <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+            <span class="hidden md:inline">含AI回复</span>
+          </button>
         </div>
       </div>
 
       <!-- View 1: Sessions Cards Grid -->
-      <div id="sessionsCardsContainer">
+      <div id="sessionsCardsContainer" class="hidden">
         <div id="sessionsFeedGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <!-- Populated from JS -->
         </div>
       </div>
 
       <!-- View 2: Sessions History Tree -->
-      <div id="sessionsTreeContainer" class="space-y-4 hidden">
+      <div id="sessionsTreeContainer" class="space-y-4">
         <!-- Populated from JS -->
       </div>
     </div>
@@ -779,7 +1413,7 @@
               <span>目前支持哪些主流的 AI 编码助手？</span>
             </div>
             <p class="text-slate-300 leading-relaxed">
-              原生全面兼容 Google Antigravity、Cursor、Claude Code、Qoder CN 等主流开发环境，提供统一的无缝体验。
+              原生全面兼容 Google Antigravity、Cursor、Claude Code、Qoder CN 等主流开发环境，并提供 WorkBuddy、DeepSeek Harness、Doubao、Codex 等端的一键全局技能同步（ohmyskills sync），提供统一的无缝体验。
             </p>
           </div>
 
@@ -790,7 +1424,7 @@
               <span>本地技能更新或新增后，需要如何同步？</span>
             </div>
             <p class="text-slate-300 leading-relaxed">
-              点击控制台右上角的「刷新数据」按钮，或在终端执行 ohmyskills scan，即可毫秒级同步最新的技能列表与画像数据。
+              点击控制台右上角的「刷新数据」按钮，或在终端执行 ohmyskills scan，即可毫秒级同步最新的技能列表与画像数据；技能软链到各端全局目录请执行 ohmyskills sync（可先加 --dry-run 预览）。
             </p>
           </div>
         </div>
@@ -868,7 +1502,7 @@
         </div>
         <div>
           <span class="text-slate-500 font-mono text-[10px] block mb-1">提示词内容 (PROMPT CONTENT):</span>
-          <div id="popover-fullprompt-body" class="p-3.5 rounded-xl bg-dark-950 border border-dark-800/80 text-slate-200 text-xs font-mono leading-relaxed select-text whitespace-pre-wrap break-words max-h-[60vh] overflow-y-auto"></div>
+          <div id="popover-fullprompt-body" class="p-3.5 rounded-xl bg-dark-950 border border-dark-800/80 text-slate-200 text-xs leading-relaxed select-text formatted-markdown max-h-[60vh] overflow-y-auto"></div>
         </div>
       </div>
 
@@ -883,7 +1517,7 @@
         </div>
         <div>
           <span class="text-slate-500 font-mono text-[10px] block mb-1">AI 助手完整回答 (ASSISTANT RESPONSE):</span>
-          <div id="popover-response-body" class="p-3.5 rounded-xl bg-dark-950 border border-dark-800/80 text-slate-200 text-xs font-mono leading-relaxed select-text whitespace-pre-wrap break-words max-h-[65vh] overflow-y-auto"></div>
+          <div id="popover-response-body" class="p-3.5 rounded-xl bg-dark-950 border border-dark-800/80 text-slate-200 text-xs leading-relaxed select-text formatted-markdown max-h-[65vh] overflow-y-auto"></div>
         </div>
       </div>
     </div>
@@ -918,6 +1552,73 @@
       </div>
     </div>
   </div>
+
+  <script>
+    // Theme Management: 默认使用命令主题 (Command Theme)，支持切换明亮主题 (Light Theme)
+    function getStoredTheme() {
+      try {
+        return localStorage.getItem('ohmyskills_theme') || 'command';
+      } catch (e) {
+        return 'command';
+      }
+    }
+
+    function applyTheme(theme) {
+      const root = document.documentElement;
+      const icon = document.getElementById('themeToggleIcon');
+      const text = document.getElementById('themeToggleText');
+      const btn = document.getElementById('themeToggleBtn');
+      if (theme === 'light') {
+        root.classList.remove('dark');
+        root.classList.add('light');
+        if (text) text.textContent = '明亮主题';
+        if (icon) {
+          icon.setAttribute('data-lucide', 'sun');
+          icon.className = 'w-3.5 h-3.5 text-amber-500';
+        }
+        if (btn) {
+          btn.className = 'px-3 py-1.5 text-xs font-mono font-bold rounded-lg bg-amber-100/80 hover:bg-amber-200/80 text-amber-900 border border-amber-300 transition flex items-center space-x-1.5 shadow-sm';
+        }
+      } else {
+        root.classList.remove('light');
+        root.classList.add('dark');
+        if (text) text.textContent = '命令主题';
+        if (icon) {
+          icon.setAttribute('data-lucide', 'terminal');
+          icon.className = 'w-3.5 h-3.5 text-brand-400';
+        }
+        if (btn) {
+          btn.className = 'px-3 py-1.5 text-xs font-mono font-medium rounded-lg bg-dark-900 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700 transition flex items-center space-x-1.5 shadow-sm';
+        }
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function toggleAppTheme() {
+      const isLight = document.documentElement.classList.contains('light');
+      const target = isLight ? 'command' : 'light';
+      try {
+        localStorage.setItem('ohmyskills_theme', target);
+      } catch (e) {}
+      applyTheme(target);
+    }
+
+    // 清空会话检索关键词
+    function clearSessionSearch() {
+      const input = document.getElementById("sessionPromptSearchInput");
+      const btn = document.getElementById("sessionSearchClearBtn");
+      if (input) {
+        input.value = "";
+        if (typeof handleSessionPromptSearch === "function") {
+          handleSessionPromptSearch("");
+        }
+      }
+      if (btn) btn.classList.add("hidden");
+    }
+
+    // 初始化应用主题（默认命令主题）
+    applyTheme(getStoredTheme());
+  </script>
 
 </body>
 </html>

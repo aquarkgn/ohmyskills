@@ -252,14 +252,6 @@ fn common_run(a: &str, b: &str) -> usize {
     best
 }
 
-#[cfg(test)]
-fn tokens(text: &str) -> Vec<String> {
-    text.split(|c: char| !c.is_alphanumeric() && c != '_')
-        .filter(|t| t.chars().count() >= 2)
-        .map(|t| t.to_string())
-        .collect()
-}
-
 fn round2(v: f64) -> f64 {
     (v * 100.0).round() / 100.0
 }
