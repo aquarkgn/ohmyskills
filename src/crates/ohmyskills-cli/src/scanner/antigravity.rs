@@ -1,0 +1,179 @@
+use crate::catalog::dirs_home;
+use crate::models::SessionInvocation;
+use crate::scanner::{clean_prompt_full, clean_prompt_text, format_unix_timestamp, parse_iso_timestamp};
+use serde_json::Value;
+use std::collections::HashSet;
+use std::fs::File;
+use std::io::{BufRead, BufReader};
+
+struct Turn {
+    user_input: String,
+    prompt_snippet: String,
+    ts: i64,
+    time_str: String,
+    matched_skills: Vec<String>,
+    assistant_response: String,
+}
+
+pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
+    let mut results = Vec::new();
+    let brain_dir = dirs_home().join(".gemini").join("antigravity").join("brain");
+    if !brain_dir.exists() {
+        return results;
+    }
+
+    let entries = match std::fs::read_dir(&brain_dir) {
+        Ok(e) => e,
+        Err(_) => return results,
+    };
+
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_dir() {
+            continue;
+        }
+
+        let session_id = entry.file_name().to_string_lossy().to_string();
+        let transcript_path = path.join(".system_generated").join("logs").join("transcript.jsonl");
+        if !transcript_path.exists() {
+            continue;
+        }
+
+        if let Ok(file) = File::open(&transcript_path) {
+            let reader = BufReader::new(file);
+            let mut current_turn: Option<Turn> = None;
+
+            let commit_turn = |turn_opt: Option<Turn>, out: &mut Vec<SessionInvocation>| {
+                if let Some(t) = turn_opt {
+                    if t.user_input.trim().is_empty() {
+                        return;
+                    }
+                    if t.matched_skills.is_empty() {
+                        out.push(SessionInvocation {
+                            id: format!("antigravity-{}-{}", session_id, t.ts),
+                            editor: "antigravity".to_string(),
+                            session_id: session_id.clone(),
+                            timestamp: t.ts,
+                            formatted_time: t.time_str.clone(),
+                            user_input: t.user_input,
+                            matched_skill: String::new(),
+                            prompt_snippet: t.prompt_snippet,
+                            assistant_response: t.assistant_response.clone(),
+                        });
+                    } else {
+                        for skill in &t.matched_skills {
+                            out.push(SessionInvocation {
+                                id: format!("antigravity-{}-{}-{}", session_id, skill, t.ts),
+                                editor: "antigravity".to_string(),
+                                session_id: session_id.clone(),
+                                timestamp: t.ts,
+                                formatted_time: t.time_str.clone(),
+                                user_input: t.user_input.clone(),
+                                matched_skill: skill.clone(),
+                                prompt_snippet: t.prompt_snippet.clone(),
+                                assistant_response: t.assistant_response.clone(),
+                            });
+                        }
+                    }
+                }
+            };
+
+            for line in reader.lines().flatten() {
+                if line.trim().is_empty() {
+                    continue;
+                }
+
+                if let Ok(val) = serde_json::from_str::<Value>(&line) {
+                    let step_type = val.get("type").and_then(|v| v.as_str()).unwrap_or("");
+                    let content = val.get("content").and_then(|v| v.as_str()).unwrap_or("");
+                    let created_at = val.get("created_at").and_then(|v| v.as_str()).unwrap_or("");
+
+                    if step_type == "USER_INPUT" {
+                        // 结算前一个回合
+                        commit_turn(current_turn.take(), &mut results);
+
+                        let ts = parse_iso_timestamp(created_at).unwrap_or(0);
+                        let time_str = format_unix_timestamp(ts);
+                        let full = clean_prompt_full(content);
+                        let snip = clean_prompt_text(content);
+
+                        let mut matched = Vec::new();
+                        // 检查显式 slash 命令
+                        for skill in known_skills {
+                            let slash_cmd = format!("/{}", skill);
+                            if content.contains(&slash_cmd) && !matched.contains(skill) {
+                                matched.push(skill.clone());
+                            }
+                        }
+
+                        current_turn = Some(Turn {
+                            user_input: full,
+                            prompt_snippet: snip,
+                            ts,
+                            time_str,
+                            matched_skills: matched,
+                            assistant_response: String::new(),
+                        });
+                        continue;
+                    }
+
+                    if step_type == "PLANNER_RESPONSE" && !content.trim().is_empty() {
+                        if let Some(ref mut turn) = current_turn {
+                            let text = content.trim();
+                            if !text.is_empty() {
+                                if !turn.assistant_response.is_empty() {
+                                    turn.assistant_response.push_str("\n\n");
+                                }
+                                if turn.assistant_response.len() < 30000 {
+                                    let remaining = 30000 - turn.assistant_response.len();
+                                    if text.len() > remaining {
+                                        turn.assistant_response.push_str(&text[..remaining]);
+                                        turn.assistant_response.push_str("\n\n...(部分过长内容已截断)");
+                                    } else {
+                                        turn.assistant_response.push_str(text);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 检查响应或工具调用中的技能关联
+                    if let Some(ref mut turn) = current_turn {
+                        // 1. 检查 <SKILL> 标签
+                        if let Some(start) = content.find("<SKILL>The user requested you read and use the \"") {
+                            let sub = &content[start + 48..];
+                            if let Some(end) = sub.find("\"") {
+                                let skill_name = sub[..end].to_string();
+                                if !turn.matched_skills.contains(&skill_name) {
+                                    turn.matched_skills.push(skill_name);
+                                }
+                            }
+                        }
+
+                        // 2. 检查 tool_calls
+                        if let Some(tool_calls) = val.get("tool_calls").and_then(|v| v.as_array()) {
+                            for tc in tool_calls {
+                                let args_str = tc.get("args").map(|v| v.to_string()).unwrap_or_default();
+                                for skill in known_skills {
+                                    let pattern1 = format!("/skills/{}/SKILL.md", skill);
+                                    let pattern2 = format!("skills/{}/SKILL.md", skill);
+                                    let pattern3 = format!("load {} ", skill);
+                                    if (args_str.contains(&pattern1) || args_str.contains(&pattern2) || args_str.contains(&pattern3))
+                                        && !turn.matched_skills.contains(skill)
+                                    {
+                                        turn.matched_skills.push(skill.clone());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 结算文件最后一个回合
+            commit_turn(current_turn.take(), &mut results);
+        }
+    }
+
+    results
+}

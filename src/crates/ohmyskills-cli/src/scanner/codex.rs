@@ -1,0 +1,201 @@
+use crate::catalog::dirs_home;
+use crate::models::SessionInvocation;
+use crate::scanner::{clean_prompt_full, clean_prompt_text, format_unix_timestamp, parse_iso_timestamp};
+use serde_json::Value;
+use std::collections::HashSet;
+use std::fs::File;
+use std::io::{BufRead, BufReader};
+use std::path::Path;
+
+struct CodexTurn {
+    user_input: String,
+    prompt_snippet: String,
+    ts: i64,
+    time_str: String,
+    matched_skills: Vec<String>,
+    assistant_response: String,
+}
+
+pub fn scan_codex(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
+    let mut results = Vec::new();
+    let codex_dir = dirs_home().join(".codex");
+    if !codex_dir.exists() {
+        return results;
+    }
+
+    // 1. Scan history.jsonl
+    let history_file = codex_dir.join("history.jsonl");
+    if history_file.exists() {
+        if let Ok(file) = File::open(&history_file) {
+            let reader = BufReader::new(file);
+            for line in reader.lines().flatten() {
+                if line.trim().is_empty() {
+                    continue;
+                }
+                if let Ok(val) = serde_json::from_str::<Value>(&line) {
+                    let text = val.get("text").and_then(|v| v.as_str()).unwrap_or("");
+                    if text.trim().is_empty() {
+                        continue;
+                    }
+                    let session_id = val.get("session_id").and_then(|v| v.as_str()).unwrap_or("codex-history");
+                    let ts = val.get("ts").and_then(|v| v.as_i64()).unwrap_or(0);
+                    let formatted_time = format_unix_timestamp(ts);
+                    let full = clean_prompt_full(text);
+                    let snip = clean_prompt_text(text);
+
+                    let mut matched = Vec::new();
+                    for skill in known_skills {
+                        let slash_cmd = format!("/{}", skill);
+                        if (text.contains(&slash_cmd) || text.contains(skill)) && !matched.contains(skill) {
+                            matched.push(skill.clone());
+                        }
+                    }
+
+                    if matched.is_empty() {
+                        results.push(SessionInvocation {
+                            id: format!("codex-hist-{}-{}", session_id, ts),
+                            editor: "codex".to_string(),
+                            session_id: session_id.to_string(),
+                            timestamp: ts,
+                            formatted_time,
+                            user_input: full,
+                            matched_skill: String::new(),
+                            prompt_snippet: snip,
+                            assistant_response: String::new(),
+                        });
+                    } else {
+                        for skill in matched {
+                            results.push(SessionInvocation {
+                                id: format!("codex-hist-{}-{}-{}", session_id, skill, ts),
+                                editor: "codex".to_string(),
+                                session_id: session_id.to_string(),
+                                timestamp: ts,
+                                formatted_time: formatted_time.clone(),
+                                user_input: full.clone(),
+                                matched_skill: skill,
+                                prompt_snippet: snip.clone(),
+                                assistant_response: String::new(),
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 2. Scan sessions/YYYY/MM/DD/rollout-*.jsonl
+    let sessions_dir = codex_dir.join("sessions");
+    if sessions_dir.exists() {
+        walk_codex_sessions(&sessions_dir, known_skills, &mut results);
+    }
+
+    results
+}
+
+fn walk_codex_sessions(dir: &Path, known_skills: &HashSet<String>, results: &mut Vec<SessionInvocation>) {
+    let entries = match std::fs::read_dir(dir) {
+        Ok(e) => e,
+        Err(_) => return,
+    };
+
+    for entry in entries.flatten() {
+        let p = entry.path();
+        if p.is_dir() {
+            walk_codex_sessions(&p, known_skills, results);
+        } else if p.extension().map(|s| s == "jsonl").unwrap_or(false) {
+            let session_id = p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+            if let Ok(file) = File::open(&p) {
+                let reader = BufReader::new(file);
+                let mut current_turn: Option<CodexTurn> = None;
+
+                let commit_turn = |turn_opt: Option<CodexTurn>, out: &mut Vec<SessionInvocation>| {
+                    if let Some(t) = turn_opt {
+                        if t.user_input.trim().is_empty() {
+                            return;
+                        }
+                        if t.matched_skills.is_empty() {
+                            out.push(SessionInvocation {
+                                id: format!("codex-{}-{}", session_id, t.ts),
+                                editor: "codex".to_string(),
+                                session_id: session_id.clone(),
+                                timestamp: t.ts,
+                                formatted_time: t.time_str.clone(),
+                                user_input: t.user_input,
+                                matched_skill: String::new(),
+                                prompt_snippet: t.prompt_snippet,
+                                assistant_response: t.assistant_response.clone(),
+                            });
+                        } else {
+                            for skill in &t.matched_skills {
+                                out.push(SessionInvocation {
+                                    id: format!("codex-{}-{}-{}", session_id, skill, t.ts),
+                                    editor: "codex".to_string(),
+                                    session_id: session_id.clone(),
+                                    timestamp: t.ts,
+                                    formatted_time: t.time_str.clone(),
+                                    user_input: t.user_input.clone(),
+                                    matched_skill: skill.clone(),
+                                    prompt_snippet: t.prompt_snippet.clone(),
+                                    assistant_response: t.assistant_response.clone(),
+                                });
+                            }
+                        }
+                    }
+                };
+
+                for line in reader.lines().flatten() {
+                    if line.trim().is_empty() {
+                        continue;
+                    }
+                    if let Ok(val) = serde_json::from_str::<Value>(&line) {
+                        let ts_str = val.get("timestamp").and_then(|v| v.as_str()).unwrap_or("");
+                        let parsed_ts = parse_iso_timestamp(ts_str).unwrap_or(0);
+
+                        if let Some(payload) = val.get("payload") {
+                            if let Some(text) = payload.get("text").and_then(|v| v.as_str()) {
+                                if !text.trim().is_empty() && !text.starts_with("<") {
+                                    commit_turn(current_turn.take(), results);
+
+                                    let time_str = format_unix_timestamp(parsed_ts);
+                                    let full = clean_prompt_full(text);
+                                    let snip = clean_prompt_text(text);
+
+                                    let mut matched = Vec::new();
+                                    for skill in known_skills {
+                                        let slash_cmd = format!("/{}", skill);
+                                        if text.contains(&slash_cmd) && !matched.contains(skill) {
+                                            matched.push(skill.clone());
+                                        }
+                                    }
+
+                                    current_turn = Some(CodexTurn {
+                                        user_input: full,
+                                        prompt_snippet: snip,
+                                        ts: parsed_ts,
+                                        time_str,
+                                        matched_skills: matched,
+                                        assistant_response: String::new(),
+                                    });
+                                    continue;
+                                }
+                            }
+                        }
+
+                        if let Some(ref mut turn) = current_turn {
+                            let line_str = line.as_str();
+                            for skill in known_skills {
+                                let slash_cmd = format!("/{}", skill);
+                                let pattern = format!("{}/SKILL.md", skill);
+                                if (line_str.contains(&slash_cmd) || line_str.contains(&pattern)) && !turn.matched_skills.contains(skill) {
+                                    turn.matched_skills.push(skill.clone());
+                                }
+                            }
+                        }
+                    }
+                }
+
+                commit_turn(current_turn.take(), results);
+            }
+        }
+    }
+}

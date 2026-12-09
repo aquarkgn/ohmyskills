@@ -1,0 +1,132 @@
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SkillMeta {
+    pub name: String,
+    pub description: String,
+    pub domain: String,
+    pub domain_name: String,
+    pub triggers: Vec<String>,
+    pub path: String,
+    pub prompts: Vec<PromptExample>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PromptExample {
+    pub title: String,
+    pub prompt: String,
+    pub scenario: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct Registry {
+    pub updated_at: String,
+    pub total: usize,
+    pub domains: HashMap<String, usize>,
+    pub skills: HashMap<String, SkillMeta>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct PromptHistoryItem {
+    pub prompt: String,
+    pub count: u64,
+    pub created_at: u64,
+    pub last_used: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct HistoryRecord {
+    pub skill_name: String,
+    pub count: u64,
+    pub last_used: u64, // Unix timestamp in seconds
+    #[serde(default)]
+    pub prompts: Vec<PromptHistoryItem>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct HistoryStore {
+    pub records: HashMap<String, HistoryRecord>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RouteCandidate {
+    pub skill: SkillMeta,
+    pub score: f64,
+    pub match_reason: String,
+    pub history_count: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct SessionInvocation {
+    pub id: String,
+    pub editor: String,       // "antigravity" | "claude" | "codex" | "qoder" | "cursor"
+    pub session_id: String,
+    pub timestamp: i64,       // Unix timestamp in seconds
+    pub formatted_time: String,// e.g. "2026-10-26 14:35:41"
+    pub user_input: String,
+    pub matched_skill: String,
+    pub prompt_snippet: String,
+    #[serde(default)]
+    pub assistant_response: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct EditorStats {
+    pub editor: String,
+    pub total_calls: u64,
+    pub skill_distribution: HashMap<String, u64>,
+    pub sessions_count: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct SkillAnalytics {
+    pub skill_name: String,
+    pub total_count: u64,
+    pub last_used: u64,
+    pub formatted_last_used: String,
+    pub by_editor: HashMap<String, u64>,
+    pub top_prompts: Vec<PromptHistoryItem>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct SessionMessageItem {
+    pub step_index: usize,
+    pub timestamp: i64,
+    pub formatted_time: String,
+    pub user_prompt: String,
+    pub matched_skill: String, // 命中技能名称，无关联为空 ""
+    #[serde(default)]
+    pub assistant_response: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct SessionGroup {
+    pub session_id: String,
+    pub editor: String,
+    pub start_time: i64,
+    pub formatted_start_time: String,
+    pub last_time: i64,
+    pub formatted_last_time: String,
+    pub message_count: usize,
+    pub skills_used: Vec<String>,
+    pub messages: Vec<SessionMessageItem>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct AnalyticsReport {
+    pub updated_at: String,
+    pub total_invocations: u64,
+    pub skills_summary: HashMap<String, SkillAnalytics>,
+    pub editor_stats: HashMap<String, EditorStats>,
+    pub recent_invocations: Vec<SessionInvocation>,
+    #[serde(default)]
+    pub sessions_tree: Vec<SessionGroup>,
+}
+
+#[allow(dead_code)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct ScanState {
+    pub file_mtimes: HashMap<String, u64>,
+    pub last_scanned_at: u64,
+}
