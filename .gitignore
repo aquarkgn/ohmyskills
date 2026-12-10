@@ -48,3 +48,4 @@ dist-app/
 
 # DSH plugin build output (rebuilt by scripts/install-dsh-plugin.sh)
 /integrations/dsh-plugin/build/
+.vercel

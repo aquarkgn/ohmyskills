@@ -11,6 +11,7 @@
 //! 5. 同步后回读校验，结果写入 `~/.ohmyskills/sync_report.json`。
 
 use crate::catalog::{dirs_home, get_ohmyskills_dir};
+use crate::paths::resolve_platform_path;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
@@ -27,7 +28,7 @@ pub struct SourceSkill {
     pub platform_managed: bool,
 }
 
-/// 单个编辑器端的全局技能目录。
+/// 单个编辑器端的全局技能目录与适配元信息。
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EditorTarget {
     pub id: String,
@@ -36,6 +37,69 @@ pub struct EditorTarget {
     pub note: String,
     #[serde(default)]
     pub default_enabled: bool,
+    #[serde(default)]
+    pub vendor: String,
+    #[serde(default)]
+    pub product: String,
+    #[serde(default = "default_region")]
+    pub region: String,
+    #[serde(default = "default_kind")]
+    pub kind: String,
+    #[serde(default = "default_sync_mode")]
+    pub sync_mode: String,
+    #[serde(default)]
+    pub aliases: Vec<String>,
+    #[serde(default)]
+    pub installed: bool,
+    #[serde(default)]
+    pub verified: bool,
+}
+
+fn default_region() -> String {
+    "global".into()
+}
+fn default_kind() -> String {
+    "ide".into()
+}
+fn default_sync_mode() -> String {
+    "symlink_dir".into()
+}
+
+#[derive(Debug, Deserialize)]
+struct EditorsRegistryFile {
+    editors: Vec<EditorManifest>,
+}
+
+#[derive(Debug, Deserialize)]
+struct EditorManifest {
+    id: String,
+    #[serde(default)]
+    aliases: Vec<String>,
+    name: String,
+    vendor: String,
+    product: String,
+    region: String,
+    kind: String,
+    sync_mode: String,
+    #[serde(default)]
+    default_enabled: bool,
+    #[serde(default)]
+    verified: bool,
+    #[serde(default)]
+    note: String,
+    #[serde(default)]
+    detect_markers: Vec<String>,
+    paths: PlatformPaths,
+}
+
+#[derive(Debug, Deserialize)]
+struct PlatformPaths {
+    #[serde(default)]
+    macos: Vec<String>,
+    #[serde(default)]
+    windows: Vec<String>,
+    #[serde(default)]
+    linux: Vec<String>,
 }
 
 /// 一个技能在一个端上的处理结果。
@@ -112,87 +176,84 @@ fn path_string(p: &Path) -> String {
     p.to_string_lossy().to_string()
 }
 
-/// 九个编辑器端的全局技能目录。
-///
-/// 目录约定均按本机真实安装路径固定：DeepSeek Harness 实测只发现
-/// `~/.agents/skills`；Antigravity 从 `~/.gemini/config/skills` 读取（该目录为
-/// 自定义目录，内置技能仍在 `~/.gemini/antigravity/builtin/skills`，不会被清理）；
-/// Qoder CN 使用 `~/.qoder-cn/skills`（非 `~/.qoder`）；千问办公使用 `~/.qwenworkcn/skills`
-/// （非 `~/.qwen`，且保留内置实体目录不覆盖）；VS Code / Copilot 使用 `~/.copilot/skills`。
+const EDITORS_MANIFEST_JSON: &str = include_str!("../../../../data/editors.json");
+
+fn select_os_candidates(paths: &PlatformPaths) -> &[String] {
+    if cfg!(target_os = "windows") {
+        &paths.windows
+    } else if cfg!(target_os = "macos") {
+        &paths.macos
+    } else {
+        &paths.linux
+    }
+}
+
+fn resolve_target_path(paths: &PlatformPaths) -> PathBuf {
+    let candidates = select_os_candidates(paths);
+    let resolved_list: Vec<PathBuf> = candidates
+        .iter()
+        .map(|tpl| resolve_platform_path(tpl))
+        .collect();
+    if let Some(existing) = resolved_list.iter().find(|p| p.exists()) {
+        return existing.clone();
+    }
+    if let Some(parent_existing) = resolved_list
+        .iter()
+        .find(|p| p.parent().map(|par| par.exists()).unwrap_or(false))
+    {
+        return parent_existing.clone();
+    }
+    resolved_list
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| dirs_home().join(".ohmyskills").join("unknown"))
+}
+
+fn detect_installed(markers: &[String], target_dir: &Path) -> bool {
+    if target_dir.exists() {
+        return true;
+    }
+    markers
+        .iter()
+        .any(|m| resolve_platform_path(m).exists())
+}
+
+/// 从 `data/editors.json` 单一真身加载全球前 30 大厂 AI 助手全矩阵（含国内外双版与多平台路径）。
 pub fn default_targets() -> Vec<EditorTarget> {
-    let home = dirs_home();
-    vec![
-        EditorTarget {
-            id: "cursor".into(),
-            name: "Cursor".into(),
-            dir: home.join(".cursor").join("skills"),
-            note: "Cursor 全局技能".into(),
-            default_enabled: true,
-        },
-        EditorTarget {
-            id: "claude".into(),
-            name: "Claude".into(),
-            dir: home.join(".claude").join("skills"),
-            note: "Claude Code 全局技能".into(),
-            default_enabled: true,
-        },
-        EditorTarget {
-            id: "codex".into(),
-            name: "Codex".into(),
-            dir: home.join(".codex").join("skills"),
-            note: "OpenAI Codex 全局技能".into(),
-            default_enabled: true,
-        },
-        EditorTarget {
-            id: "antigravity".into(),
-            name: "Antigravity".into(),
-            dir: home.join(".gemini").join("config").join("skills"),
-            note: "Google Antigravity 全局自定义技能".into(),
-            default_enabled: true,
-        },
-        EditorTarget {
-            id: "copilot".into(),
-            name: "VS Code / Copilot".into(),
-            dir: home.join(".copilot").join("skills"),
-            note: "VS Code / GitHub Copilot 全局技能".into(),
-            default_enabled: false,
-        },
-        EditorTarget {
-            id: "deepseek".into(),
-            name: "DeepSeek Harness".into(),
-            dir: home.join(".agents").join("skills"),
-            note: "DeepSeek Harness 全局技能目录".into(),
-            default_enabled: false,
-        },
-        EditorTarget {
-            id: "qoder-cn".into(),
-            name: "Qoder CN".into(),
-            dir: home.join(".qoder-cn").join("skills"),
-            note: "Qoder CN 全局技能".into(),
-            default_enabled: false,
-        },
-        EditorTarget {
-            id: "workbuddy".into(),
-            name: "WorkBuddy".into(),
-            dir: home.join(".workbuddy").join("skills"),
-            note: "WorkBuddy 全局技能".into(),
-            default_enabled: false,
-        },
-        EditorTarget {
-            id: "doubao".into(),
-            name: "Doubao".into(),
-            dir: home.join(".doubao").join("skills"),
-            note: "Doubao 全局技能".into(),
-            default_enabled: false,
-        },
-        EditorTarget {
-            id: "qwenworkcn".into(),
-            name: "QwenWorkCN".into(),
-            dir: home.join(".qwenworkcn").join("skills"),
-            note: "千问办公全局技能".into(),
-            default_enabled: false,
-        },
-    ]
+    let parsed: EditorsRegistryFile = serde_json::from_str(EDITORS_MANIFEST_JSON)
+        .expect("embedded data/editors.json must be valid JSON");
+
+    parsed
+        .editors
+        .into_iter()
+        .map(|m| {
+            let dir = resolve_target_path(&m.paths);
+            let installed = detect_installed(&m.detect_markers, &dir);
+            EditorTarget {
+                id: m.id,
+                name: m.name,
+                dir,
+                note: m.note,
+                default_enabled: m.default_enabled,
+                vendor: m.vendor,
+                product: m.product,
+                region: m.region,
+                kind: m.kind,
+                sync_mode: m.sync_mode,
+                aliases: m.aliases,
+                installed,
+                verified: m.verified,
+            }
+        })
+        .collect()
+}
+
+/// 仅返回当前本机实际检测到安装痕迹的 AI 助手端。
+pub fn detect_installed_targets() -> Vec<EditorTarget> {
+    default_targets()
+        .into_iter()
+        .filter(|t| t.installed)
+        .collect()
 }
 
 /// 默认源目录，支持通过 `OHMYSKILLS_SOURCES` 环境变量覆盖（冒号分隔）。
@@ -518,16 +579,120 @@ fn verify_target(target: &EditorTarget) -> (usize, Vec<String>) {
     (ok, broken)
 }
 
-/// 核心流程：扫描源 → 逐端三态处理 → 回读校验 → 落 sync_report.json。
+const RULE_BLOCK_START: &str = "<!-- OHMYSKILLS:START -->";
+const RULE_BLOCK_END: &str = "<!-- OHMYSKILLS:END -->";
+
+fn render_rule_block(skills: &[SourceSkill]) -> String {
+    let mut out = String::new();
+    out.push_str(RULE_BLOCK_START);
+    out.push_str("\n# OhMySkills Dynamic Skills Index\n\n");
+    for s in skills.iter().filter(|s| !s.platform_managed) {
+        out.push_str(&format!("- `{}`: `{}`\n", s.name, path_string(&s.path)));
+    }
+    out.push_str(RULE_BLOCK_END);
+    out.push('\n');
+    out
+}
+
+fn sync_rule_file_target(
+    skills: &[SourceSkill],
+    target: &EditorTarget,
+    dry_run: bool,
+    report: &mut EditorReport,
+) {
+    let block = render_rule_block(skills);
+    let existing = fs::read_to_string(&target.dir).unwrap_or_default();
+    let next_content = if let (Some(start), Some(end)) =
+        (existing.find(RULE_BLOCK_START), existing.find(RULE_BLOCK_END))
+    {
+        if end > start {
+            let after_end = end + RULE_BLOCK_END.len();
+            let tail = existing[after_end..].trim_start_matches('\n');
+            if tail.is_empty() {
+                format!("{}{}", &existing[..start], block)
+            } else {
+                format!("{}{}\n{}", &existing[..start], block, tail)
+            }
+        } else {
+            format!("{}\n\n{}", existing.trim_end(), block)
+        }
+    } else if existing.trim().is_empty() {
+        block
+    } else {
+        format!("{}\n\n{}", existing.trim_end(), block)
+    };
+
+    if existing == next_content {
+        report.kept += 1;
+        report.entries.push(SyncEntry {
+            name: "__rule_file__".into(),
+            source: path_string(&target.dir),
+            status: "kept".into(),
+            detail: "单文件规则索引已是最新".into(),
+        });
+        return;
+    }
+
+    let is_new = !target.dir.exists();
+    if !dry_run {
+        if let Some(parent) = target.dir.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        if let Err(e) = fs::write(&target.dir, &next_content) {
+            report.conflicts += 1;
+            report.entries.push(SyncEntry {
+                name: "__rule_file__".into(),
+                source: path_string(&target.dir),
+                status: "conflict".into(),
+                detail: format!("写入规则文件失败: {}", e),
+            });
+            return;
+        }
+    }
+    if is_new {
+        report.created += 1;
+    } else {
+        report.repaired += 1;
+    }
+    report.entries.push(SyncEntry {
+        name: "__rule_file__".into(),
+        source: path_string(&target.dir),
+        status: if is_new { "linked" } else { "repaired" }.into(),
+        detail: "已更新标记块技能索引".into(),
+    });
+}
+
+fn target_matches_filter(target: &EditorTarget, wanted: &[String]) -> bool {
+    if wanted.contains(&target.id.to_lowercase()) || wanted.contains(&target.name.to_lowercase()) {
+        return true;
+    }
+    target
+        .aliases
+        .iter()
+        .any(|a| wanted.contains(&a.to_lowercase()))
+}
+
+/// 核心流程：扫描源 → 逐端探测与适配同步 → 回读校验 → 落 sync_report.json。
 pub fn run_sync(dry_run: bool, only: Option<&[String]>, quiet: bool) -> std::io::Result<SyncReport> {
+    run_sync_with_options(dry_run, only, quiet, false)
+}
+
+/// 带探测控制选项的同步入口：`detect_only` 为 true 时仅同步本机已检测到安装痕迹的端。
+pub fn run_sync_with_options(
+    dry_run: bool,
+    only: Option<&[String]>,
+    quiet: bool,
+    detect_only: bool,
+) -> std::io::Result<SyncReport> {
     let sources = default_sources();
     let (skills, mut warnings) = collect_sources(&sources);
 
     let mut targets = default_targets();
+    let explicit_filter = only.is_some();
     if let Some(filter) = only {
         let wanted: Vec<String> = filter.iter().map(|s| s.to_lowercase()).collect();
         if !wanted.iter().any(|w| w == "all") {
-            targets.retain(|t| wanted.contains(&t.id) || wanted.contains(&t.name.to_lowercase()));
+            targets.retain(|t| target_matches_filter(t, &wanted));
         }
         if targets.is_empty() {
             return Err(std::io::Error::new(
@@ -535,8 +700,10 @@ pub fn run_sync(dry_run: bool, only: Option<&[String]>, quiet: bool) -> std::io:
                 format!("未匹配到任何编辑器端: {:?}", filter),
             ));
         }
+    } else if detect_only {
+        targets.retain(|t| t.installed);
     } else {
-        targets.retain(|t| t.default_enabled);
+        targets.retain(|t| t.default_enabled && t.installed);
     }
 
     if skills.is_empty() {
@@ -564,6 +731,43 @@ pub fn run_sync(dry_run: bool, only: Option<&[String]>, quiet: bool) -> std::io:
             skipped: 0,
             entries: Vec::new(),
         };
+
+        if !explicit_filter && !target.installed {
+            editor_report.skipped += 1;
+            report.editors.push(editor_report);
+            continue;
+        }
+
+        if target.sync_mode == "project_export" {
+            editor_report.skipped += 1;
+            editor_report.entries.push(SyncEntry {
+                name: "__project_export__".into(),
+                source: path_string(&target.dir),
+                status: "skipped".into(),
+                detail: "云端/项目级端不参与全局同步，请在项目目录导出".into(),
+            });
+            report.editors.push(editor_report);
+            continue;
+        }
+
+        if target.sync_mode == "rule_file" {
+            sync_rule_file_target(&skills, target, dry_run, &mut editor_report);
+            if !quiet {
+                println!(
+                    "  - {} [{}|rule_file]: 新建 {} / 更新 {} / 已存在 {} / 冲突 {}  ({})",
+                    editor_report.name,
+                    editor_report.id,
+                    editor_report.created,
+                    editor_report.repaired,
+                    editor_report.kept,
+                    editor_report.conflicts,
+                    editor_report.dir
+                );
+            }
+            report.editors.push(editor_report);
+            continue;
+        }
+
         for skill in &skills {
             if skill.platform_managed && target.dir.join(&skill.name).exists() {
                 editor_report.skipped += 1;
@@ -583,7 +787,6 @@ pub fn run_sync(dry_run: bool, only: Option<&[String]>, quiet: bool) -> std::io:
                 warnings.push(format!("[{}] 校验发现悬空链接: {}", target.id, name));
             }
             if ok > 0 || editor_report.created > 0 || editor_report.repaired > 0 {
-                // 回读通过数仅作信息记录
                 editor_report
                     .entries
                     .push(SyncEntry {
@@ -635,18 +838,30 @@ mod tests {
     }
 
     #[test]
-    fn default_targets_cover_all_editors_under_home() {
+    fn default_targets_cover_global_top30_matrix() {
         let targets = default_targets();
-        assert_eq!(targets.len(), 10);
+        assert!(targets.len() >= 35, "expected >= 35 editor targets, got {}", targets.len());
         let enabled_ids: Vec<&str> = targets
             .iter()
             .filter(|t| t.default_enabled)
             .map(|t| t.id.as_str())
             .collect();
         assert_eq!(enabled_ids, vec!["cursor", "claude", "codex", "antigravity"]);
-        for t in &targets {
-            assert!(t.dir.starts_with(dirs_home()));
-        }
+        assert!(targets.iter().any(|t| t.id == "qoder" && t.region == "global"));
+        assert!(targets.iter().any(|t| t.id == "qoder-cn" && t.region == "cn"));
+        assert!(targets.iter().any(|t| t.id == "trae" && t.region == "global"));
+        assert!(targets.iter().any(|t| t.id == "trae-cn" && t.region == "cn"));
+        assert!(targets.iter().any(|t| t.id == "codebuddy" && t.region == "global"));
+        assert!(targets.iter().any(|t| t.id == "codebuddy-cn" && t.region == "cn"));
+    }
+
+    #[test]
+    fn alias_filter_matches_legacy_underscore_ids() {
+        let targets = default_targets();
+        let qoder_cn = targets.iter().find(|t| t.id == "qoder-cn").unwrap();
+        assert!(target_matches_filter(qoder_cn, &["qoder_cn".into()]));
+        let trae_cn = targets.iter().find(|t| t.id == "trae-cn").unwrap();
+        assert!(target_matches_filter(trae_cn, &["trae_cn".into()]));
     }
 
     #[test]

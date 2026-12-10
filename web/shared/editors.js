@@ -312,6 +312,58 @@ const EDITORS_REGISTRY = {
     builtinTools: ["STDIO Servers", "SSE Transports"],
     format: "json",
     description: "开放模型上下文协议。"
+  },
+  // 25. DeepSeek Harness
+  deepseek: {
+    id: "deepseek",
+    aliases: ["deepseek-harness", "agents"],
+    name: "DeepSeek Harness",
+    badge: "DeepSeek",
+    color: "#3b82f6",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9" stroke="#3b82f6" stroke-width="2"/><path d="M8 12H16M12 8V16" stroke="#60a5fa" stroke-width="2" stroke-linecap="round"/></svg>`,
+    configPaths: ["~/.agents/skills/"],
+    builtinTools: ["Agent Skills", "CLI Execution"],
+    format: "skill_md",
+    description: "DeepSeek 智能体执行环境。"
+  },
+  // 26. OpenCode
+  opencode: {
+    id: "opencode",
+    aliases: ["open-code"],
+    name: "OpenCode",
+    badge: "OpenCode CLI",
+    color: "#10b981",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="4" width="18" height="16" rx="3" stroke="#10b981" stroke-width="2"/><path d="M8 9L11 12L8 15M13 15H16" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    configPaths: ["~/.config/opencode/skills/", "~/.opencode/skills/"],
+    builtinTools: ["OpenCode Skills", "TUI Agent"],
+    format: "skill_md",
+    description: "开源终端 AI 编程智能体。"
+  },
+  // 27. Doubao
+  doubao: {
+    id: "doubao",
+    aliases: ["doubao-desktop"],
+    name: "Doubao",
+    badge: "字节豆包",
+    color: "#38bdf8",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9" stroke="#38bdf8" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="#38bdf8"/></svg>`,
+    configPaths: ["~/.doubao/skills/"],
+    builtinTools: ["Desktop Skills"],
+    format: "skill_md",
+    description: "字节跳动豆包桌面端技能环境。"
+  },
+  // 28. QwenWorkCN
+  qwenworkcn: {
+    id: "qwenworkcn",
+    aliases: ["qwen-work-cn"],
+    name: "QwenWorkCN",
+    badge: "千问办公",
+    color: "#6366f1",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="18" height="18" rx="4" stroke="#6366f1" stroke-width="2"/><path d="M8 12H16" stroke="#818cf8" stroke-width="2" stroke-linecap="round"/></svg>`,
+    configPaths: ["~/.qwenworkcn/skills/"],
+    builtinTools: ["Workspace Skills"],
+    format: "skill_md",
+    description: "阿里千问办公桌面端技能环境。"
   }
 };
 

@@ -6,11 +6,14 @@
 
 const I18N_TRANSLATIONS = {
   en: {
-    // Brand & Header
+    // Page & Brand & Header
+    "page.title": "OhMySkills — AI Agent Skills & Rules Governance Workbench",
+    "brand.open_source": "Open Source",
     "brand.badge": "100% Free & BSL 1.1 Licensed",
     "brand.tagline": "AI Skills & Rules Governance Workbench • Zero-Backend & 100% Private",
     "nav.features": "Features",
-    "nav.demos": "Showcase & Demos",
+    "nav.demos": "Demos",
+    "nav.directory": "Rules Directory",
     "nav.architecture": "Architecture",
     "nav.install": "Install CLI",
     "nav.workbench": "Online Workbench",
@@ -32,6 +35,7 @@ const I18N_TRANSLATIONS = {
     "hero.title_gradient": "Zero Context Bloat. Zero Configuration Drift.",
     "hero.subtitle": "The ultimate governance workbench for Cursor Rules, Claude Skills, Antigravity, and Windsurf. Perform instant AST linting, quantify per-turn token waste, compile modular meta-routers, and sync bi-directionally—100% private in your browser.",
     "hero.cta_open_app": "Launch Online Workbench",
+    "hero.cta_directory": "Browse Rules Directory",
     "hero.cta_demo": "Load Production Demo (Instant Health Check)",
     "hero.cta_drag": "Drop Local Project Folder",
     "hero.terminal_title": "One-line local installation via terminal",
@@ -41,8 +45,9 @@ const I18N_TRANSLATIONS = {
     "hero.editors_hint": "Hover to view auto-setup prompt • Click to launch editor & install",
 
     // Features Bento
-    "features.kicker": "Zero-Compromise Engineering",
+    "features.kicker": "ZERO-COMPROMISE ENGINEERING",
     "features.title": "Engineered for Context Efficiency & Deterministic Prompts",
+    "features.title_html": "ENGINEERED FOR <span class=\"text-[#d1fe17]\">DETERMINISTIC</span> PROMPTS",
     "features.subtitle": "Eliminate static token overhead, prevent rule collisions, and maintain a single source of truth across all AI coding assistants.",
     "features.card1_title": "100% Client-Side Privacy",
     "features.card1_desc": "Executes entirely in browser memory and local CLI. Even with network disconnected, parsing and AST linting function at full speed. Your internal code standards never touch a remote server.",
@@ -61,8 +66,27 @@ const I18N_TRANSLATIONS = {
     "demos.tab_analytics": "Multi-Editor Analytics",
     "demos.tab_tokens": "Token Savings & Linting",
     "demos.tab_cross": "Cross-Editor Compiling",
-    "demos.analytics_title": "Multi-Editor Local Session Log Scanner & 3D Perspective Analytics",
+    "demos.analytics_title": "Multi-Editor Local Session Log Scanner & Telemetry",
+    "demos.analytics_desc": "Aggregates local invocations across Cursor, Claude Code, Codex, and Antigravity.",
     "demos.analytics_badge": "Generated locally via: <code class=\"text-purple-300 font-mono bg-cosmos-950 px-2 py-0.5 rounded border border-purple-900\">ohmyskills open</code>",
+    "demos.stat1_label": "Indexed Skills",
+    "demos.stat1_sub": "Canonical SSOT",
+    "demos.stat2_label": "Editors Synced",
+    "demos.stat2_sub": "Zero Drift",
+    "demos.stat3_label": "Avg Context Saved",
+    "demos.stat3_sub": "On-demand routing",
+    "demos.stat4_label": "Scan Latency",
+    "demos.stat4_sub": "Rust Core Engine",
+    "demos.tokens_title": "Context Bloat Reduction (Eager vs. Meta-Router)",
+    "demos.tokens_desc": "Stop injecting 40KB of static rules into every turn. Load only matched skills.",
+    "demos.tokens_before_tag": "BEFORE • EAGER LOADING",
+    "demos.tokens_before_val": "18,420 tokens / turn",
+    "demos.tokens_before_desc": "Every rule file injected unconditionally across sessions, degrading reasoning accuracy.",
+    "demos.tokens_after_tag": "AFTER • META-ROUTER",
+    "demos.tokens_after_val": "1,120 tokens / turn",
+    "demos.tokens_after_desc": "Lightweight semantic index routes directly to the exact SKILL.md needed.",
+    "demos.cross_title": "Single Source of Truth -> Multi-Editor Artifacts",
+    "demos.cross_desc": "Author once in Markdown, compile to native editor specifications cleanly.",
 
     // Workbench
     "workbench.kicker": "Live Inspection & Governance",
@@ -136,40 +160,54 @@ const I18N_TRANSLATIONS = {
     "registries.empty": "No community rules found matching",
 
     // Downloads
-    "download.kicker": "Developer Tooling",
-    "download.title": "Install OhMySkills CLI",
-    "download.subtitle": "File system daemon that watches rule directories and synchronizes changes across editors in sub-milliseconds.",
-    "download.mac_title": "Universal Script (macOS / Linux)",
-    "download.mac_desc": "Zero-dependency static installer script. Supports macOS Apple Silicon / Intel and Linux distros.",
-    "download.mac_btn": "Download Script",
-    "download.linux_title": "Direct Raw Script",
-    "download.linux_desc": "Direct installation via GitHub raw official repository endpoint.",
-    "download.linux_btn": "Copy Install Command",
+    "download.kicker": "LOCAL INSTALLATION",
+    "download.title": "GET OHMYSKILLS",
+    "download.subtitle": "Install the native Rust CLI binary or launch the zero-install browser workbench.",
+    "download.mac_platform": "macOS / Apple Silicon & Intel",
+    "download.mac_title": "Install CLI via Shell",
+    "download.mac_desc": "Single-binary Rust engine with zero runtime dependencies.",
+    "download.mac_btn": "Copy Install Command",
+    "download.btn_releases": "GitHub Releases",
+    "download.linux_platform": "Linux / WSL2 & Browser",
+    "download.linux_title": "Online Workbench & Linux",
+    "download.linux_desc": "Open local rule folders directly in your browser or run on Ubuntu/Debian.",
+    "download.linux_btn": "Launch Online Workbench",
+    "download.btn_directory": "Rules Directory",
     "download.win_title": "Package Managers (In Review)",
     "download.win_desc": "Homebrew Formula and NPM global packages are currently in community review.",
     "download.win_btn": "View GitHub Releases",
 
-    // Architecture 4-Step Pipeline (Replaces Child Story)
-    "story.kicker": "Deterministic Pipeline",
+    // Architecture 3-Step Pipeline
+    "story.kicker": "WORKFLOW & ARCHITECTURE",
     "story.title": "How OhMySkills Governs Your AI Context",
-    "story.subtitle": "A structured four-stage workflow designed to maintain high prompt accuracy while slashing token overhead.",
+    "story.title_html": "THREE STEPS. <span class=\"text-[#d1fe17]\">NOTHING TO LEARN.</span>",
+    "story.subtitle": "A structured workflow designed to maintain high prompt accuracy while slashing token overhead.",
     "story.card1_tag": "STAGE 1: AST INGESTION",
-    "story.card1_title": "Zero-Ingress Local Directory Parsing",
-    "story.card1_desc": "Reads .cursor/rules, .claude/skills, and markdown prompt files via the browser-native File System Access API. Parses YAML frontmatter into structured AST models completely in-memory.",
+    "story.card1_title": "Scan Local Skill Tree",
+    "story.card1_desc": "Index your existing skills, prompts, and project rules into a unified local repository with zero cloud upload.",
     "story.card2_tag": "STAGE 2: LINT & AUTO-FIX",
-    "story.card2_title": "Token Overhead Quantification & Conflict Resolution",
-    "story.card2_desc": "Calculates precise static token weights per turn. Disables eager alwaysApply flags that bloat context, detects conflicting directives, and resolves syntax anomalies in 1 click.",
+    "story.card2_title": "Compile & Deduplicate",
+    "story.card2_desc": "Lint frontmatter, measure token cost, and compile an on-demand meta-router tailored for each AI coding agent.",
     "story.card3_tag": "STAGE 3: META-ROUTING",
-    "story.card3_title": "Dynamic On-Demand Prompt Compilation",
-    "story.card3_desc": "Synthesizes dozens of fragmented rule files into a single high-efficiency meta-router table. AI models activate specific skills strictly when relevant code context or intent triggers match.",
+    "story.card3_title": "Sync Across Editors",
+    "story.card3_desc": "Distribute canonical specs to Antigravity, Cursor, Claude Code, and Windsurf in one atomic command.",
     "story.card4_tag": "STAGE 4: SYNC & EXPORT",
     "story.card4_title": "Bidirectional Local Sync & Multi-Platform Bundling",
     "story.card4_desc": "Write optimizations directly back to your local disk with native file write-handles, or export standardized configuration archives for Cursor, Claude Code, Antigravity, and Copilot.",
 
-    // Backward-compat aliases
-    "faq.kicker": "Deterministic Pipeline",
-    "faq.title": "How OhMySkills Governs Your AI Context",
-    "faq.subtitle": "A structured four-stage workflow designed to maintain high prompt accuracy while slashing token overhead.",
+    // FAQ
+    "faq.kicker": "FAQ",
+    "faq.title": "QUESTIONS, ANSWERED.",
+    "faq.title_html": "QUESTIONS, <span class=\"text-[#d1fe17]\">ANSWERED.</span>",
+    "faq.subtitle": "Everything you need to know about local privacy, editor compatibility, and CLI installation.",
+    "faq.q1": "Does OhMySkills upload my code or prompts to a server?",
+    "faq.a1": "No. Both the CLI and the online workbench execute 100% locally in your environment or browser memory. Zero telemetry and zero remote data ingress.",
+    "faq.q2": "Which AI coding editors are supported out of the box?",
+    "faq.a2": "Google Antigravity, Claude Code, Cursor, VS Code Copilot, Windsurf Cascade, Codex CLI, and Qoder CN.",
+    "faq.q3": "How does the Meta-Router reduce context token bloat?",
+    "faq.a3": "Instead of loading every rule file into the system prompt on every turn, OhMySkills compiles a compact semantic routing index so the agent only reads the relevant skill when triggered.",
+    "faq.q4": "Can I browse curated rule templates before installing?",
+    "faq.a4_html": "Yes. Visit the <a href=\"/directory.html\" class=\"text-[#d1fe17] underline underline-offset-4\">Rules Directory</a> to inspect production-ready rule templates across frameworks and languages.",
 
     // Modals
     "modal.router_title": "Master Meta-Router Prompt",
@@ -187,6 +225,22 @@ const I18N_TRANSLATIONS = {
     "sponsor.link": "Claim $100 Credits →",
 
     // Footer
+    "footer.desc": "Canonical AI agent skills & rules governance workbench. 100% local-first, zero context bloat.",
+    "footer.cta": "Launch Workbench",
+    "footer.col_product": "PRODUCT",
+    "footer.col_resources": "RESOURCES",
+    "footer.col_oss": "OPEN SOURCE",
+    "footer.link_features": "Features",
+    "footer.link_demos": "Live Demos",
+    "footer.link_workbench": "Online Workbench",
+    "footer.link_install": "Install CLI",
+    "footer.link_directory": "Rules Directory",
+    "footer.link_changelog": "Changelog",
+    "footer.link_faq": "FAQ",
+    "footer.link_sitemap": "Sitemap",
+    "footer.link_releases": "Releases",
+    "footer.link_issues": "Issues",
+    "footer.copyright": "© 2026 OhMySkills. Open Source under BSL 1.1.",
     "footer.rights": "• Private AI Skill Hub • 100% Local Execution",
     "footer.cli": "Local CLI",
     "footer.changelog": "Changelog",
@@ -194,6 +248,7 @@ const I18N_TRANSLATIONS = {
     "footer.github": "GitHub Open Source",
 
     // Alerts / Toasts
+    "toast.copied_editor": "Copied {name} install prompt",
     "alert.autofix_success": "Auto-Fix Complete! Resolved {count} rule issues. Health upgraded to {grade} ({score}/100)!",
     "alert.saved_preset": "Workspace preset '{name}' saved successfully!",
     "alert.prompt_copied": "Copied instructions for '{name}' to clipboard!",
@@ -201,11 +256,14 @@ const I18N_TRANSLATIONS = {
   },
 
   zh: {
-    // Brand & Header
+    // Page & Brand & Header
+    "page.title": "OhMySkills — AI 编程助手技能与规则治理工作台",
+    "brand.open_source": "开源免费",
     "brand.badge": "永久免费 • BSL 1.1 协议",
     "brand.tagline": "AI 编程助手技能与规则治理体系 • 0 后端极速私有",
     "nav.features": "核心特性",
     "nav.demos": "效果演示",
+    "nav.directory": "规则广场",
     "nav.architecture": "治理架构",
     "nav.install": "安装 CLI",
     "nav.workbench": "在线工作台",
@@ -227,6 +285,7 @@ const I18N_TRANSLATIONS = {
     "hero.title_gradient": "告别上下文膨胀，终结配置漂移",
     "hero.subtitle": "专为 Cursor Rules、Claude Skills、Antigravity 与 Windsurf 打造的全流程治理工作台。毫秒级 Frontmatter AST 诊断、每轮对话 Token 消耗量化、单点动态路由编译与原位双向同步——纯客户端内存执行，隐私 100% 安全。",
     "hero.cta_open_app": "在线打开治理工作台",
+    "hero.cta_directory": "浏览规则广场",
     "hero.cta_demo": "加载生产级演示栈（秒级体检）",
     "hero.cta_drag": "拖入本地项目规则目录",
     "hero.terminal_title": "终端一行命令极速安装",
@@ -238,6 +297,7 @@ const I18N_TRANSLATIONS = {
     // Features Bento
     "features.kicker": "严谨工程标准",
     "features.title": "专为 Context 上下文效率与确定性 Prompt 设计",
+    "features.title_html": "专为 <span class=\"text-[#d1fe17]\">确定性提示词</span> 与上下文效率打造",
     "features.subtitle": "消除静态 Token 负荷，阻断规则冲突，在所有 AI 助手之间建立统一的工程规范真理源。",
     "features.card1_title": "100% 客户端沙盒执行，零隐私泄露",
     "features.card1_desc": "完全在浏览器内存与本地环境运行。即使彻底拔掉网线，规则解析与 AST 诊断依然满速运转。代码规范、内部 Prompt 绝不经过任何外部服务器。",
@@ -257,7 +317,26 @@ const I18N_TRANSLATIONS = {
     "demos.tab_tokens": "Token 减负与 AST 诊断",
     "demos.tab_cross": "跨编辑器一键编译",
     "demos.analytics_title": "跨平台多编辑器会话日志扫描与三维度透视分析",
+    "demos.analytics_desc": "本地聚合 Cursor、Claude Code、Codex 与 Antigravity 的多端会话调用记录。",
     "demos.analytics_badge": "在本地安装运行后生成: <code class=\"text-purple-300 font-mono bg-cosmos-950 px-2 py-0.5 rounded border border-purple-900\">ohmyskills open</code>",
+    "demos.stat1_label": "已索引技能",
+    "demos.stat1_sub": "统一规范真理源",
+    "demos.stat2_label": "已同步编辑器",
+    "demos.stat2_sub": "零配置漂移",
+    "demos.stat3_label": "平均节省上下文",
+    "demos.stat3_sub": "按需动态路由",
+    "demos.stat4_label": "扫描延迟",
+    "demos.stat4_sub": "Rust 原生引擎",
+    "demos.tokens_title": "上下文膨胀消减（全量平铺 vs. Meta-Router 动态路由）",
+    "demos.tokens_desc": "停止在每一轮对话强行塞入 40KB 静态规则，仅按需加载命中的技能。",
+    "demos.tokens_before_tag": "优化前 • 全量静态加载",
+    "demos.tokens_before_val": "18,420 tokens / 轮",
+    "demos.tokens_before_desc": "所有规则文件在每轮会话无差别注入上下文，严重稀释模型推理注意力。",
+    "demos.tokens_after_tag": "优化后 • META-ROUTER 路由",
+    "demos.tokens_after_val": "1,120 tokens / 轮",
+    "demos.tokens_after_desc": "轻量级语义索引按需精准路由，仅在触发时读取目标 SKILL.md 规范。",
+    "demos.cross_title": "单一真理源 -> 多编辑器原生规范产物",
+    "demos.cross_desc": "使用 Markdown 编写一次规则，自动编译输出各主流编辑器原生配置文件。",
 
     // Workbench
     "workbench.kicker": "实时审查与治理",
@@ -331,40 +410,54 @@ const I18N_TRANSLATIONS = {
     "registries.empty": "未找到匹配开源技能规则",
 
     // Downloads
-    "download.kicker": "开发者工具链",
-    "download.title": "安装 OhMySkills 命令行工具",
-    "download.subtitle": "深度集成文件系统，实时监听规则目录变动，毫秒级跨 IDE 同步。",
-    "download.mac_title": "通用一键安装脚本 (macOS / Linux)",
-    "download.mac_desc": "零外部依赖静态执行脚本，支持 Apple Silicon / Intel 及常见 Linux 发行版。",
-    "download.mac_btn": "下载安装脚本",
-    "download.linux_title": "GitHub 官方直连脚本",
-    "download.linux_desc": "通过 GitHub 官方 Raw 地址直接获取最新安装脚本执行。",
-    "download.linux_btn": "复制 Linux 安装命令",
+    "download.kicker": "本地安装",
+    "download.title": "获取 OhMySkills",
+    "download.subtitle": "安装原生 Rust CLI 命令行工具，或直接启动零安装的浏览器在线工作台。",
+    "download.mac_platform": "macOS / Apple Silicon 与 Intel",
+    "download.mac_title": "通过终端安装 CLI",
+    "download.mac_desc": "单二进制 Rust 原生引擎，零运行时外部依赖。",
+    "download.mac_btn": "复制安装命令",
+    "download.btn_releases": "GitHub 发布页",
+    "download.linux_platform": "Linux / WSL2 与浏览器",
+    "download.linux_title": "在线工作台与 Linux",
+    "download.linux_desc": "直接在浏览器中打开本地规则文件夹，或在 Ubuntu/Debian 终端运行。",
+    "download.linux_btn": "打开在线工作台",
+    "download.btn_directory": "规则广场",
     "download.win_title": "包管理器 (社区审核中)",
     "download.win_desc": "Homebrew Formula 与 NPM 全局包正处于社区提审阶段，敬请期待。",
     "download.win_btn": "访问 GitHub Releases",
 
-    // Architecture 4-Step Pipeline
-    "story.kicker": "确定性工程链路",
+    // Architecture 3-Step Pipeline
+    "story.kicker": "工作流与架构",
     "story.title": "OhMySkills 治理全流程架构",
-    "story.subtitle": "严谨的四阶段工作流，在最大化提升 Prompt 精确度的同时，强力压缩 Token 开销。",
+    "story.title_html": "三步完成治理。<span class=\"text-[#d1fe17]\">零学习成本。</span>",
+    "story.subtitle": "严谨的工作流设计，在最大化提升 Prompt 精确度的同时，强力压缩 Token 开销。",
     "story.card1_tag": "阶段 1：AST 语法提取",
-    "story.card1_title": "本地目录安全解析，零数据外流",
-    "story.card1_desc": "利用浏览器原生 File System Access API 深度读取 .cursor/rules、.claude/skills 及 Markdown 文件，内存流式解析 Frontmatter 语法。",
+    "story.card1_title": "扫描本地技能树",
+    "story.card1_desc": "将现有的技能、提示词与项目规则索引到统一的本地仓库中，全程零云端上传。",
     "story.card2_tag": "阶段 2：体检与自愈",
-    "story.card2_title": "Token 负荷量化与冲突智能解除",
-    "story.card2_desc": "计算每轮对话的静态 Token 负荷。智能剥离导致上下文膨胀的 alwaysApply 标记，排查规则同名冲突与过时指令，一键升级评级至 A+。",
+    "story.card2_title": "编译与去重体检",
+    "story.card2_desc": "校验 Frontmatter 语法，量化 Token 开销，并为每款 AI 编程助手编译按需触发的 Meta-Router。",
     "story.card3_tag": "阶段 3：路由编译",
-    "story.card3_title": "单点动态 Meta-Router 编译生成",
-    "story.card3_desc": "将分散的多条长尾规则编译收敛为高密度按需调度索引表。仅当用户意图或代码文件匹配触发词时按需挂载，上下文精简 85% 以上。",
+    "story.card3_title": "跨编辑器一键同步",
+    "story.card3_desc": "一条原子化命令即可将统一规范精准同步至 Antigravity、Cursor、Claude Code 与 Windsurf。",
     "story.card4_tag": "阶段 4：原位写回与导出",
     "story.card4_title": "磁盘原位双向同步与多平台打包",
     "story.card4_desc": "直接通过本地文件写句柄原位保存修改，亦可一键打包符合 Cursor、Claude、Antigravity 和 Copilot 规范的标准工程压缩包。",
 
-    // Backward-compat aliases
-    "faq.kicker": "确定性工程链路",
-    "faq.title": "OhMySkills 治理全流程架构",
-    "faq.subtitle": "严谨的四阶段工作流，在最大化提升 Prompt 精确度的同时，强力压缩 Token 开销。",
+    // FAQ
+    "faq.kicker": "常见问题",
+    "faq.title": "常见疑问，一次解答。",
+    "faq.title_html": "常见疑问，<span class=\"text-[#d1fe17]\">一次解答。</span>",
+    "faq.subtitle": "关于本地隐私安全、编辑器兼容性以及 CLI 命令行安装的常见说明。",
+    "faq.q1": "OhMySkills 会把我的代码或提示词上传到服务器吗？",
+    "faq.a1": "不会。CLI 工具和在线工作台均 100% 在您的本地环境或浏览器内存中运行，零遥测、零数据外发。",
+    "faq.q2": "开箱即支持哪些 AI 编程编辑器？",
+    "faq.a2": "原生支持 Google Antigravity、Claude Code、Cursor、VS Code Copilot、Windsurf Cascade、Codex CLI 与 Qoder CN。",
+    "faq.q3": "Meta-Router 是如何减少上下文 Token 膨胀的？",
+    "faq.a3": "OhMySkills 不会在每轮对话中全量注入所有规则文件，而是编译一份紧凑的语义路由索引表，仅在命中触发条件时按需读取对应技能。",
+    "faq.q4": "安装前可以先浏览精选的规则模板吗？",
+    "faq.a4_html": "可以。访问 <a href=\"/directory.html\" class=\"text-[#d1fe17] underline underline-offset-4\">规则广场</a>，即可在线查看覆盖各主流框架与语言的工程级规则模板。",
 
     // Modals
     "modal.router_title": "Master Meta-Router 路由提示词",
@@ -382,13 +475,30 @@ const I18N_TRANSLATIONS = {
     "sponsor.link": "领取 $100 额度 →",
 
     // Footer
-    "footer.rights": "• Private AI Skill Hub • 100% Local Execution",
-    "footer.cli": "Local CLI",
-    "footer.changelog": "Changelog",
-    "footer.sitemap": "Sitemap",
-    "footer.github": "GitHub Open Source",
+    "footer.desc": "统一规范的 AI 编程助手技能与规则治理工作台。100% 本地优先，彻底告别上下文膨胀。",
+    "footer.cta": "启动工作台",
+    "footer.col_product": "产品",
+    "footer.col_resources": "资源",
+    "footer.col_oss": "开源项目",
+    "footer.link_features": "核心特性",
+    "footer.link_demos": "在线演示",
+    "footer.link_workbench": "在线工作台",
+    "footer.link_install": "安装 CLI",
+    "footer.link_directory": "规则广场",
+    "footer.link_changelog": "更新日志",
+    "footer.link_faq": "常见问题",
+    "footer.link_sitemap": "站点地图",
+    "footer.link_releases": "版本发布",
+    "footer.link_issues": "问题反馈",
+    "footer.copyright": "© 2026 OhMySkills. 基于 BSL 1.1 协议开源。",
+    "footer.rights": "• 私有 AI 技能中心 • 100% 本地执行",
+    "footer.cli": "本地 CLI",
+    "footer.changelog": "更新日志",
+    "footer.sitemap": "站点地图",
+    "footer.github": "GitHub 开源仓库",
 
     // Alerts / Toasts
+    "toast.copied_editor": "已复制 {name} 安装提示词",
     "alert.autofix_success": "自愈完成！成功修复 {count} 处规则冲突与膨胀，健康评级升级为 {grade} ({score}/100)！",
     "alert.saved_preset": "工作区预设 '{name}' 已保存成功！",
     "alert.prompt_copied": "已复制规则 '{name}' 正文至剪贴板！",
@@ -442,15 +552,27 @@ const I18n = {
 
     if (!btnEn || !btnZh) return;
 
+    const isAcidTheme = document.documentElement.classList.contains('dark');
+    const activeCls = isAcidTheme
+      ? "px-2 py-1 rounded-md text-[#1a1a1a] bg-[#d1fe17] font-bold transition"
+      : "px-2 py-0.5 rounded text-white bg-brand-600 font-bold shadow-sm transition";
+    const inactiveCls = isAcidTheme
+      ? "px-2 py-1 rounded-md text-[#a2a3a5] hover:text-white transition"
+      : "px-2 py-0.5 rounded text-slate-400 hover:text-slate-200 transition";
+
     if (this.currentLang === 'en') {
-      btnEn.className = "px-2 py-0.5 rounded text-white bg-brand-600 font-bold shadow-sm transition";
-      btnZh.className = "px-2 py-0.5 rounded text-slate-400 hover:text-slate-200 transition";
+      btnEn.className = activeCls;
+      btnZh.className = inactiveCls;
     } else {
-      btnZh.className = "px-2 py-0.5 rounded text-white bg-brand-600 font-bold shadow-sm transition";
-      btnEn.className = "px-2 py-0.5 rounded text-slate-400 hover:text-slate-200 transition";
+      btnZh.className = activeCls;
+      btnEn.className = inactiveCls;
     }
 
-    document.documentElement.lang = this.currentLang;
+    document.documentElement.lang = this.currentLang === 'zh' ? 'zh-CN' : 'en';
+    const pageTitle = this.t('page.title');
+    if (pageTitle && pageTitle !== 'page.title') {
+      document.title = pageTitle;
+    }
   },
 
   t(key, replacements = {}) {

@@ -54,6 +54,43 @@ pub fn data_file(name: &str) -> PathBuf {
     data_dir().join(name)
 }
 
+/// Resolve cross-platform path templates (`~/...`, `%USERPROFILE%`, `%APPDATA%`,
+/// `%LOCALAPPDATA%`, `$XDG_CONFIG_HOME`) into an absolute `PathBuf`.
+pub fn resolve_platform_path(template: &str) -> PathBuf {
+    let home = home_dir();
+    let home_str = home.to_string_lossy();
+    let mut resolved = template.trim().to_string();
+
+    if resolved == "~" {
+        return home;
+    }
+    if let Some(rest) = resolved.strip_prefix("~/") {
+        resolved = format!("{}/{}", home_str.trim_end_matches('/'), rest);
+    }
+
+    if resolved.contains("%USERPROFILE%") {
+        let up = std::env::var("USERPROFILE").unwrap_or_else(|_| home_str.to_string());
+        resolved = resolved.replace("%USERPROFILE%", up.trim_end_matches(['/', '\\']));
+    }
+    if resolved.contains("%APPDATA%") {
+        let appdata = std::env::var("APPDATA")
+            .unwrap_or_else(|_| format!("{}/AppData/Roaming", home_str.trim_end_matches('/')));
+        resolved = resolved.replace("%APPDATA%", appdata.trim_end_matches(['/', '\\']));
+    }
+    if resolved.contains("%LOCALAPPDATA%") {
+        let local = std::env::var("LOCALAPPDATA")
+            .unwrap_or_else(|_| format!("{}/AppData/Local", home_str.trim_end_matches('/')));
+        resolved = resolved.replace("%LOCALAPPDATA%", local.trim_end_matches(['/', '\\']));
+    }
+    if resolved.contains("$XDG_CONFIG_HOME") {
+        let xdg = std::env::var("XDG_CONFIG_HOME")
+            .unwrap_or_else(|_| format!("{}/.config", home_str.trim_end_matches('/')));
+        resolved = resolved.replace("$XDG_CONFIG_HOME", xdg.trim_end_matches('/'));
+    }
+
+    PathBuf::from(resolved)
+}
+
 /// Return `true` when `path` is one of the catalog entries worth scanning:
 /// a skill directory, or a loose Markdown file.
 pub fn is_catalog_entry(path: &Path) -> bool {
@@ -85,5 +122,15 @@ mod tests {
     #[test]
     fn legacy_data_root_name_is_not_the_current_one() {
         assert_ne!(LEGACY_DATA_DIR, DATA_DIR);
+    }
+
+    #[test]
+    fn resolve_platform_path_expands_tilde_and_xdg() {
+        let p = resolve_platform_path("~/.cursor/skills");
+        assert!(p.starts_with(home_dir()));
+        assert!(p.ends_with(".cursor/skills"));
+
+        let xdg = resolve_platform_path("$XDG_CONFIG_HOME/opencode/skills");
+        assert!(xdg.ends_with("opencode/skills"));
     }
 }

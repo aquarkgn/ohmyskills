@@ -208,13 +208,11 @@
     <div class="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
       <!-- Brand -->
       <a href="/" class="flex items-center gap-2.5 group flex-shrink-0">
-        <span class="w-7 h-7 rounded-lg bg-[#d1fe17] text-[#1a1a1a] flex items-center justify-center font-mono font-bold text-sm tracking-tighter">
-          O
-        </span>
+        <img src="/favicon.svg" alt="OhMySkills Logo" class="w-7 h-7 rounded-lg flex-shrink-0" />
         <span class="font-semibold tracking-tight text-[15px] text-white group-hover:text-[#d1fe17] transition-colors">
           OhMySkills
         </span>
-        <span class="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider rounded-full border border-white/10 text-[#a2a3a5] bg-white/[0.03]">
+        <span data-i18n="brand.open_source" class="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider rounded-full border border-white/10 text-[#a2a3a5] bg-white/[0.03]">
           Open Source
         </span>
       </a>
@@ -223,7 +221,7 @@
       <nav class="hidden md:flex items-center gap-7 text-[13px] font-medium text-[#a2a3a5]">
         <a href="#features" data-i18n="nav.features" class="hover:text-white transition-colors">Features</a>
         <a href="#demos" data-i18n="nav.demos" class="hover:text-white transition-colors">Demos</a>
-        <a href="/directory.html" class="hover:text-white transition-colors">Rules Directory</a>
+        <a href="/directory.html" data-i18n="nav.directory" class="hover:text-white transition-colors">Rules Directory</a>
         <a href="/app.html" data-i18n="nav.workbench" class="hover:text-white transition-colors">Workbench</a>
         <a href="/changelog/" data-i18n="nav.changelog" class="hover:text-white transition-colors">Changelog</a>
       </nav>
@@ -300,7 +298,7 @@
           </a>
           <a href="/directory.html" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/[0.025] hover:bg-white/[0.06] border border-white/10 text-xs text-[#a2a3a5] hover:text-white transition">
             <i data-lucide="book-open" class="w-3.5 h-3.5 text-[#a2a3a5]"></i>
-            <span>Browse Rules Directory</span>
+            <span data-i18n="hero.cta_directory">Browse Rules Directory</span>
           </a>
           <a href="#demos" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/[0.025] hover:bg-white/[0.06] border border-white/10 text-xs text-[#a2a3a5] hover:text-white transition">
             <i data-lucide="play" class="w-3.5 h-3.5 text-[#a2a3a5]"></i>
@@ -332,7 +330,7 @@
           <div class="text-[11px] font-mono uppercase tracking-widest text-[#6e6f71]" data-i18n="features.kicker">
             ZERO-COMPROMISE ENGINEERING
           </div>
-          <h2 class="atlas-display text-3xl sm:text-5xl uppercase text-white">
+          <h2 class="atlas-display text-3xl sm:text-5xl uppercase text-white" data-i18n-html="features.title_html">
             ENGINEERED FOR <span class="text-[#d1fe17]">DETERMINISTIC</span> PROMPTS
           </h2>
         </div>
@@ -436,30 +434,30 @@
               <h3 data-i18n="demos.analytics_title" class="text-base font-semibold text-white">
                 Multi-Editor Local Session Log Scanner &amp; Telemetry
               </h3>
-              <p class="text-xs text-[#a2a3a5] mt-1">Aggregates local invocations across Cursor, Claude Code, Codex, and Antigravity.</p>
+              <p data-i18n="demos.analytics_desc" class="text-xs text-[#a2a3a5] mt-1">Aggregates local invocations across Cursor, Claude Code, Codex, and Antigravity.</p>
             </div>
             <code class="px-3 py-1.5 rounded-lg bg-[#1a1c1e] border border-white/10 font-mono text-xs text-[#d1fe17]">ohmyskills open</code>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
             <div class="p-4 rounded-xl bg-[#131517] border border-white/[0.075]">
-              <div class="text-[10px] font-mono uppercase text-[#6e6f71]">Indexed Skills</div>
+              <div data-i18n="demos.stat1_label" class="text-[10px] font-mono uppercase text-[#6e6f71]">Indexed Skills</div>
               <div class="mt-2 text-2xl font-mono font-bold text-white">128</div>
-              <div class="mt-1 text-[11px] text-[#d1fe17]">Canonical SSOT</div>
+              <div data-i18n="demos.stat1_sub" class="mt-1 text-[11px] text-[#d1fe17]">Canonical SSOT</div>
             </div>
             <div class="p-4 rounded-xl bg-[#131517] border border-white/[0.075]">
-              <div class="text-[10px] font-mono uppercase text-[#6e6f71]">Editors Synced</div>
+              <div data-i18n="demos.stat2_label" class="text-[10px] font-mono uppercase text-[#6e6f71]">Editors Synced</div>
               <div class="mt-2 text-2xl font-mono font-bold text-white">6</div>
-              <div class="mt-1 text-[11px] text-[#a2a3a5]">Zero Drift</div>
+              <div data-i18n="demos.stat2_sub" class="mt-1 text-[11px] text-[#a2a3a5]">Zero Drift</div>
             </div>
             <div class="p-4 rounded-xl bg-[#131517] border border-white/[0.075]">
-              <div class="text-[10px] font-mono uppercase text-[#6e6f71]">Avg Context Saved</div>
+              <div data-i18n="demos.stat3_label" class="text-[10px] font-mono uppercase text-[#6e6f71]">Avg Context Saved</div>
               <div class="mt-2 text-2xl font-mono font-bold text-[#d1fe17]">85.4%</div>
-              <div class="mt-1 text-[11px] text-[#a2a3a5]">On-demand routing</div>
+              <div data-i18n="demos.stat3_sub" class="mt-1 text-[11px] text-[#a2a3a5]">On-demand routing</div>
             </div>
             <div class="p-4 rounded-xl bg-[#131517] border border-white/[0.075]">
-              <div class="text-[10px] font-mono uppercase text-[#6e6f71]">Scan Latency</div>
+              <div data-i18n="demos.stat4_label" class="text-[10px] font-mono uppercase text-[#6e6f71]">Scan Latency</div>
               <div class="mt-2 text-2xl font-mono font-bold text-white">0.8ms</div>
-              <div class="mt-1 text-[11px] text-[#a2a3a5]">Rust Core Engine</div>
+              <div data-i18n="demos.stat4_sub" class="mt-1 text-[11px] text-[#a2a3a5]">Rust Core Engine</div>
             </div>
           </div>
         </div>
@@ -468,21 +466,21 @@
         <div id="demo-pane-tokens" class="hidden space-y-6">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-white/[0.075]">
             <div>
-              <h3 class="text-base font-semibold text-white">Context Bloat Reduction (Eager vs. Meta-Router)</h3>
-              <p class="text-xs text-[#a2a3a5] mt-1">Stop injecting 40KB of static rules into every turn. Load only matched skills.</p>
+              <h3 data-i18n="demos.tokens_title" class="text-base font-semibold text-white">Context Bloat Reduction (Eager vs. Meta-Router)</h3>
+              <p data-i18n="demos.tokens_desc" class="text-xs text-[#a2a3a5] mt-1">Stop injecting 40KB of static rules into every turn. Load only matched skills.</p>
             </div>
             <code class="px-3 py-1.5 rounded-lg bg-[#1a1c1e] border border-white/10 font-mono text-xs text-[#d1fe17]">ohmyskills lint --tokens</code>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="p-5 rounded-xl bg-[#131517] border border-white/[0.075] space-y-2">
-              <div class="text-xs font-mono text-[#6e6f71]">BEFORE • EAGER LOADING</div>
-              <div class="text-2xl font-mono font-bold text-[#ff4d6d]">18,420 tokens / turn</div>
-              <p class="text-xs text-[#a2a3a5]">Every rule file injected unconditionally across sessions, degrading reasoning accuracy.</p>
+              <div data-i18n="demos.tokens_before_tag" class="text-xs font-mono text-[#6e6f71]">BEFORE • EAGER LOADING</div>
+              <div data-i18n="demos.tokens_before_val" class="text-2xl font-mono font-bold text-[#ff4d6d]">18,420 tokens / turn</div>
+              <p data-i18n="demos.tokens_before_desc" class="text-xs text-[#a2a3a5]">Every rule file injected unconditionally across sessions, degrading reasoning accuracy.</p>
             </div>
             <div class="p-5 rounded-xl bg-[#131517] border border-[#d1fe17]/30 space-y-2">
-              <div class="text-xs font-mono text-[#d1fe17]">AFTER • META-ROUTER</div>
-              <div class="text-2xl font-mono font-bold text-[#d1fe17]">1,120 tokens / turn</div>
-              <p class="text-xs text-[#a2a3a5]">Lightweight semantic index routes directly to the exact SKILL.md needed.</p>
+              <div data-i18n="demos.tokens_after_tag" class="text-xs font-mono text-[#d1fe17]">AFTER • META-ROUTER</div>
+              <div data-i18n="demos.tokens_after_val" class="text-2xl font-mono font-bold text-[#d1fe17]">1,120 tokens / turn</div>
+              <p data-i18n="demos.tokens_after_desc" class="text-xs text-[#a2a3a5]">Lightweight semantic index routes directly to the exact SKILL.md needed.</p>
             </div>
           </div>
         </div>
@@ -491,8 +489,8 @@
         <div id="demo-pane-cross" class="hidden space-y-6">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-white/[0.075]">
             <div>
-              <h3 class="text-base font-semibold text-white">Single Source of Truth -> Multi-Editor Artifacts</h3>
-              <p class="text-xs text-[#a2a3a5] mt-1">Author once in Markdown, compile to native editor specifications cleanly.</p>
+              <h3 data-i18n="demos.cross_title" class="text-base font-semibold text-white">Single Source of Truth -> Multi-Editor Artifacts</h3>
+              <p data-i18n="demos.cross_desc" class="text-xs text-[#a2a3a5] mt-1">Author once in Markdown, compile to native editor specifications cleanly.</p>
             </div>
             <code class="px-3 py-1.5 rounded-lg bg-[#1a1c1e] border border-white/10 font-mono text-xs text-[#d1fe17]">ohmyskills compile --all</code>
           </div>
@@ -520,7 +518,7 @@
         <div class="text-[11px] font-mono uppercase tracking-widest text-[#6e6f71]" data-i18n="story.kicker">
           WORKFLOW &amp; ARCHITECTURE
         </div>
-        <h2 class="atlas-display text-3xl sm:text-5xl uppercase text-white">
+        <h2 class="atlas-display text-3xl sm:text-5xl uppercase text-white" data-i18n-html="story.title_html">
           THREE STEPS. <span class="text-[#d1fe17]">NOTHING TO LEARN.</span>
         </h2>
       </div>
@@ -554,11 +552,11 @@
     <section id="faq" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-white/[0.075]">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
         <div class="lg:col-span-5 space-y-3">
-          <div class="text-[11px] font-mono uppercase tracking-widest text-[#6e6f71]">FAQ</div>
-          <h2 class="atlas-display text-3xl sm:text-5xl uppercase text-white">
+          <div data-i18n="faq.kicker" class="text-[11px] font-mono uppercase tracking-widest text-[#6e6f71]">FAQ</div>
+          <h2 data-i18n-html="faq.title_html" class="atlas-display text-3xl sm:text-5xl uppercase text-white">
             QUESTIONS, <span class="text-[#d1fe17]">ANSWERED.</span>
           </h2>
-          <p class="text-sm text-[#a2a3a5] max-w-sm">
+          <p data-i18n="faq.subtitle" class="text-sm text-[#a2a3a5] max-w-sm">
             Everything you need to know about local privacy, editor compatibility, and CLI installation.
           </p>
         </div>
@@ -566,12 +564,12 @@
         <div class="lg:col-span-7 divide-y divide-white/[0.075] border-y border-white/[0.075]">
           <div class="faq-item py-5" data-open="true">
             <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between text-left gap-4 cursor-pointer">
-              <span class="text-sm sm:text-base font-medium text-white">Does OhMySkills upload my code or prompts to a server?</span>
+              <span data-i18n="faq.q1" class="text-sm sm:text-base font-medium text-white">Does OhMySkills upload my code or prompts to a server?</span>
               <span class="faq-plus text-xl font-mono text-[#a2a3a5] transition-transform duration-200">+</span>
             </button>
             <div class="faq-answer">
               <div class="overflow-hidden">
-                <p class="pt-3 text-sm text-[#a2a3a5] leading-relaxed">
+                <p data-i18n="faq.a1" class="pt-3 text-sm text-[#a2a3a5] leading-relaxed">
                   No. Both the CLI and the online workbench execute 100% locally in your environment or browser memory. Zero telemetry and zero remote data ingress.
                 </p>
               </div>
@@ -580,12 +578,12 @@
 
           <div class="faq-item py-5" data-open="false">
             <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between text-left gap-4 cursor-pointer">
-              <span class="text-sm sm:text-base font-medium text-white">Which AI coding editors are supported out of the box?</span>
+              <span data-i18n="faq.q2" class="text-sm sm:text-base font-medium text-white">Which AI coding editors are supported out of the box?</span>
               <span class="faq-plus text-xl font-mono text-[#a2a3a5] transition-transform duration-200">+</span>
             </button>
             <div class="faq-answer">
               <div class="overflow-hidden">
-                <p class="pt-3 text-sm text-[#a2a3a5] leading-relaxed">
+                <p data-i18n="faq.a2" class="pt-3 text-sm text-[#a2a3a5] leading-relaxed">
                   Google Antigravity, Claude Code, Cursor, VS Code Copilot, Windsurf Cascade, Codex CLI, and Qoder CN.
                 </p>
               </div>
@@ -594,12 +592,12 @@
 
           <div class="faq-item py-5" data-open="false">
             <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between text-left gap-4 cursor-pointer">
-              <span class="text-sm sm:text-base font-medium text-white">How does the Meta-Router reduce context token bloat?</span>
+              <span data-i18n="faq.q3" class="text-sm sm:text-base font-medium text-white">How does the Meta-Router reduce context token bloat?</span>
               <span class="faq-plus text-xl font-mono text-[#a2a3a5] transition-transform duration-200">+</span>
             </button>
             <div class="faq-answer">
               <div class="overflow-hidden">
-                <p class="pt-3 text-sm text-[#a2a3a5] leading-relaxed">
+                <p data-i18n="faq.a3" class="pt-3 text-sm text-[#a2a3a5] leading-relaxed">
                   Instead of loading every rule file into the system prompt on every turn, OhMySkills compiles a compact semantic routing index so the agent only reads the relevant skill when triggered.
                 </p>
               </div>
@@ -608,12 +606,12 @@
 
           <div class="faq-item py-5" data-open="false">
             <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between text-left gap-4 cursor-pointer">
-              <span class="text-sm sm:text-base font-medium text-white">Can I browse curated rule templates before installing?</span>
+              <span data-i18n="faq.q4" class="text-sm sm:text-base font-medium text-white">Can I browse curated rule templates before installing?</span>
               <span class="faq-plus text-xl font-mono text-[#a2a3a5] transition-transform duration-200">+</span>
             </button>
             <div class="faq-answer">
               <div class="overflow-hidden">
-                <p class="pt-3 text-sm text-[#a2a3a5] leading-relaxed">
+                <p data-i18n-html="faq.a4_html" class="pt-3 text-sm text-[#a2a3a5] leading-relaxed">
                   Yes. Visit the <a href="/directory.html" class="text-[#d1fe17] underline underline-offset-4">Rules Directory</a> to inspect production-ready rule templates across frameworks and languages.
                 </p>
               </div>
@@ -642,7 +640,7 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div class="atlas-card p-7 flex flex-col justify-between space-y-6">
           <div class="space-y-2">
-            <div class="text-xs font-mono text-[#d1fe17]">macOS / Apple Silicon &amp; Intel</div>
+            <div data-i18n="download.mac_platform" class="text-xs font-mono text-[#d1fe17]">macOS / Apple Silicon &amp; Intel</div>
             <h3 data-i18n="download.mac_title" class="text-xl font-semibold text-white">Install CLI via Shell</h3>
             <p data-i18n="download.mac_desc" class="text-sm text-[#a2a3a5]">
               Single-binary Rust engine with zero runtime dependencies.
@@ -652,7 +650,7 @@
             <button onclick="copyInstallCommand(this)" class="px-4 py-2.5 rounded-xl bg-[#d1fe17] hover:bg-[#dfff56] text-[#1a1a1a] text-xs font-semibold transition cursor-pointer">
               <span data-i18n="download.mac_btn">Copy Install Command</span>
             </button>
-            <a href="https://github.com/aquarkgn/ohmyskills/releases" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-xl border border-white/10 hover:border-white/25 text-xs text-[#f7f7f8] transition">
+            <a href="https://github.com/aquarkgn/ohmyskills/releases" target="_blank" rel="noopener" data-i18n="download.btn_releases" class="px-4 py-2.5 rounded-xl border border-white/10 hover:border-white/25 text-xs text-[#f7f7f8] transition">
               GitHub Releases
             </a>
           </div>
@@ -660,7 +658,7 @@
 
         <div class="atlas-card p-7 flex flex-col justify-between space-y-6">
           <div class="space-y-2">
-            <div class="text-xs font-mono text-[#a2a3a5]">Linux / WSL2 &amp; Browser</div>
+            <div data-i18n="download.linux_platform" class="text-xs font-mono text-[#a2a3a5]">Linux / WSL2 &amp; Browser</div>
             <h3 data-i18n="download.linux_title" class="text-xl font-semibold text-white">Online Workbench &amp; Linux</h3>
             <p data-i18n="download.linux_desc" class="text-sm text-[#a2a3a5]">
               Open local rule folders directly in your browser or run on Ubuntu/Debian.
@@ -670,7 +668,7 @@
             <a href="/app.html" class="px-4 py-2.5 rounded-xl bg-white text-black hover:bg-[#e4e4e7] text-xs font-semibold transition">
               <span data-i18n="download.linux_btn">Launch Online Workbench</span>
             </a>
-            <a href="/directory.html" class="px-4 py-2.5 rounded-xl border border-white/10 hover:border-white/25 text-xs text-[#f7f7f8] transition">
+            <a href="/directory.html" data-i18n="download.btn_directory" class="px-4 py-2.5 rounded-xl border border-white/10 hover:border-white/25 text-xs text-[#f7f7f8] transition">
               Rules Directory
             </a>
           </div>
@@ -687,15 +685,15 @@
         <!-- Left Brand -->
         <div class="md:col-span-5 space-y-4">
           <div class="flex items-center gap-2.5">
-            <span class="w-7 h-7 rounded-lg bg-[#d1fe17] text-[#1a1a1a] flex items-center justify-center font-mono font-bold text-sm">O</span>
+            <img src="/favicon.svg" alt="OhMySkills Logo" class="w-7 h-7 rounded-lg flex-shrink-0" />
             <span class="font-semibold text-base text-white">OhMySkills</span>
           </div>
-          <p class="text-xs text-[#a2a3a5] max-w-xs leading-relaxed">
+          <p data-i18n="footer.desc" class="text-xs text-[#a2a3a5] max-w-xs leading-relaxed">
             Canonical AI agent skills &amp; rules governance workbench. 100% local-first, zero context bloat.
           </p>
           <div class="pt-1">
             <a href="/app.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#d1fe17] hover:bg-[#dfff56] text-[#1a1a1a] text-xs font-semibold transition">
-              <span>Launch Workbench</span>
+              <span data-i18n="footer.cta">Launch Workbench</span>
               <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
             </a>
           </div>
@@ -704,36 +702,36 @@
         <!-- Right Links (3 columns) -->
         <div class="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8 text-xs">
           <div class="space-y-3">
-            <div class="font-mono text-[10px] uppercase tracking-widest text-[#6e6f71]">PRODUCT</div>
+            <div data-i18n="footer.col_product" class="font-mono text-[10px] uppercase tracking-widest text-[#6e6f71]">PRODUCT</div>
             <ul class="space-y-2 text-[#a2a3a5]">
-              <li><a href="#features" class="hover:text-white transition">Features</a></li>
-              <li><a href="#demos" class="hover:text-white transition">Live Demos</a></li>
-              <li><a href="/app.html" class="hover:text-white transition">Online Workbench</a></li>
-              <li><a href="#download" class="hover:text-white transition">Install CLI</a></li>
+              <li><a href="#features" data-i18n="footer.link_features" class="hover:text-white transition">Features</a></li>
+              <li><a href="#demos" data-i18n="footer.link_demos" class="hover:text-white transition">Live Demos</a></li>
+              <li><a href="/app.html" data-i18n="footer.link_workbench" class="hover:text-white transition">Online Workbench</a></li>
+              <li><a href="#download" data-i18n="footer.link_install" class="hover:text-white transition">Install CLI</a></li>
             </ul>
           </div>
           <div class="space-y-3">
-            <div class="font-mono text-[10px] uppercase tracking-widest text-[#6e6f71]">RESOURCES</div>
+            <div data-i18n="footer.col_resources" class="font-mono text-[10px] uppercase tracking-widest text-[#6e6f71]">RESOURCES</div>
             <ul class="space-y-2 text-[#a2a3a5]">
-              <li><a href="/directory.html" class="hover:text-white transition">Rules Directory</a></li>
-              <li><a href="/changelog/" class="hover:text-white transition">Changelog</a></li>
-              <li><a href="#faq" class="hover:text-white transition">FAQ</a></li>
-              <li><a href="/sitemap.xml" class="hover:text-white transition">Sitemap</a></li>
+              <li><a href="/directory.html" data-i18n="footer.link_directory" class="hover:text-white transition">Rules Directory</a></li>
+              <li><a href="/changelog/" data-i18n="footer.link_changelog" class="hover:text-white transition">Changelog</a></li>
+              <li><a href="#faq" data-i18n="footer.link_faq" class="hover:text-white transition">FAQ</a></li>
+              <li><a href="/sitemap.xml" data-i18n="footer.link_sitemap" class="hover:text-white transition">Sitemap</a></li>
             </ul>
           </div>
           <div class="space-y-3">
-            <div class="font-mono text-[10px] uppercase tracking-widest text-[#6e6f71]">OPEN SOURCE</div>
+            <div data-i18n="footer.col_oss" class="font-mono text-[10px] uppercase tracking-widest text-[#6e6f71]">OPEN SOURCE</div>
             <ul class="space-y-2 text-[#a2a3a5]">
               <li><a href="https://github.com/aquarkgn/ohmyskills" target="_blank" rel="noopener" class="hover:text-white transition">GitHub</a></li>
-              <li><a href="https://github.com/aquarkgn/ohmyskills/releases" target="_blank" rel="noopener" class="hover:text-white transition">Releases</a></li>
-              <li><a href="https://github.com/aquarkgn/ohmyskills/issues" target="_blank" rel="noopener" class="hover:text-white transition">Issues</a></li>
+              <li><a href="https://github.com/aquarkgn/ohmyskills/releases" target="_blank" rel="noopener" data-i18n="footer.link_releases" class="hover:text-white transition">Releases</a></li>
+              <li><a href="https://github.com/aquarkgn/ohmyskills/issues" target="_blank" rel="noopener" data-i18n="footer.link_issues" class="hover:text-white transition">Issues</a></li>
             </ul>
           </div>
         </div>
       </div>
 
       <div class="mt-12 pt-6 border-t border-white/[0.075] flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-[#6e6f71]">
-        <div>&copy; 2026 OhMySkills. Open Source under BSL 1.1.</div>
+        <div data-i18n="footer.copyright">&copy; 2026 OhMySkills. Open Source under BSL 1.1.</div>
         <div class="flex items-center gap-3 font-mono">
           <button onclick="I18n.setLanguage('en')" class="hover:text-white transition cursor-pointer">English</button>
           <span>/</span>
@@ -878,7 +876,7 @@
       if (!editor) return;
       try {
         await navigator.clipboard.writeText(editor.prompt);
-        Toast.success(`Copied ${editor.name} install prompt`);
+        Toast.success((window.I18n && I18n.t) ? I18n.t('toast.copied_editor', { name: editor.name }) : `Copied ${editor.name} install prompt`);
       } catch (err) {}
       try {
         const link = document.createElement('a');

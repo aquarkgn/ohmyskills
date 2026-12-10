@@ -15,6 +15,21 @@ if ! command -v node >/dev/null 2>&1; then
   exit 1
 fi
 
+# Validate SSOT editors registry
+node -e '
+const fs = require("fs");
+const raw = JSON.parse(fs.readFileSync("data/editors.json", "utf8"));
+const ids = new Set();
+for (const e of raw.editors || []) {
+  if (!e.id || !e.vendor || !e.region || !e.sync_mode) {
+    throw new Error("invalid editor entry: " + JSON.stringify(e));
+  }
+  if (ids.has(e.id)) throw new Error("duplicate editor id: " + e.id);
+  ids.add(e.id);
+}
+console.log("validated data/editors.json:", ids.size, "editors");
+'
+
 build_site() {
   rm -rf dist-site
   node web/seo/build-seo-pages.js
@@ -34,6 +49,7 @@ build_app() {
   rm -rf dist-app
   mkdir -p dist-app/assets
   cp web/app/app.html dist-app/app.html
+  cp data/editors.json dist-app/editors.json
   cp web/shared/i18n.js dist-app/i18n.js
   cp web/shared/editors.js dist-app/editors.js
   cp web/shared/bridge.js dist-app/bridge.js

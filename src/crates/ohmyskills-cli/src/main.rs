@@ -153,7 +153,9 @@ fn main() {
         }
         "sync" => {
             let dry_run = args.iter().any(|a| a == "--dry-run" || a == "-n");
-            let only = args
+            let detect = args.iter().any(|a| a == "--detect");
+            let all_flag = args.iter().any(|a| a == "--all");
+            let mut only = args
                 .iter()
                 .position(|a| a == "--only")
                 .and_then(|i| args.get(i + 1))
@@ -163,8 +165,11 @@ fn main() {
                         .filter(|s| !s.is_empty())
                         .collect::<Vec<String>>()
                 });
+            if all_flag && only.is_none() {
+                only = Some(vec!["all".to_string()]);
+            }
             let quiet = args.iter().any(|a| a == "--quiet" || a == "-q");
-            handle_sync(dry_run, only.as_deref(), quiet);
+            handle_sync(dry_run, only.as_deref(), quiet, detect);
         }
         "serve" => {
             let mut port = server::default_port();
@@ -556,7 +561,7 @@ fn handle_doctor() {
         skills.len() - distributable.len()
     );
     for target in skillsync::default_targets() {
-        if !target.default_enabled && !target.dir.exists() {
+        if !target.default_enabled && !target.installed && !target.dir.exists() {
             continue;
         }
         let managed = distributable
@@ -564,10 +569,11 @@ fn handle_doctor() {
             .filter(|s| target.dir.join(&s.name).exists())
             .count();
         let state = if target.dir.exists() { "OK" } else { "未初始化" };
-        let tag = if target.default_enabled { "默认" } else { "可选" };
+        let tag = if target.default_enabled { "默认" } else { "已探测" };
         println!(
-            "   - [{}] {:<18} {:<40} 已纳管 {}/{} {}",
+            "   - [{}|{}] {:<18} {:<40} 已纳管 {}/{} {}",
             tag,
+            target.region,
             target.name,
             target.dir.display(),
             managed,
@@ -578,12 +584,12 @@ fn handle_doctor() {
     println!("体检完成。");
 }
 
-fn handle_sync(dry_run: bool, only: Option<&[String]>, quiet: bool) {
+fn handle_sync(dry_run: bool, only: Option<&[String]>, quiet: bool, detect_only: bool) {
     println!(
         "{}技能同步至编辑器全局目录...",
         if dry_run { "正在模拟 (dry-run) " } else { "正在" }
     );
-    match skillsync::run_sync(dry_run, only, quiet) {
+    match skillsync::run_sync_with_options(dry_run, only, quiet, detect_only) {
         Ok(report) => {
             if !quiet {
                 println!(

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PLAN-11 方案预览 - 全球前30大厂AI助手全矩阵支持与跨平台路径适配</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 24px; line-height: 1.6; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    h1, h2, h3 { margin-top: 0; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #1d4ed8; color: #dbeafe; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 16px 0; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    th { background: #0b1220; color: var(--accent); }
+    code { background: #0b1220; padding: 2px 6px; border-radius: 4px; font-size: 13px; color: #7dd3fc; }
+    .mermaid { background: #0b1220; padding: 16px; border-radius: 8px; border: 1px solid var(--border); margin: 12px 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <p><span class="badge">PLAN-11-20261210-1709</span> <span class="badge">状态: 待执行</span></p>
+    <h1>全球前30大厂 AI 助手全矩阵支持与跨平台路径适配</h1>
+    <p style="color: var(--muted);">解决多厂商、多产品线、国内外版本隔离、跨 OS 安装目录不一及规则载体形态差异的架构升级方案。</p>
+
+    <div class="grid">
+      <div class="card">
+        <h3>现状基线</h3>
+        <ul>
+          <li><code>skillsync.rs</code> 硬编码 10 个目标，无安装探测（易建空目录）</li>
+          <li><code>scanner/mod.rs</code> 仅支持 4 个扫描器</li>
+          <li><code>editors.js</code> 硬编码 24 项，与 Rust ID 命名不统一</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>目标架构</h3>
+        <ul>
+          <li><code>data/editors.json</code> 作为唯一真身（SSOT）</li>
+          <li>跨 OS Path Resolver + <code>detect_markers</code> 探测</li>
+          <li>同步三分法：目录软链 / 单文件注入 / 项目导出</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>具体规划（T01 - T05）</h2>
+      <table>
+        <thead><tr><th>任务</th><th>目标</th><th>核心改动</th></tr></thead>
+        <tbody>
+          <tr><td><code>T01</code></td><td>建立 SSOT 清单</td><td>新增 <code>data/editors.json</code> 统一声明厂商/区域/同步模式/多平台路径，接入 <code>build-web.sh</code></td></tr>
+          <tr><td><code>T02</code></td><td>跨平台路径探测</td><td>在 <code>paths.rs</code> 与 <code>skillsync.rs</code> 实现变量展开与 <code>detect_markers</code>，未安装端跳过且不建空目录</td></tr>
+          <tr><td><code>T03</code></td><td>补齐 P0 14 核心端</td><td>接入 Trae/Trae CN、CodeBuddy/CodeBuddy CN、Qoder 国际版、Kiro、Windsurf、Gemini CLI、OpenCode、Cline</td></tr>
+          <tr><td><code>T04</code></td><td>CLI/桌面端/Web 联动</td><td>增加 <code>sync --detect</code>，Tauri 与 Web 展示区域/厂商/安装状态并兼容 aliases</td></tr>
+          <tr><td><code>T05</code></td><td>P1-P3 与扫描器扩展</td><td>补齐其余前 30 大厂及项目级导出，抽离通用扫描器 trait</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>涉及资源列表</h2>
+      <ul>
+        <li><code>data/editors.json</code>（新增 SSOT 注册表）</li>
+        <li><code>scripts/build-web.sh</code>（前端清单同步）</li>
+        <li><code>src/crates/ohmyskills-core/src/paths.rs</code>、<code>skillsync.rs</code>、<code>router.rs</code>、<code>scanner/mod.rs</code></li>
+        <li><code>src/crates/ohmyskills-cli/src/main.rs</code>、<code>src/desktop/tauri/src/lib.rs</code></li>
+        <li><code>web/shared/editors.js</code>、<code>web/shared/analytics.js</code></li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>逻辑对比图</h2>
+      <h3>【现状逻辑图】</h3>
+      <div class="mermaid">
+flowchart LR
+  A["skillsync.rs default_targets() 硬编码 10 端"] --> B["直接 create_dir_all + 建软链"]
+  C["editors.js EDITORS_REGISTRY 硬编码 24 项"] --> D["Web 独立查表（与 Rust 命名漂移）"]
+  B --> E["未安装客户端也被建空目录 / 无法适配单文件规则"]
+      </div>
+      <h3>【固化实现后的逻辑图】</h3>
+      <div class="mermaid">
+flowchart LR
+  S["data/editors.json (SSOT: vendor / product / region / sync_mode / paths)"] --> R["Rust Core 编译内嵌"]
+  S --> W["build-web.sh 同步至 Web 前端"]
+  R --> P["Path Resolver (macOS / Windows / Linux 变量展开)"]
+  P --> D{"detect_markers 命中?"}
+  D -- "否 (默认跳过)" --> X["不创建空目录"]
+  D -- "是 (或 --only 指定)" --> M{"sync_mode 分流"}
+  M -- "symlink_dir" --> M1["目录绝对软链 (Claude/Codex/Cursor/Trae/Qoder...)"]
+  M -- "rule_file" --> M2["安全标记块注入 (Windsurf/Cline/Amazon Q...)"]
+  M -- "project_export" --> M3["项目级模板导出 (Devin/Replit/Bolt/v0)"]
+      </div>
+    </div>
+  </div>
+  <script>mermaid.initialize({ startOnLoad: true, theme: 'dark' });</script>
+</body>
+</html>

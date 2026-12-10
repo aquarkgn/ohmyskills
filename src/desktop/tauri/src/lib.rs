@@ -23,6 +23,9 @@ pub struct DetectedEditor {
     pub dir: String,
     pub installed: bool,
     pub default_enabled: bool,
+    pub vendor: String,
+    pub region: String,
+    pub sync_mode: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -80,13 +83,16 @@ fn load_workbench_snapshot() -> WorkbenchPayload {
         .into_iter()
         .map(|t| {
             let parent_exists = t.dir.parent().map(|p| p.exists()).unwrap_or(false);
-            let installed = t.dir.exists() || parent_exists;
+            let installed = t.installed || t.dir.exists() || parent_exists;
             DetectedEditor {
                 id: t.id,
                 name: t.name,
                 dir: t.dir.to_string_lossy().to_string(),
                 installed,
                 default_enabled: t.default_enabled,
+                vendor: t.vendor,
+                region: t.region,
+                sync_mode: t.sync_mode,
             }
         })
         .collect();
