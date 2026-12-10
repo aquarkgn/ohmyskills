@@ -14,9 +14,80 @@ pub mod scanner;
 pub mod skillsync;
 pub mod sponsor;
 
+pub use models::UpdateState;
 pub use doctor::{diagnose_skills, DiagnosticIssue, DiagnosticReport};
 pub use parser::{estimate_tokens, infer_domain, parse_file, SkillModel};
 pub use paths::{catalog_dir, data_dir, data_file, home_dir, is_catalog_entry};
 pub use ranking::{rank, score_skill, usage_multiplier, Match};
 pub use router::compile_router;
 pub use sponsor::{get_default_sponsor, SponsorInfo};
+
+use std::fs;
+use std::path::Path;
+
+const UPDATE_STATE_FILE: &str = "update_state.json";
+
+/// 从指定路径读取更新状态，文件不存在或解析失败时返回默认配置。
+pub fn load_update_state_from_path(path: &Path) -> UpdateState {
+    if !path.exists() {
+        return UpdateState::default();
+    }
+    fs::read_to_string(path)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default()
+}
+
+/// 将更新状态写入指定路径。
+pub fn save_update_state_to_path(path: &Path, state: &UpdateState) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|e| format!("创建数据目录失败: {}", e))?;
+    }
+    let json = serde_json::to_string_pretty(state)
+        .map_err(|e| format!("序列化更新状态失败: {}", e))?;
+    fs::write(path, json).map_err(|e| format!("写入更新状态失败: {}", e))
+}
+
+/// 读取 `~/.ohmyskills/update_state.json`。
+pub fn load_update_state() -> UpdateState {
+    load_update_state_from_path(&data_file(UPDATE_STATE_FILE))
+}
+
+/// 保存 `~/.ohmyskills/update_state.json`。
+pub fn save_update_state(state: &UpdateState) -> Result<(), String> {
+    save_update_state_to_path(&data_file(UPDATE_STATE_FILE), state)
+}
+
+#[cfg(test)]
+mod update_state_tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn update_state_defaults_enable_auto_check() {
+        let state = UpdateState::default();
+        assert!(state.auto_check_enabled);
+        assert!(state.skipped_version.is_none());
+        assert!(state.last_checked_at.is_none());
+    }
+
+    #[test]
+    fn update_state_roundtrip_persists_skipped_version() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let temp_path = std::env::temp_dir().join(format!("ohmyskills_update_test_{}.json", nonce));
+        let state = UpdateState {
+            skipped_version: Some("0.3.0".to_string()),
+            last_checked_at: Some(1796890226),
+            auto_check_enabled: false,
+        };
+        save_update_state_to_path(&temp_path, &state).expect("save should succeed");
+        let loaded = load_update_state_from_path(&temp_path);
+        assert_eq!(loaded.skipped_version.as_deref(), Some("0.3.0"));
+        assert_eq!(loaded.last_checked_at, Some(1796890226));
+        assert!(!loaded.auto_check_enabled);
+        let _ = fs::remove_file(&temp_path);
+    }
+}

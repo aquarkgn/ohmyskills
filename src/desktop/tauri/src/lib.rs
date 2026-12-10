@@ -8,7 +8,8 @@ use ohmyskills_core::skillsync::{default_targets, run_sync, SyncReport};
 use ohmyskills_core::{
     compile_router as core_compile_router, diagnose_skills as core_diagnose_skills,
     estimate_tokens as core_estimate_tokens, get_default_sponsor as core_get_default_sponsor,
-    parse_file as core_parse_file, DiagnosticReport, SkillModel, SponsorInfo,
+    load_update_state, parse_file as core_parse_file, save_update_state, DiagnosticReport,
+    SkillModel, SponsorInfo, UpdateState,
 };
 use serde::Serialize;
 use std::collections::HashMap;
@@ -41,6 +42,25 @@ pub struct AuditResultPayload {
     pub skills: Vec<SkillModel>,
     pub report: DiagnosticReport,
     pub routers: HashMap<String, String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct UpdateStatePayload {
+    pub current_version: String,
+    pub repo: String,
+    pub skipped_version: Option<String>,
+    pub last_checked_at: Option<u64>,
+    pub auto_check_enabled: bool,
+}
+
+fn build_update_state_payload(state: UpdateState) -> UpdateStatePayload {
+    UpdateStatePayload {
+        current_version: env!("CARGO_PKG_VERSION").to_string(),
+        repo: "aquarkgn/ohmyskills".to_string(),
+        skipped_version: state.skipped_version,
+        last_checked_at: state.last_checked_at,
+        auto_check_enabled: state.auto_check_enabled,
+    }
 }
 
 fn load_workbench_snapshot() -> WorkbenchPayload {
@@ -199,6 +219,37 @@ async fn audit_directory(dir: String) -> Result<AuditResultPayload, String> {
     .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+fn get_update_state() -> UpdateStatePayload {
+    build_update_state_payload(load_update_state())
+}
+
+#[tauri::command]
+fn set_skipped_version(version: Option<String>) -> Result<UpdateStatePayload, String> {
+    let mut state = load_update_state();
+    state.skipped_version = version
+        .map(|v| v.trim().trim_start_matches('v').to_string())
+        .filter(|v| !v.is_empty());
+    save_update_state(&state)?;
+    Ok(build_update_state_payload(state))
+}
+
+#[tauri::command]
+fn save_update_check_state(
+    last_checked_at: Option<u64>,
+    auto_check_enabled: Option<bool>,
+) -> Result<UpdateStatePayload, String> {
+    let mut state = load_update_state();
+    if let Some(ts) = last_checked_at {
+        state.last_checked_at = Some(ts);
+    }
+    if let Some(enabled) = auto_check_enabled {
+        state.auto_check_enabled = enabled;
+    }
+    save_update_state(&state)?;
+    Ok(build_update_state_payload(state))
+}
+
 pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -212,6 +263,9 @@ pub fn run() {
             sync_skills,
             route_skills,
             audit_directory,
+            get_update_state,
+            set_skipped_version,
+            save_update_check_state,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

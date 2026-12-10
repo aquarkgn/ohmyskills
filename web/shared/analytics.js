@@ -669,6 +669,11 @@ const AnalyticsEngine = (() => {
     renderGuideCards();
     initSessionSkillOptions();
     switchTab(currentTab, true);
+    if (typeof window !== 'undefined') {
+      setTimeout(() => {
+        initUpdateChecker();
+      }, 1500);
+    }
   }
 
   /**
@@ -2904,6 +2909,296 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     }
   });
 
+  const UPDATE_CHECK_COOLDOWN_SEC = 4 * 60 * 60;
+  let updateRuntimeState = {
+    currentVersion: '0.2.0',
+    repo: 'aquarkgn/ohmyskills',
+    skippedVersion: null,
+    lastCheckedAt: null,
+    autoCheckEnabled: true,
+    latestRelease: null,
+    hasAvailableUpdate: false,
+    releaseHistoryLoaded: false
+  };
+
+  function pickDownloadUrlForCurrentPlatform(release) {
+    if (!release) return 'https://github.com/aquarkgn/ohmyskills/releases/latest';
+    const assets = Array.isArray(release.assets) ? release.assets : [];
+    const ua = (typeof navigator !== 'undefined' ? navigator.userAgent : '').toLowerCase();
+    let preferred = null;
+    if (ua.includes('mac')) {
+      preferred = assets.find((a) => /\.dmg$/i.test(a.name)) || assets.find((a) => /darwin.*\.tar\.gz$/i.test(a.name));
+    } else if (ua.includes('win')) {
+      preferred = assets.find((a) => /\.(msi|exe)$/i.test(a.name));
+    } else {
+      preferred = assets.find((a) => /\.(appimage|deb|tar\.gz)$/i.test(a.name));
+    }
+    return (preferred && preferred.download_url) || release.html_url || 'https://github.com/aquarkgn/ohmyskills/releases/latest';
+  }
+
+  function formatReleaseDate(isoStr) {
+    if (!isoStr) return '';
+    try {
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return '';
+      return d.toISOString().slice(0, 10);
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function syncSidebarUpdateUI() {
+    const verLabel = document.getElementById('sidebarVersionLabel');
+    const badge = document.getElementById('sidebarUpdateBadge');
+    const badgeText = document.getElementById('sidebarUpdateBadgeText');
+    const aboutCurrentVer = document.getElementById('aboutCurrentVersion');
+    const autoToggle = document.getElementById('aboutAutoCheckToggle');
+    const skippedBanner = document.getElementById('aboutSkippedBanner');
+    const skippedVerText = document.getElementById('aboutSkippedVerText');
+
+    const curVerText = `v${updateRuntimeState.currentVersion}`;
+    if (verLabel) verLabel.textContent = curVerText;
+    if (aboutCurrentVer) aboutCurrentVer.textContent = curVerText;
+    if (autoToggle) autoToggle.checked = !!updateRuntimeState.autoCheckEnabled;
+
+    if (skippedBanner && skippedVerText) {
+      if (updateRuntimeState.skippedVersion) {
+        skippedVerText.textContent = `v${updateRuntimeState.skippedVersion}`;
+        skippedBanner.classList.remove('hidden');
+        skippedBanner.classList.add('flex');
+      } else {
+        skippedBanner.classList.add('hidden');
+        skippedBanner.classList.remove('flex');
+      }
+    }
+
+    if (badge && badgeText) {
+      const release = updateRuntimeState.latestRelease;
+      const isNewer =
+        release &&
+        typeof EngineBridge !== 'undefined' &&
+        EngineBridge.compareSemver(release.version, updateRuntimeState.currentVersion) > 0;
+      const isSkipped =
+        release &&
+        updateRuntimeState.skippedVersion &&
+        EngineBridge.compareSemver(release.version, updateRuntimeState.skippedVersion) === 0;
+
+      updateRuntimeState.hasAvailableUpdate = !!(isNewer && !isSkipped);
+      if (updateRuntimeState.hasAvailableUpdate) {
+        badgeText.textContent = `v${release.version}`;
+        badge.classList.remove('hidden');
+        badge.classList.add('inline-flex');
+      } else {
+        badge.classList.add('hidden');
+        badge.classList.remove('inline-flex');
+      }
+    }
+  }
+
+  async function runUpdateCheck(manual = false) {
+    if (typeof EngineBridge === 'undefined' || typeof EngineBridge.getUpdateState !== 'function') return null;
+    const state = await EngineBridge.getUpdateState();
+    updateRuntimeState.currentVersion = EngineBridge.normalizeVersion(state.current_version || '0.2.0');
+    updateRuntimeState.repo = state.repo || 'aquarkgn/ohmyskills';
+    updateRuntimeState.skippedVersion = state.skipped_version ? EngineBridge.normalizeVersion(state.skipped_version) : null;
+    updateRuntimeState.lastCheckedAt = state.last_checked_at || null;
+    updateRuntimeState.autoCheckEnabled = state.auto_check_enabled !== false;
+    syncSidebarUpdateUI();
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (!manual) {
+      if (!updateRuntimeState.autoCheckEnabled) return null;
+      if (updateRuntimeState.lastCheckedAt && nowSec - updateRuntimeState.lastCheckedAt < UPDATE_CHECK_COOLDOWN_SEC) {
+        return null;
+      }
+    }
+
+    const statusEl = document.getElementById('aboutUpdateStatusText');
+    if (manual && statusEl) {
+      statusEl.textContent = '正在检查 GitHub 最新版本...';
+    }
+
+    try {
+      const release = await EngineBridge.fetchLatestRelease(updateRuntimeState.repo);
+      updateRuntimeState.latestRelease = release;
+      await EngineBridge.saveUpdateCheckState(nowSec, null);
+      updateRuntimeState.lastCheckedAt = nowSec;
+      syncSidebarUpdateUI();
+
+      const cmp = EngineBridge.compareSemver(release.version, updateRuntimeState.currentVersion);
+      if (cmp > 0) {
+        const isSkipped =
+          updateRuntimeState.skippedVersion &&
+          EngineBridge.compareSemver(release.version, updateRuntimeState.skippedVersion) === 0;
+        if (manual) {
+          if (statusEl) {
+            statusEl.textContent = isSkipped
+              ? `发现新版本 v${release.version}（此前已跳过，可手动更新）`
+              : `发现新版本 v${release.version}！`;
+          }
+          openUpdatePromptModal(release);
+        }
+      } else if (manual) {
+        if (statusEl) statusEl.textContent = `当前已是最新版本 (v${updateRuntimeState.currentVersion})`;
+        Toast.show('当前已是最新版本', 'success');
+      }
+      return release;
+    } catch (err) {
+      if (manual) {
+        if (statusEl) statusEl.textContent = '检查更新失败，请检查网络或稍后重试';
+        Toast.show('检查更新失败，请检查网络连接', 'error');
+      }
+      return null;
+    }
+  }
+
+  async function initUpdateChecker() {
+    try {
+      await runUpdateCheck(false);
+    } catch (e) {
+      // Silent background failure
+    }
+  }
+
+  function handleSidebarUpdateClick() {
+    if (updateRuntimeState.hasAvailableUpdate && updateRuntimeState.latestRelease) {
+      openUpdatePromptModal(updateRuntimeState.latestRelease);
+    } else {
+      openAboutUpdatesModal();
+    }
+  }
+
+  function openUpdatePromptModal(release) {
+    const target = release || updateRuntimeState.latestRelease;
+    if (!target) return;
+    const modal = document.getElementById('updatePromptModal');
+    if (!modal) return;
+
+    const curEl = document.getElementById('updatePromptCurrentVer');
+    const tgtEl = document.getElementById('updatePromptTargetVer');
+    const dateEl = document.getElementById('updatePromptDate');
+    const notesEl = document.getElementById('updatePromptNotes');
+    const dlBtn = document.getElementById('updatePromptDownloadBtn');
+
+    if (curEl) curEl.textContent = `v${updateRuntimeState.currentVersion}`;
+    if (tgtEl) tgtEl.textContent = `v${target.version}`;
+    if (dateEl) dateEl.textContent = formatReleaseDate(target.published_at);
+    if (notesEl) {
+      const safeBody = escapeHtml(target.body || '本次更新包含性能优化与体验改进。');
+      notesEl.innerHTML = safeBody.replace(/\n/g, '<br>');
+    }
+    if (dlBtn) {
+      dlBtn.href = pickDownloadUrlForCurrentPlatform(target);
+    }
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    refreshIcons(modal);
+  }
+
+  function closeUpdatePromptModal() {
+    const modal = document.getElementById('updatePromptModal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+
+  async function skipDetectedVersion() {
+    const target = updateRuntimeState.latestRelease;
+    if (!target || !target.version || typeof EngineBridge === 'undefined') {
+      closeUpdatePromptModal();
+      return;
+    }
+    const nextState = await EngineBridge.setSkippedVersion(target.version);
+    updateRuntimeState.skippedVersion = nextState.skipped_version || target.version;
+    syncSidebarUpdateUI();
+    closeUpdatePromptModal();
+    Toast.show(`已跳过版本 v${target.version}`, 'info');
+  }
+
+  async function clearSkippedVersion() {
+    if (typeof EngineBridge === 'undefined') return;
+    const nextState = await EngineBridge.setSkippedVersion(null);
+    updateRuntimeState.skippedVersion = nextState.skipped_version || null;
+    syncSidebarUpdateUI();
+    Toast.show('已取消跳过版本限制', 'success');
+  }
+
+  async function toggleAutoUpdateCheck(enabled) {
+    if (typeof EngineBridge === 'undefined') return;
+    const nextState = await EngineBridge.saveUpdateCheckState(null, !!enabled);
+    updateRuntimeState.autoCheckEnabled = nextState.auto_check_enabled !== false;
+    syncSidebarUpdateUI();
+  }
+
+  async function loadReleaseHistoryIntoAboutModal() {
+    const listEl = document.getElementById('aboutReleaseHistoryList');
+    if (!listEl || typeof EngineBridge === 'undefined') return;
+    if (updateRuntimeState.releaseHistoryLoaded) return;
+
+    listEl.innerHTML = `<div class="p-3 rounded-lg opacity-70 text-center" style="background: var(--surface-subtle);">正在加载更新记录...</div>`;
+    const releases = await EngineBridge.fetchReleaseHistory(updateRuntimeState.repo, 8);
+    updateRuntimeState.releaseHistoryLoaded = true;
+
+    if (!releases || releases.length === 0) {
+      listEl.innerHTML = `<div class="p-3 rounded-lg opacity-75 text-center" style="background: var(--surface-subtle);">暂无远端 Release 记录，当前运行版本 v${escapeHtml(updateRuntimeState.currentVersion)}</div>`;
+      return;
+    }
+
+    listEl.innerHTML = releases.map((r) => {
+      const dateLabel = formatReleaseDate(r.published_at);
+      const summary = escapeHtml((r.body || '常规维护更新').slice(0, 260)).replace(/\n/g, '<br>');
+      return `
+        <div class="p-3 rounded-xl space-y-1.5" style="background: var(--surface-subtle); border: 1px solid var(--border-subtle);">
+          <div class="flex items-center justify-between">
+            <a href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener noreferrer" class="font-mono font-bold text-emerald-600 dark:text-emerald-400 hover:underline">${escapeHtml(r.tag_name || r.name)}</a>
+            <span class="text-[11px] opacity-70">${escapeHtml(dateLabel)}</span>
+          </div>
+          <div class="text-[11px] opacity-85 leading-relaxed">${summary}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openAboutUpdatesModal() {
+    const modal = document.getElementById('aboutUpdatesModal');
+    if (!modal) return;
+    syncSidebarUpdateUI();
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    refreshIcons(modal);
+    loadReleaseHistoryIntoAboutModal();
+  }
+
+  function closeAboutUpdatesModal() {
+    const modal = document.getElementById('aboutUpdatesModal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+
+  async function triggerManualUpdateCheck() {
+    const btn = document.getElementById('aboutCheckUpdateBtn');
+    if (btn) btn.disabled = true;
+    try {
+      await runUpdateCheck(true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function copyCliUpgradeCommand() {
+    const el = document.getElementById('updateCliCommandText');
+    const cmd = el ? el.textContent.trim() : 'curl -fsSL https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh | bash';
+    if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(cmd).then(() => {
+        Toast.show('已复制 CLI 升级命令', 'success');
+      }).catch(() => {
+        Toast.show('复制失败，请手动选择命令', 'error');
+      });
+    }
+  }
+
   window.addEventListener("hashchange", () => {
     const nextTab = AnalyticsEngine.getTabFromHash ? AnalyticsEngine.getTabFromHash() : null;
     if (nextTab) {
@@ -2920,6 +3215,16 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   window.copyGuidePromptAndGo = copyGuidePromptAndGo;
   window.openRegistriesModal = openRegistriesModal;
   window.closeRegistriesModal = closeRegistriesModal;
+  window.handleSidebarUpdateClick = handleSidebarUpdateClick;
+  window.openUpdatePromptModal = openUpdatePromptModal;
+  window.closeUpdatePromptModal = closeUpdatePromptModal;
+  window.skipDetectedVersion = skipDetectedVersion;
+  window.openAboutUpdatesModal = openAboutUpdatesModal;
+  window.closeAboutUpdatesModal = closeAboutUpdatesModal;
+  window.triggerManualUpdateCheck = triggerManualUpdateCheck;
+  window.toggleAutoUpdateCheck = toggleAutoUpdateCheck;
+  window.clearSkippedVersion = clearSkippedVersion;
+  window.copyCliUpgradeCommand = copyCliUpgradeCommand;
   window.openSkillInspector = openSkillInspector;
   window.closeSkillInspector = closeSkillInspector;
   window.openPromptInspector = openPromptInspector;

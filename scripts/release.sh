@@ -8,8 +8,10 @@
 #   app            desktop frontend          -> dist-app/  (embedded by Tauri)
 #
 # Usage:
-#   bash scripts/release.sh --check     verify every manifest matches VERSION
-#   bash scripts/release.sh --all       build every artifact
+#   bash scripts/release.sh --check              verify every manifest matches VERSION
+#   bash scripts/release.sh --gate               verify effective changes exist & VERSION > last tag
+#   bash scripts/release.sh --bump patch|minor|major  bump VERSION, manifests, and CHANGELOG.md
+#   bash scripts/release.sh --all                run --gate and build every artifact
 #   bash scripts/release.sh --cli [--desktop] [--plugin] [--web]
 set -euo pipefail
 
@@ -36,6 +38,113 @@ check() {
   [ "$plugin_v" = "0.0.0" ] || { echo "  note: integrations/dsh-plugin/src/package.json version is $plugin_v (overwritten by VERSION at build time)"; }
   [ "$ok" = "0" ] && echo "  all manifests match $VERSION"
   return "$ok"
+}
+
+compare_semver() {
+  node -e '
+    const parse = v => v.replace(/^v/, "").split("-")[0].split(".").map(n => parseInt(n, 10) || 0);
+    const a = parse(process.argv[1]), b = parse(process.argv[2]);
+    for (let i = 0; i < 3; i++) {
+      if ((a[i] || 0) > (b[i] || 0)) process.exit(10);
+      if ((a[i] || 0) < (b[i] || 0)) process.exit(11);
+    }
+    process.exit(0);
+  ' "$1" "$2"
+}
+
+collect_effective_changes() {
+  local base_ref="$1"
+  local effective_paths=(src web integrations scripts Cargo.toml Cargo.lock install.sh)
+  if [ -n "$base_ref" ]; then
+    {
+      git diff --name-only "$base_ref"..HEAD -- "${effective_paths[@]}" 2>/dev/null || true
+      git status --porcelain -- "${effective_paths[@]}" 2>/dev/null | awk '{print $2}' || true
+    } | sort -u | sed '/^$/d'
+  else
+    git status --porcelain -- "${effective_paths[@]}" 2>/dev/null | awk '{print $2}' | sort -u | sed '/^$/d'
+  fi
+}
+
+check_release_gate() {
+  check
+  local last_tag=""
+  last_tag="$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)"
+  local changes=""
+  if [ -n "$last_tag" ]; then
+    changes="$(collect_effective_changes "$last_tag")"
+    if [ -z "$changes" ]; then
+      echo "  NO_EFFECTIVE_CHANGES: no code/config changes since $last_tag; skip publishing a new version." >&2
+      return 1
+    fi
+    set +e
+    compare_semver "$VERSION" "${last_tag#v}"
+    local cmp=$?
+    set -e
+    if [ "$cmp" -ne 10 ]; then
+      echo "  VERSION_NOT_BUMPED: effective changes detected since $last_tag, but VERSION ($VERSION) <= $last_tag." >&2
+      echo "  Run: bash scripts/release.sh --bump patch   (or minor / major)" >&2
+      return 1
+    fi
+    echo "  release gate passed: $VERSION > $last_tag ($(printf '%s\n' "$changes" | wc -l | tr -d ' ') changed files)"
+  else
+    echo "  no existing v* release tag found; baseline release $VERSION is allowed"
+  fi
+}
+
+bump_version() {
+  local kind="${1:-}"
+  if [ -z "$kind" ]; then
+    echo "usage: bash scripts/release.sh --bump <patch|minor|major>" >&2
+    exit 2
+  fi
+  local changes=""
+  local last_tag=""
+  last_tag="$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)"
+  if [ -n "$last_tag" ]; then
+    changes="$(collect_effective_changes "$last_tag")"
+    if [ -z "$changes" ]; then
+      echo "  NO_EFFECTIVE_CHANGES: no code/config changes since $last_tag; refusing to bump VERSION." >&2
+      exit 1
+    fi
+  fi
+  local next_ver=""
+  next_ver="$(node -e '
+    const [cur, kind] = process.argv.slice(1);
+    const parts = cur.trim().replace(/^v/, "").split(".").map(n => parseInt(n, 10) || 0);
+    while (parts.length < 3) parts.push(0);
+    if (kind === "major") { parts[0]++; parts[1] = 0; parts[2] = 0; }
+    else if (kind === "minor") { parts[1]++; parts[2] = 0; }
+    else if (kind === "patch") { parts[2]++; }
+    else { console.error("Invalid bump kind: " + kind); process.exit(2); }
+    console.log(parts.slice(0, 3).join("."));
+  ' "$VERSION" "$kind")"
+
+  printf '%s' "$next_ver" > VERSION
+  node -e '
+    const fs = require("fs");
+    const next = process.argv[1];
+    const cargo = fs.readFileSync("Cargo.toml", "utf8").replace(/(^\[workspace\.package\][\s\S]*?^version\s*=\s*")([^"]+)(")/m, `$1${next}$3`);
+    fs.writeFileSync("Cargo.toml", cargo);
+    const tauriPath = "src/desktop/tauri/tauri.conf.json";
+    const tauri = JSON.parse(fs.readFileSync(tauriPath, "utf8"));
+    tauri.version = next;
+    fs.writeFileSync(tauriPath, JSON.stringify(tauri, null, 2) + "\n");
+    const today = new Date().toISOString().slice(0, 10);
+    const clPath = "CHANGELOG.md";
+    if (fs.existsSync(clPath)) {
+      const cl = fs.readFileSync(clPath, "utf8");
+      if (!cl.includes(`## [${next}]`)) {
+        const marker = "\n## [";
+        const entry = `\n## [${next}] - ${today}\n\n- TODO: summarize changes for v${next}.\n`;
+        const idx = cl.indexOf(marker);
+        const updated = idx !== -1 ? cl.slice(0, idx) + entry + cl.slice(idx) : cl + entry;
+        fs.writeFileSync(clPath, updated);
+      }
+    }
+  ' "$next_ver"
+  VERSION="$next_ver"
+  echo "  bumped version to $VERSION (VERSION, Cargo.toml, tauri.conf.json, CHANGELOG.md)"
+  check
 }
 
 do_cli() {
@@ -75,11 +184,13 @@ do_web() {
 }
 
 case "${1:---check}" in
-  --check)  check ;;
-  --cli)    do_cli ;;
+  --check)   check ;;
+  --gate)    check_release_gate ;;
+  --bump)    bump_version "${2:-}" ;;
+  --cli)     do_cli ;;
   --desktop) do_desktop ;;
-  --plugin) do_plugin ;;
-  --web)    do_web ;;
-  --all)    do_web; do_plugin; do_cli; do_desktop ;;
-  *) echo "usage: bash scripts/release.sh [--check|--all|--cli|--desktop|--plugin|--web]" >&2; exit 2 ;;
+  --plugin)  do_plugin ;;
+  --web)     do_web ;;
+  --all)     check_release_gate; do_web; do_plugin; do_cli; do_desktop ;;
+  *) echo "usage: bash scripts/release.sh [--check|--gate|--bump <patch|minor|major>|--all|--cli|--desktop|--plugin|--web]" >&2; exit 2 ;;
 esac

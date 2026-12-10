@@ -130,3 +130,27 @@ pub struct ScanState {
     pub file_mtimes: HashMap<String, u64>,
     pub last_scanned_at: u64,
 }
+
+fn default_auto_check_enabled() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UpdateState {
+    #[serde(default)]
+    pub skipped_version: Option<String>,
+    #[serde(default)]
+    pub last_checked_at: Option<u64>,
+    #[serde(default = "default_auto_check_enabled")]
+    pub auto_check_enabled: bool,
+}
+
+impl Default for UpdateState {
+    fn default() -> Self {
+        Self {
+            skipped_version: None,
+            last_checked_at: None,
+            auto_check_enabled: true,
+        }
+    }
+}

@@ -227,6 +227,207 @@
       } catch (err) {
         console.warn('[EngineBridge] renderSponsorBanner error:', err);
       }
+    },
+
+    normalizeVersion(ver) {
+      return String(ver || '').trim().replace(/^[vV]/, '');
+    },
+
+    compareSemver(a, b) {
+      const parse = (v) => {
+        const clean = this.normalizeVersion(v);
+        const [corePart, ...preParts] = clean.split('-');
+        const nums = corePart.split('.').map((n) => {
+          const parsed = parseInt(n, 10);
+          return Number.isFinite(parsed) ? parsed : 0;
+        });
+        while (nums.length < 3) nums.push(0);
+        return { nums: nums.slice(0, 3), pre: preParts.join('-') };
+      };
+      const pa = parse(a);
+      const pb = parse(b);
+      for (let i = 0; i < 3; i++) {
+        if (pa.nums[i] > pb.nums[i]) return 1;
+        if (pa.nums[i] < pb.nums[i]) return -1;
+      }
+      if (!pa.pre && pb.pre) return 1;
+      if (pa.pre && !pb.pre) return -1;
+      if (pa.pre === pb.pre) return 0;
+      return pa.pre > pb.pre ? 1 : -1;
+    },
+
+    isSafeReleaseUrl(url) {
+      if (typeof url !== 'string' || !url) return false;
+      return (
+        url === 'https://github.com/aquarkgn/ohmyskills' ||
+        url.startsWith('https://github.com/aquarkgn/ohmyskills/') ||
+        url.startsWith('https://objects.githubusercontent.com/')
+      );
+    },
+
+    _readLocalUpdateState() {
+      const defaults = {
+        current_version: '0.2.0',
+        repo: 'aquarkgn/ohmyskills',
+        skipped_version: null,
+        last_checked_at: null,
+        auto_check_enabled: true
+      };
+      if (typeof localStorage === 'undefined') return defaults;
+      try {
+        const raw = localStorage.getItem('ohmyskills_update_state');
+        if (!raw) return defaults;
+        const parsed = JSON.parse(raw);
+        return {
+          ...defaults,
+          skipped_version: parsed.skipped_version || null,
+          last_checked_at: typeof parsed.last_checked_at === 'number' ? parsed.last_checked_at : null,
+          auto_check_enabled: parsed.auto_check_enabled !== false
+        };
+      } catch (e) {
+        return defaults;
+      }
+    },
+
+    _writeLocalUpdateState(patch) {
+      const next = { ...this._readLocalUpdateState(), ...patch };
+      if (typeof localStorage !== 'undefined') {
+        try {
+          localStorage.setItem('ohmyskills_update_state', JSON.stringify({
+            skipped_version: next.skipped_version,
+            last_checked_at: next.last_checked_at,
+            auto_check_enabled: next.auto_check_enabled
+          }));
+        } catch (e) {}
+      }
+      return next;
+    },
+
+    async getUpdateState() {
+      if (this.isNative()) {
+        try {
+          return await this._invoke('get_update_state');
+        } catch (err) {
+          console.warn('[EngineBridge] Native get_update_state failed:', err);
+        }
+      }
+      return this._readLocalUpdateState();
+    },
+
+    async setSkippedVersion(version) {
+      const clean = version ? this.normalizeVersion(version) : null;
+      if (this.isNative()) {
+        try {
+          return await this._invoke('set_skipped_version', { version: clean });
+        } catch (err) {
+          console.warn('[EngineBridge] Native set_skipped_version failed:', err);
+        }
+      }
+      return this._writeLocalUpdateState({ skipped_version: clean });
+    },
+
+    async saveUpdateCheckState(lastCheckedAt = null, autoCheckEnabled = null) {
+      if (this.isNative()) {
+        try {
+          return await this._invoke('save_update_check_state', {
+            lastCheckedAt,
+            autoCheckEnabled
+          });
+        } catch (err) {
+          console.warn('[EngineBridge] Native save_update_check_state failed:', err);
+        }
+      }
+      const patch = {};
+      if (typeof lastCheckedAt === 'number') patch.last_checked_at = lastCheckedAt;
+      if (typeof autoCheckEnabled === 'boolean') patch.auto_check_enabled = autoCheckEnabled;
+      return this._writeLocalUpdateState(patch);
+    },
+
+    async fetchLatestRelease(repo = 'aquarkgn/ohmyskills', timeoutMs = 8000) {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      const signal = controller ? controller.signal : undefined;
+      try {
+        const resp = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+          headers: { Accept: 'application/vnd.github+json' },
+          signal
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          const version = this.normalizeVersion(data.tag_name || data.name || '');
+          if (version) {
+            const assets = Array.isArray(data.assets) ? data.assets : [];
+            const safeReleaseUrl = this.isSafeReleaseUrl(data.html_url)
+              ? data.html_url
+              : `https://github.com/${repo}/releases/latest`;
+            return {
+              version,
+              tag_name: data.tag_name || `v${version}`,
+              name: data.name || `v${version}`,
+              body: data.body || '',
+              published_at: data.published_at || '',
+              html_url: safeReleaseUrl,
+              assets: assets
+                .filter((a) => a && this.isSafeReleaseUrl(a.browser_download_url))
+                .map((a) => ({
+                  name: String(a.name || ''),
+                  size: Number(a.size || 0),
+                  download_url: a.browser_download_url
+                })),
+              source: 'github_release'
+            };
+          }
+        }
+        // Fallback: read raw VERSION file when no GitHub Release exists yet
+        const rawResp = await fetch(`https://raw.githubusercontent.com/${repo}/main/VERSION`, { signal });
+        if (rawResp.ok) {
+          const ver = this.normalizeVersion(await rawResp.text());
+          if (ver) {
+            return {
+              version: ver,
+              tag_name: `v${ver}`,
+              name: `v${ver}`,
+              body: '当前仓库尚未发布 GitHub Release 附件，可通过下方 CLI 一键安装脚本或源码同步更新。',
+              published_at: '',
+              html_url: `https://github.com/${repo}/releases`,
+              assets: [],
+              source: 'raw_version'
+            };
+          }
+        }
+        throw new Error(`HTTP ${resp.status}`);
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    },
+
+    async fetchReleaseHistory(repo = 'aquarkgn/ohmyskills', limit = 8, timeoutMs = 8000) {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      const signal = controller ? controller.signal : undefined;
+      try {
+        const resp = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=${limit}`, {
+          headers: { Accept: 'application/vnd.github+json' },
+          signal
+        });
+        if (!resp.ok) return [];
+        const list = await resp.json();
+        if (!Array.isArray(list)) return [];
+        return list.map((item) => ({
+          version: this.normalizeVersion(item.tag_name || item.name || ''),
+          tag_name: String(item.tag_name || ''),
+          name: String(item.name || item.tag_name || ''),
+          body: String(item.body || ''),
+          published_at: String(item.published_at || ''),
+          html_url: this.isSafeReleaseUrl(item.html_url)
+            ? item.html_url
+            : `https://github.com/${repo}/releases`
+        }));
+      } catch (e) {
+        return [];
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
     }
   };
 
