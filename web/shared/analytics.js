@@ -975,8 +975,9 @@ const AnalyticsEngine = (() => {
     const editorBreakdownEl = document.getElementById("dashboard-editor-breakdown");
     if (editorBreakdownEl) {
       const stats = rawAnalytics.editor_stats || {};
-      const entries = Object.entries(stats).sort((a, b) => (b[1] || 0) - (a[1] || 0));
-      const total = entries.reduce((acc, [, v]) => acc + (v || 0), 0) || 1;
+      const getCount = (v) => (typeof v === 'object' && v !== null ? Number(v.total_calls || v.invocations || v.calls || v.total || 0) : Number(v || 0));
+      const entries = Object.entries(stats).map(([ed, v]) => [ed, getCount(v)]).sort((a, b) => b[1] - a[1]);
+      const total = entries.reduce((acc, [, v]) => acc + v, 0) || 1;
       if (entries.length === 0) {
         editorBreakdownEl.innerHTML = `<div class="text-xs opacity-60 py-3">暂无编辑器调用统计</div>`;
       } else {

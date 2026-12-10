@@ -44,6 +44,8 @@ build_site() {
   cp web/landing/changelog.html dist-site/changelog/index.html
   mkdir -p dist-site/assets/editors
   cp -R web/assets/editors/. dist-site/assets/editors/
+  mkdir -p dist-site/assets/screenshots
+  cp -R web/assets/screenshots/. dist-site/assets/screenshots/
   cp web/assets/tailwind.cdn.js dist-site/assets/tailwind.cdn.js
   cp web/assets/lucide.min.js dist-site/assets/lucide.min.js
   echo "done: $ROOT/dist-site (Cloudflare Pages static site)"
