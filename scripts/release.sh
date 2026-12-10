@@ -151,6 +151,24 @@ do_cli() {
   echo "==> cargo build --release -p ohmyskills-cli"
   cargo build --release -p ohmyskills-cli
   echo "    target/release/ohmyskills ($(target/release/ohmyskills --version | head -1))"
+
+  local os arch archive_name compat_name
+  os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+  arch="$(uname -m)"
+  case "$arch" in
+    arm64|aarch64) arch="aarch64" ;;
+    x86_64|amd64) arch="x86_64" ;;
+  esac
+  mkdir -p dist/release
+  archive_name="dist/release/ohmyskills-cli_${VERSION}_${os}_${arch}.tar.gz"
+  tar -C target/release -czf "$archive_name" ohmyskills
+  if [ "$os" = "darwin" ]; then
+    compat_name="dist/release/ohmyskills-${arch}-apple-darwin.tar.gz"
+  else
+    compat_name="dist/release/ohmyskills-${arch}-unknown-linux-gnu.tar.gz"
+  fi
+  cp "$archive_name" "$compat_name"
+  echo "    archive: $archive_name"
 }
 
 do_desktop() {

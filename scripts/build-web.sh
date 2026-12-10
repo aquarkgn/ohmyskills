@@ -40,8 +40,12 @@ build_site() {
   cp web/assets/favicon.svg dist-site/favicon.svg
   cp web/assets/favicon.ico dist-site/favicon.ico
   cp web/assets/apple-touch-icon.png dist-site/apple-touch-icon.png
+  mkdir -p dist-site/changelog
+  cp web/landing/changelog.html dist-site/changelog/index.html
   mkdir -p dist-site/assets/editors
   cp -R web/assets/editors/. dist-site/assets/editors/
+  cp web/assets/tailwind.cdn.js dist-site/assets/tailwind.cdn.js
+  cp web/assets/lucide.min.js dist-site/assets/lucide.min.js
   echo "done: $ROOT/dist-site (Cloudflare Pages static site)"
 }
 

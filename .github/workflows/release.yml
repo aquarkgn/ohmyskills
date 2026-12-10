@@ -1,0 +1,375 @@
+name: Release All Architectures
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.2.0). Defaults to v<VERSION>.'
+        required: false
+        default: ''
+      prerelease:
+        description: 'Mark as prerelease'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        shell: bash
+        run: |
+          FILE_VER="$(tr -d '[:space:]' < VERSION)"
+          if [ "${{ github.event_name }}" = "push" ]; then
+            TAG="${{ github.ref_name }}"
+          elif [ -n "${{ github.event.inputs.tag }}" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG="v${FILE_VER}"
+          fi
+          VER="${TAG#v}"
+          if [ "$VER" != "$FILE_VER" ]; then
+            echo "Tag version ($VER) does not match VERSION ($FILE_VER)" >&2
+            exit 1
+          fi
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+  build-cli:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            platform: linux
+            arch: x86_64
+            ext: tar.gz
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            platform: linux
+            arch: aarch64
+            ext: tar.gz
+          - os: macos-latest
+            target: x86_64-apple-darwin
+            platform: darwin
+            arch: x86_64
+            ext: tar.gz
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            platform: darwin
+            arch: aarch64
+            ext: tar.gz
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            platform: windows
+            arch: x86_64
+            ext: zip
+          - os: windows-latest
+            target: aarch64-pc-windows-msvc
+            platform: windows
+            arch: aarch64
+            ext: zip
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: cli-${{ matrix.target }}
+
+      - name: Build ohmyskills-cli
+        run: cargo build --release --target ${{ matrix.target }} -p ohmyskills-cli
+
+      - name: Package CLI (Unix)
+        if: matrix.platform != 'windows'
+        shell: bash
+        run: |
+          VER="${{ needs.prepare.outputs.version }}"
+          mkdir -p artifacts stage
+          cp "target/${{ matrix.target }}/release/ohmyskills" stage/ohmyskills
+          chmod 755 stage/ohmyskills
+          tar -C stage -czf "artifacts/ohmyskills-cli_${VER}_${{ matrix.platform }}_${{ matrix.arch }}.tar.gz" ohmyskills
+          cp "artifacts/ohmyskills-cli_${VER}_${{ matrix.platform }}_${{ matrix.arch }}.tar.gz" "artifacts/ohmyskills-${{ matrix.target }}.tar.gz"
+
+      - name: Package CLI (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $ver = "${{ needs.prepare.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path artifacts, stage | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/ohmyskills.exe" stage/ohmyskills.exe
+          Compress-Archive -Path stage/ohmyskills.exe -DestinationPath "artifacts/ohmyskills-cli_${ver}_${{ matrix.platform }}_${{ matrix.arch }}.zip" -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cli-${{ matrix.platform }}-${{ matrix.arch }}
+          path: artifacts/*
+
+  build-desktop:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: darwin
+            arch: aarch64
+            target: aarch64-apple-darwin
+          - os: macos-latest
+            platform: darwin
+            arch: x86_64
+            target: x86_64-apple-darwin
+          - os: macos-latest
+            platform: darwin
+            arch: universal
+            target: universal-apple-darwin
+          - os: ubuntu-22.04
+            platform: linux
+            arch: x86_64
+            target: x86_64-unknown-linux-gnu
+          - os: ubuntu-24.04-arm
+            platform: linux
+            arch: aarch64
+            target: aarch64-unknown-linux-gnu
+          - os: windows-latest
+            platform: windows
+            arch: x86_64
+            target: x86_64-pc-windows-msvc
+          - os: windows-latest
+            platform: windows
+            arch: aarch64
+            target: aarch64-pc-windows-msvc
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.arch == 'universal' && 'aarch64-apple-darwin,x86_64-apple-darwin' || matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: desktop-${{ matrix.platform }}-${{ matrix.arch }}
+
+      - name: Install Linux Tauri dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libssl-dev \
+            rpm
+
+      - name: Build desktop frontend (dist-app)
+        shell: bash
+        run: bash scripts/build-web.sh --app
+
+      - name: Build Tauri bundle (macOS)
+        if: matrix.platform == 'darwin'
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          cd src/desktop/tauri
+          npx --yes @tauri-apps/cli@2 build --target ${{ matrix.target }} --bundles dmg,app --ci
+
+      - name: Build Tauri bundle (Linux)
+        if: matrix.platform == 'linux'
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          cd src/desktop/tauri
+          npx --yes @tauri-apps/cli@2 build --target ${{ matrix.target }} --bundles deb,rpm,appimage --ci
+
+      - name: Build Tauri bundle (Windows x64)
+        if: matrix.platform == 'windows' && matrix.arch == 'x86_64'
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          Push-Location src/desktop/tauri
+          npx --yes @tauri-apps/cli@2 build --target x86_64-pc-windows-msvc --bundles nsis,msi --ci
+          Pop-Location
+
+      - name: Build Tauri bundle (Windows arm64)
+        if: matrix.platform == 'windows' && matrix.arch == 'aarch64'
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          Push-Location src/desktop/tauri
+          npx --yes @tauri-apps/cli@2 build --target aarch64-pc-windows-msvc --bundles nsis --ci
+          Pop-Location
+
+      - name: Collect desktop artifacts (Unix)
+        if: matrix.platform != 'windows'
+        shell: bash
+        run: |
+          VER="${{ needs.prepare.outputs.version }}"
+          BUNDLE_DIR="target/${{ matrix.target }}/release/bundle"
+          mkdir -p artifacts
+          if [ "${{ matrix.platform }}" = "darwin" ]; then
+            ARCH_TAG="${{ matrix.arch == 'x86_64' && 'x64' || matrix.arch }}"
+            find "$BUNDLE_DIR/dmg" -maxdepth 1 -name '*.dmg' -exec cp {} "artifacts/OhMySkills_${VER}_${ARCH_TAG}.dmg" \; 2>/dev/null || true
+            if [ -d "$BUNDLE_DIR/macos/OhMySkills.app" ]; then
+              tar -C "$BUNDLE_DIR/macos" -czf "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz" OhMySkills.app
+            fi
+            find "$BUNDLE_DIR/macos" -maxdepth 1 -name '*.app.tar.gz.sig' -exec cp {} "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz.sig" \; 2>/dev/null || true
+          else
+            find "$BUNDLE_DIR" -type f \( -name '*.AppImage' -o -name '*.AppImage.sig' -o -name '*.deb' -o -name '*.deb.sig' -o -name '*.rpm' -o -name '*.rpm.sig' \) -exec cp {} artifacts/ \;
+          fi
+          ls -la artifacts/
+
+      - name: Collect desktop artifacts (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $ver = "${{ needs.prepare.outputs.version }}"
+          $bundleDir = "target/${{ matrix.target }}/release/bundle"
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          Get-ChildItem -Path $bundleDir -Recurse -File | Where-Object {
+            $_.Name -match '\.(exe|msi|sig)$'
+          } | ForEach-Object {
+            Copy-Item $_.FullName -Destination "artifacts/$($_.Name)" -Force
+          }
+          if ("${{ matrix.arch }}" -eq "x86_64") {
+            $exe = "target/${{ matrix.target }}/release/ohmyskills-desktop.exe"
+            if (Test-Path $exe) {
+              New-Item -ItemType Directory -Force -Path portable-stage | Out-Null
+              Copy-Item $exe portable-stage/OhMySkills.exe -Force
+              Compress-Archive -Path portable-stage/OhMySkills.exe -DestinationPath "artifacts/OhMySkills_${ver}_x64-portable.zip" -Force
+            }
+          }
+          Get-ChildItem artifacts/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.platform }}-${{ matrix.arch }}
+          path: artifacts/*
+
+  publish-release:
+    needs: [prepare, build-cli, build-desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: raw-artifacts
+
+      - name: Assemble release assets, SHA256SUMS, and updater manifests
+        shell: bash
+        run: |
+          VER="${{ needs.prepare.outputs.version }}"
+          TAG="${{ needs.prepare.outputs.tag }}"
+          REPO="${{ github.repository }}"
+          mkdir -p release-assets
+          find raw-artifacts -type f -exec cp {} release-assets/ \;
+
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const ver = process.argv[1];
+            const tag = process.argv[2];
+            const repo = process.argv[3];
+            const dir = "release-assets";
+            const files = fs.readdirSync(dir);
+            const base = `https://github.com/${repo}/releases/download/${tag}`;
+            const pubDate = new Date().toISOString();
+
+            const findFile = (re) => files.find((f) => re.test(f));
+            const readSig = (name) => {
+              if (!name) return "";
+              const sigPath = path.join(dir, name + ".sig");
+              return fs.existsSync(sigPath) ? fs.readFileSync(sigPath, "utf8").trim() : "";
+            };
+
+            const mappings = [
+              { key: "darwin-aarch64", manifest: "latest-darwin-aarch64-app.json", re: /^OhMySkills_aarch64\.app\.tar\.gz$/ },
+              { key: "darwin-x86_64", manifest: "latest-darwin-x86_64-app.json", re: /^OhMySkills_x64\.app\.tar\.gz$/ },
+              { key: "linux-aarch64", manifest: "latest-linux-aarch64-appimage.json", re: /_(aarch64|arm64)\.AppImage$/ },
+              { key: "linux-aarch64", manifest: "latest-linux-aarch64-deb.json", re: /_(aarch64|arm64)\.deb$/ },
+              { key: "linux-aarch64", manifest: "latest-linux-aarch64-rpm.json", re: /\.aarch64\.rpm$/ },
+              { key: "linux-x86_64", manifest: "latest-linux-x86_64-appimage.json", re: /_(amd64|x86_64)\.AppImage$/ },
+              { key: "linux-x86_64", manifest: "latest-linux-x86_64-deb.json", re: /_(amd64|x86_64)\.deb$/ },
+              { key: "linux-x86_64", manifest: "latest-linux-x86_64-rpm.json", re: /\.x86_64\.rpm$/ },
+              { key: "windows-aarch64", manifest: "latest-windows-aarch64-nsis.json", re: /_arm64-setup\.exe$/ },
+              { key: "windows-x86_64", manifest: "latest-windows-x86_64-msi.json", re: /_x64_.*\.msi$/ },
+              { key: "windows-x86_64", manifest: "latest-windows-x86_64-nsis.json", re: /_x64-setup\.exe$/ }
+            ];
+
+            const platforms = {};
+            for (const m of mappings) {
+              const file = findFile(m.re);
+              if (!file) continue;
+              const entry = { signature: readSig(file), url: `${base}/${file}` };
+              if (!platforms[m.key]) platforms[m.key] = entry;
+              const single = {
+                version: ver,
+                notes: `OhMySkills ${tag}`,
+                pub_date: pubDate,
+                platforms: { [m.key]: entry }
+              };
+              fs.writeFileSync(path.join(dir, m.manifest), JSON.stringify(single, null, 2) + "\n");
+            }
+
+            const latest = {
+              version: ver,
+              notes: `OhMySkills ${tag}`,
+              pub_date: pubDate,
+              platforms
+            };
+            fs.writeFileSync(path.join(dir, "latest.json"), JSON.stringify(latest, null, 2) + "\n");
+          ' "$VER" "$TAG" "$REPO"
+
+          (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          ls -lh release-assets/
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: OhMySkills ${{ needs.prepare.outputs.tag }}
+          generate_release_notes: true
+          prerelease: ${{ github.event.inputs.prerelease == 'true' }}
+          files: release-assets/*

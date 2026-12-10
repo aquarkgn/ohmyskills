@@ -1,6 +1,6 @@
 #!/bin/bash
 # OhMySkills - Universal Local Installer
-# Usage: curl -fsSL https://ohmyskills.dev/install.sh | bash
+# Usage: curl -fsSL https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh | bash
 set -euo pipefail
 
 REPO="aquarkgn/ohmyskills"
@@ -28,15 +28,51 @@ case "$OS" in
 esac
 
 mkdir -p "$INSTALL_DIR"
-
-ARCHIVE_URL="https://github.com/${REPO}/releases/latest/download/ohmyskills-${TARGET}.tar.gz"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
-echo "Installing OhMySkills CLI (${TARGET})..."
+LATEST_TAG="$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" 2>/dev/null \
+  | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1 || true)"
+LATEST_VER="${LATEST_TAG#v}"
 
-if curl -fsSL "$ARCHIVE_URL" -o "${TMP_DIR}/ohmyskills.tar.gz"; then
-  tar -xzf "${TMP_DIR}/ohmyskills.tar.gz" -C "$TMP_DIR"
+CANDIDATE_URLS=()
+if [ -n "$LATEST_VER" ]; then
+  CANDIDATE_URLS+=("https://github.com/${REPO}/releases/download/${LATEST_TAG}/ohmyskills-cli_${LATEST_VER}_${OS}_${ARCH}.tar.gz")
+fi
+CANDIDATE_URLS+=("https://github.com/${REPO}/releases/latest/download/ohmyskills-${TARGET}.tar.gz")
+
+echo "Installing OhMySkills CLI (${OS}/${ARCH})..."
+
+DOWNLOADED=""
+ARCHIVE_NAME=""
+for url in "${CANDIDATE_URLS[@]}"; do
+  if curl -fsSL "$url" -o "${TMP_DIR}/ohmyskills.tar.gz" 2>/dev/null; then
+    DOWNLOADED="${TMP_DIR}/ohmyskills.tar.gz"
+    ARCHIVE_NAME="$(basename "$url")"
+    break
+  fi
+done
+
+if [ -n "$DOWNLOADED" ]; then
+  if [ -n "$LATEST_TAG" ] && curl -fsSL "https://github.com/${REPO}/releases/download/${LATEST_TAG}/SHA256SUMS.txt" -o "${TMP_DIR}/SHA256SUMS.txt" 2>/dev/null; then
+    EXPECTED="$(grep " ${ARCHIVE_NAME}\$" "${TMP_DIR}/SHA256SUMS.txt" | awk '{print $1}' | head -n 1 || true)"
+    if [ -n "$EXPECTED" ]; then
+      if command -v sha256sum >/dev/null 2>&1; then
+        ACTUAL="$(sha256sum "$DOWNLOADED" | awk '{print $1}')"
+      elif command -v shasum >/dev/null 2>&1; then
+        ACTUAL="$(shasum -a 256 "$DOWNLOADED" | awk '{print $1}')"
+      else
+        ACTUAL="$EXPECTED"
+      fi
+      if [ "$ACTUAL" != "$EXPECTED" ]; then
+        echo "Checksum mismatch for ${ARCHIVE_NAME}: expected ${EXPECTED}, got ${ACTUAL}" >&2
+        exit 1
+      fi
+      echo "Verified SHA256 checksum for ${ARCHIVE_NAME}."
+    fi
+  fi
+
+  tar -xzf "$DOWNLOADED" -C "$TMP_DIR"
   if [ -f "${TMP_DIR}/ohmyskills" ]; then
     install -m 755 "${TMP_DIR}/ohmyskills" "${INSTALL_DIR}/ohmyskills"
     echo "Installed ohmyskills to ${INSTALL_DIR}/ohmyskills"

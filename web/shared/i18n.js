@@ -34,7 +34,7 @@ const I18N_TRANSLATIONS = {
     "hero.title_part1": "Master Your AI Agent Skills & Rules.",
     "hero.title_gradient": "Zero Context Bloat. Zero Configuration Drift.",
     "hero.subtitle": "The ultimate governance workbench for Cursor Rules, Claude Skills, Antigravity, and Windsurf. Perform instant AST linting, quantify per-turn token waste, compile modular meta-routers, and sync bi-directionally—100% private in your browser.",
-    "hero.cta_open_app": "Launch Online Workbench",
+    "hero.cta_download_desktop": "Download Desktop & CLI",
     "hero.cta_directory": "Browse Rules Directory",
     "hero.cta_demo": "Load Production Demo (Instant Health Check)",
     "hero.cta_drag": "Drop Local Project Folder",
@@ -160,22 +160,14 @@ const I18N_TRANSLATIONS = {
     "registries.empty": "No community rules found matching",
 
     // Downloads
-    "download.kicker": "LOCAL INSTALLATION",
+    "download.kicker": "ALL ARCHITECTURES • DESKTOP & CLI",
     "download.title": "GET OHMYSKILLS",
-    "download.subtitle": "Install the native Rust CLI binary or launch the zero-install browser workbench.",
-    "download.mac_platform": "macOS / Apple Silicon & Intel",
-    "download.mac_title": "Install CLI via Shell",
-    "download.mac_desc": "Single-binary Rust engine with zero runtime dependencies.",
-    "download.mac_btn": "Copy Install Command",
+    "download.subtitle": "Native Tauri desktop packages and zero-dependency Rust CLI binaries for macOS, Windows, and Linux across x86_64 and ARM64.",
     "download.btn_releases": "GitHub Releases",
-    "download.linux_platform": "Linux / WSL2 & Browser",
-    "download.linux_title": "Online Workbench & Linux",
-    "download.linux_desc": "Open local rule folders directly in your browser or run on Ubuntu/Debian.",
-    "download.linux_btn": "Launch Online Workbench",
-    "download.btn_directory": "Rules Directory",
-    "download.win_title": "Package Managers (In Review)",
-    "download.win_desc": "Homebrew Formula and NPM global packages are currently in community review.",
-    "download.win_btn": "View GitHub Releases",
+    "changelog.kicker": "RELEASE EVOLUTION",
+    "changelog.title": "VERSION TIMELINE",
+    "changelog.subtitle": "Track multi-architecture releases, core engine milestones, and governance improvements.",
+    "changelog.view_all": "Full Changelog",
 
     // Architecture 3-Step Pipeline
     "story.kicker": "WORKFLOW & ARCHITECTURE",
@@ -226,7 +218,7 @@ const I18N_TRANSLATIONS = {
 
     // Footer
     "footer.desc": "Canonical AI agent skills & rules governance workbench. 100% local-first, zero context bloat.",
-    "footer.cta": "Launch Workbench",
+    "footer.cta_download": "Download Now",
     "footer.col_product": "PRODUCT",
     "footer.col_resources": "RESOURCES",
     "footer.col_oss": "OPEN SOURCE",
@@ -284,7 +276,7 @@ const I18N_TRANSLATIONS = {
     "hero.title_part1": "统治你的 AI 编程助手技能与规则体系",
     "hero.title_gradient": "告别上下文膨胀，终结配置漂移",
     "hero.subtitle": "专为 Cursor Rules、Claude Skills、Antigravity 与 Windsurf 打造的全流程治理工作台。毫秒级 Frontmatter AST 诊断、每轮对话 Token 消耗量化、单点动态路由编译与原位双向同步——纯客户端内存执行，隐私 100% 安全。",
-    "hero.cta_open_app": "在线打开治理工作台",
+    "hero.cta_download_desktop": "下载桌面端与 CLI",
     "hero.cta_directory": "浏览规则广场",
     "hero.cta_demo": "加载生产级演示栈（秒级体检）",
     "hero.cta_drag": "拖入本地项目规则目录",
@@ -410,22 +402,14 @@ const I18N_TRANSLATIONS = {
     "registries.empty": "未找到匹配开源技能规则",
 
     // Downloads
-    "download.kicker": "本地安装",
+    "download.kicker": "全架构支持 • 桌面端与 CLI",
     "download.title": "获取 OhMySkills",
-    "download.subtitle": "安装原生 Rust CLI 命令行工具，或直接启动零安装的浏览器在线工作台。",
-    "download.mac_platform": "macOS / Apple Silicon 与 Intel",
-    "download.mac_title": "通过终端安装 CLI",
-    "download.mac_desc": "单二进制 Rust 原生引擎，零运行时外部依赖。",
-    "download.mac_btn": "复制安装命令",
+    "download.subtitle": "提供覆盖 macOS、Windows 与 Linux (x86_64 / ARM64) 的原生 Tauri 桌面端安装包与零依赖 Rust CLI 二进制。",
     "download.btn_releases": "GitHub 发布页",
-    "download.linux_platform": "Linux / WSL2 与浏览器",
-    "download.linux_title": "在线工作台与 Linux",
-    "download.linux_desc": "直接在浏览器中打开本地规则文件夹，或在 Ubuntu/Debian 终端运行。",
-    "download.linux_btn": "打开在线工作台",
-    "download.btn_directory": "规则广场",
-    "download.win_title": "包管理器 (社区审核中)",
-    "download.win_desc": "Homebrew Formula 与 NPM 全局包正处于社区提审阶段，敬请期待。",
-    "download.win_btn": "访问 GitHub Releases",
+    "changelog.kicker": "版本演进",
+    "changelog.title": "版本演进时间线",
+    "changelog.subtitle": "追踪全架构安装包发布记录、核心引擎里程碑与规则治理能力演进。",
+    "changelog.view_all": "查看完整演进",
 
     // Architecture 3-Step Pipeline
     "story.kicker": "工作流与架构",
@@ -476,7 +460,7 @@ const I18N_TRANSLATIONS = {
 
     // Footer
     "footer.desc": "统一规范的 AI 编程助手技能与规则治理工作台。100% 本地优先，彻底告别上下文膨胀。",
-    "footer.cta": "启动工作台",
+    "footer.cta_download": "立即下载",
     "footer.col_product": "产品",
     "footer.col_resources": "资源",
     "footer.col_oss": "开源项目",
