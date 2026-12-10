@@ -896,31 +896,19 @@
             <i data-lucide="layers" class="w-4 h-4 flex-shrink-0"></i>
             <span class="sidebar-label truncate">技能库</span>
           </button>
-          <div class="space-y-1">
-            <button id="side-btn-editors" onclick="selectSidebarNav('editors')" title="编辑器环境" class="sidebar-item pressable tap-target w-full flex items-center justify-between px-3 py-2 text-left">
-              <span class="flex items-center space-x-2.5 min-w-0">
-                <i data-lucide="cpu" class="w-4 h-4 flex-shrink-0"></i>
-                <span class="sidebar-label truncate">编辑器环境</span>
-              </span>
-              <i data-lucide="chevron-down" id="editorSubmenuArrow" class="sidebar-label w-3.5 h-3.5 opacity-60 transition-transform duration-200 flex-shrink-0"></i>
-            </button>
-            <div id="editorSidebarSubmenu" class="hidden pl-4 pr-1 py-1 space-y-0.5 text-[12px]">
-              <!-- Dynamically populated by AnalyticsEngine -->
-            </div>
-          </div>
           <button id="side-btn-sessions" onclick="selectSidebarNav('sessions')" title="会话与提示词" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
             <i data-lucide="history" class="w-4 h-4 flex-shrink-0"></i>
             <span class="sidebar-label truncate">会话与提示词</span>
-          </button>
-          <button id="side-btn-guide" onclick="selectSidebarNav('guide')" title="快速上手" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
-            <i data-lucide="compass" class="w-4 h-4 flex-shrink-0"></i>
-            <span class="sidebar-label truncate">快速上手</span>
           </button>
         </nav>
       </div>
 
       <!-- Bottom Utility Navigation -->
       <div class="space-y-1 pt-3 border-t text-[12px]" style="border-color: var(--border-subtle);">
+        <button id="side-btn-guide" onclick="selectSidebarNav('guide')" title="快速上手" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
+          <i data-lucide="compass" class="w-4 h-4 flex-shrink-0"></i>
+          <span class="sidebar-label truncate">快速上手</span>
+        </button>
         <button id="side-btn-faq" onclick="selectSidebarNav('faq')" title="常见问题" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
           <i data-lucide="help-circle" class="w-4 h-4 flex-shrink-0"></i>
           <span class="sidebar-label truncate">常见问题</span>
@@ -1023,7 +1011,7 @@
           </div>
         </div>
 
-        <div class="prism-glass-card p-4 flex items-center justify-between cursor-pointer" onclick="selectSidebarNav('editors')">
+        <div class="prism-glass-card p-4 flex items-center justify-between cursor-pointer" onclick="selectSidebarNav('skills')">
           <div>
             <p class="text-xs opacity-75 uppercase tracking-wider font-semibold">适配活跃编辑器</p>
             <div class="flex items-baseline space-x-2 mt-1">
@@ -1096,8 +1084,8 @@
           <section class="prism-glass-card p-5 space-y-3.5">
             <div class="flex items-center justify-between">
               <h2 class="text-sm font-bold">编辑器调用分布</h2>
-              <button onclick="selectSidebarNav('editors')" class="text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline flex items-center space-x-1">
-                <span>管理环境</span>
+              <button onclick="selectSidebarNav('skills')" class="text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline flex items-center space-x-1">
+                <span>在技能库筛选</span>
                 <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -1294,66 +1282,93 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- VIEW 1: SKILLS CATALOG (TAB: 技能库 - 纯净 App 视图)                       -->
+    <!-- VIEW 1: SKILLS CATALOG (TAB: 技能库 - 统一技能与编辑器识别检索视图)         -->
     <!-- ========================================================================= -->
     <div id="tab-view-skills" class="space-y-4 hidden">
 
-      <!-- SECTION: FUSED SKILLS CATALOG GRID -->
+      <!-- SECTION: UNIFIED SEARCH & MULTI-DIMENSION FILTER WORKBENCH -->
       <section class="space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-center space-x-2.5">
-            <span class="text-sm font-bold">已纳管技能</span>
-            <span id="filtered-skills-count" class="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">共 0 项</span>
-          </div>
-
-          <!-- Controls: Search & Sort -->
-          <div class="flex items-center space-x-2.5 w-full sm:w-auto">
-            <div class="relative w-full sm:w-72">
-              <input type="text" id="skillSearchInput" oninput="handleSkillSearch(this.value)" placeholder="搜索技能名称、触发词、描述..." class="w-full bg-dark-900 border border-dark-700 rounded-xl px-3.5 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500">
-              <span class="absolute right-3 top-2 text-[10px] text-slate-500 font-mono">⌘K</span>
+        <div class="prism-glass-card p-4 space-y-3.5">
+          <!-- Row 1: Primary Search Bar + Sort + Count + Reset -->
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="relative flex-1 min-w-0">
+              <i data-lucide="search" class="w-4 h-4 opacity-50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input type="text" id="skillSearchInput" oninput="handleSkillSearch(this.value)" placeholder="搜索技能名称、触发词、描述、提示词或所属编辑器..." class="w-full prism-glass-inner rounded-xl pl-10 pr-20 py-2.5 text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border border-white/20 dark:border-slate-700/70" style="background: var(--surface-subtle); color: var(--ink-primary);">
+              <div class="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center space-x-1.5">
+                <button id="skillSearchClearBtn" onclick="clearSkillSearch()" title="清空搜索" class="hidden p-1 rounded-md opacity-60 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono opacity-55 border" style="border-color: var(--border-subtle);">⌘K</span>
+              </div>
             </div>
 
-            <!-- Sorting Select -->
-            <select id="skillSortSelect" onchange="handleSkillSort(this.value)" class="bg-dark-900 border border-dark-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-brand-500">
-              <option value="calls_desc">调用次数降序</option>
-              <option value="last_used">最近使用时间</option>
-              <option value="name_asc">技能名称 (A-Z)</option>
-            </select>
-          </div>
-        </div>
+            <div class="flex items-center flex-wrap gap-2 flex-shrink-0">
+              <div class="flex items-center space-x-2">
+                <span class="text-xs font-semibold opacity-75">已纳管</span>
+                <span id="filtered-skills-count" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">共 0 项</span>
+              </div>
 
-        <!-- Type Filter & Domain Filter Tabs -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-dark-900/60 p-2.5 rounded-xl border border-dark-800/80">
-          <!-- Left: Skill Type Filter (All / Built-in / Custom) -->
-          <div class="flex items-center space-x-1 text-xs" id="skillTypeFilterGroup">
-            <span class="text-[11px] text-slate-400 font-mono mr-1">来源:</span>
-            <button onclick="setSkillTypeFilter('all')" data-type="all" class="type-filter-btn active px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition text-xs">全部</button>
-            <button onclick="setSkillTypeFilter('builtin')" data-type="builtin" class="type-filter-btn px-2.5 py-1 rounded-lg font-medium bg-dark-950 text-purple-300 hover:text-white border border-dark-800 transition flex items-center space-x-1 text-xs">
-              <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
-              <span>官方内置</span>
-            </button>
-            <button onclick="setSkillTypeFilter('custom')" data-type="custom" class="type-filter-btn px-2.5 py-1 rounded-lg font-medium bg-dark-950 text-emerald-300 hover:text-white border border-dark-800 transition flex items-center space-x-1 text-xs">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              <span>自定义技能</span>
-            </button>
+              <select id="skillSortSelect" onchange="handleSkillSort(this.value)" class="prism-glass-inner rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border border-white/20 dark:border-slate-700/70" style="background: var(--surface-subtle); color: var(--ink-primary);">
+                <option value="calls_desc">调用次数降序</option>
+                <option value="last_used">最近使用时间</option>
+                <option value="name_asc">技能名称 (A-Z)</option>
+              </select>
+
+              <button id="skillFilterResetBtn" onclick="resetSkillFilters()" class="hidden px-2.5 py-2 rounded-xl text-xs font-medium border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300 hover:bg-amber-500/20 transition flex items-center space-x-1">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>重置条件</span>
+              </button>
+            </div>
           </div>
 
-          <!-- Right: Quick Translation Notice -->
-          <div class="text-[11px] text-cyan-300/80 font-mono flex items-center space-x-1.5 bg-dark-950 px-2.5 py-1 rounded-lg border border-cyan-500/20">
-            <i data-lucide="languages" class="w-3.5 h-3.5 text-cyan-400"></i>
-            <span>双语对照模式</span>
+          <!-- Row 2: Editor Recognition & Environment Filter Bar -->
+          <div class="pt-2.5 border-t space-y-2" style="border-color: var(--border-subtle);">
+            <div class="flex items-start gap-2.5">
+              <span class="text-[11px] font-mono opacity-65 flex items-center space-x-1 pt-1.5 flex-shrink-0">
+                <i data-lucide="cpu" class="w-3.5 h-3.5 text-sky-500"></i>
+                <span>编辑器识别:</span>
+              </span>
+              <div id="skillEditorFilterBar" class="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+                <!-- Dynamically populated by AnalyticsEngine.renderSkillEditorFilterBar() -->
+              </div>
+            </div>
+            <!-- Compact Selected Editor Status Strip (shown when a specific editor is selected) -->
+            <div id="skillEditorMetaStrip" class="hidden"></div>
           </div>
-        </div>
 
-        <!-- Domain Filter Tabs -->
-        <div class="flex flex-wrap items-center gap-1.5 text-xs" id="domainFilterTabs">
-          <button onclick="setDomainFilter('all')" data-domain="all" class="domain-tab-btn active px-3 py-1.5 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition">全部领域</button>
-          <button onclick="setDomainFilter('governance')" data-domain="governance" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">治理与开发底座</button>
-          <button onclick="setDomainFilter('dingtalk')" data-domain="dingtalk" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">钉钉企业协同</button>
-          <button onclick="setDomainFilter('gstack')" data-domain="gstack" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">研发质量工作流</button>
-          <button onclick="setDomainFilter('platform')" data-domain="platform" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">企业平台与服务</button>
-          <button onclick="setDomainFilter('hardware')" data-domain="hardware" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">AI与设备外设</button>
-          <button onclick="setDomainFilter('efficiency')" data-domain="efficiency" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">办公效能与图表</button>
+          <!-- Row 3: Source Type & Domain Filters -->
+          <div class="pt-2.5 border-t space-y-2.5" style="border-color: var(--border-subtle);">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="flex items-center flex-wrap gap-1.5 text-xs" id="skillTypeFilterGroup">
+                <span class="text-[11px] opacity-65 font-mono mr-1">来源:</span>
+                <button onclick="setSkillTypeFilter('all')" data-type="all" class="type-filter-btn active px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition text-xs">全部</button>
+                <button onclick="setSkillTypeFilter('builtin')" data-type="builtin" class="type-filter-btn px-2.5 py-1 rounded-lg font-medium bg-dark-950 text-purple-300 hover:text-white border border-dark-800 transition flex items-center space-x-1 text-xs">
+                  <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
+                  <span>官方内置</span>
+                </button>
+                <button onclick="setSkillTypeFilter('custom')" data-type="custom" class="type-filter-btn px-2.5 py-1 rounded-lg font-medium bg-dark-950 text-emerald-300 hover:text-white border border-dark-800 transition flex items-center space-x-1 text-xs">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                  <span>自定义技能</span>
+                </button>
+              </div>
+
+              <div class="text-[11px] text-cyan-600 dark:text-cyan-300/90 font-mono flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border border-cyan-500/25 bg-cyan-500/10 self-start sm:self-auto">
+                <i data-lucide="languages" class="w-3.5 h-3.5 text-cyan-500 dark:text-cyan-400"></i>
+                <span>双语对照模式</span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 text-xs" id="domainFilterTabs">
+              <span class="text-[11px] opacity-65 font-mono mr-1">领域:</span>
+              <button onclick="setDomainFilter('all')" data-domain="all" class="domain-tab-btn active px-3 py-1.5 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition">全部领域</button>
+              <button onclick="setDomainFilter('governance')" data-domain="governance" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">治理与开发底座</button>
+              <button onclick="setDomainFilter('dingtalk')" data-domain="dingtalk" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">钉钉企业协同</button>
+              <button onclick="setDomainFilter('gstack')" data-domain="gstack" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">研发质量工作流</button>
+              <button onclick="setDomainFilter('platform')" data-domain="platform" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">企业平台与服务</button>
+              <button onclick="setDomainFilter('hardware')" data-domain="hardware" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">AI与设备外设</button>
+              <button onclick="setDomainFilter('efficiency')" data-domain="efficiency" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">办公效能与图表</button>
+            </div>
+          </div>
         </div>
 
         <!-- Fused Skills Grid Container -->
@@ -1363,40 +1378,6 @@
         <div id="skillsCatalogPagination" class="pt-2"></div>
       </section>
 
-    </div>
-
-    <!-- ========================================================================= -->
-    <!-- VIEW 2: EDITORS DIMENSION (TAB 2)                                         -->
-    <!-- 显示各个编辑器的内置技能列表、技能完整说明和在该编辑器下的调用情况             -->
-    <!-- ========================================================================= -->
-    <div id="tab-view-editors" class="space-y-6 hidden">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-dark-800 pb-4">
-        <div>
-          <h2 class="text-lg font-bold text-white flex items-center space-x-2">
-            <span id="editor-view-title">编辑器技能与调用画像</span>
-          </h2>
-          <p class="text-xs text-slate-400 mt-0.5">通过左侧菜单切换 AI 编辑器，查看该端已纳管技能列表、功能说明及端内真实调用情况</p>
-        </div>
-
-        <!-- Search in Editor Skills -->
-        <div class="w-full sm:w-72">
-          <input type="text" oninput="handleEditorSkillSearch(this.value)" placeholder="在当前编辑器中检索技能名称或说明..." class="w-full bg-dark-900 border border-dark-700 rounded-xl px-3.5 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500">
-        </div>
-      </div>
-
-      <!-- Editor Selector Pills (视图内简洁筛选) -->
-      <div class="flex flex-wrap items-center gap-2" id="editorTabsPills"></div>
-
-      <!-- Active Editor Metadata Overview Header -->
-      <div id="editorOverviewHeader">
-        <!-- Populated from JS -->
-      </div>
-
-      <!-- Editor Built-in Skills List Container -->
-      <div id="editorSkillsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- Populated from JS -->
-      </div>
-      <div id="editorSkillsPagination" class="pt-2"></div>
     </div>
 
     <!-- ========================================================================= -->
@@ -1924,6 +1905,11 @@
       if (!sidebarDropletCtrl || !btnEl) return;
       const shell = document.getElementById('sidebarNavShell');
       if (!shell) return;
+      if (!shell.contains(btnEl)) {
+        sidebarDropletCtrl.el.style.opacity = '0';
+        return;
+      }
+      sidebarDropletCtrl.el.style.opacity = '';
       const topOffset = btnEl.offsetTop;
       sidebarDropletCtrl.glideTo(topOffset);
     }
@@ -2035,26 +2021,9 @@
     }
 
     function selectSidebarNav(tab) {
-      setSidebarActive('side-btn-' + tab);
-      const submenu = document.getElementById('editorSidebarSubmenu');
-      const arrow = document.getElementById('editorSubmenuArrow');
-      if (submenu) {
-        if (tab === 'editors') {
-          const isOpen = !submenu.classList.contains('hidden');
-          const alreadyEditors = document.getElementById('tab-view-editors') && !document.getElementById('tab-view-editors').classList.contains('hidden');
-          if (alreadyEditors && isOpen) {
-            submenu.classList.add('hidden');
-            if (arrow) arrow.style.transform = 'rotate(0deg)';
-          } else {
-            submenu.classList.remove('hidden');
-            if (arrow) arrow.style.transform = 'rotate(180deg)';
-          }
-        } else {
-          submenu.classList.add('hidden');
-          if (arrow) arrow.style.transform = 'rotate(0deg)';
-        }
-      }
-      if (typeof switchMainTab === 'function') switchMainTab(tab);
+      const targetTab = tab === 'editors' ? 'skills' : tab;
+      setSidebarActive('side-btn-' + targetTab);
+      if (typeof switchMainTab === 'function') switchMainTab(targetTab);
     }
 
     function toggleSidebarCollapse() {

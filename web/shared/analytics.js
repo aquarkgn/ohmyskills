@@ -64,22 +64,17 @@ const AnalyticsEngine = (() => {
   let fusedSkillsMap = {};
 
   // Tab & Filter States
-  let currentTab = "skills"; // "skills" | "editors" | "sessions"
+  let currentTab = "skills"; // "dashboard" | "skills" | "sessions" | "guide" | "faq"
   
-  // Tab 1 (Skills) States
+  // Tab 1 (Skills + Unified Editor Recognition) States
   let currentDomain = "all";
   let skillTypeFilter = "all"; // "all" | "builtin" | "custom"
+  let skillEditorFilter = "all"; // "all" | "antigravity" | "claude" | "codex" | ...
+  let showMoreSkillEditors = false;
   let skillSearch = "";
   let skillSort = "calls_desc"; // "calls_desc" | "last_used" | "name_asc"
   let skillsPage = 1;
   const skillsPageSize = 24;
-
-  // Tab 2 (Editors) States
-  let currentEditor = "antigravity"; // "all" | "antigravity" | "claude" | "codex" | "qoder" | ...
-  let editorSkillSearch = "";
-  let editorSkillsPage = 1;
-  const editorSkillsPageSize = 24;
-  let showInactiveEditorsInSidebar = false;
 
   // Tab 3 (Sessions) States
   let sessionEditor = "all";
@@ -209,25 +204,26 @@ const AnalyticsEngine = (() => {
         if (payload.target === 'skills') {
           skillsPage = payload.page;
           renderSkillsFusedCards();
-        } else if (payload.target === 'editors') {
-          editorSkillsPage = payload.page;
-          renderEditorSkillsView();
         } else if (payload.target === 'sessions') {
           sessionsPage = payload.page;
           renderSessionsView();
         }
         scrollWorkspaceTop();
+      } else if (type === 'selectSkillEditor') {
+        skillEditorFilter = payload.editor || "all";
+        skillsPage = 1;
+        renderSkillsFusedCards();
+      } else if (type === 'toggleMoreSkillEditors') {
+        showMoreSkillEditors = !showMoreSkillEditors;
+        renderSkillEditorFilterBar();
       } else if (type === 'selectEditorSubnav') {
-        currentEditor = payload.editor;
-        editorSkillsPage = 1;
-        if (typeof selectSidebarNav === 'function' && currentTab !== 'editors') {
-          selectSidebarNav('editors');
+        skillEditorFilter = payload.editor || "all";
+        skillsPage = 1;
+        if (typeof selectSidebarNav === 'function' && currentTab !== 'skills') {
+          selectSidebarNav('skills');
         } else {
-          renderEditorSkillsView();
+          renderSkillsFusedCards();
         }
-      } else if (type === 'toggleInactiveEditors') {
-        showInactiveEditorsInSidebar = !showInactiveEditorsInSidebar;
-        renderEditorSidebarSubmenu();
       }
     });
   }
@@ -585,9 +581,9 @@ const AnalyticsEngine = (() => {
     if (typeof window === 'undefined' || !window.location) return null;
     const hash = (window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
     if (!hash) return null;
-    const validTabs = ["dashboard", "guide", "skills", "editors", "sessions", "faq"];
+    const validTabs = ["dashboard", "guide", "skills", "sessions", "faq"];
     if (validTabs.includes(hash)) return hash;
-    if (hash === 'explore-registries' || hash === 'registries' || hash === 'explore') return 'skills';
+    if (hash === 'editors' || hash === 'explore-registries' || hash === 'registries' || hash === 'explore') return 'skills';
     return null;
   }
 
@@ -1137,34 +1133,73 @@ const AnalyticsEngine = (() => {
    * Card face: Key metrics, distribution bar with official logos, badges
    * Hover: Priority translation card and original content comparison
    */
+  function isEditorDetected(ed) {
+    if (!ed || ed === "all") return true;
+    const found = (detectedEditors || []).find(item => item.id === ed);
+    if (found) return Boolean(found.installed || found.default_enabled);
+    return Boolean(rawAnalytics.editor_stats && rawAnalytics.editor_stats[ed]?.total_calls > 0);
+  }
+
+  function matchesEditorFilter(skill, editorId) {
+    if (!editorId || editorId === "all") return true;
+    if (skill.editor === editorId) return true;
+    if (skill.by_editor && Number(skill.by_editor[editorId] || 0) > 0) return true;
+    if (skill.skill_type === "custom" && isEditorDetected(editorId)) return true;
+    return false;
+  }
+
   function renderSkillsFusedCards() {
+    renderSkillEditorFilterBar();
+    renderSkillEditorMetaStrip();
+
     const grid = document.getElementById("skillsCatalogGrid");
     const countEl = document.getElementById("filtered-skills-count");
+    const resetBtn = document.getElementById("skillFilterResetBtn");
+    const clearSearchBtn = document.getElementById("skillSearchClearBtn");
+    if (clearSearchBtn) {
+      if (skillSearch.length > 0) clearSearchBtn.classList.remove("hidden");
+      else clearSearchBtn.classList.add("hidden");
+    }
+    if (resetBtn) {
+      const hasActiveFilters = Boolean(skillSearch || skillEditorFilter !== "all" || skillTypeFilter !== "all" || currentDomain !== "all");
+      if (hasActiveFilters) resetBtn.classList.remove("hidden");
+      else resetBtn.classList.add("hidden");
+    }
     if (!grid) return;
     grid.innerHTML = "";
 
     let skills = Object.values(fusedSkillsMap);
 
-    // 1. Apply Skill Type Filter (all | builtin | custom)
+    // 1. Apply Editor Recognition Filter
+    if (skillEditorFilter !== "all") {
+      skills = skills.filter(s => matchesEditorFilter(s, skillEditorFilter));
+    }
+
+    // 2. Apply Skill Type Filter (all | builtin | custom)
     if (skillTypeFilter !== "all") {
       skills = skills.filter(s => s.skill_type === skillTypeFilter);
     }
 
-    // 2. Apply Domain Filter
+    // 3. Apply Domain Filter
     if (currentDomain !== "all") {
       skills = skills.filter(s => s.domain === currentDomain);
     }
 
-    // 3. Apply Search Filter
+    // 4. Apply Search Filter (name, description, triggers, prompts, editor)
     if (skillSearch) {
-      skills = skills.filter(s =>
-        s.name.toLowerCase().includes(skillSearch) ||
-        (s.description && s.description.toLowerCase().includes(skillSearch)) ||
-        (s.description_zh && s.description_zh.toLowerCase().includes(skillSearch)) ||
-        (s.description_en && s.description_en.toLowerCase().includes(skillSearch)) ||
-        (s.triggers && s.triggers.some(t => t.toLowerCase().includes(skillSearch))) ||
-        (s.top_prompts && s.top_prompts.some(p => p.prompt.toLowerCase().includes(skillSearch)))
-      );
+      skills = skills.filter(s => {
+        const editorDisplay = s.editor && typeof getEditorDisplayName === 'function' ? getEditorDisplayName(s.editor).toLowerCase() : "";
+        return (
+          s.name.toLowerCase().includes(skillSearch) ||
+          (s.description && s.description.toLowerCase().includes(skillSearch)) ||
+          (s.description_zh && s.description_zh.toLowerCase().includes(skillSearch)) ||
+          (s.description_en && s.description_en.toLowerCase().includes(skillSearch)) ||
+          (s.editor && s.editor.toLowerCase().includes(skillSearch)) ||
+          (editorDisplay && editorDisplay.includes(skillSearch)) ||
+          (s.triggers && s.triggers.some(t => t.toLowerCase().includes(skillSearch))) ||
+          (s.top_prompts && s.top_prompts.some(p => p.prompt.toLowerCase().includes(skillSearch)))
+        );
+      });
     }
 
     // 4. Apply Sorting
@@ -1217,8 +1252,11 @@ const AnalyticsEngine = (() => {
       const promptPreview = isPromptLong ? rawPrompt.slice(0, 200) + '...' : rawPrompt;
 
       // Type Badge HTML (Readable 11px font)
+      const editorBadge = isBuiltin && s.editor
+        ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30 font-mono font-medium flex items-center space-x-1" title="所属编辑器">${typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(s.editor, "w-3 h-3") : ''}<span>${escapeHtml(typeof getEditorDisplayName === 'function' ? getEditorDisplayName(s.editor) : s.editor)}</span></span>`
+        : '';
       const typeBadge = isBuiltin
-        ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40 font-mono font-medium flex items-center space-x-1" title="编辑器官方原生内置技能"><span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span><span>内置技能</span></span>`
+        ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40 font-mono font-medium flex items-center space-x-1" title="编辑器官方原生内置技能"><span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span><span>内置技能</span></span>${editorBadge}`
         : `<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono font-medium flex items-center space-x-1" title="用户本地自定义技能"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>自定义技能</span></span>`;
 
       const triggersCount = (s.triggers || []).length;
@@ -1304,367 +1342,128 @@ const AnalyticsEngine = (() => {
   }
 
   /**
-   * Render collapsible AI Assistant vendor submenu inside left sidebar
+   * Render unified Editor Recognition Filter Bar inside Skills Catalog
    */
-  function renderEditorSidebarSubmenu() {
-    const submenu = document.getElementById("editorSidebarSubmenu");
-    if (!submenu) return;
+  function renderSkillEditorFilterBar() {
+    const bar = document.getElementById("skillEditorFilterBar");
+    if (!bar) return;
 
-    const allVendors = ["antigravity", "claude", "codex", "cursor", "qoder", "copilot", "windsurf", "trae", "zed", "cline", "devin", "kiro", "vscode"];
+    const baseVendors = ["antigravity", "claude", "codex", "cursor", "qoder", "copilot", "windsurf", "trae", "zed", "cline", "devin", "kiro", "vscode"];
+    const detectedIds = (detectedEditors || []).map(e => e.id).filter(Boolean);
+    const allVendors = Array.from(new Set([...baseVendors, ...detectedIds]));
     const editorStats = rawAnalytics.editor_stats || {};
 
     const activeVendors = [];
     const inactiveVendors = [];
     allVendors.forEach(ed => {
       const calls = editorStats[ed]?.total_calls || 0;
+      const detected = isEditorDetected(ed);
       const hasBuiltins = typeof EDITORS_BUILTIN_SKILLS !== 'undefined' && Array.isArray(EDITORS_BUILTIN_SKILLS[ed]) && EDITORS_BUILTIN_SKILLS[ed].length > 0;
-      if (calls > 0 || hasBuiltins) {
-        activeVendors.push({ id: ed, calls });
+      if (calls > 0 || detected || hasBuiltins) {
+        activeVendors.push({ id: ed, calls, detected });
       } else {
-        inactiveVendors.push({ id: ed, calls: 0 });
+        inactiveVendors.push({ id: ed, calls: 0, detected: false });
       }
     });
 
-    activeVendors.sort((a, b) => b.calls - a.calls);
+    activeVendors.sort((a, b) => (Number(b.detected) - Number(a.detected)) || (b.calls - a.calls));
 
-    const buildItem = (ed, count, dimmed = false) => {
-      const active = currentTab === 'editors' && currentEditor === ed;
+    const buildPill = (ed, count, detected = false, dimmed = false) => {
+      const active = skillEditorFilter === ed;
       const iconSvg = ed === "all"
-        ? `<i data-lucide="layers" class="w-3.5 h-3.5 flex-shrink-0 text-emerald-500"></i>`
+        ? `<i data-lucide="layers" class="w-3.5 h-3.5 flex-shrink-0 ${active ? 'text-white' : 'text-emerald-500'}"></i>`
         : (typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(ed, "w-3.5 h-3.5") : "");
       const label = ed === "all" ? "全部编辑器" : (typeof getEditorDisplayName === 'function' ? getEditorDisplayName(ed) : ed);
-      const act = registerAction('selectEditorSubnav', { editor: ed });
+      const dot = (ed !== "all" && detected)
+        ? `<span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-white' : 'bg-emerald-400'} flex-shrink-0" title="已探测到本机环境"></span>`
+        : "";
+      const act = registerAction('selectSkillEditor', { editor: ed });
       return `
-        <button data-oms-action="${act}" class="sidebar-subitem w-full flex items-center justify-between px-2.5 py-1.5 text-left ${active ? 'active' : ''} ${dimmed ? 'opacity-55 hover:opacity-90' : ''}">
-          <span class="flex items-center space-x-2 min-w-0">
-            ${iconSvg}
-            <span class="truncate">${escapeHtml(label)}</span>
-          </span>
-          <span class="text-[10px] font-mono px-1.5 py-0.2 rounded ${active ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300' : 'opacity-70'}">${count}</span>
+        <button data-oms-action="${act}" class="px-2.5 py-1 rounded-lg text-xs font-medium transition flex items-center space-x-1.5 ${active ? 'bg-brand-600 text-white font-bold shadow-sm' : 'prism-glass-inner hover:bg-black/5 dark:hover:bg-white/10 border border-white/15 dark:border-slate-700/70'} ${dimmed && !active ? 'opacity-60 hover:opacity-100' : ''}" style="${active ? '' : 'background: var(--surface-subtle); color: var(--ink-primary);'}">
+          ${iconSvg}
+          ${dot}
+          <span>${escapeHtml(label)}</span>
+          <span class="text-[10px] font-mono px-1.5 py-0.2 rounded ${active ? 'bg-black/20 text-white' : 'opacity-65'}">${count}</span>
         </button>
       `;
     };
 
-    let html = buildItem("all", rawAnalytics.total_invocations || 0, false);
-    html += activeVendors.map(v => buildItem(v.id, v.calls, false)).join("");
+    let html = buildPill("all", rawAnalytics.total_invocations || Object.keys(fusedSkillsMap).length, false, false);
+    html += activeVendors.map(v => buildPill(v.id, v.calls, v.detected, false)).join("");
 
     if (inactiveVendors.length > 0) {
-      const toggleAct = registerAction('toggleInactiveEditors', {});
+      const toggleAct = registerAction('toggleMoreSkillEditors', {});
       html += `
-        <button data-oms-action="${toggleAct}" class="w-full flex items-center justify-between px-2.5 py-1 text-[11px] opacity-65 hover:opacity-100 transition font-mono">
-          <span>${showInactiveEditorsInSidebar ? '收起未启用环境' : `更多支持环境 (${inactiveVendors.length})`}</span>
-          <i data-lucide="${showInactiveEditorsInSidebar ? 'chevron-up' : 'chevron-down'}" class="w-3 h-3"></i>
+        <button data-oms-action="${toggleAct}" class="px-2.5 py-1 rounded-lg text-[11px] font-mono opacity-75 hover:opacity-100 border border-dashed transition flex items-center space-x-1" style="border-color: var(--border-subtle); color: var(--ink-secondary);">
+          <span>${showMoreSkillEditors ? '收起其他环境' : `更多支持 (${inactiveVendors.length})`}</span>
+          <i data-lucide="${showMoreSkillEditors ? 'chevron-up' : 'chevron-down'}" class="w-3 h-3"></i>
         </button>
       `;
-      if (showInactiveEditorsInSidebar) {
-        html += `<div class="space-y-0.5 pt-0.5">${inactiveVendors.map(v => buildItem(v.id, 0, true)).join("")}</div>`;
+      if (showMoreSkillEditors) {
+        html += inactiveVendors.map(v => buildPill(v.id, 0, false, true)).join("");
       }
     }
 
-    submenu.innerHTML = html;
-    refreshIcons(submenu);
+    bar.innerHTML = html;
+    refreshIcons(bar);
   }
 
   /**
-   * TAB 2: RENDER EDITORS DIMENSION
-   * Shows active editor's official built-in & managed skills list, descriptions, and invocation details
+   * Render compact status strip when a specific editor is selected
    */
-  function renderEditorSkillsView() {
-    const container = document.getElementById("editorSkillsGrid");
-    const headerContainer = document.getElementById("editorOverviewHeader");
-    const pillsContainer = document.getElementById("editorTabsPills");
-    renderEditorSidebarSubmenu();
-    if (!container) return;
-
-    const editors = ["antigravity", "claude", "codex", "cursor", "qoder", "copilot", "windsurf", "trae", "zed", "cline", "devin", "kiro", "vscode", "all"];
-    if (pillsContainer) {
-      pillsContainer.innerHTML = editors.map(ed => {
-        const active = currentEditor === ed;
-        const count = ed === "all"
-          ? (rawAnalytics.total_invocations || 0)
-          : (rawAnalytics.editor_stats?.[ed]?.total_calls || 0);
-        const iconSvg = ed === "all"
-          ? `<i data-lucide="layers" class="w-3.5 h-3.5 text-brand-300"></i>`
-          : (typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(ed, "w-3.5 h-3.5") : "");
-        const label = ed === "all" ? "全部编辑器" : (typeof getEditorDisplayName === 'function' ? getEditorDisplayName(ed) : ed);
-        return `
-          <button onclick="AnalyticsEngine.setEditorFilter('${ed}')" class="px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center space-x-1.5 ${active ? 'bg-brand-600 text-white font-bold shadow-sm' : 'bg-[#0e1626] hover:bg-dark-800 text-slate-300 border border-slate-800'}">
-            ${iconSvg}
-            <span>${escapeHtml(label)}</span>
-            <span class="text-[10px] font-mono px-1.5 py-0.2 rounded ${active ? 'bg-brand-700 text-white' : 'bg-dark-950 text-slate-400'}">${count}</span>
-          </button>
-        `;
-      }).join("");
-    }
-
-    const titleEl = document.getElementById("editor-view-title");
-    if (titleEl) {
-      const display = currentEditor === "all"
-        ? "全部编辑器"
-        : (typeof getEditorDisplayName === 'function' ? getEditorDisplayName(currentEditor) : currentEditor);
-      titleEl.textContent = `${display} · 技能与调用画像`;
-    }
-
-    // Render Editor Meta Header with High-Resolution Official SVG Brand Logo
-    if (headerContainer) {
-      if (currentEditor === "all") {
-        const activeEditorsCount = Object.keys(rawAnalytics.editor_stats || {}).length;
-        headerContainer.innerHTML = `
-          <div class="bg-[#0e1626] border border-slate-800 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-md">
-            <div>
-              <div class="flex items-center space-x-2">
-                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-brand-500/20 text-brand-300 border border-brand-500/30 uppercase">CROSS-PLATFORM</span>
-                <h3 class="text-base font-bold text-white">全平台编辑器技能总览</h3>
-              </div>
-              <p class="text-xs text-slate-400 mt-1">汇聚本地已探测编辑器的技能清单与真实调用分布。</p>
-            </div>
-            <div class="flex items-center space-x-4 text-xs font-mono text-slate-300 bg-dark-950 px-4 py-2.5 rounded-lg border border-dark-800 flex-shrink-0">
-              <div>调用总数: <b class="text-emerald-400">${rawAnalytics.total_invocations || 0}</b></div>
-              <span class="text-dark-700">|</span>
-              <div>活跃端: <b class="text-cyan-400">${activeEditorsCount}</b> 端</div>
-            </div>
-          </div>
-        `;
-      } else {
-        const regMeta = (typeof EDITORS_REGISTRY !== 'undefined' && EDITORS_REGISTRY[currentEditor]) || {};
-        const fallbackMeta = EDITORS_META[currentEditor] || {};
-        const meta = {
-          name: fallbackMeta.name || regMeta.name || currentEditor,
-          badge: fallbackMeta.badge || regMeta.badge || currentEditor,
-          color: fallbackMeta.color || "bg-slate-500/20 text-slate-300 border-slate-500/30",
-          desc: fallbackMeta.desc || regMeta.description || "AI 编程助手本地技能环境。",
-          configPath: fallbackMeta.configPath || (Array.isArray(regMeta.configPaths) ? regMeta.configPaths[0] : "") || "-",
-          protocol: fallbackMeta.protocol || regMeta.format || "SKILL.md"
-        };
-        const stats = rawAnalytics.editor_stats[currentEditor] || { total_calls: 0, sessions_count: 0, skill_distribution: {} };
-        const activeSkillsCount = Object.keys(stats.skill_distribution || {}).length;
-        const officialLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(currentEditor, "w-7 h-7") : `<i data-lucide="cpu" class="w-7 h-7 text-emerald-400"></i>`;
-
-        headerContainer.innerHTML = `
-          <div class="bg-[#0e1626] border border-slate-800 rounded-xl p-5 space-y-3 shadow-md">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div class="flex items-center space-x-3.5">
-                <div class="w-12 h-12 rounded-xl bg-dark-950 flex items-center justify-center border border-dark-800 p-2 shadow-inner">
-                  ${officialLogo}
-                </div>
-                <div>
-                  <div class="flex items-center space-x-2">
-                    <h3 class="text-base font-bold text-white">${escapeHtml(meta.name)}</h3>
-                    <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold ${meta.color}">${escapeHtml(meta.badge)}</span>
-                  </div>
-                  <p class="text-xs text-slate-400 mt-0.5">${escapeHtml(meta.desc)}</p>
-                </div>
-              </div>
-
-              <div class="flex items-center space-x-4 text-xs font-mono text-slate-300 bg-dark-950 px-4 py-2.5 rounded-lg border border-dark-800 flex-shrink-0">
-                <div>端调用: <b class="text-emerald-400">${stats.total_calls}</b> 次</div>
-                <span class="text-dark-700">|</span>
-                <div>会话数: <b class="text-cyan-400">${stats.sessions_count}</b> 次</div>
-                <span class="text-dark-700">|</span>
-                <div>内置技能: <b class="text-purple-400">${(typeof EDITORS_BUILTIN_SKILLS !== 'undefined' && EDITORS_BUILTIN_SKILLS[currentEditor]) ? EDITORS_BUILTIN_SKILLS[currentEditor].length : activeSkillsCount}</b> 项</div>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-dark-800/80 text-[11px] font-mono text-slate-400">
-              <div><span class="text-slate-500">配置路径:</span> <span class="text-slate-300 bg-dark-950 px-2 py-0.5 rounded">${escapeHtml(meta.configPath)}</span></div>
-              <div><span class="text-slate-500">协议标准:</span> <span class="text-emerald-400/90">${escapeHtml(meta.protocol)}</span></div>
-            </div>
-          </div>
-        `;
-      }
-    }
-
-    // Extract skills for this editor: Built-in + Invoked Custom Skills
-    let editorSkills = [];
-    if (currentEditor === "all") {
-      editorSkills = Object.values(fusedSkillsMap).filter(s => s.total_count > 0 || s.is_core || s.skill_type === 'builtin');
-    } else {
-      // 1. First include verified built-in skills for this editor
-      const nativeBuiltins = (typeof EDITORS_BUILTIN_SKILLS !== 'undefined' && EDITORS_BUILTIN_SKILLS[currentEditor])
-        ? EDITORS_BUILTIN_SKILLS[currentEditor]
-        : [];
-      
-      const addedNames = new Set();
-
-      nativeBuiltins.forEach(bs => {
-        const fullSkill = fusedSkillsMap[bs.name] || bs;
-        editorSkills.push({
-          ...fullSkill,
-          skill_type: "builtin",
-          is_builtin: true,
-          editor_calls: fullSkill.by_editor?.[currentEditor] || fullSkill.total_count || 0
-        });
-        addedNames.add(bs.name);
-      });
-
-      // 2. Add invoked custom skills that ran on this editor
-      const stats = rawAnalytics.editor_stats[currentEditor] || { skill_distribution: {} };
-      const dist = stats.skill_distribution || {};
-
-      for (const [skillName, count] of Object.entries(dist)) {
-        if (!addedNames.has(skillName)) {
-          const skill = fusedSkillsMap[skillName] || {
-            name: skillName,
-            domain: "governance",
-            domain_name: "治理与开发底座",
-            skill_type: "custom",
-            is_builtin: false,
-            description: "该编辑器专属装载并调用的本地技能",
-            total_count: count,
-            by_editor: { [currentEditor]: count },
-            formatted_last_used: "-",
-            top_prompts: []
-          };
-          editorSkills.push({
-            ...skill,
-            editor_calls: count
-          });
-          addedNames.add(skillName);
-        }
-      }
-
-      // Add core skill ohmyskills if not yet added
-      if (!addedNames.has("ohmyskills") && fusedSkillsMap["ohmyskills"]) {
-        editorSkills.unshift({
-          ...fusedSkillsMap["ohmyskills"],
-          editor_calls: fusedSkillsMap["ohmyskills"].by_editor?.[currentEditor] || 0
-        });
-      }
-    }
-
-    // Apply editor skill search
-    if (editorSkillSearch) {
-      editorSkills = editorSkills.filter(s =>
-        s.name.toLowerCase().includes(editorSkillSearch) ||
-        (s.description && s.description.toLowerCase().includes(editorSkillSearch)) ||
-        (s.description_zh && s.description_zh.toLowerCase().includes(editorSkillSearch)) ||
-        (s.description_en && s.description_en.toLowerCase().includes(editorSkillSearch))
-      );
-    }
-
-    // Sort by editor calls desc, then built-in skills first
-    editorSkills.sort((a, b) => {
-      if (a.name === 'ohmyskills') return -1;
-      if (b.name === 'ohmyskills') return 1;
-      const ca = a.editor_calls !== undefined ? a.editor_calls : a.total_count;
-      const cb = b.editor_calls !== undefined ? b.editor_calls : b.total_count;
-      if (cb !== ca) return cb - ca;
-      // If calls equal, builtin skills take priority
-      if (a.skill_type === 'builtin' && b.skill_type !== 'builtin') return -1;
-      if (b.skill_type === 'builtin' && a.skill_type !== 'builtin') return 1;
-      return a.name.localeCompare(b.name);
-    });
-
-    if (editorSkills.length === 0) {
-      container.innerHTML = `<div class="p-12 text-center text-slate-500 text-xs col-span-full">当前编辑器下无匹配的内置或装配技能</div>`;
-      renderPaginationBar("editorSkillsPagination", 0, 1, editorSkillsPageSize, "editors");
+  function renderSkillEditorMetaStrip() {
+    const strip = document.getElementById("skillEditorMetaStrip");
+    if (!strip) return;
+    if (!skillEditorFilter || skillEditorFilter === "all") {
+      strip.classList.add("hidden");
+      strip.innerHTML = "";
       return;
     }
 
-    const totalEditorSkills = editorSkills.length;
-    const totalEditorPages = Math.max(1, Math.ceil(totalEditorSkills / editorSkillsPageSize));
-    if (editorSkillsPage > totalEditorPages) editorSkillsPage = totalEditorPages;
-    const pagedEditorSkills = editorSkills.slice((editorSkillsPage - 1) * editorSkillsPageSize, editorSkillsPage * editorSkillsPageSize);
+    const regMeta = (typeof EDITORS_REGISTRY !== 'undefined' && EDITORS_REGISTRY[skillEditorFilter]) || {};
+    const fallbackMeta = EDITORS_META[skillEditorFilter] || {};
+    const detectedEntry = (detectedEditors || []).find(item => item.id === skillEditorFilter);
+    const detected = isEditorDetected(skillEditorFilter);
+    const meta = {
+      name: fallbackMeta.name || regMeta.name || (typeof getEditorDisplayName === 'function' ? getEditorDisplayName(skillEditorFilter) : skillEditorFilter),
+      badge: fallbackMeta.badge || regMeta.badge || skillEditorFilter,
+      configPath: fallbackMeta.configPath || (detectedEntry && detectedEntry.path) || (Array.isArray(regMeta.configPaths) ? regMeta.configPaths[0] : "") || "-",
+      protocol: fallbackMeta.protocol || regMeta.format || "SKILL.md"
+    };
+    const stats = (rawAnalytics.editor_stats && rawAnalytics.editor_stats[skillEditorFilter]) || { total_calls: 0, sessions_count: 0 };
+    const builtinCount = (typeof EDITORS_BUILTIN_SKILLS !== 'undefined' && EDITORS_BUILTIN_SKILLS[skillEditorFilter]) ? EDITORS_BUILTIN_SKILLS[skillEditorFilter].length : 0;
+    const officialLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(skillEditorFilter, "w-5 h-5") : `<i data-lucide="cpu" class="w-5 h-5 text-sky-400"></i>`;
 
-    const editorTotal = currentEditor === "all"
-      ? (rawAnalytics.total_invocations || 1)
-      : (rawAnalytics.editor_stats[currentEditor]?.total_calls || 1);
-
-    const currentLang = (typeof I18n !== 'undefined' && I18n.getLang) ? I18n.getLang() : 'zh';
-
-    const cardsHtml = pagedEditorSkills.map(s => {
-      _skillFallbackStore.set(s.name, s);
-      const openSkillAct = registerAction('openSkill', { name: s.name, fallback: s });
-      const calls = s.editor_calls !== undefined ? s.editor_calls : s.total_count;
-      const share = editorTotal > 0 ? Math.round((calls / editorTotal) * 100) : 0;
-      const isBuiltin = s.skill_type === 'builtin';
-      const sortedPrompts = getSortedPromptsForSkill(s);
-      const topPrompt = sortedPrompts.length > 0 ? sortedPrompts[0].prompt : `使用 ohmyskills 自动分析意图并调用 ${s.name}`;
-
-      // Language Translation
-      const trans = (typeof SkillTranslator !== 'undefined' && SkillTranslator.translateSkill)
-        ? SkillTranslator.translateSkill(s, currentLang)
-        : { isDifferent: false, displayDesc: s.description, originalDesc: s.description, originalLang: 'en' };
-
-      const typeBadge = isBuiltin
-        ? `<span class="text-[9px] px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40 font-mono font-bold flex items-center space-x-1" title="官方原生内置技能"><span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span><span>内置技能</span></span>`
-        : `<span class="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono font-bold flex items-center space-x-1" title="用户自定义技能"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>自定义技能</span></span>`;
-
-      // Clean Description Block
-      const descText = trans.displayDesc || s.description || '暂无说明';
-      const descBoxHtml = `
-        <div class="space-y-1">
-          <p class="text-xs text-slate-200 leading-relaxed font-sans bg-dark-950/80 p-2.5 rounded-lg border border-dark-800">
-            ${escapeHtml(descText)}
-          </p>
-          ${trans.isDifferent ? `
-            <div class="text-[10px] text-slate-400 font-mono flex items-center justify-between px-1">
-              <span class="truncate mr-2">原文: ${escapeHtml(trans.originalDesc)}</span>
-              <span class="text-slate-500 flex-shrink-0">${trans.originalLang.toUpperCase()} → ${currentLang.toUpperCase()}</span>
-            </div>
-          ` : ''}
-        </div>
-      `;
-
-      return `
-        <div data-oms-action="${openSkillAct}" class="bg-[#0e1626] border ${isBuiltin ? 'border-purple-500/40 hover:border-purple-400' : 'border-slate-800 hover:border-emerald-500/60'} rounded-xl p-4 space-y-3 transition shadow-md cursor-pointer hover:bg-[#121c32]">
-          <!-- Header -->
-          <div class="flex items-center justify-between">
-            <div class="flex items-center space-x-2 truncate">
-              <span class="w-2 h-2 rounded-full ${calls > 0 ? 'bg-emerald-400 shadow-sm shadow-emerald-400' : (isBuiltin ? 'bg-purple-400' : 'bg-slate-600')}"></span>
-              <span class="font-mono font-bold text-white text-xs sm:text-sm truncate">${escapeHtml(s.name)}</span>
-              ${s.name === 'ohmyskills' ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500 text-dark-950 font-bold uppercase">核心</span>' : ''}
-            </div>
-            <div class="flex items-center space-x-1.5">
-              ${typeBadge}
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-dark-800 text-slate-300 border border-dark-700">${escapeHtml(s.domain_name || s.domain)}</span>
-            </div>
+    strip.classList.remove("hidden");
+    strip.innerHTML = `
+      <div class="prism-glass-inner rounded-xl px-3.5 py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2.5 border" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
+        <div class="flex items-center space-x-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center border flex-shrink-0" style="border-color: var(--border-subtle); background: var(--surface-card);">
+            ${officialLogo}
           </div>
-
-          <!-- 1. 技能说明 -->
-          <div>
-            ${descBoxHtml}
-          </div>
-
-          <!-- 2. 单行调用量指标 (Alert 样式，告别臃肿多行) -->
-          <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs font-mono">
-            <div class="flex items-center space-x-2 text-slate-300">
-              <span class="text-slate-400">调用量:</span>
-              <span class="font-bold text-emerald-400">${calls} 次</span>
-              <span class="text-slate-400 text-[11px]">${calls > 0 ? `(${share}% 占比)` : (isBuiltin ? '随端就绪' : '未调用')}</span>
+          <div class="min-w-0">
+            <div class="flex items-center flex-wrap gap-1.5">
+              <span class="text-xs font-bold">${escapeHtml(meta.name)}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-sky-500/15 text-sky-500 border border-sky-500/25">${escapeHtml(meta.badge)}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-mono ${detected ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/25' : 'bg-slate-500/15 text-slate-400 border border-slate-500/25'}">${detected ? '已探测本机环境' : '未探测到配置'}</span>
             </div>
-            <div class="text-[11px] text-slate-400 font-mono">
-              <span>全端 ${s.total_count} 次 · ${s.formatted_last_used !== '-' ? s.formatted_last_used : '暂无'}</span>
+            <div class="text-[11px] font-mono opacity-70 truncate mt-0.5">
+              <span>路径: ${escapeHtml(meta.configPath)}</span>
+              <span class="mx-1.5">·</span>
+              <span>协议: ${escapeHtml(meta.protocol)}</span>
             </div>
-          </div>
-
-          <!-- Top Invocation Prompt Snippet -->
-          <div class="pt-1">
-            <div class="flex items-center justify-between text-[10px] font-mono text-slate-500 mb-1">
-              <span>推荐意图触发词 (Click to Copy):</span>
-              <span class="text-emerald-400">一键复用</span>
-            </div>
-            <div data-oms-action="${registerAction('copy', { text: topPrompt })}" data-oms-stop="1" class="p-2 rounded-lg bg-dark-950 hover:bg-dark-850 border border-dark-800 hover:border-emerald-500/40 cursor-pointer transition flex items-center justify-between group">
-              <p class="text-slate-300 text-xs font-mono truncate mr-2">${escapeHtml(topPrompt)}</p>
-              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 group-hover:bg-emerald-500 group-hover:text-white transition flex-shrink-0">复制</span>
-            </div>
-          </div>
-
-          <!-- Footer CTA -->
-          <div class="flex items-center justify-between pt-2 border-t border-dark-800/80 text-xs text-slate-400 font-mono">
-            <span class="text-[11px] text-slate-500">点击卡片查看完整详情</span>
-            <span class="text-emerald-400 font-medium flex items-center space-x-1 text-xs">
-              <span>详情与参数</span>
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </span>
           </div>
         </div>
-      `;
-    }).join("");
-
-    container.innerHTML = cardsHtml;
-    renderPaginationBar("editorSkillsPagination", totalEditorSkills, editorSkillsPage, editorSkillsPageSize, "editors");
-    refreshIcons(container);
+        <div class="flex items-center space-x-3 text-[11px] font-mono flex-shrink-0">
+          <span>端调用 <b class="text-emerald-500">${stats.total_calls || 0}</b></span>
+          <span class="opacity-30">|</span>
+          <span>会话 <b class="text-sky-500">${stats.sessions_count || 0}</b></span>
+          <span class="opacity-30">|</span>
+          <span>内置 <b class="text-purple-400">${builtinCount}</b></span>
+        </div>
+      </div>
+    `;
+    refreshIcons(strip);
   }
 
   /**
@@ -2029,17 +1828,16 @@ const AnalyticsEngine = (() => {
    */
   const TAB_HEADER_META = {
     dashboard: { title: "概览仪表盘", subtitle: "本地 AI 技能资产、跨端环境与调用态势总览" },
-    skills: { title: "技能库", subtitle: "已纳管技能检索、分类筛选与标准提示词复用" },
-    editors: { title: "编辑器环境", subtitle: "查看各端已安装环境、目录装配状态与端内调用画像" },
+    skills: { title: "技能库", subtitle: "已纳管技能检索、编辑器识别筛选与标准提示词复用" },
     sessions: { title: "会话与提示词", subtitle: "跨平台对话历史检索、AI 回复查看与提示词流" },
     guide: { title: "快速上手", subtitle: "两步配置全局技能管理与常用交互示例" },
     faq: { title: "常见问题", subtitle: "使用流程、多端同步与本地隐私安全解答" }
   };
 
   function switchTab(tab, updateHash = true) {
-    currentTab = tab || "dashboard";
+    currentTab = tab === "editors" ? "skills" : (tab || "dashboard");
 
-    const tabs = ["dashboard", "guide", "skills", "editors", "sessions", "faq"];
+    const tabs = ["dashboard", "guide", "skills", "sessions", "faq"];
     tabs.forEach(t => {
       const view = document.getElementById(`tab-view-${t}`);
       if (view) {
@@ -2075,7 +1873,6 @@ const AnalyticsEngine = (() => {
 
     closeSkillInspector();
     closeSessionPage();
-    renderEditorSidebarSubmenu();
     renderActiveTab();
     refreshIcons(document.getElementById(`tab-view-${currentTab}`));
   }
@@ -2087,8 +1884,6 @@ const AnalyticsEngine = (() => {
       renderGuideCards();
     } else if (currentTab === "skills") {
       renderSkillsFusedCards();
-    } else if (currentTab === "editors") {
-      renderEditorSkillsView();
     } else if (currentTab === "sessions") {
       renderSessionsView();
     } else if (currentTab === "faq") {
@@ -2155,15 +1950,25 @@ const AnalyticsEngine = (() => {
   }
 
   function setEditorFilter(ed) {
-    currentEditor = ed;
-    editorSkillsPage = 1;
-    renderEditorSkillsView();
+    skillEditorFilter = ed || "all";
+    skillsPage = 1;
+    if (currentTab !== "skills") {
+      switchTab("skills");
+    } else {
+      renderSkillsFusedCards();
+    }
   }
 
-  function setEditorSkillSearch(query) {
-    editorSkillSearch = (query || "").trim().toLowerCase();
-    editorSkillsPage = 1;
-    renderEditorSkillsView();
+  function resetSkillFilters() {
+    skillSearch = "";
+    skillEditorFilter = "all";
+    skillTypeFilter = "all";
+    currentDomain = "all";
+    skillsPage = 1;
+    const input = document.getElementById("skillSearchInput");
+    if (input) input.value = "";
+    setDomainFilter("all");
+    setSkillTypeFilter("all");
   }
 
   function setSessionEditorFilter(ed) {
@@ -2459,7 +2264,7 @@ const AnalyticsEngine = (() => {
     setSkillSearch,
     setSkillSort,
     setEditorFilter,
-    setEditorSkillSearch,
+    resetSkillFilters,
     setSessionEditorFilter,
     setSessionSkillFilter,
     setSessionSearch,
@@ -2530,12 +2335,14 @@ function handleSkillSort(val) {
   AnalyticsEngine.setSkillSort(val);
 }
 
-let _editorSkillSearchTimer = null;
-function handleEditorSkillSearch(val) {
-  clearTimeout(_editorSkillSearchTimer);
-  _editorSkillSearchTimer = setTimeout(() => {
-    AnalyticsEngine.setEditorSkillSearch(val);
-  }, 220);
+function clearSkillSearch() {
+  const input = document.getElementById("skillSearchInput");
+  if (input) input.value = "";
+  AnalyticsEngine.setSkillSearch("");
+}
+
+function resetSkillFilters() {
+  AnalyticsEngine.resetSkillFilters();
 }
 
 let _sessionSearchTimer = null;
