@@ -71,10 +71,15 @@ const AnalyticsEngine = (() => {
   let skillTypeFilter = "all"; // "all" | "builtin" | "custom"
   let skillSearch = "";
   let skillSort = "calls_desc"; // "calls_desc" | "last_used" | "name_asc"
+  let skillsPage = 1;
+  const skillsPageSize = 24;
 
   // Tab 2 (Editors) States
-  let currentEditor = "antigravity"; // "all" | "antigravity" | "claude" | "codex" | "qoder"
+  let currentEditor = "antigravity"; // "all" | "antigravity" | "claude" | "codex" | "qoder" | ...
   let editorSkillSearch = "";
+  let editorSkillsPage = 1;
+  const editorSkillsPageSize = 24;
+  let showInactiveEditorsInSidebar = false;
 
   // Tab 3 (Sessions) States
   let sessionEditor = "all";
@@ -82,7 +87,452 @@ const AnalyticsEngine = (() => {
   let sessionSearch = "";
   let sessionViewMode = "tree"; // "tree" | "cards"
   let sessionAssocFilter = "all"; // "all" | "associated" | "unassociated"
+  let sessionOnlyHasResponse = false;
   let sessionExpandedSet = new Set();
+  let sessionsPage = 1;
+  const sessionsPageSize = 20;
+
+  // Fallback skill metadata registry for editor-only or stats-only skills
+  const _skillFallbackStore = new Map();
+
+  function refreshIcons(rootEl) {
+    if (typeof window === 'undefined' || !window.lucide) return;
+    try {
+      if (rootEl && rootEl.nodeType === 1) {
+        window.lucide.createIcons({ root: rootEl });
+      } else {
+        window.lucide.createIcons();
+      }
+    } catch (e) {
+      window.lucide.createIcons();
+    }
+  }
+
+  function scrollWorkspaceTop() {
+    const scroller = document.querySelector('.scroll-contain');
+    if (scroller && typeof scroller.scrollTo === 'function') {
+      scroller.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  function renderPaginationBar(containerId, totalItems, currentPage, pageSize, targetTab) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+    if (totalItems <= pageSize) {
+      el.innerHTML = "";
+      return;
+    }
+    const safePage = Math.min(Math.max(1, currentPage), totalPages);
+    const startItem = (safePage - 1) * pageSize + 1;
+    const endItem = Math.min(totalItems, safePage * pageSize);
+
+    // Build compact page number list (max 7 buttons)
+    const pages = [];
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      if (safePage > 3) pages.push('...');
+      const from = Math.max(2, safePage - 1);
+      const to = Math.min(totalPages - 1, safePage + 1);
+      for (let i = from; i <= to; i++) pages.push(i);
+      if (safePage < totalPages - 2) pages.push('...');
+      pages.push(totalPages);
+    }
+
+    const prevAct = safePage > 1 ? registerAction('setPage', { target: targetTab, page: safePage - 1 }) : '';
+    const nextAct = safePage < totalPages ? registerAction('setPage', { target: targetTab, page: safePage + 1 }) : '';
+
+    const pageBtns = pages.map(p => {
+      if (p === '...') {
+        return `<span class="px-2 py-1 text-xs text-slate-500 font-mono">...</span>`;
+      }
+      const isCur = p === safePage;
+      const act = isCur ? '' : registerAction('setPage', { target: targetTab, page: p });
+      return `<button ${act ? `data-oms-action="${act}"` : 'disabled'} class="px-2.5 py-1 rounded-lg text-xs font-mono transition ${isCur ? 'bg-brand-600 text-white font-bold shadow-sm' : 'bg-dark-900 hover:bg-dark-800 text-slate-300 border border-dark-700'}">${p}</button>`;
+    }).join("");
+
+    el.innerHTML = `
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#0e1626] border border-slate-800 text-xs">
+        <div class="text-slate-400 font-mono">
+          显示第 <b class="text-slate-200">${startItem}-${endItem}</b> 项，共 <b class="text-emerald-400">${totalItems}</b> 项（第 ${safePage} / ${totalPages} 页）
+        </div>
+        <div class="flex items-center space-x-1.5">
+          <button ${prevAct ? `data-oms-action="${prevAct}"` : 'disabled'} class="px-2.5 py-1 rounded-lg text-xs font-mono transition border ${prevAct ? 'bg-dark-900 hover:bg-dark-800 text-slate-200 border-dark-700' : 'bg-dark-950 text-slate-600 border-dark-800 cursor-not-allowed'}">上一页</button>
+          ${pageBtns}
+          <button ${nextAct ? `data-oms-action="${nextAct}"` : 'disabled'} class="px-2.5 py-1 rounded-lg text-xs font-mono transition border ${nextAct ? 'bg-dark-900 hover:bg-dark-800 text-slate-200 border-dark-700' : 'bg-dark-950 text-slate-600 border-dark-800 cursor-not-allowed'}">下一页</button>
+        </div>
+      </div>
+    `;
+  }
+
+  // Safe action payload registry (avoids inline onclick string interpolation bugs)
+  const _actionStore = new Map();
+  let _actionSeq = 0;
+
+  function registerAction(type, payload) {
+    if (_actionStore.size > 4000) {
+      _actionStore.clear();
+    }
+    const id = `act_${++_actionSeq}`;
+    _actionStore.set(id, { type, payload });
+    return id;
+  }
+
+  if (typeof document !== 'undefined' && !document.__omsActionBound) {
+    document.__omsActionBound = true;
+    document.addEventListener('click', (e) => {
+      const target = e.target && e.target.closest ? e.target.closest('[data-oms-action]') : null;
+      if (!target) return;
+      if (target.dataset.omsStop === '1') {
+        e.stopPropagation();
+      }
+      const entry = _actionStore.get(target.dataset.omsAction);
+      if (!entry) return;
+      const { type, payload } = entry;
+      if (type === 'copy') {
+        Toast.copy(payload.text);
+      } else if (type === 'openPrompt') {
+        openPromptInspector(payload.title, payload.text, payload.meta);
+      } else if (type === 'openResponse') {
+        openResponseInspector(payload.title, payload.text, payload.meta);
+      } else if (type === 'openSkill') {
+        openSkillInspector(payload.name, payload.fallback || null);
+      } else if (type === 'openSession') {
+        AnalyticsEngine.openSessionPage(payload.sessionId);
+      } else if (type === 'filterSkill') {
+        AnalyticsEngine.setSessionSkillFilter(payload.skill);
+      } else if (type === 'toggleContent') {
+        AnalyticsEngine.toggleContentExpansion(payload.containerId, payload.btnId, payload.totalLen, payload.label);
+      } else if (type === 'setPage') {
+        if (payload.target === 'skills') {
+          skillsPage = payload.page;
+          renderSkillsFusedCards();
+        } else if (payload.target === 'editors') {
+          editorSkillsPage = payload.page;
+          renderEditorSkillsView();
+        } else if (payload.target === 'sessions') {
+          sessionsPage = payload.page;
+          renderSessionsView();
+        }
+        scrollWorkspaceTop();
+      } else if (type === 'selectEditorSubnav') {
+        currentEditor = payload.editor;
+        editorSkillsPage = 1;
+        if (typeof selectSidebarNav === 'function' && currentTab !== 'editors') {
+          selectSidebarNav('editors');
+        } else {
+          renderEditorSkillsView();
+        }
+      } else if (type === 'toggleInactiveEditors') {
+        showInactiveEditorsInSidebar = !showInactiveEditorsInSidebar;
+        renderEditorSidebarSubmenu();
+      }
+    });
+  }
+
+  function sanitizePromptText(str) {
+    if (!str || typeof str !== 'string') return "";
+    return str
+      .replace(/<task-notification>[\s\S]*?<\/task-notification>/gi, '')
+      .replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, '')
+      .replace(/<tool-use-id>[\s\S]*?<\/tool-use-id>/gi, '')
+      .replace(/<task-id>[\s\S]*?<\/task-id>/gi, '')
+      .trim();
+  }
+
+  function escapeHtml(str) {
+    if (!str) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function escapeQuotes(str) {
+    if (!str) return "";
+    return String(str).replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/\n/g, " ");
+  }
+
+  function highlightKeywords(text, searchStr) {
+    if (!text) return "";
+    const escaped = escapeHtml(text);
+    if (!searchStr || !searchStr.trim()) return escaped;
+    const words = searchStr.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return escaped;
+    let res = escaped;
+    words.forEach(w => {
+      const safe = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const reg = new RegExp(`(${safe})`, 'gi');
+      res = res.replace(reg, '<mark class="bg-amber-400/40 text-amber-200 px-0.5 rounded font-semibold">$1</mark>');
+    });
+    return res;
+  }
+
+  /**
+   * Safe, zero-dependency Markdown Formatter with Table, Code Blocks, Headings & Keywords Highlighting
+   */
+  function renderMarkdown(content, searchStr = "") {
+    if (!content) return "";
+    let text = String(content);
+
+    // 1. Code blocks protection
+    const codeBlocks = [];
+    text = text.replace(/```([a-zA-Z0-9_-]*)\r?\n([\s\S]*?)```/g, (match, lang, code) => {
+      const idx = codeBlocks.length;
+      codeBlocks.push({ lang, code });
+      return `___CODE_BLOCK_${idx}___`;
+    });
+
+    // 2. Inline code protection
+    const inlineCodes = [];
+    text = text.replace(/`([^`\n]+)`/g, (match, code) => {
+      const idx = inlineCodes.length;
+      inlineCodes.push(code);
+      return `___INLINE_CODE_${idx}___`;
+    });
+
+    // Escape HTML in prose
+    text = escapeHtml(text);
+    // Restore safe <br>
+    text = text.replace(/&lt;br\s*\/?&gt;/gi, "<br/>");
+
+    // 3. Process Markdown Tables
+    const lines = text.split(/\r?\n/);
+    const outLines = [];
+    let inTable = false;
+    let tableLines = [];
+
+    function flushTable() {
+      if (tableLines.length < 2) {
+        outLines.push(...tableLines);
+        tableLines = [];
+        inTable = false;
+        return;
+      }
+      const headerLine = tableLines[0].trim();
+      const sepLine = tableLines[1].trim();
+      if (!sepLine.includes("-") || !sepLine.includes("|")) {
+        outLines.push(...tableLines);
+        tableLines = [];
+        inTable = false;
+        return;
+      }
+      const headers = headerLine.split("|").map(s => s.trim()).filter((s, idx, arr) => !(idx === 0 && s === "") && !(idx === arr.length - 1 && s === ""));
+      const dataRows = tableLines.slice(2).map(row => {
+        return row.split("|").map(s => s.trim()).filter((s, idx, arr) => !(idx === 0 && s === "") && !(idx === arr.length - 1 && s === ""));
+      });
+
+      let tableHtml = `<div class="overflow-x-auto my-2.5 rounded-lg border border-slate-700/60 shadow-inner bg-dark-950/40"><table class="min-w-full divide-y divide-slate-700/60 text-xs text-left">`;
+      tableHtml += `<thead class="bg-dark-950/90 text-slate-200 font-bold"><tr>`;
+      headers.forEach(h => {
+        tableHtml += `<th class="px-3 py-2 border-r border-slate-800 last:border-r-0 whitespace-nowrap">${h}</th>`;
+      });
+      tableHtml += `</tr></thead>`;
+      tableHtml += `<tbody class="divide-y divide-slate-800/60 bg-dark-900/60 text-slate-200">`;
+      dataRows.forEach(row => {
+        tableHtml += `<tr class="hover:bg-dark-850/80 transition-colors">`;
+        for (let i = 0; i < headers.length; i++) {
+          const cell = row[i] !== undefined ? row[i] : "";
+          tableHtml += `<td class="px-3 py-2 border-r border-slate-800/60 last:border-r-0 leading-relaxed align-top">${cell}</td>`;
+        }
+        tableHtml += `</tr>`;
+      });
+      tableHtml += `</tbody></table></div>`;
+      outLines.push(tableHtml);
+      tableLines = [];
+      inTable = false;
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const trimmed = line.trim();
+      if (trimmed.startsWith("|") && (trimmed.endsWith("|") || trimmed.includes("|"))) {
+        inTable = true;
+        tableLines.push(trimmed);
+      } else {
+        if (inTable) flushTable();
+        outLines.push(line);
+      }
+    }
+    if (inTable) flushTable();
+
+    // 4. Headings & Lists line-by-line
+    const parsedLines = [];
+    let inUl = false;
+    let inOl = false;
+
+    for (let line of outLines) {
+      if (line.startsWith("<div class=\"overflow-x-auto")) {
+        if (inUl) { parsedLines.push("</ul>"); inUl = false; }
+        if (inOl) { parsedLines.push("</ol>"); inOl = false; }
+        parsedLines.push(line);
+        continue;
+      }
+
+      const trimmed = line.trim();
+
+      // Headings
+      if (/^### (.*)$/.test(trimmed)) {
+        if (inUl) { parsedLines.push("</ul>"); inUl = false; }
+        if (inOl) { parsedLines.push("</ol>"); inOl = false; }
+        parsedLines.push(trimmed.replace(/^### (.*)$/, `<h3 class="text-xs font-bold text-cyan-300 mt-3 mb-1.5 flex items-center space-x-1.5"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span><span>$1</span></h3>`));
+        continue;
+      }
+      if (/^## (.*)$/.test(trimmed)) {
+        if (inUl) { parsedLines.push("</ul>"); inUl = false; }
+        if (inOl) { parsedLines.push("</ol>"); inOl = false; }
+        parsedLines.push(trimmed.replace(/^## (.*)$/, `<h2 class="text-sm font-bold text-white mt-3.5 mb-2 pb-1 border-b border-dark-800 flex items-center space-x-2"><span class="w-2 h-2 rounded-full bg-brand-400"></span><span>$1</span></h2>`));
+        continue;
+      }
+      if (/^# (.*)$/.test(trimmed)) {
+        if (inUl) { parsedLines.push("</ul>"); inUl = false; }
+        if (inOl) { parsedLines.push("</ol>"); inOl = false; }
+        parsedLines.push(trimmed.replace(/^# (.*)$/, `<h1 class="text-base font-bold text-white mt-4 mb-2 pb-1 border-b border-dark-800">$1</h1>`));
+        continue;
+      }
+
+      // Blockquote
+      if (/^> (.*)$/.test(trimmed)) {
+        if (inUl) { parsedLines.push("</ul>"); inUl = false; }
+        if (inOl) { parsedLines.push("</ol>"); inOl = false; }
+        parsedLines.push(trimmed.replace(/^> (.*)$/, `<blockquote class="border-l-2 border-brand-500 bg-brand-500/5 px-3 py-1.5 my-1.5 rounded-r text-slate-300 text-xs">$1</blockquote>`));
+        continue;
+      }
+
+      // Ordered list: 1. Item
+      const olMatch = trimmed.match(/^(\d+)\.\s+(.*)$/);
+      if (olMatch) {
+        if (inUl) { parsedLines.push("</ul>"); inUl = false; }
+        if (!inOl) { parsedLines.push(`<ol class="my-1.5 space-y-1 pl-1">`); inOl = true; }
+        parsedLines.push(`<li class="flex items-start space-x-1.5 text-xs text-slate-200"><span class="text-brand-400 font-mono font-bold flex-shrink-0 text-[11px]">${olMatch[1]}.</span><span>${olMatch[2]}</span></li>`);
+        continue;
+      }
+
+      // Unordered list: - Item or * Item
+      const ulMatch = trimmed.match(/^[-*]\s+(.*)$/);
+      if (ulMatch) {
+        if (inOl) { parsedLines.push("</ol>"); inOl = false; }
+        if (!inUl) { parsedLines.push(`<ul class="my-1.5 space-y-1 pl-1">`); inUl = true; }
+        parsedLines.push(`<li class="flex items-start space-x-2 text-xs text-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400 mt-1.5 flex-shrink-0"></span><span>${ulMatch[1]}</span></li>`);
+        continue;
+      }
+
+      if (inUl) { parsedLines.push("</ul>"); inUl = false; }
+      if (inOl) { parsedLines.push("</ol>"); inOl = false; }
+
+      if (trimmed === "") {
+        parsedLines.push(`<div class="h-1.5"></div>`);
+      } else {
+        parsedLines.push(`<p class="leading-relaxed my-0.5">${line}</p>`);
+      }
+    }
+    if (inUl) parsedLines.push("</ul>");
+    if (inOl) parsedLines.push("</ol>");
+
+    text = parsedLines.join("\n");
+
+    // 5. Inline bold / italic / links
+    text = text.replace(/\*\*([^*]+)\*\*/g, `<strong class="font-bold text-white">$1</strong>`);
+    text = text.replace(/\*([^*]+)\*/g, `<em class="italic text-slate-300">$1</em>`);
+    text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, title, url) => {
+      const safeUrl = escapeHtml(url);
+      if (/^(https?:\/\/|\/|#|file:\/\/)/.test(url)) {
+        return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:text-cyan-300 underline font-mono text-[11px] break-all">${title}</a>`;
+      }
+      return title;
+    });
+
+    // 6. Restore inline code
+    inlineCodes.forEach((code, idx) => {
+      text = text.replace(new RegExp(`___INLINE_CODE_${idx}___`, "g"), `<code class="px-1.5 py-0.5 rounded bg-dark-950 text-cyan-300 font-mono text-[11px] border border-cyan-500/25">${escapeHtml(code)}</code>`);
+    });
+
+    // 7. Restore code blocks
+    codeBlocks.forEach((block, idx) => {
+      const langBadge = block.lang ? `<div class="text-[10px] text-slate-500 font-mono mb-1 uppercase font-semibold">${escapeHtml(block.lang)}</div>` : "";
+      text = text.replace(new RegExp(`___CODE_BLOCK_${idx}___`, "g"), `<div class="my-2"><pre class="bg-dark-950 p-3 rounded-lg border border-dark-800 overflow-x-auto text-xs font-mono text-emerald-300 select-text leading-relaxed">${langBadge}<code>${escapeHtml(block.code)}</code></pre></div>`);
+    });
+
+    // 8. Highlight keywords safely outside tags
+    if (searchStr && searchStr.trim()) {
+      const words = searchStr.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      if (words.length > 0) {
+        const parts = text.split(/(<[^>]+>)/g);
+        for (let i = 0; i < parts.length; i++) {
+          if (!parts[i].startsWith("<")) {
+            words.forEach(w => {
+              const safe = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+              const reg = new RegExp(`(${safe})`, "gi");
+              parts[i] = parts[i].replace(reg, `<mark class="bg-amber-400/40 text-amber-200 px-0.5 rounded font-semibold">$1</mark>`);
+            });
+          }
+        }
+        text = parts.join("");
+      }
+    }
+
+    return text;
+  }
+
+  let collapsibleUid = 0;
+  function isContentLong(rawText) {
+    if (!rawText) return false;
+    const trimmed = String(rawText).trim();
+    if (trimmed.length > 120) return true;
+    const lines = trimmed.split(/\r?\n/).filter(Boolean);
+    if (lines.length >= 3) return true;
+    if (trimmed.includes("| ---") || trimmed.includes("```")) return true;
+    return false;
+  }
+
+  function renderCollapsibleBox(rawText, renderedHtml, label = "完整内容") {
+    const rawLen = (rawText || "").trim().length;
+    if (!isContentLong(rawText)) {
+      return `<div class="formatted-markdown select-text leading-relaxed">${renderedHtml}</div>`;
+    }
+
+    collapsibleUid++;
+    const containerId = `collapsible-cnt-${collapsibleUid}`;
+    const btnId = `collapsible-btn-${collapsibleUid}`;
+
+    return `
+      <div class="relative space-y-1">
+        <div id="${containerId}" class="collapsible-3lines formatted-markdown select-text leading-relaxed">
+          ${renderedHtml}
+          <div class="fade-overlay"></div>
+        </div>
+        <button id="${btnId}" data-oms-action="${registerAction('toggleContent', { containerId, btnId, totalLen: rawLen, label })}" data-oms-stop="1" class="w-full py-1.5 px-3 rounded-lg bg-dark-950/70 hover:bg-dark-850/90 border border-dark-800/80 hover:border-slate-700 text-slate-400 hover:text-white text-xs font-mono transition flex items-center justify-center space-x-1.5 mt-1 shadow-sm group">
+          <span class="group-hover:text-cyan-300">显示更多 (展开${label} · ${rawLen} 字)</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500 group-hover:text-cyan-300 transition-transform"></i>
+        </button>
+      </div>
+    `;
+  }
+
+  function toggleContentExpansion(containerId, btnId, totalLen, label = "完整内容") {
+    const container = document.getElementById(containerId);
+    const btn = document.getElementById(btnId);
+    if (!container || !btn) return;
+    const isCollapsed = container.classList.contains("collapsible-3lines");
+    if (isCollapsed) {
+      container.classList.remove("collapsible-3lines");
+      const overlay = container.querySelector(".fade-overlay");
+      if (overlay) overlay.classList.add("hidden");
+      btn.innerHTML = `<span class="text-cyan-300 font-semibold">收起前三行</span><i data-lucide="chevron-up" class="w-3.5 h-3.5 ml-1 text-cyan-400"></i>`;
+      btn.classList.add("border-cyan-500/40", "bg-cyan-950/30");
+    } else {
+      container.classList.add("collapsible-3lines");
+      const overlay = container.querySelector(".fade-overlay");
+      if (overlay) overlay.classList.remove("hidden");
+      btn.innerHTML = `<span class="group-hover:text-cyan-300">显示更多 (展开${label} · ${totalLen} 字)</span><i data-lucide="chevron-down" class="w-3.5 h-3.5 ml-1 text-slate-500 group-hover:text-cyan-300"></i>`;
+      btn.classList.remove("border-cyan-500/40", "bg-cyan-950/30");
+    }
+    if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons();
+  }
 
   // Editor Meta Definitions
   const EDITORS_META = {
@@ -135,7 +585,7 @@ const AnalyticsEngine = (() => {
     if (typeof window === 'undefined' || !window.location) return null;
     const hash = (window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
     if (!hash) return null;
-    const validTabs = ["guide", "skills", "editors", "sessions", "faq"];
+    const validTabs = ["dashboard", "guide", "skills", "editors", "sessions", "faq"];
     if (validTabs.includes(hash)) return hash;
     if (hash === 'explore-registries' || hash === 'registries' || hash === 'explore') return 'skills';
     return null;
@@ -144,30 +594,79 @@ const AnalyticsEngine = (() => {
   /**
    * Main Initialization & Data Loading
    */
-  async function init() {
-    try {
-      const [regResp, anaResp, histResp] = await Promise.all([
-        fetch("registry.json").catch(() => null),
-        fetch("analytics.json").catch(() => null),
-        fetch("history.json").catch(() => null)
-      ]);
+  async function fetchJsonWithLocalFallback(name) {
+    const direct = await fetch(name).catch(() => null);
+    if (direct && direct.ok) return direct.json();
+    const api = await fetch(`http://127.0.0.1:39091/${name}`).catch(() => null);
+    if (api && api.ok) return api.json();
+    return null;
+  }
 
-      if (regResp && regResp.ok) rawRegistry = await regResp.json();
-      if (anaResp && anaResp.ok) rawAnalytics = await anaResp.json();
-      if (histResp && histResp.ok) rawHistory = await histResp.json();
+  let detectedEditors = [];
+
+  function applyWorkbenchPayload(payload) {
+    if (!payload) return false;
+    if (payload.registry) rawRegistry = payload.registry;
+    if (payload.analytics) rawAnalytics = payload.analytics;
+    if (payload.history) rawHistory = payload.history;
+    if (Array.isArray(payload.detected_editors)) detectedEditors = payload.detected_editors;
+    return true;
+  }
+
+  function renderColdStartPanel(hasData) {
+    const panel = document.getElementById("cold-start-onboarding");
+    if (!panel) return;
+    if (hasData) {
+      panel.classList.add("hidden");
+      return;
+    }
+    panel.classList.remove("hidden");
+    const listEl = document.getElementById("cold-start-editors-list");
+    if (listEl) {
+      const items = detectedEditors.filter(e => e.default_enabled || e.installed);
+      listEl.innerHTML = items.map(e => `
+        <div class="p-2.5 rounded-xl bg-dark-950 border ${e.installed ? 'border-emerald-500/40' : 'border-dark-800'} flex items-center justify-between">
+          <span class="font-medium text-slate-200 truncate">${escapeHtml(e.name)}</span>
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-mono ${e.installed ? 'bg-emerald-500/20 text-emerald-300' : 'bg-dark-800 text-slate-500'}">
+            ${e.installed ? '已探测' : '未检测到'}
+          </span>
+        </div>
+      `).join("");
+    }
+  }
+
+  async function init() {
+    let loadedNative = false;
+    try {
+      if (typeof EngineBridge !== 'undefined' && typeof EngineBridge.getWorkbenchData === 'function') {
+        const nativePayload = await EngineBridge.getWorkbenchData();
+        loadedNative = applyWorkbenchPayload(nativePayload);
+      }
+      if (!loadedNative) {
+        const [regData, anaData, histData] = await Promise.all([
+          fetchJsonWithLocalFallback("registry.json"),
+          fetchJsonWithLocalFallback("analytics.json"),
+          fetchJsonWithLocalFallback("history.json")
+        ]);
+        if (regData) rawRegistry = regData;
+        if (anaData) rawAnalytics = anaData;
+        if (histData) rawHistory = histData;
+      }
     } catch (e) {
-      console.warn("AnalyticsEngine fetch error, using existing cache:", e);
+      console.warn("AnalyticsEngine init error:", e);
     }
 
-    // Check hash first, then onboarding guide status: first-time visit prioritizes guide tab
+    const hasData = (rawRegistry && rawRegistry.total > 0) || (rawAnalytics && rawAnalytics.total_invocations > 0);
+    renderColdStartPanel(hasData);
+
     const hashTab = getTabFromHash();
     const isGuided = (typeof localStorage !== 'undefined') && localStorage.getItem('ohmyskills_guided') === 'true';
-    currentTab = hashTab || (isGuided ? "skills" : "guide");
+    currentTab = hashTab || (hasData ? "dashboard" : (isGuided ? "dashboard" : "guide"));
 
     buildFusedSkills();
     renderGlobalHUD();
+    renderDashboardView();
     renderGuideCards();
-    renderTopBanner();
     initSessionSkillOptions();
     switchTab(currentTab, true);
   }
@@ -296,7 +795,12 @@ const AnalyticsEngine = (() => {
    */
   function isMeaninglessPrompt(p) {
     if (!p || typeof p !== 'string') return true;
-    const s = p.trim();
+    const raw = p.trim();
+    if (/^<(task-notification|system-reminder|tool-use-id)/i.test(raw)) {
+      const stripped = sanitizePromptText(raw);
+      if (stripped.length < 5) return true;
+    }
+    const s = sanitizePromptText(raw);
     if (s.length < 5) return true;
     const meaninglessPatterns = [
       /^继续(任务|执行)?$/i,
@@ -410,7 +914,7 @@ const AnalyticsEngine = (() => {
     const hudLogos = document.getElementById("hud-editor-logos");
 
     if (elUpdated) elUpdated.textContent = rawAnalytics.updated_at || "-";
-    if (elTotal) elTotal.textContent = (rawAnalytics.total_invocations || 1003).toLocaleString();
+    if (elTotal) elTotal.textContent = (rawAnalytics.total_invocations || 0).toLocaleString();
     if (elEditors) elEditors.textContent = Object.keys(rawAnalytics.editor_stats || {}).length || 4;
 
     const totalSkillsCount = Object.keys(fusedSkillsMap).length || 112;
@@ -423,6 +927,96 @@ const AnalyticsEngine = (() => {
         <div class="w-6 h-6 rounded bg-dark-900 border border-dark-800 flex items-center justify-center hover:border-cyan-500/40 transition" title="OpenAI Codex">${getEditorLogoSvg('codex', 'w-3.5 h-3.5')}</div>
         <div class="w-6 h-6 rounded bg-dark-900 border border-dark-800 flex items-center justify-center hover:border-emerald-500/40 transition" title="Qoder CN">${getEditorLogoSvg('qoder', 'w-3.5 h-3.5')}</div>
       `;
+    }
+  }
+
+  /**
+   * Dashboard Overview View Rendering (Independent Home Page)
+   */
+  function renderDashboardView() {
+    const topSkillsEl = document.getElementById("dashboard-top-skills");
+    if (topSkillsEl) {
+      const sorted = Object.values(fusedSkillsMap)
+        .filter(s => (s.total_count || 0) > 0)
+        .sort((a, b) => (b.total_count || 0) - (a.total_count || 0))
+        .slice(0, 8);
+
+      if (sorted.length === 0) {
+        topSkillsEl.innerHTML = `<div class="p-6 text-center text-xs opacity-60">暂无调用记录，请点击右上角「立即扫描」或前往技能库浏览。</div>`;
+      } else {
+        const maxCalls = sorted[0].total_count || 1;
+        topSkillsEl.innerHTML = sorted.map((s, idx) => {
+          const pct = Math.max(6, Math.round(((s.total_count || 0) / maxCalls) * 100));
+          const actId = registerAction('openSkill', { name: s.name });
+          return `
+            <div data-oms-action="${actId}" class="p-2.5 rounded-xl border border-white/10 hover:border-emerald-500/40 cursor-pointer transition flex items-center justify-between gap-3" style="background: var(--surface-subtle);">
+              <div class="flex items-center space-x-2.5 min-w-0 flex-1">
+                <span class="w-5 h-5 rounded-md bg-emerald-500/15 text-emerald-500 font-mono text-[11px] font-bold flex items-center justify-center flex-shrink-0">${idx + 1}</span>
+                <span class="font-mono font-semibold text-xs truncate">${escapeHtml(s.name)}</span>
+                <span class="text-[10px] opacity-60 truncate hidden sm:inline">${escapeHtml(s.domain_name || s.domain || '')}</span>
+              </div>
+              <div class="flex items-center space-x-3 flex-shrink-0">
+                <div class="w-20 h-1.5 rounded-full bg-slate-500/20 overflow-hidden hidden sm:block">
+                  <div class="h-full rounded-full bg-emerald-500" style="width: ${pct}%"></div>
+                </div>
+                <span class="font-mono text-xs font-bold text-emerald-500 tabular-nums w-12 text-right">${s.total_count} 次</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    const editorBreakdownEl = document.getElementById("dashboard-editor-breakdown");
+    if (editorBreakdownEl) {
+      const stats = rawAnalytics.editor_stats || {};
+      const entries = Object.entries(stats).sort((a, b) => (b[1] || 0) - (a[1] || 0));
+      const total = entries.reduce((acc, [, v]) => acc + (v || 0), 0) || 1;
+      if (entries.length === 0) {
+        editorBreakdownEl.innerHTML = `<div class="text-xs opacity-60 py-3">暂无编辑器调用统计</div>`;
+      } else {
+        editorBreakdownEl.innerHTML = entries.slice(0, 5).map(([ed, count]) => {
+          const pct = Math.round(((count || 0) / total) * 100);
+          const logo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(ed, 'w-3.5 h-3.5') : '';
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <div class="flex items-center space-x-2 font-medium">
+                  ${logo}
+                  <span>${escapeHtml(getEditorDisplayName(ed))}</span>
+                </div>
+                <span class="font-mono text-[11px] opacity-75 tabular-nums">${count} 次 (${pct}%)</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-500/20 overflow-hidden">
+                <div class="h-full rounded-full bg-sky-500" style="width: ${Math.max(4, pct)}%"></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    const recentSessionsEl = document.getElementById("dashboard-recent-sessions");
+    if (recentSessionsEl) {
+      const groups = (rawAnalytics.sessions_tree || []).slice(0, 4);
+      if (groups.length === 0) {
+        recentSessionsEl.innerHTML = `<div class="text-xs opacity-60 py-3">暂无最近会话记录</div>`;
+      } else {
+        recentSessionsEl.innerHTML = groups.map(g => {
+          const actId = registerAction('openSession', { sessionId: g.session_id });
+          const rawFirst = sanitizePromptText((g.messages && g.messages[0] && g.messages[0].user_prompt) || '');
+          const preview = rawFirst.replace(/\s+/g, ' ').slice(0, 48) || '(系统会话)';
+          return `
+            <div data-oms-action="${actId}" class="p-2.5 rounded-xl border border-white/10 hover:border-purple-500/40 cursor-pointer transition space-y-1" style="background: var(--surface-subtle);">
+              <div class="flex items-center justify-between text-[11px] font-mono">
+                <span class="font-bold text-purple-500">${escapeHtml(getEditorDisplayName(g.editor))}</span>
+                <span class="opacity-65">${escapeHtml(g.formatted_last_time || '')} · ${g.message_count || 0} 轮</span>
+              </div>
+              <p class="text-xs truncate opacity-85">${escapeHtml(preview)}</p>
+            </div>
+          `;
+        }).join("");
+      }
     }
   }
 
@@ -472,13 +1066,13 @@ const AnalyticsEngine = (() => {
               <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-400"></i>
               <span>OhMySkills 核心推荐</span>
             </span>
-            <div class="truncate text-slate-200 font-mono text-xs flex-1 cursor-pointer" onclick="${isLong ? `openPromptInspector('OhMySkills 核心提示词', '${escapeQuotes(topPrompt)}', '推荐意图')` : `Toast.copy('${escapeQuotes(topPrompt)}')`}" title="${isLong ? '提示词超过200字，点击右侧卡片查看全文' : '点击复制提示词'}">
+            <div class="truncate text-slate-200 font-mono text-xs flex-1 cursor-pointer" data-oms-action="${isLong ? registerAction('openPrompt', { title: 'OhMySkills 核心提示词', text: topPrompt, meta: '推荐意图' }) : registerAction('copy', { text: topPrompt })}" title="${isLong ? '提示词超过200字，点击右侧卡片查看全文' : '点击复制提示词'}">
               <span>${escapeHtml(previewText)}</span>
               ${isLong ? `<span class="text-amber-400 hover:text-amber-300 font-sans ml-1.5 underline text-[11px] font-semibold">[超过200字，点击在右侧查看全文]</span>` : ''}
             </div>
           </div>
           <div class="flex items-center space-x-2 flex-shrink-0">
-            <button onclick="Toast.copy('${escapeQuotes(topPrompt)}')" class="px-2.5 py-1 text-xs rounded bg-brand-600 hover:bg-brand-500 text-white font-mono font-semibold transition flex items-center space-x-1 shadow-sm">
+            <button data-oms-action="${registerAction('copy', { text: topPrompt })}" class="px-2.5 py-1 text-xs rounded bg-brand-600 hover:bg-brand-500 text-white font-mono font-semibold transition flex items-center space-x-1 shadow-sm">
               <i data-lucide="copy" class="w-3 h-3"></i>
               <span>复制提示词</span>
             </button>
@@ -517,9 +1111,9 @@ const AnalyticsEngine = (() => {
           <div class="p-3.5 rounded-lg bg-dark-950 border border-dark-800 flex items-center justify-between gap-3">
             <div class="font-mono text-slate-200 text-xs leading-relaxed flex-1 select-text">
               ${escapeHtml(previewText)}
-              ${isLong ? `<button onclick="openPromptInspector('OhMySkills 核心提示词', '${escapeQuotes(topPrompt)}', '推荐意图')" class="text-amber-400 hover:text-amber-300 font-sans ml-2 underline font-bold">[超过200字，点击在右侧查看全文]</button>` : ''}
+              ${isLong ? `<button data-oms-action="${registerAction('openPrompt', { title: 'OhMySkills 核心提示词', text: topPrompt, meta: '推荐意图' })}" class="text-amber-400 hover:text-amber-300 font-sans ml-2 underline font-bold">[超过200字，点击在右侧查看全文]</button>` : ''}
             </div>
-            <button onclick="Toast.copy('${escapeQuotes(topPrompt)}')" class="px-3 py-1.5 rounded bg-brand-600 hover:bg-brand-500 text-white font-mono text-xs transition flex items-center space-x-1 flex-shrink-0 font-semibold shadow-sm">
+            <button data-oms-action="${registerAction('copy', { text: topPrompt })}" class="px-3 py-1.5 rounded bg-brand-600 hover:bg-brand-500 text-white font-mono text-xs transition flex items-center space-x-1 flex-shrink-0 font-semibold shadow-sm">
               <i data-lucide="copy" class="w-3.5 h-3.5"></i>
               <span>复制提示词</span>
             </button>
@@ -587,12 +1181,18 @@ const AnalyticsEngine = (() => {
 
     if (skills.length === 0) {
       grid.innerHTML = `<div class="col-span-full p-12 text-center text-slate-500 text-xs">未找到匹配的技能，请尝试切换分类或调整搜索关键词</div>`;
+      renderPaginationBar("skillsCatalogPagination", 0, 1, skillsPageSize, "skills");
       return;
     }
 
+    const totalSkills = skills.length;
+    const totalPages = Math.max(1, Math.ceil(totalSkills / skillsPageSize));
+    if (skillsPage > totalPages) skillsPage = totalPages;
+    const pagedSkills = skills.slice((skillsPage - 1) * skillsPageSize, skillsPage * skillsPageSize);
+
     const currentLang = (typeof I18n !== 'undefined' && I18n.getLang) ? I18n.getLang() : 'zh';
 
-    skills.forEach(s => {
+    pagedSkills.forEach(s => {
       const isCore = s.name === 'ohmyskills';
       const isBuiltin = s.skill_type === 'builtin';
       const sortedPrompts = getSortedPromptsForSkill(s);
@@ -626,51 +1226,54 @@ const AnalyticsEngine = (() => {
       card.id = `skill-card-${s.name}`;
       card.onclick = () => openSkillInspector(s.name);
 
+      const copyAct = registerAction('copy', { text: rawPrompt });
+      const promptAct = isPromptLong
+        ? registerAction('openPrompt', { title: `${s.name} 提示词全文`, text: rawPrompt, meta: `技能: ${s.name}` })
+        : copyAct;
+      const openSkillAct = registerAction('openSkill', { name: s.name });
+
       card.innerHTML = `
-        <div class="space-y-3.5">
-          <!-- Top Row: Name, Badges & Domain -->
+        <div class="space-y-3">
+          <!-- Row 1: Full Skill Name & Invocation Count (No truncation battle) -->
           <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center space-x-2 truncate min-w-0">
+            <div class="flex items-center space-x-2 min-w-0 flex-1">
               <span class="w-2.5 h-2.5 rounded-full ${totalCalls > 0 ? 'bg-emerald-400 shadow-sm shadow-emerald-400' : (isBuiltin ? 'bg-purple-400' : 'bg-slate-600')} flex-shrink-0"></span>
-              <span class="font-mono font-bold text-white text-sm sm:text-base truncate">${escapeHtml(s.name)}</span>
-              ${isCore ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500 text-dark-950 font-bold uppercase flex-shrink-0">核心置顶</span>' : ''}
+              <span class="font-mono font-bold text-white text-sm sm:text-[15px] truncate" title="${escapeHtml(s.name)}">${escapeHtml(s.name)}</span>
             </div>
-            <div class="flex items-center space-x-1.5 flex-shrink-0">
+            <span class="font-mono text-xs font-bold flex-shrink-0 px-2 py-0.5 rounded-md bg-dark-950/80 border border-dark-800/80 ${totalCalls > 0 ? 'text-emerald-400' : 'text-slate-400'}">
+              ${totalCalls > 0 ? totalCalls + ' 次' : (isBuiltin ? '内置' : '冷储备')}
+            </span>
+          </div>
+
+          <!-- Row 2: Type, Domain & Last Used -->
+          <div class="flex items-center justify-between gap-2 text-[11px]">
+            <div class="flex items-center space-x-1.5 flex-wrap gap-y-1">
+              ${isCore ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500 text-dark-950 font-bold uppercase">核心置顶</span>' : ''}
               ${typeBadge}
-              <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-dark-950 text-slate-300 border border-dark-800 font-medium">${escapeHtml(s.domain_name || s.domain)}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-dark-950 text-slate-300 border border-dark-800 font-medium">${escapeHtml(s.domain_name || s.domain)}</span>
             </div>
+            <span class="text-[10px] text-slate-400 font-mono truncate max-w-[120px] flex-shrink-0">${escapeHtml(formattedLastUsed)}</span>
           </div>
 
-          <!-- Key Metrics: Invocations & Last Used (Clean & Contrast) -->
-          <div class="flex items-center justify-between text-xs font-mono bg-dark-950/80 px-3 py-2 rounded-lg border border-dark-800/80">
-            <div class="flex items-center space-x-2">
-              <span class="text-slate-400">调用频次:</span>
-              <span class="font-bold ${totalCalls > 0 ? 'text-emerald-400' : 'text-slate-400'}">${totalCalls > 0 ? totalCalls + ' 次' : (isBuiltin ? '随端内置' : '冷储备')}</span>
-            </div>
-            <div class="text-[11px] text-slate-400 truncate max-w-[170px]">
-              <span>${escapeHtml(formattedLastUsed)}</span>
-            </div>
-          </div>
-
-          <!-- Chinese Description on Card Face (Comfortable 12.5-13px, no clutter) -->
+          <!-- Chinese Description on Card Face -->
           <div>
-            <p class="text-xs sm:text-[13px] text-slate-300 leading-relaxed font-sans line-clamp-2 bg-dark-950/60 p-2.5 rounded-lg border border-dark-800/60" title="${escapeHtml(cleanDesc)}">
+            <p class="text-xs sm:text-[13px] text-slate-300 leading-5 font-sans line-clamp-2 min-h-[2.5rem] bg-dark-950/60 px-2.5 py-2 rounded-lg border border-dark-800/60" title="${escapeHtml(cleanDesc)}">
               ${escapeHtml(cleanDesc)}
             </p>
           </div>
 
-          <!-- 1 Single Curated Prompt (With hover 200 chars limit & click drawer) -->
+          <!-- 1 Single Curated Prompt -->
           <div class="space-y-1 pt-0.5">
             <div class="flex items-center justify-between text-[11px] text-slate-400">
               <span class="font-mono font-medium text-slate-400">推荐提示词:</span>
               <span class="text-[10px] text-emerald-400 font-mono">${escapeHtml(topPromptObj.tag || '常用')}</span>
             </div>
-            <div onclick="event.stopPropagation(); ${isPromptLong ? `openPromptInspector('${escapeQuotes(s.name)} 提示词全文', '${escapeQuotes(rawPrompt)}', '技能: ${escapeQuotes(s.name)}')` : `Toast.copy('${escapeQuotes(rawPrompt)}')`}" class="p-2.5 rounded-lg bg-dark-950 hover:bg-dark-850 border border-dark-800 hover:border-emerald-500/50 cursor-pointer transition flex items-center justify-between gap-2 group/prompt" title="${isPromptLong ? '点击在右侧卡片查看完整提示词' : '点击复制提示词'}">
+            <div data-oms-action="${promptAct}" data-oms-stop="1" class="p-2.5 rounded-lg bg-dark-950 hover:bg-dark-850 border border-dark-800 hover:border-emerald-500/50 cursor-pointer transition flex items-center justify-between gap-2 group/prompt" title="${isPromptLong ? '点击在右侧卡片查看完整提示词' : '点击复制提示词'}">
               <div class="truncate text-xs font-mono text-slate-200 select-text">
                 <span>${escapeHtml(promptPreview)}</span>
-                ${isPromptLong ? `<span class="text-amber-400 hover:text-amber-300 font-sans ml-1.5 underline text-[11px] font-semibold flex-shrink-0">[超过200字，点击查看全文]</span>` : ''}
+                ${isPromptLong ? `<span class="text-amber-400 hover:text-amber-300 font-sans ml-1.5 underline text-[11px] font-semibold flex-shrink-0">[查看全文]</span>` : ''}
               </div>
-              <button onclick="event.stopPropagation(); Toast.copy('${escapeQuotes(rawPrompt)}')" class="px-2.5 py-0.5 rounded text-[11px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 group-hover/prompt:bg-emerald-500 group-hover/prompt:text-white transition flex-shrink-0 font-medium">
+              <button data-oms-action="${copyAct}" data-oms-stop="1" class="px-2.5 py-0.5 rounded text-[11px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 group-hover/prompt:bg-emerald-500 group-hover/prompt:text-white transition flex-shrink-0 font-medium">
                 复制
               </button>
             </div>
@@ -680,8 +1283,8 @@ const AnalyticsEngine = (() => {
         <!-- Footer: Triggers count & Drawer CTA -->
         <div class="flex items-center justify-between pt-3 border-t border-dark-800/80 text-xs text-slate-400 font-mono">
           <span class="text-slate-500 text-[11px]">共 ${triggersCount} 个触发词</span>
-          <button onclick="event.stopPropagation(); openSkillInspector('${escapeQuotes(s.name)}')" class="text-emerald-400 hover:text-emerald-300 font-medium flex items-center space-x-1 text-xs transition">
-            <span>查看完整抽屉与参数</span>
+          <button data-oms-action="${openSkillAct}" data-oms-stop="1" class="text-emerald-400 hover:text-emerald-300 font-medium flex items-center space-x-1 text-xs transition">
+            <span>详情与参数</span>
             <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
           </button>
         </div>
@@ -690,7 +1293,70 @@ const AnalyticsEngine = (() => {
       grid.appendChild(card);
     });
 
-    if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons();
+    renderPaginationBar("skillsCatalogPagination", totalSkills, skillsPage, skillsPageSize, "skills");
+    refreshIcons(grid);
+  }
+
+  /**
+   * Render collapsible AI Assistant vendor submenu inside left sidebar
+   */
+  function renderEditorSidebarSubmenu() {
+    const submenu = document.getElementById("editorSidebarSubmenu");
+    if (!submenu) return;
+
+    const allVendors = ["antigravity", "claude", "codex", "cursor", "qoder", "copilot", "windsurf", "trae", "zed", "cline", "devin", "kiro", "vscode"];
+    const editorStats = rawAnalytics.editor_stats || {};
+
+    const activeVendors = [];
+    const inactiveVendors = [];
+    allVendors.forEach(ed => {
+      const calls = editorStats[ed]?.total_calls || 0;
+      const hasBuiltins = typeof EDITORS_BUILTIN_SKILLS !== 'undefined' && Array.isArray(EDITORS_BUILTIN_SKILLS[ed]) && EDITORS_BUILTIN_SKILLS[ed].length > 0;
+      if (calls > 0 || hasBuiltins) {
+        activeVendors.push({ id: ed, calls });
+      } else {
+        inactiveVendors.push({ id: ed, calls: 0 });
+      }
+    });
+
+    activeVendors.sort((a, b) => b.calls - a.calls);
+
+    const buildItem = (ed, count, dimmed = false) => {
+      const active = currentTab === 'editors' && currentEditor === ed;
+      const iconSvg = ed === "all"
+        ? `<i data-lucide="layers" class="w-3.5 h-3.5 flex-shrink-0 text-emerald-500"></i>`
+        : (typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(ed, "w-3.5 h-3.5") : "");
+      const label = ed === "all" ? "全部编辑器" : (typeof getEditorDisplayName === 'function' ? getEditorDisplayName(ed) : ed);
+      const act = registerAction('selectEditorSubnav', { editor: ed });
+      return `
+        <button data-oms-action="${act}" class="sidebar-subitem w-full flex items-center justify-between px-2.5 py-1.5 text-left ${active ? 'active' : ''} ${dimmed ? 'opacity-55 hover:opacity-90' : ''}">
+          <span class="flex items-center space-x-2 min-w-0">
+            ${iconSvg}
+            <span class="truncate">${escapeHtml(label)}</span>
+          </span>
+          <span class="text-[10px] font-mono px-1.5 py-0.2 rounded ${active ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300' : 'opacity-70'}">${count}</span>
+        </button>
+      `;
+    };
+
+    let html = buildItem("all", rawAnalytics.total_invocations || 0, false);
+    html += activeVendors.map(v => buildItem(v.id, v.calls, false)).join("");
+
+    if (inactiveVendors.length > 0) {
+      const toggleAct = registerAction('toggleInactiveEditors', {});
+      html += `
+        <button data-oms-action="${toggleAct}" class="w-full flex items-center justify-between px-2.5 py-1 text-[11px] opacity-65 hover:opacity-100 transition font-mono">
+          <span>${showInactiveEditorsInSidebar ? '收起未启用环境' : `更多支持环境 (${inactiveVendors.length})`}</span>
+          <i data-lucide="${showInactiveEditorsInSidebar ? 'chevron-up' : 'chevron-down'}" class="w-3 h-3"></i>
+        </button>
+      `;
+      if (showInactiveEditorsInSidebar) {
+        html += `<div class="space-y-0.5 pt-0.5">${inactiveVendors.map(v => buildItem(v.id, 0, true)).join("")}</div>`;
+      }
+    }
+
+    submenu.innerHTML = html;
+    refreshIcons(submenu);
   }
 
   /**
@@ -701,58 +1367,69 @@ const AnalyticsEngine = (() => {
     const container = document.getElementById("editorSkillsGrid");
     const headerContainer = document.getElementById("editorOverviewHeader");
     const pillsContainer = document.getElementById("editorTabsPills");
+    renderEditorSidebarSubmenu();
     if (!container) return;
 
-    const editors = ["antigravity", "claude", "codex", "qoder", "all"];
-    const editorLabels = {
-      antigravity: "Google Antigravity",
-      claude: "Claude Code",
-      codex: "OpenAI Codex",
-      qoder: "Qoder CN",
-      all: "全部跨端技能 (All)"
-    };
-
-    // Render Editor Selector Pills with Crisp Official Brand SVG Logos
+    const editors = ["antigravity", "claude", "codex", "cursor", "qoder", "copilot", "windsurf", "trae", "zed", "cline", "devin", "kiro", "vscode", "all"];
     if (pillsContainer) {
       pillsContainer.innerHTML = editors.map(ed => {
         const active = currentEditor === ed;
         const count = ed === "all"
-          ? rawAnalytics.total_invocations || 1003
-          : (rawAnalytics.editor_stats[ed]?.total_calls || 0);
+          ? (rawAnalytics.total_invocations || 0)
+          : (rawAnalytics.editor_stats?.[ed]?.total_calls || 0);
         const iconSvg = ed === "all"
           ? `<i data-lucide="layers" class="w-3.5 h-3.5 text-brand-300"></i>`
           : (typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(ed, "w-3.5 h-3.5") : "");
+        const label = ed === "all" ? "全部编辑器" : (typeof getEditorDisplayName === 'function' ? getEditorDisplayName(ed) : ed);
         return `
-          <button onclick="AnalyticsEngine.setEditorFilter('${ed}')" class="px-3.5 py-1.5 rounded-lg text-xs font-medium transition flex items-center space-x-1.5 ${active ? 'bg-brand-600 text-white font-bold shadow-md' : 'bg-[#0e1626] hover:bg-dark-800 text-slate-300 border border-slate-800'}">
+          <button onclick="AnalyticsEngine.setEditorFilter('${ed}')" class="px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center space-x-1.5 ${active ? 'bg-brand-600 text-white font-bold shadow-sm' : 'bg-[#0e1626] hover:bg-dark-800 text-slate-300 border border-slate-800'}">
             ${iconSvg}
-            <span>${editorLabels[ed]}</span>
+            <span>${escapeHtml(label)}</span>
             <span class="text-[10px] font-mono px-1.5 py-0.2 rounded ${active ? 'bg-brand-700 text-white' : 'bg-dark-950 text-slate-400'}">${count}</span>
           </button>
         `;
       }).join("");
     }
 
+    const titleEl = document.getElementById("editor-view-title");
+    if (titleEl) {
+      const display = currentEditor === "all"
+        ? "全部编辑器"
+        : (typeof getEditorDisplayName === 'function' ? getEditorDisplayName(currentEditor) : currentEditor);
+      titleEl.textContent = `${display} · 技能与调用画像`;
+    }
+
     // Render Editor Meta Header with High-Resolution Official SVG Brand Logo
     if (headerContainer) {
       if (currentEditor === "all") {
+        const activeEditorsCount = Object.keys(rawAnalytics.editor_stats || {}).length;
         headerContainer.innerHTML = `
           <div class="bg-[#0e1626] border border-slate-800 rounded-xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-md">
             <div>
               <div class="flex items-center space-x-2">
                 <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-brand-500/20 text-brand-300 border border-brand-500/30 uppercase">CROSS-PLATFORM</span>
-                <h3 class="text-base font-bold text-white">全平台活跃编辑器技能总览</h3>
+                <h3 class="text-base font-bold text-white">全平台编辑器技能总览</h3>
               </div>
-              <p class="text-xs text-slate-400 mt-1">汇聚 Antigravity、Claude Code、Codex 与 Qoder CN 全端内置的已纳管技能列表与调用画像。</p>
+              <p class="text-xs text-slate-400 mt-1">汇聚本地已探测编辑器的技能清单与真实调用分布。</p>
             </div>
             <div class="flex items-center space-x-4 text-xs font-mono text-slate-300 bg-dark-950 px-4 py-2.5 rounded-lg border border-dark-800 flex-shrink-0">
-              <div>调用总数: <b class="text-emerald-400">${rawAnalytics.total_invocations || 1003}</b></div>
+              <div>调用总数: <b class="text-emerald-400">${rawAnalytics.total_invocations || 0}</b></div>
               <span class="text-dark-700">|</span>
-              <div>适配端: <b class="text-cyan-400">4</b> 端</div>
+              <div>活跃端: <b class="text-cyan-400">${activeEditorsCount}</b> 端</div>
             </div>
           </div>
         `;
       } else {
-        const meta = EDITORS_META[currentEditor] || {};
+        const regMeta = (typeof EDITORS_REGISTRY !== 'undefined' && EDITORS_REGISTRY[currentEditor]) || {};
+        const fallbackMeta = EDITORS_META[currentEditor] || {};
+        const meta = {
+          name: fallbackMeta.name || regMeta.name || currentEditor,
+          badge: fallbackMeta.badge || regMeta.badge || currentEditor,
+          color: fallbackMeta.color || "bg-slate-500/20 text-slate-300 border-slate-500/30",
+          desc: fallbackMeta.desc || regMeta.description || "AI 编程助手本地技能环境。",
+          configPath: fallbackMeta.configPath || (Array.isArray(regMeta.configPaths) ? regMeta.configPaths[0] : "") || "-",
+          protocol: fallbackMeta.protocol || regMeta.format || "SKILL.md"
+        };
         const stats = rawAnalytics.editor_stats[currentEditor] || { total_calls: 0, sessions_count: 0, skill_distribution: {} };
         const activeSkillsCount = Object.keys(stats.skill_distribution || {}).length;
         const officialLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(currentEditor, "w-7 h-7") : `<i data-lucide="cpu" class="w-7 h-7 text-emerald-400"></i>`;
@@ -873,9 +1550,15 @@ const AnalyticsEngine = (() => {
     });
 
     if (editorSkills.length === 0) {
-      container.innerHTML = `<div class="p-12 text-center text-slate-500 text-xs">当前编辑器下无匹配的内置或装配技能</div>`;
+      container.innerHTML = `<div class="p-12 text-center text-slate-500 text-xs col-span-full">当前编辑器下无匹配的内置或装配技能</div>`;
+      renderPaginationBar("editorSkillsPagination", 0, 1, editorSkillsPageSize, "editors");
       return;
     }
+
+    const totalEditorSkills = editorSkills.length;
+    const totalEditorPages = Math.max(1, Math.ceil(totalEditorSkills / editorSkillsPageSize));
+    if (editorSkillsPage > totalEditorPages) editorSkillsPage = totalEditorPages;
+    const pagedEditorSkills = editorSkills.slice((editorSkillsPage - 1) * editorSkillsPageSize, editorSkillsPage * editorSkillsPageSize);
 
     const editorTotal = currentEditor === "all"
       ? (rawAnalytics.total_invocations || 1)
@@ -883,7 +1566,9 @@ const AnalyticsEngine = (() => {
 
     const currentLang = (typeof I18n !== 'undefined' && I18n.getLang) ? I18n.getLang() : 'zh';
 
-    const cardsHtml = editorSkills.map(s => {
+    const cardsHtml = pagedEditorSkills.map(s => {
+      _skillFallbackStore.set(s.name, s);
+      const openSkillAct = registerAction('openSkill', { name: s.name, fallback: s });
       const calls = s.editor_calls !== undefined ? s.editor_calls : s.total_count;
       const share = editorTotal > 0 ? Math.round((calls / editorTotal) * 100) : 0;
       const isBuiltin = s.skill_type === 'builtin';
@@ -916,7 +1601,7 @@ const AnalyticsEngine = (() => {
       `;
 
       return `
-        <div class="bg-[#0e1626] border ${isBuiltin ? 'border-purple-500/40 hover:border-purple-400' : 'border-slate-800 hover:border-emerald-500/60'} rounded-xl p-4 space-y-3 transition shadow-md">
+        <div data-oms-action="${openSkillAct}" class="bg-[#0e1626] border ${isBuiltin ? 'border-purple-500/40 hover:border-purple-400' : 'border-slate-800 hover:border-emerald-500/60'} rounded-xl p-4 space-y-3 transition shadow-md cursor-pointer hover:bg-[#121c32]">
           <!-- Header -->
           <div class="flex items-center justify-between">
             <div class="flex items-center space-x-2 truncate">
@@ -953,17 +1638,27 @@ const AnalyticsEngine = (() => {
               <span>推荐意图触发词 (Click to Copy):</span>
               <span class="text-emerald-400">一键复用</span>
             </div>
-            <div onclick="Toast.copy('${escapeQuotes(topPrompt)}')" class="p-2 rounded-lg bg-dark-950 hover:bg-dark-850 border border-dark-800 hover:border-emerald-500/40 cursor-pointer transition flex items-center justify-between group">
+            <div data-oms-action="${registerAction('copy', { text: topPrompt })}" data-oms-stop="1" class="p-2 rounded-lg bg-dark-950 hover:bg-dark-850 border border-dark-800 hover:border-emerald-500/40 cursor-pointer transition flex items-center justify-between group">
               <p class="text-slate-300 text-xs font-mono truncate mr-2">${escapeHtml(topPrompt)}</p>
               <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 group-hover:bg-emerald-500 group-hover:text-white transition flex-shrink-0">复制</span>
             </div>
+          </div>
+
+          <!-- Footer CTA -->
+          <div class="flex items-center justify-between pt-2 border-t border-dark-800/80 text-xs text-slate-400 font-mono">
+            <span class="text-[11px] text-slate-500">点击卡片查看完整详情</span>
+            <span class="text-emerald-400 font-medium flex items-center space-x-1 text-xs">
+              <span>详情与参数</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </span>
           </div>
         </div>
       `;
     }).join("");
 
     container.innerHTML = cardsHtml;
-    if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons();
+    renderPaginationBar("editorSkillsPagination", totalEditorSkills, editorSkillsPage, editorSkillsPageSize, "editors");
+    refreshIcons(container);
   }
 
   /**
@@ -1014,6 +1709,7 @@ const AnalyticsEngine = (() => {
     if (!feedGrid) return;
 
     let items = (rawAnalytics.recent_invocations || []);
+    const queryWords = sessionSearch ? sessionSearch.trim().toLowerCase().split(/\s+/).filter(Boolean) : [];
 
     // 1. Filter by Editor
     if (sessionEditor !== "all") {
@@ -1032,44 +1728,81 @@ const AnalyticsEngine = (() => {
       items = items.filter(it => it.matched_skill === sessionSkill);
     }
 
-    // 4. Filter by Prompt Keyword Search
-    if (sessionSearch) {
-      items = items.filter(it =>
-        (it.user_input && it.user_input.toLowerCase().includes(sessionSearch)) ||
-        (it.matched_skill && it.matched_skill.toLowerCase().includes(sessionSearch)) ||
-        (it.session_id && it.session_id.toLowerCase().includes(sessionSearch))
-      );
+    // 4. Filter by Has AI Response
+    if (sessionOnlyHasResponse) {
+      items = items.filter(it => it.assistant_response && it.assistant_response.trim().length > 0);
     }
 
-    if (countEl) countEl.textContent = `共匹配 ${items.length} 条提示词速查卡片`;
+    // 5. Filter by Multi-Keyword Search (Prompt, AI Response, Matched Skill, Session ID)
+    if (queryWords.length > 0) {
+      items = items.filter(it => {
+        const fullContent = `${it.user_input || ''} ${it.assistant_response || ''} ${it.matched_skill || ''} ${it.session_id || ''}`.toLowerCase();
+        return queryWords.every(w => fullContent.includes(w));
+      });
+    }
+
+    if (countEl) countEl.textContent = `共匹配 ${items.length} 条提示词记录`;
 
     if (items.length === 0) {
       feedGrid.innerHTML = `<div class="p-12 text-center text-slate-500 text-xs col-span-full">未找到符合条件的提示词记录</div>`;
+      renderPaginationBar("sessionsPagination", 0, 1, sessionsPageSize, "sessions");
       return;
     }
 
-    const cardsHtml = items.map(it => {
+    const totalItems = items.length;
+    const totalPages = Math.max(1, Math.ceil(totalItems / sessionsPageSize));
+    if (sessionsPage > totalPages) sessionsPage = totalPages;
+    const pagedItems = items.slice((sessionsPage - 1) * sessionsPageSize, sessionsPage * sessionsPageSize);
+
+    const cardsHtml = pagedItems.map(it => {
       const badgeColor = getEditorBadgeColor(it.editor);
       const editorLabel = getEditorDisplayName(it.editor);
       const editorLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(it.editor, "w-3.5 h-3.5") : '';
       const hasSkill = Boolean(it.matched_skill && it.matched_skill.trim().length > 0);
 
       const skillBadgeHtml = hasSkill
-        ? `<button onclick="AnalyticsEngine.setSessionSkillFilter('${escapeQuotes(it.matched_skill)}')" title="筛选此技能的全部会话" class="px-2.5 py-0.5 rounded-full bg-brand-500/20 hover:bg-brand-500/30 text-brand-300 font-mono text-xs font-semibold border border-brand-500/40 transition flex items-center space-x-1">
-             <span>🎯</span>
+        ? `<button data-oms-action="${registerAction('filterSkill', { skill: it.matched_skill })}" title="筛选此技能的全部会话" class="px-2.5 py-0.5 rounded-full bg-brand-500/20 hover:bg-brand-500/30 text-brand-300 font-mono text-xs font-semibold border border-brand-500/40 transition flex items-center space-x-1">
              <span>${escapeHtml(it.matched_skill)}</span>
            </button>`
         : `<span class="px-2.5 py-0.5 rounded-full bg-dark-950 text-slate-500 font-mono text-[11px] border border-dark-800">未绑定具体技能</span>`;
 
-      const rawInput = (it.user_input || '(系统内部触发或显式装载)').trim();
-      const isLong = rawInput.length > 200;
-      const previewPrompt = isLong ? rawInput.slice(0, 200) : rawInput;
+      const cleanedInput = sanitizePromptText(it.user_input || '');
+      const rawInput = (cleanedInput || (it.user_input && /^<(task-notification|system-reminder)/i.test(it.user_input.trim()) ? '[系统任务回执]' : '(系统内部触发或显式装载)')).trim();
+      const renderedPrompt = renderMarkdown(rawInput, sessionSearch);
+      const promptBodyHtml = renderCollapsibleBox(rawInput, renderedPrompt, '提问内容');
 
-      let promptBodyHtml = '';
-      if (isLong) {
-        promptBodyHtml = `<div class="text-xs text-slate-200 bg-dark-950 p-3 rounded-lg border border-dark-800/80 leading-relaxed font-mono select-text max-h-48 overflow-y-auto whitespace-pre-wrap break-words">${escapeHtml(previewPrompt)}... <span onclick="event.stopPropagation(); openPromptInspector('会话调用提示词全文', '${escapeQuotes(rawInput)}', 'SESSION: ${escapeQuotes(it.session_id)}')" class="text-amber-400 hover:text-amber-300 underline cursor-pointer ml-1 font-sans font-semibold">[超过200字，点击在右侧查看全文]</span></div>`;
-      } else {
-        promptBodyHtml = `<div class="text-xs text-slate-200 bg-dark-950 p-3 rounded-lg border border-dark-800/80 leading-relaxed font-mono select-text max-h-48 overflow-y-auto whitespace-pre-wrap break-words">${escapeHtml(previewPrompt)}</div>`;
+      const rawResponse = (it.assistant_response || '').trim();
+      const hasResponse = rawResponse.length > 0;
+
+      let responseBlockHtml = '';
+      if (hasResponse) {
+        const renderedResponse = renderMarkdown(rawResponse, sessionSearch);
+        const collapsibleResponse = renderCollapsibleBox(rawResponse, renderedResponse, '完整回复');
+        responseBlockHtml = `
+          <div class="pt-2.5 border-t border-dark-800/80 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center space-x-1.5 text-cyan-400 font-mono font-bold text-[11px]">
+                <i data-lucide="bot" class="w-3.5 h-3.5 text-cyan-400"></i>
+                <span>AI 助手回复</span>
+                <span class="text-[10px] text-slate-400 font-normal">(${rawResponse.length} 字)</span>
+              </div>
+              <div class="flex items-center space-x-2">
+                <button data-oms-action="${registerAction('copy', { text: rawResponse })}" data-oms-stop="1" class="text-slate-400 hover:text-white text-[11px] font-mono transition flex items-center space-x-1" title="复制回复内容">
+                  <i data-lucide="copy" class="w-3 h-3 text-cyan-400"></i>
+                  <span>复制回复</span>
+                </button>
+                <button data-oms-action="${registerAction('openResponse', { title: `${it.session_id} 回答详情`, text: rawResponse, meta: `SESSION: ${it.session_id} · ${it.formatted_time}` })}" data-oms-stop="1" class="text-cyan-400 hover:text-cyan-300 text-[11px] font-mono transition flex items-center space-x-1" title="在右侧弹窗独立检视">
+                  <i data-lucide="sidebar" class="w-3 h-3"></i>
+                  <span>侧栏检视</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-dark-950 p-3 rounded-lg border border-dark-800/90 text-xs text-slate-200">
+              ${collapsibleResponse}
+            </div>
+          </div>
+        `;
       }
 
       return `
@@ -1089,47 +1822,23 @@ const AnalyticsEngine = (() => {
               </div>
             </div>
 
-            <!-- Session Body (Zero Leading Space Indentation) -->
+            <!-- Session Body -->
             <div class="space-y-1">
-              <span class="text-slate-500 font-mono text-[10px] block">调用提示词 (INVOKED PROMPT):</span>
-              ${promptBodyHtml}
+              <span class="text-slate-500 font-mono text-[10px] block">调用提示词:</span>
+              <div class="bg-dark-950 p-3 rounded-lg border border-dark-800/80 text-xs text-slate-200">
+                ${promptBodyHtml}
+              </div>
             </div>
 
-            <!-- AI 回答内容 (默认折叠、5行滑动、点击进入抽屉卡片) -->
-            ${it.assistant_response ? `
-              <div class="pt-2 border-t border-dark-800/60 space-y-1.5">
-                <div class="flex items-center justify-between">
-                  <button onclick="event.stopPropagation(); toggleAnswerPreview('card-ans-${escapeQuotes(it.id)}')" class="flex items-center space-x-1.5 text-[11px] font-mono text-cyan-400 hover:text-cyan-300 transition">
-                    <i data-lucide="chevron-right" class="w-3.5 h-3.5 transition-transform duration-200" id="icon-card-ans-${escapeQuotes(it.id)}"></i>
-                    <span>查看 AI 回答 (${it.assistant_response.length > 0 ? `约 ${it.assistant_response.length} 字` : '暂无文本'})</span>
-                  </button>
-                  <button onclick="event.stopPropagation(); openResponseInspector('${escapeQuotes(it.session_id)} 回答详情', '${escapeQuotes(it.assistant_response)}', 'SESSION: ${escapeQuotes(it.session_id)} · ${escapeQuotes(it.formatted_time)}')" class="text-[10px] font-mono text-cyan-400 hover:text-cyan-300 flex items-center space-x-1">
-                    <span>在右侧抽屉查看</span>
-                    <i data-lucide="arrow-right" class="w-3 h-3"></i>
-                  </button>
-                </div>
-
-                <div id="card-ans-${escapeQuotes(it.id)}" class="hidden pt-1">
-                  <div onclick="event.stopPropagation(); openResponseInspector('${escapeQuotes(it.session_id)} 回答详情', '${escapeQuotes(it.assistant_response)}', 'SESSION: ${escapeQuotes(it.session_id)} · ${escapeQuotes(it.formatted_time)}')" class="p-3 rounded-lg bg-dark-950/95 hover:bg-dark-900 border border-dark-800 hover:border-cyan-500/50 max-h-[105px] overflow-y-auto text-xs text-slate-300 font-mono leading-relaxed select-text cursor-pointer transition whitespace-pre-wrap break-words" title="限高 5 行滑动预览；点击在右侧抽屉卡片查看完整排版回答">
-                    ${escapeHtml(it.assistant_response)}
-                  </div>
-                  <div class="flex items-center justify-between text-[10px] text-slate-500 font-mono pt-1 px-1">
-                    <span>限高 5 行滑动预览 · 点击查看全文</span>
-                    <button onclick="event.stopPropagation(); Toast.copy('${escapeQuotes(it.assistant_response)}')" class="text-slate-400 hover:text-white flex items-center space-x-1">
-                      <i data-lucide="copy" class="w-3 h-3"></i>
-                      <span>复制回答</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ` : ''}
+            <!-- AI 回答内容 -->
+            ${responseBlockHtml}
           </div>
 
           <!-- Session Footer -->
           <div class="flex items-center justify-between pt-2.5 border-t border-dark-800/60 text-xs mt-1">
-            <span class="text-[11px] text-slate-500 font-mono truncate max-w-[220px]" title="${escapeHtml(it.session_id)}">SESSION: ${escapeHtml(it.session_id)}</span>
+            <span class="text-[11px] text-slate-500 font-mono truncate max-w-[220px]" title="${escapeHtml(it.session_id)}">会话: ${escapeHtml(it.session_id)}</span>
             
-            <button onclick="Toast.copy('${escapeQuotes(rawInput)}')" class="px-2.5 py-1 rounded bg-brand-600/20 hover:bg-brand-600 text-brand-300 hover:text-white border border-brand-500/30 text-xs font-mono transition flex items-center space-x-1 font-medium shadow-sm">
+            <button data-oms-action="${registerAction('copy', { text: rawInput })}" class="px-2.5 py-1 rounded bg-brand-600/20 hover:bg-brand-600 text-brand-300 hover:text-white border border-brand-500/30 text-xs font-mono transition flex items-center space-x-1 font-medium shadow-sm">
               <i data-lucide="copy" class="w-3.5 h-3.5"></i>
               <span>复制提示词</span>
             </button>
@@ -1139,6 +1848,8 @@ const AnalyticsEngine = (() => {
     }).join("");
 
     feedGrid.innerHTML = cardsHtml;
+    renderPaginationBar("sessionsPagination", totalItems, sessionsPage, sessionsPageSize, "sessions");
+    refreshIcons(feedGrid);
   }
 
   function renderSessionsTree(countEl) {
@@ -1146,6 +1857,7 @@ const AnalyticsEngine = (() => {
     if (!treeContainer) return;
 
     let groups = (rawAnalytics.sessions_tree || []);
+    const queryWords = sessionSearch ? sessionSearch.trim().toLowerCase().split(/\s+/).filter(Boolean) : [];
 
     // 1. Filter by Editor
     if (sessionEditor !== "all") {
@@ -1164,167 +1876,122 @@ const AnalyticsEngine = (() => {
       groups = groups.filter(g => g.skills_used && g.skills_used.includes(sessionSkill));
     }
 
-    // 4. Filter by Search Query
-    if (sessionSearch) {
+    // 4. Filter by Has AI Response
+    if (sessionOnlyHasResponse) {
+      groups = groups.filter(g => g.messages && g.messages.some(m => m.assistant_response && m.assistant_response.trim().length > 0));
+    }
+
+    // 5. Filter by Multi-Keyword Search (Prompt, AI Response, Session ID, Skills)
+    if (queryWords.length > 0) {
       groups = groups.filter(g => {
-        if (g.session_id && g.session_id.toLowerCase().includes(sessionSearch)) return true;
-        if (g.skills_used && g.skills_used.some(s => s.toLowerCase().includes(sessionSearch))) return true;
-        if (g.messages && g.messages.some(m => m.user_prompt && m.user_prompt.toLowerCase().includes(sessionSearch))) return true;
-        return false;
+        const groupSkills = (g.skills_used || []).join(' ');
+        const messagesText = (g.messages || []).map(m => `${m.user_prompt || ''} ${m.assistant_response || ''} ${m.matched_skill || ''}`).join(' ');
+        const fullContent = `${g.session_id || ''} ${groupSkills} ${messagesText}`.toLowerCase();
+        return queryWords.every(w => fullContent.includes(w));
       });
     }
 
     const totalMessages = groups.reduce((acc, g) => acc + (g.message_count || 0), 0);
-    if (countEl) countEl.textContent = `共匹配 ${groups.length} 个会话历史树 (包含 ${totalMessages} 轮指令)`;
+    if (countEl) countEl.textContent = `共匹配 ${groups.length} 条会话记录 (含 ${totalMessages} 轮对话)`;
 
     if (groups.length === 0) {
-      treeContainer.innerHTML = `<div class="p-12 text-center text-slate-500 text-xs bg-dark-900 border border-dark-800 rounded-xl">未找到符合条件的会话历史树</div>`;
+      treeContainer.innerHTML = `<div class="p-12 text-center text-slate-500 text-xs bg-dark-900 border border-dark-800 rounded-xl">未找到符合条件的会话记录</div>`;
+      renderPaginationBar("sessionsPagination", 0, 1, sessionsPageSize, "sessions");
       return;
     }
 
-    // Top action bar for tree: Expand All / Collapse All
+    const totalGroups = groups.length;
+    const totalPages = Math.max(1, Math.ceil(totalGroups / sessionsPageSize));
+    if (sessionsPage > totalPages) sessionsPage = totalPages;
+    const pagedGroups = groups.slice((sessionsPage - 1) * sessionsPageSize, sessionsPage * sessionsPageSize);
+
     const headerBarHtml = `
       <div class="flex items-center justify-between text-xs text-slate-400 bg-dark-900/60 p-2.5 rounded-xl border border-dark-800">
         <div class="flex items-center space-x-2 font-mono text-[11px]">
           <span class="w-2 h-2 rounded-full bg-purple-400"></span>
-          <span>会话按最近活动时间倒序排列 · 点击会话卡片头部展开/折叠多轮对话上下文</span>
-        </div>
-        <div class="flex items-center space-x-2">
-          <button onclick="AnalyticsEngine.expandAllSessions()" class="px-2.5 py-1 rounded-lg bg-dark-950 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700 text-xs transition">全部展开</button>
-          <button onclick="AnalyticsEngine.collapseAllSessions()" class="px-2.5 py-1 rounded-lg bg-dark-950 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700 text-xs transition">全部折叠</button>
+          <span>按最近活动时间倒序排列 · 点击会话行在主工作区查看完整多轮对答</span>
         </div>
       </div>
     `;
 
-    const groupsHtml = groups.map(g => {
-      const isExpanded = sessionExpandedSet.has(g.session_id);
+    const groupsHtml = pagedGroups.map(g => {
       const badgeColor = getEditorBadgeColor(g.editor);
       const editorLabel = getEditorDisplayName(g.editor);
       const editorLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(g.editor, "w-3.5 h-3.5") : '';
       const hasSkills = Boolean(g.skills_used && g.skills_used.length > 0);
 
+      const visibleSkills = hasSkills ? g.skills_used.slice(0, 3) : [];
+      const extraSkillsCount = hasSkills && g.skills_used.length > 3 ? g.skills_used.length - 3 : 0;
+
       const skillsBadges = hasSkills
-        ? g.skills_used.map(s => `
-            <button onclick="event.stopPropagation(); AnalyticsEngine.setSessionSkillFilter('${escapeQuotes(s)}')" title="筛选关联此技能" class="px-2 py-0.5 rounded bg-brand-500/20 hover:bg-brand-500/30 text-brand-300 font-mono text-[10px] font-bold border border-brand-500/30 transition flex items-center space-x-1">
-              <span>🎯</span>
-              <span>${escapeHtml(s)}</span>
+        ? visibleSkills.map(s => `
+            <button data-oms-action="${registerAction('filterSkill', { skill: s })}" data-oms-stop="1" title="筛选关联此技能" class="px-2 py-0.5 rounded bg-brand-500/20 hover:bg-brand-500/30 text-brand-300 font-mono text-[10px] font-bold border border-brand-500/30 transition flex items-center space-x-1 max-w-[130px] truncate">
+              <span class="truncate">${escapeHtml(s)}</span>
             </button>
-          `).join("")
+          `).join("") + (extraSkillsCount > 0 ? `<span class="px-1.5 py-0.5 rounded bg-dark-950 text-slate-400 font-mono text-[10px] border border-dark-800" title="${escapeHtml(g.skills_used.slice(3).join(', '))}">+${extraSkillsCount}</span>` : '')
         : `<span class="px-2 py-0.5 rounded bg-dark-950 text-slate-400 font-mono text-[10px] border border-dark-800">无关联技能</span>`;
 
-      // Render messages inside session
-      const messagesHtml = (g.messages || []).map(m => {
-        const hasMsgSkill = Boolean(m.matched_skill && m.matched_skill.trim().length > 0);
-        const msgSkillBadge = hasMsgSkill
-          ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono text-[10px] font-bold">🎯 ${escapeHtml(m.matched_skill)}</span>`
-          : ``;
+      const cleanedFirst = sanitizePromptText((g.messages && g.messages[0] && g.messages[0].user_prompt) || '');
+      const firstPromptPreview = cleanedFirst.replace(/\s+/g, ' ').slice(0, 120);
+      const openSessionAct = registerAction('openSession', { sessionId: g.session_id });
+      const copyIdAct = registerAction('copy', { text: g.session_id });
 
-        return `
-          <div class="relative pl-6 pb-2 before:absolute before:left-2 before:top-3 before:bottom-0 before:w-0.5 before:bg-dark-800 last:before:hidden">
-            <span class="absolute left-0 top-1.5 w-4 h-4 rounded-full bg-dark-800 border border-dark-700 text-slate-400 flex items-center justify-center font-mono text-[9px] font-bold">
-              ${m.step_index}
-            </span>
+      return `
+        <div class="bg-white dark:bg-[#0e1626] border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-brand-500/50 rounded-xl overflow-hidden shadow-sm transition">
+          <!-- Session Header / Open Dedicated Q&A Page -->
+          <div data-oms-action="${openSessionAct}" class="p-4 cursor-pointer hover:bg-dark-850/60 transition flex flex-col md:flex-row md:items-center justify-between gap-3 select-none">
+            
+            <!-- Left Info -->
+            <div class="space-y-1.5 min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-1 rounded text-xs font-mono font-bold uppercase ${badgeColor} flex items-center space-x-1.5 flex-shrink-0">
+                  ${editorLogo}
+                  <span>${escapeHtml(editorLabel)}</span>
+                </span>
 
-            <div class="bg-dark-900 border border-dark-800/90 hover:border-dark-700 rounded-xl p-3.5 space-y-2 transition">
-              <div class="flex items-center justify-between text-xs border-b border-dark-800/60 pb-2">
-                <div class="flex items-center space-x-2">
-                  <span class="font-mono text-slate-400 text-[11px]">${escapeHtml(m.formatted_time)}</span>
-                  ${msgSkillBadge}
+                <div class="text-xs font-mono text-slate-300 flex-shrink-0">
+                  <span>${escapeHtml(g.formatted_last_time)}</span>
                 </div>
-                <button onclick="event.stopPropagation(); Toast.copy('${escapeQuotes(m.user_prompt)}')" class="px-2 py-0.5 rounded bg-brand-600/20 hover:bg-brand-600 text-brand-300 hover:text-white border border-brand-500/30 text-[11px] font-mono transition flex items-center space-x-1">
-                  <i data-lucide="copy" class="w-3 h-3"></i>
-                  <span>复制提示词</span>
-                </button>
+
+                <span class="px-2 py-0.5 rounded bg-dark-950 text-purple-300 border border-purple-500/30 font-mono text-[11px] font-bold flex-shrink-0">
+                  ${g.message_count} 轮
+                </span>
+
+                <div class="flex items-center gap-1.5 flex-nowrap overflow-hidden">
+                  ${skillsBadges}
+                </div>
               </div>
-
-              <div class="text-xs text-slate-200 leading-relaxed font-mono whitespace-pre-wrap select-text break-words">${escapeHtml((m.user_prompt || '').trim())}</div>
-
-              <!-- AI 回答内容 (默认折叠、5行滑动、点击进入抽屉卡片) -->
-              ${m.assistant_response ? `
-                <div class="pt-2 border-t border-dark-800/60 space-y-1.5">
-                  <div class="flex items-center justify-between">
-                    <button onclick="event.stopPropagation(); toggleAnswerPreview('tree-ans-${escapeQuotes(g.session_id)}-${m.step_index}')" class="flex items-center space-x-1.5 text-[11px] font-mono text-cyan-400 hover:text-cyan-300 transition">
-                      <i data-lucide="chevron-right" class="w-3.5 h-3.5 transition-transform duration-200" id="icon-tree-ans-${escapeQuotes(g.session_id)}-${m.step_index}"></i>
-                      <span>查看 AI 回答 (${m.assistant_response.length > 0 ? `约 ${m.assistant_response.length} 字` : '暂无文本'})</span>
-                    </button>
-                    <button onclick="event.stopPropagation(); openResponseInspector('${escapeQuotes(g.session_id)} [轮次 ${m.step_index}] 回答详情', '${escapeQuotes(m.assistant_response)}', 'SESSION: ${escapeQuotes(g.session_id)} · ${escapeQuotes(m.formatted_time)}')" class="text-[10px] font-mono text-cyan-400 hover:text-cyan-300 flex items-center space-x-1">
-                      <span>在右侧抽屉查看</span>
-                      <i data-lucide="arrow-right" class="w-3 h-3"></i>
-                    </button>
-                  </div>
-
-                  <div id="tree-ans-${escapeQuotes(g.session_id)}-${m.step_index}" class="hidden pt-1">
-                    <div onclick="event.stopPropagation(); openResponseInspector('${escapeQuotes(g.session_id)} [轮次 ${m.step_index}] 回答详情', '${escapeQuotes(m.assistant_response)}', 'SESSION: ${escapeQuotes(g.session_id)} · ${escapeQuotes(m.formatted_time)}')" class="p-3 rounded-lg bg-dark-950/95 hover:bg-dark-900 border border-dark-800 hover:border-cyan-500/50 max-h-[105px] overflow-y-auto text-xs text-slate-300 font-mono leading-relaxed select-text cursor-pointer transition whitespace-pre-wrap break-words" title="限高 5 行滑动预览；点击在右侧抽屉卡片查看完整排版回答">
-                      ${escapeHtml(m.assistant_response)}
-                    </div>
-                    <div class="flex items-center justify-between text-[10px] text-slate-500 font-mono pt-1 px-1">
-                      <span>限高 5 行滑动预览 · 点击查看全文</span>
-                      <button onclick="event.stopPropagation(); Toast.copy('${escapeQuotes(m.assistant_response)}')" class="text-slate-400 hover:text-white flex items-center space-x-1">
-                        <i data-lucide="copy" class="w-3 h-3"></i>
-                        <span>复制回答</span>
-                      </button>
-                    </div>
-                  </div>
+              ${firstPromptPreview ? `
+                <div class="text-xs text-slate-400 truncate font-mono">
+                  ${escapeHtml(firstPromptPreview)}
                 </div>
               ` : ''}
             </div>
-          </div>
-        `;
-      }).join("");
 
-      return `
-        <div class="bg-[#0e1626] border border-slate-800 hover:border-slate-700 rounded-xl overflow-hidden shadow-sm transition">
-          <!-- Session Header / Trigger Bar -->
-          <div onclick="AnalyticsEngine.toggleSessionExpand('${escapeQuotes(g.session_id)}')" class="p-4 cursor-pointer hover:bg-dark-850/60 transition flex flex-col md:flex-row md:items-center justify-between gap-3 select-none">
-            
-            <!-- Left Info -->
-            <div class="flex flex-wrap items-center gap-2.5">
-              <span class="px-2.5 py-1 rounded text-xs font-mono font-bold uppercase ${badgeColor} flex items-center space-x-1.5">
-                ${editorLogo}
-                <span>${escapeHtml(editorLabel)}</span>
-              </span>
-
-              <div class="text-xs font-mono text-slate-300">
-                <span>${escapeHtml(g.formatted_last_time)}</span>
-              </div>
-
-              <span class="px-2 py-0.5 rounded bg-dark-950 text-purple-300 border border-purple-500/30 font-mono text-[11px] font-bold">
-                共 ${g.message_count} 轮指令
-              </span>
-
-              <div class="flex items-center gap-1.5">
-                ${skillsBadges}
-              </div>
-            </div>
-
-            <!-- Right Actions & Toggle -->
-            <div class="flex items-center space-x-2.5 flex-shrink-0">
-              <span class="text-[10px] text-slate-500 font-mono hidden sm:inline max-w-[140px] truncate" title="${escapeHtml(g.session_id)}">
+            <!-- Right Actions & Open Page Indicator -->
+            <div class="flex items-center space-x-2 flex-shrink-0">
+              <span class="text-[10px] text-slate-500 font-mono hidden xl:inline max-w-[120px] truncate" title="${escapeHtml(g.session_id)}">
                 ${escapeHtml(g.session_id)}
               </span>
 
-              <button onclick="event.stopPropagation(); Toast.copy('${escapeQuotes(g.session_id)}')" title="复制此会话 ID" class="px-2 py-1 rounded bg-dark-950 hover:bg-dark-800 text-slate-400 hover:text-white border border-dark-700 text-xs font-mono transition flex items-center space-x-1">
+              <button data-oms-action="${copyIdAct}" data-oms-stop="1" title="复制此会话 ID" class="px-2 py-1 rounded bg-dark-950 hover:bg-dark-800 text-slate-400 hover:text-white border border-dark-700 text-xs font-mono transition flex items-center space-x-1">
                 <i data-lucide="copy" class="w-3 h-3"></i>
                 <span class="hidden md:inline">复制ID</span>
               </button>
 
-              <div class="w-6 h-6 rounded-lg bg-dark-950 flex items-center justify-center text-slate-400">
-                <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i>
-              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-brand-600/20 text-brand-300 border border-brand-500/30 text-xs font-mono font-semibold flex items-center space-x-1">
+                <span>查看详情</span>
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+              </span>
             </div>
           </div>
-
-          <!-- Expanded Messages Timeline -->
-          ${isExpanded ? `
-            <div class="border-t border-dark-800/80 bg-dark-950/70 p-4 space-y-3">
-              ${messagesHtml}
-            </div>
-          ` : ''}
         </div>
       `;
     }).join("");
 
     treeContainer.innerHTML = headerBarHtml + `<div class="space-y-3">${groupsHtml}</div>`;
+    renderPaginationBar("sessionsPagination", totalGroups, sessionsPage, sessionsPageSize, "sessions");
+    refreshIcons(treeContainer);
   }
 
   /**
@@ -1343,7 +2010,7 @@ const AnalyticsEngine = (() => {
 
     const sortedSkills = Object.keys(skillCounts).sort((a, b) => skillCounts[b] - skillCounts[a]);
 
-    let optionsHtml = `<option value="all">全部关联技能 (All Skills)</option>`;
+    let optionsHtml = `<option value="all">全部关联技能</option>`;
     sortedSkills.forEach(s => {
       optionsHtml += `<option value="${escapeHtml(s)}">${escapeHtml(s)} (${skillCounts[s]}次)</option>`;
     });
@@ -1354,23 +2021,41 @@ const AnalyticsEngine = (() => {
   /**
    * Main View / Tab Switcher (5 Dimensions: Guide, Skills, Editors, Sessions, FAQ)
    */
-  function switchTab(tab, updateHash = true) {
-    currentTab = tab || "skills";
+  const TAB_HEADER_META = {
+    dashboard: { title: "概览仪表盘", subtitle: "本地 AI 技能资产、跨端环境与调用态势总览" },
+    skills: { title: "技能库", subtitle: "已纳管技能检索、分类筛选与标准提示词复用" },
+    editors: { title: "编辑器环境", subtitle: "查看各端已安装环境、目录装配状态与端内调用画像" },
+    sessions: { title: "会话与提示词", subtitle: "跨平台对话历史检索、AI 回复查看与提示词流" },
+    guide: { title: "快速上手", subtitle: "两步配置全局技能管理与常用交互示例" },
+    faq: { title: "常见问题", subtitle: "使用流程、多端同步与本地隐私安全解答" }
+  };
 
-    const tabs = ["guide", "skills", "editors", "sessions", "faq"];
+  function switchTab(tab, updateHash = true) {
+    currentTab = tab || "dashboard";
+
+    const tabs = ["dashboard", "guide", "skills", "editors", "sessions", "faq"];
     tabs.forEach(t => {
-      const btn = document.getElementById(`nav-btn-${t}`);
       const view = document.getElementById(`tab-view-${t}`);
-      if (btn && view) {
+      if (view) {
         if (t === currentTab) {
-          btn.className = "nav-tab-btn px-3 sm:px-4 py-1.5 rounded-lg font-bold text-white bg-brand-600 shadow-sm transition flex items-center space-x-1.5";
           view.classList.remove("hidden");
         } else {
-          btn.className = "nav-tab-btn px-3 sm:px-4 py-1.5 rounded-lg font-medium text-slate-300 hover:text-white hover:bg-dark-850 transition flex items-center space-x-1.5";
           view.classList.add("hidden");
         }
       }
     });
+    document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+    const sideBtn = document.getElementById(`side-btn-${currentTab}`);
+    if (sideBtn) {
+      sideBtn.classList.add('active');
+      if (typeof syncSidebarDroplet === 'function') syncSidebarDroplet(sideBtn);
+    }
+
+    const meta = TAB_HEADER_META[currentTab] || TAB_HEADER_META.dashboard;
+    const titleEl = document.getElementById("appHeaderTitle");
+    const subEl = document.getElementById("appHeaderSubtitle");
+    if (titleEl) titleEl.textContent = meta.title;
+    if (subEl) subEl.textContent = meta.subtitle;
 
     if (updateHash && typeof window !== 'undefined' && window.location) {
       if (window.location.hash !== `#${currentTab}`) {
@@ -1383,15 +2068,18 @@ const AnalyticsEngine = (() => {
     }
 
     closeSkillInspector();
+    closeSessionPage();
+    renderEditorSidebarSubmenu();
     renderActiveTab();
-    if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons();
+    refreshIcons(document.getElementById(`tab-view-${currentTab}`));
   }
 
   function renderActiveTab() {
-    if (currentTab === "guide") {
+    if (currentTab === "dashboard") {
+      renderDashboardView();
+    } else if (currentTab === "guide") {
       renderGuideCards();
     } else if (currentTab === "skills") {
-      renderTopBanner();
       renderSkillsFusedCards();
     } else if (currentTab === "editors") {
       renderEditorSkillsView();
@@ -1402,9 +2090,28 @@ const AnalyticsEngine = (() => {
     }
   }
 
+  async function refreshViaScan() {
+    if (typeof EngineBridge !== 'undefined' && EngineBridge.isNative()) {
+      const payload = await EngineBridge.runFullScan();
+      applyWorkbenchPayload(payload);
+      const hasData = (rawRegistry && rawRegistry.total > 0) || (rawAnalytics && rawAnalytics.total_invocations > 0);
+      renderColdStartPanel(hasData);
+      buildFusedSkills();
+      renderGlobalHUD();
+      renderDashboardView();
+      renderGuideCards();
+      initSessionSkillOptions();
+      renderActiveTab();
+      return true;
+    }
+    await init();
+    return false;
+  }
+
   // Filter setters
   function setDomainFilter(dom) {
     currentDomain = dom;
+    skillsPage = 1;
     document.querySelectorAll(".domain-tab-btn").forEach(btn => {
       if (btn.getAttribute("data-domain") === dom) {
         btn.className = "domain-tab-btn active px-3 py-1.5 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition";
@@ -1417,6 +2124,7 @@ const AnalyticsEngine = (() => {
 
   function setSkillTypeFilter(type) {
     skillTypeFilter = type || "all";
+    skillsPage = 1;
     document.querySelectorAll(".type-filter-btn").forEach(btn => {
       const btnType = btn.getAttribute("data-type");
       if (btnType === skillTypeFilter) {
@@ -1430,31 +2138,37 @@ const AnalyticsEngine = (() => {
 
   function setSkillSearch(query) {
     skillSearch = (query || "").trim().toLowerCase();
+    skillsPage = 1;
     renderSkillsFusedCards();
   }
 
   function setSkillSort(sortBy) {
     skillSort = sortBy || "calls_desc";
+    skillsPage = 1;
     renderSkillsFusedCards();
   }
 
   function setEditorFilter(ed) {
     currentEditor = ed;
+    editorSkillsPage = 1;
     renderEditorSkillsView();
   }
 
   function setEditorSkillSearch(query) {
     editorSkillSearch = (query || "").trim().toLowerCase();
+    editorSkillsPage = 1;
     renderEditorSkillsView();
   }
 
   function setSessionEditorFilter(ed) {
     sessionEditor = ed;
+    sessionsPage = 1;
     renderSessionsView();
   }
 
   function setSessionSkillFilter(skill) {
     sessionSkill = skill;
+    sessionsPage = 1;
     const select = document.getElementById("sessionSkillSelect");
     if (select) select.value = skill;
     renderSessionsView();
@@ -1462,11 +2176,13 @@ const AnalyticsEngine = (() => {
 
   function setSessionSearch(query) {
     sessionSearch = (query || "").trim().toLowerCase();
+    sessionsPage = 1;
     renderSessionsView();
   }
 
   function setSessionViewMode(mode) {
-    sessionViewMode = mode || "cards";
+    sessionViewMode = mode || "tree";
+    sessionsPage = 1;
     document.querySelectorAll(".session-view-btn").forEach(btn => {
       if (btn.id === `session-view-${sessionViewMode}-btn`) {
         btn.className = "session-view-btn active px-3 py-1.5 rounded-lg text-white bg-brand-600 shadow-sm transition flex items-center space-x-1.5 font-bold";
@@ -1479,6 +2195,7 @@ const AnalyticsEngine = (() => {
 
   function setSessionAssocFilter(assoc) {
     sessionAssocFilter = assoc || "all";
+    sessionsPage = 1;
     document.querySelectorAll(".session-assoc-btn").forEach(btn => {
       const bAssoc = btn.getAttribute("data-assoc");
       if (bAssoc === sessionAssocFilter) {
@@ -1503,32 +2220,187 @@ const AnalyticsEngine = (() => {
     renderSessionsView();
   }
 
-  function toggleSessionExpand(sessionId) {
-    if (sessionExpandedSet.has(sessionId)) {
-      sessionExpandedSet.delete(sessionId);
-    } else {
-      sessionExpandedSet.add(sessionId);
-    }
-    renderSessionsTree(document.getElementById("sessions-match-count"));
-    if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons();
+  function renderSessionTurnsHtml(g) {
+    return (g.messages || []).map(m => {
+      const hasMsgSkill = Boolean(m.matched_skill && m.matched_skill.trim().length > 0);
+      const msgSkillBadge = hasMsgSkill
+        ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono text-[10px] font-bold">🎯 ${escapeHtml(m.matched_skill)}</span>`
+        : ``;
+
+      const rawUserPrompt = (m.user_prompt || '').trim();
+      const renderedPrompt = renderMarkdown(rawUserPrompt, sessionSearch);
+      const userPromptHtml = renderCollapsibleBox(rawUserPrompt, renderedPrompt, '提问内容');
+
+      const rawResponse = (m.assistant_response || '').trim();
+      const hasResponse = rawResponse.length > 0;
+      let assistantResponseHtml = '';
+      if (hasResponse) {
+        const renderedResponse = renderMarkdown(rawResponse, sessionSearch);
+        assistantResponseHtml = renderCollapsibleBox(rawResponse, renderedResponse, '完整回复');
+      }
+
+      return `
+        <div class="session-turn-card bg-dark-900/80 border border-dark-800 hover:border-slate-700/80 rounded-xl p-4 space-y-3.5 transition shadow-sm">
+          <div class="flex items-center justify-between border-b border-dark-800/80 pb-2.5 text-xs">
+            <div class="flex items-center space-x-2.5">
+              <span class="px-2.5 py-0.5 rounded-md bg-dark-950 text-brand-300 border border-brand-500/30 font-mono text-[11px] font-bold flex items-center space-x-1.5 shadow-sm">
+                <i data-lucide="message-square" class="w-3 h-3 text-brand-400"></i>
+                <span>第 ${m.step_index} 轮对答</span>
+              </span>
+              <span class="font-mono text-slate-400 text-xs">${escapeHtml(m.formatted_time)}</span>
+              ${msgSkillBadge}
+            </div>
+            <div class="flex items-center space-x-2">
+              <button data-oms-action="${registerAction('copy', { text: rawUserPrompt })}" data-oms-stop="1" class="px-2.5 py-1 rounded bg-dark-950 hover:bg-dark-800 text-slate-400 hover:text-white border border-dark-700 text-xs font-mono transition flex items-center space-x-1 shadow-sm" title="复制提示词">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+                <span>复制提问</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="session-turn-user bg-dark-950/70 border border-indigo-500/20 rounded-xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center space-x-1.5 text-indigo-300 font-mono font-bold text-[11px]">
+                <i data-lucide="user" class="w-3.5 h-3.5 text-indigo-400"></i>
+                <span>用户提问 (USER PROMPT)</span>
+                <span class="text-[10px] text-slate-500 font-normal">(${rawUserPrompt.length} 字)</span>
+              </div>
+            </div>
+            <div class="text-xs text-slate-200">${userPromptHtml}</div>
+          </div>
+
+          ${hasResponse ? `
+            <div class="session-turn-assistant bg-slate-50 dark:bg-[#091120] border border-cyan-500/30 rounded-xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between text-xs">
+                <div class="flex items-center space-x-2 text-cyan-300 font-mono font-bold text-[11px]">
+                  <i data-lucide="bot" class="w-4 h-4 text-cyan-400"></i>
+                  <span>AI 助手回复 (ASSISTANT RESPONSE)</span>
+                  <span class="text-[10px] text-slate-400 font-normal">(${rawResponse.length} 字)</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                  <button data-oms-action="${registerAction('copy', { text: rawResponse })}" data-oms-stop="1" class="px-2.5 py-1 rounded bg-dark-950 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700 text-[11px] font-mono transition flex items-center space-x-1" title="复制完整回答">
+                    <i data-lucide="copy" class="w-3 h-3 text-cyan-400"></i>
+                    <span>复制回答</span>
+                  </button>
+                  <button data-oms-action="${registerAction('openResponse', { title: `${g.session_id} [轮次 ${m.step_index}] 回答详情`, text: rawResponse, meta: `SESSION: ${g.session_id} · ${m.formatted_time}` })}" data-oms-stop="1" class="px-2.5 py-1 rounded bg-cyan-950/40 hover:bg-cyan-900/60 text-cyan-300 hover:text-white border border-cyan-500/30 text-[11px] font-mono transition flex items-center space-x-1" title="在右侧弹窗独立检视">
+                    <i data-lucide="sidebar" class="w-3 h-3"></i>
+                    <span>侧栏检视</span>
+                  </button>
+                </div>
+              </div>
+              <div class="text-xs text-slate-200">${assistantResponseHtml}</div>
+            </div>
+          ` : `
+            <div class="p-2.5 rounded-lg bg-dark-950/40 border border-dark-800/40 text-[11px] text-slate-500 font-mono italic flex items-center space-x-1.5">
+              <i data-lucide="info" class="w-3.5 h-3.5 text-slate-600"></i>
+              <span>该历史轮次无 AI 回答记录或属于早期扫描历史</span>
+            </div>
+          `}
+        </div>
+      `;
+    }).join("");
   }
 
-  function expandAllSessions() {
-    (rawAnalytics.sessions_tree || []).forEach(g => {
-      sessionExpandedSet.add(g.session_id);
-    });
-    renderSessionsTree(document.getElementById("sessions-match-count"));
-    if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons();
+  function openSessionPage(sessionId) {
+    const groups = (rawAnalytics && rawAnalytics.sessions_tree) || [];
+    const g = groups.find(item => item.session_id === sessionId);
+    if (!g) return;
+
+    const listShell = document.getElementById("sessionsListShell");
+    const detailContainer = document.getElementById("sessionInlineDetailContainer");
+    if (!detailContainer) return;
+
+    const badgeColor = getEditorBadgeColor(g.editor);
+    const editorLabel = getEditorDisplayName(g.editor);
+    const editorLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(g.editor, "w-4 h-4") : '';
+    const skillsBadges = (g.skills_used && g.skills_used.length > 0)
+      ? g.skills_used.map(s => `<span class="px-2 py-0.5 rounded bg-brand-500/20 text-brand-300 font-mono text-[10px] font-bold border border-brand-500/30">${escapeHtml(s)}</span>`).join("")
+      : `<span class="px-2 py-0.5 rounded bg-dark-900 text-slate-400 font-mono text-[10px] border border-dark-800">无关联技能</span>`;
+
+    detailContainer.innerHTML = `
+      <div class="bg-[#0e1626] border border-slate-800 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="AnalyticsEngine.closeSessionPage()" class="px-3 py-1.5 rounded-lg bg-dark-900 hover:bg-dark-800 text-slate-200 border border-dark-700 text-xs font-mono transition flex items-center space-x-1.5">
+            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+            <span>返回会话列表</span>
+          </button>
+          <span class="px-2.5 py-1 rounded text-xs font-mono font-bold uppercase ${badgeColor} flex items-center space-x-1.5">
+            ${editorLogo}
+            <span>${escapeHtml(editorLabel)}</span>
+          </span>
+          <span class="text-xs font-mono text-slate-300">${escapeHtml(g.formatted_last_time)}</span>
+          <span class="px-2 py-0.5 rounded bg-dark-900 text-purple-300 border border-purple-500/30 font-mono text-[11px] font-bold">
+            共 ${g.message_count} 轮对答
+          </span>
+          <div class="flex items-center gap-1.5">${skillsBadges}</div>
+        </div>
+        <div class="flex items-center space-x-2">
+          <span class="text-[11px] text-slate-500 font-mono hidden md:inline">${escapeHtml(g.session_id)}</span>
+          <button data-oms-action="${registerAction('copy', { text: g.session_id })}" class="px-2.5 py-1.5 rounded-lg bg-dark-900 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700 text-xs font-mono transition flex items-center space-x-1">
+            <i data-lucide="copy" class="w-3 h-3"></i>
+            <span>复制ID</span>
+          </button>
+        </div>
+      </div>
+      <div class="space-y-4">
+        ${renderSessionTurnsHtml(g)}
+      </div>
+    `;
+
+    if (listShell) listShell.classList.add("hidden");
+    detailContainer.classList.remove("hidden");
+    scrollWorkspaceTop();
+    refreshIcons(detailContainer);
   }
+
+  function closeSessionPage() {
+    const listShell = document.getElementById("sessionsListShell");
+    const detailContainer = document.getElementById("sessionInlineDetailContainer");
+    if (detailContainer) {
+      detailContainer.classList.add("hidden");
+      detailContainer.innerHTML = "";
+    }
+    if (listShell) listShell.classList.remove("hidden");
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener("keydown", (e) => {
+      const detailContainer = document.getElementById("sessionInlineDetailContainer");
+      if (e.key === "Escape" && detailContainer && !detailContainer.classList.contains("hidden")) {
+        closeSessionPage();
+      }
+    });
+  }
+
+  function toggleSessionExpand(sessionId) {
+    openSessionPage(sessionId);
+  }
+
+  function expandAllSessions() {}
 
   function collapseAllSessions() {
-    sessionExpandedSet.clear();
-    renderSessionsTree(document.getElementById("sessions-match-count"));
-    if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons();
+    closeSessionPage();
+  }
+
+  function toggleHasResponseFilter() {
+    sessionOnlyHasResponse = !sessionOnlyHasResponse;
+    sessionsPage = 1;
+    const btn = document.getElementById("sessionHasRespToggleBtn");
+    if (btn) {
+      if (sessionOnlyHasResponse) {
+        btn.className = "flex-shrink-0 px-2.5 py-1.5 rounded-lg border text-xs font-mono transition flex items-center space-x-1 bg-brand-600/30 border-brand-500 text-brand-300 font-bold shadow-sm";
+      } else {
+        btn.className = "flex-shrink-0 px-2.5 py-1.5 rounded-lg border text-xs font-mono transition flex items-center space-x-1 bg-dark-950 border-dark-700 text-slate-400 hover:text-slate-200";
+      }
+    }
+    renderSessionsView();
   }
 
   // Helpers
   function getEditorBadgeColor(ed) {
+    if (typeof window !== 'undefined' && typeof window.getEditorBadgeColor === 'function' && window.getEditorBadgeColor !== getEditorBadgeColor) {
+      return window.getEditorBadgeColor(ed);
+    }
     switch (ed) {
       case "antigravity": return "bg-indigo-500/20 text-indigo-300 border border-indigo-500/30";
       case "claude": return "bg-purple-500/20 text-purple-300 border border-purple-500/30";
@@ -1539,6 +2411,9 @@ const AnalyticsEngine = (() => {
   }
 
   function getEditorDisplayName(ed) {
+    if (typeof window !== 'undefined' && typeof window.getEditorDisplayName === 'function' && window.getEditorDisplayName !== getEditorDisplayName) {
+      return window.getEditorDisplayName(ed);
+    }
     switch (ed) {
       case "antigravity": return "Antigravity";
       case "claude": return "Claude Code";
@@ -1584,15 +2459,22 @@ const AnalyticsEngine = (() => {
     setSessionSearch,
     setSessionViewMode,
     setSessionAssocFilter,
+    toggleHasResponseFilter,
     toggleSessionExpand,
+    openSessionPage,
+    closeSessionPage,
     expandAllSessions,
     collapseAllSessions,
+    toggleContentExpansion,
+    renderMarkdown,
     getFusedSkill,
     getSortedPromptsForSkill,
     isMeaninglessPrompt,
     formatExecutablePrompt,
     escapeHtml,
-    escapeQuotes
+    escapeQuotes,
+    registerAction,
+    refreshViaScan
   };
 })();
 
@@ -1630,31 +2512,86 @@ function setSkillTypeFilter(type) {
   AnalyticsEngine.setSkillTypeFilter(type);
 }
 
+let _skillSearchTimer = null;
 function handleSkillSearch(val) {
-  AnalyticsEngine.setSkillSearch(val);
+  clearTimeout(_skillSearchTimer);
+  _skillSearchTimer = setTimeout(() => {
+    AnalyticsEngine.setSkillSearch(val);
+  }, 220);
 }
 
 function handleSkillSort(val) {
   AnalyticsEngine.setSkillSort(val);
 }
 
+let _editorSkillSearchTimer = null;
 function handleEditorSkillSearch(val) {
-  AnalyticsEngine.setEditorSkillSearch(val);
+  clearTimeout(_editorSkillSearchTimer);
+  _editorSkillSearchTimer = setTimeout(() => {
+    AnalyticsEngine.setEditorSkillSearch(val);
+  }, 220);
 }
 
+let _sessionSearchTimer = null;
 function handleSessionPromptSearch(val) {
-  AnalyticsEngine.setSessionSearch(val);
+  const clearBtn = document.getElementById("sessionSearchClearBtn");
+  if (clearBtn) {
+    if (val && val.trim().length > 0) {
+      clearBtn.classList.remove("hidden");
+    } else {
+      clearBtn.classList.add("hidden");
+    }
+  }
+  clearTimeout(_sessionSearchTimer);
+  _sessionSearchTimer = setTimeout(() => {
+    AnalyticsEngine.setSessionSearch(val);
+  }, 220);
 }
 
-function reloadAllLocalData() {
-  AnalyticsEngine.init();
-  Toast.show("本地技能库与会话数据已全部重新加载并刷新");
+async function reloadAllLocalData() {
+  try {
+    const scanned = await AnalyticsEngine.refreshViaScan();
+    Toast.show(scanned ? "已完成本机冷库与多端会话扫描" : "本地技能库与会话数据已重新加载");
+  } catch (err) {
+    Toast.show(err.message || String(err), "warn", 3500);
+  }
+}
+
+async function runColdStartScan() {
+  await reloadAllLocalData();
+}
+
+async function runColdStartSync() {
+  try {
+    if (typeof EngineBridge !== 'undefined' && EngineBridge.isNative()) {
+      const report = await EngineBridge.syncSkills(false, null);
+      const created = (report.editors || []).reduce((acc, e) => acc + (e.created || 0), 0);
+      Toast.show(`同步完成：新建 ${created} 项技能软链`);
+    } else {
+      Toast.show("请在终端执行 ohmyskills sync", "warn");
+    }
+  } catch (err) {
+    Toast.show(err.message || String(err), "warn", 3500);
+  }
 }
 
 // Side Drawer Inspector Functions
-function openSkillInspector(skillName) {
-  const s = AnalyticsEngine.getFusedSkill ? AnalyticsEngine.getFusedSkill(skillName) : null;
-  if (!s) return;
+function openSkillInspector(skillName, fallbackSkill = null) {
+  let s = AnalyticsEngine.getFusedSkill ? AnalyticsEngine.getFusedSkill(skillName) : null;
+  if (!s && fallbackSkill) {
+    s = fallbackSkill;
+  }
+  if (!s) {
+    s = {
+      name: skillName || "未知技能",
+      skill_type: "custom",
+      description: "该技能当前仅在端内调用统计中出现，本地未检测到对应的 SKILL.md 元数据文件。",
+      triggers: [],
+      top_prompts: [],
+      total_count: 0,
+      by_editor: {}
+    };
+  }
 
   const escapeHtml = AnalyticsEngine.escapeHtml || (str => String(str || ''));
   const escapeQuotes = AnalyticsEngine.escapeQuotes || (str => String(str || '').replace(/'/g, "\\'"));
@@ -1757,8 +2694,10 @@ function openSkillInspector(skillName) {
     promptsEl.innerHTML = sortedPrompts.map(p => {
       const isLong = p.text.length > 200;
       const preview = isLong ? p.text.slice(0, 200) + '...' : p.text;
+      const copyAct = AnalyticsEngine.registerAction('copy', { text: p.text });
+      const openAct = isLong ? AnalyticsEngine.registerAction('openPrompt', { title: `${s.name} 完整指令`, text: p.text, meta: `技能: ${s.name}` }) : '';
       return `
-        <div onclick="Toast.copy('${escapeQuotes(p.text)}')" class="p-3 rounded-lg bg-dark-950 hover:bg-dark-900 border border-dark-800 hover:border-emerald-500/50 cursor-pointer transition space-y-1.5 group" title="${isLong ? '超过200字，点击复制或在抽屉展开' : '点击直接复制标准指令'}">
+        <div data-oms-action="${copyAct}" class="p-3 rounded-lg bg-dark-950 hover:bg-dark-900 border border-dark-800 hover:border-emerald-500/50 cursor-pointer transition space-y-1.5 group" title="${isLong ? '超过200字，点击复制或在抽屉展开' : '点击直接复制标准指令'}">
           <div class="flex items-center justify-between text-[10px]">
             <span class="px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-400 font-mono">${escapeHtml(p.tag)}</span>
             <span class="text-emerald-400 group-hover:underline flex items-center space-x-1 font-mono text-[11px]">
@@ -1767,7 +2706,7 @@ function openSkillInspector(skillName) {
             </span>
           </div>
           <p class="text-slate-200 text-xs leading-relaxed font-mono select-text break-words">${escapeHtml(preview)}</p>
-          ${isLong ? `<button onclick="event.stopPropagation(); openPromptInspector('${escapeQuotes(s.name)} 完整指令', '${escapeQuotes(p.text)}', '技能: ${escapeQuotes(s.name)}')" class="text-amber-400 hover:text-amber-300 text-[10px] underline font-sans font-semibold">[超过200字，点击查看全文]</button>` : ''}
+          ${isLong ? `<button data-oms-action="${openAct}" data-oms-stop="1" class="text-amber-400 hover:text-amber-300 text-[10px] underline font-sans font-semibold">[超过200字，点击查看全文]</button>` : ''}
         </div>
       `;
     }).join("");
@@ -1806,7 +2745,10 @@ function openPromptInspector(title, promptText, meta = '') {
 
   if (fullPromptContainer) fullPromptContainer.classList.remove("hidden");
   if (fullPromptCount) fullPromptCount.textContent = `共 ${promptText.length} 字符 ${meta ? ' · ' + meta : ''}`;
-  if (fullPromptBody) fullPromptBody.textContent = promptText;
+  if (fullPromptBody) {
+    fullPromptBody.className = "p-4 rounded-xl bg-dark-950 border border-dark-800/80 text-slate-200 text-xs leading-relaxed select-text max-h-[65vh] overflow-y-auto formatted-markdown";
+    fullPromptBody.innerHTML = renderMarkdown(promptText);
+  }
   if (fullPromptCopyBtn) {
     fullPromptCopyBtn.onclick = () => Toast.copy(promptText);
   }
@@ -1843,7 +2785,10 @@ function openResponseInspector(title, responseText, meta = '') {
 
   if (responseContainer) responseContainer.classList.remove("hidden");
   if (responseMeta) responseMeta.textContent = `共 ${responseText.length} 字符 ${meta ? ' · ' + meta : ''}`;
-  if (responseBody) responseBody.textContent = responseText || '(该历史轮次未记录文本输出或属于自动化执行)';
+  if (responseBody) {
+    responseBody.className = "p-4 rounded-xl bg-dark-950 border border-dark-800/80 text-slate-200 text-xs leading-relaxed select-text max-h-[70vh] overflow-y-auto formatted-markdown";
+    responseBody.innerHTML = renderMarkdown(responseText || '(该历史轮次未记录文本输出或属于自动化执行)');
+  }
   if (responseCopyBtn) {
     responseCopyBtn.onclick = () => Toast.copy(responseText);
   }
@@ -1980,6 +2925,9 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   window.openPromptInspector = openPromptInspector;
   window.openResponseInspector = openResponseInspector;
   window.toggleAnswerPreview = toggleAnswerPreview;
+  window.handleSessionPromptSearch = handleSessionPromptSearch;
+  window.renderMarkdown = AnalyticsEngine.renderMarkdown;
+  window.toggleContentExpansion = AnalyticsEngine.toggleContentExpansion;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -1990,6 +2938,8 @@ if (typeof module !== 'undefined' && module.exports) {
     copyGuidePrompt,
     copyGuidePromptAndGo,
     openResponseInspector,
-    toggleAnswerPreview
+    toggleAnswerPreview,
+    renderMarkdown: AnalyticsEngine.renderMarkdown,
+    toggleContentExpansion: AnalyticsEngine.toggleContentExpansion
   };
 }

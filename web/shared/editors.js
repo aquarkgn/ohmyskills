@@ -4,8 +4,127 @@
  */
 
 const EDITORS_REGISTRY = {
+  // 1. 中转站 (API Relay / Key Hub)
+  relay: {
+    id: "relay",
+    aliases: ["api-hub", "apihub", "openai-relay", "one-api", "new-api"],
+    name: "中转站",
+    badge: "API 中转站",
+    color: "#ef4444",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="3" width="20" height="18" rx="4" fill="#991b1b" stroke="#ef4444" stroke-width="1.5"/><path d="M7 8V16M7 12H11M11 8V16" stroke="#fca5a5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 8V16M18 8L14 12L18 16" stroke="#fca5a5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    configPaths: ["~/.openai/relay.json", "env:OPENAI_BASE_URL", "config/api-keys.env"],
+    builtinTools: ["多模型上游聚合", "额度计费管控", "高可用容灾切换", "统一鉴权中继"],
+    format: "json",
+    description: "企业级多模型聚合中转服务与 API Key 凭证网关。"
+  },
+  // 2. Claude (Anthropic Claude Desktop & Code)
+  claude: {
+    id: "claude",
+    aliases: ["claude-code", "claude-desktop"],
+    name: "Claude",
+    badge: "Anthropic Claude",
+    color: "#d97706",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 inline-block align-middle text-[#d97706]" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M13.827 3.504a1 1 0 00-1.654 0l-2.45 3.92-4.43-1.37a1 1 0 00-1.22 1.116l.872 4.545-4.103 2.13a1 1 0 000 1.764l4.103 2.13-.872 4.545a1 1 0 001.22 1.116l4.43-1.37 2.45 3.92a1 1 0 001.654 0l2.45-3.92 4.43 1.37a1 1 0 001.22-1.116l-.872-4.545 4.103-2.13a1 1 0 000-1.764l-4.103-2.13.872-4.545a1 1 0 00-1.22-1.116l-4.43 1.37-2.45-3.92z"/></svg>`,
+    configPaths: ["CLAUDE.md", ".claude/skills/", "~/.claude/skills/", "claude_desktop_config.json"],
+    builtinTools: ["Agent Skills (SKILL.md)", "Subagent Workflows", "Claude MCP", "Memory Loop"],
+    format: "skill_md",
+    description: "Anthropic 前沿编码智能体，具备自省思考循环与规范级技能执行。"
+  },
+  // 3. Codex (OpenAI Codex / CLI)
+  codex: {
+    id: "codex",
+    aliases: ["openai-codex", "codex-cli"],
+    name: "Codex",
+    badge: "OpenAI Codex",
+    color: "#06b6d4",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 inline-block align-middle text-[#06b6d4]" xmlns="http://www.w3.org/2000/svg"><path d="M22.282 9.821a5.985 5.985 0 0 0-.516-4.91 6.046 6.046 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.18a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.097 5.98 5.98 0 0 0 .51 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073zM13.26 22.43a4.476 4.476 0 0 1-2.876-1.04l.141-.081 4.779-2.758a.795.795 0 0 0 .392-.681v-6.737l2.02 1.168a.071.071 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494zM3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085 4.783 2.759a.771.771 0 0 0 .78 0l5.843-3.369v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.14-1.646zM2.34 8.79a4.485 4.485 0 0 1 2.366-1.973V12.7a.766.766 0 0 0 .388.677l5.815 3.355-2.02 1.168a.076.076 0 0 1-.071 0l-4.83-2.786A4.504 4.504 0 0 1 2.34 8.79zm16.597 3.855l-5.833-3.387L15.124 8.1a.076.076 0 0 1 .071 0l4.83 2.791a4.494 4.494 0 0 1-.676 8.105v-5.688a.79.79 0 0 0-.412-.663zm2.01-3.023l-.141-.085-4.773-2.782a.776.776 0 0 0-.785 0L9.409 10.12V7.793a.08.08 0 0 1 .033-.061l4.839-2.791a4.5 4.5 0 0 1 6.67 4.93zM8.306 13.064l2.39-1.38 2.39 1.38v2.76l-2.39 1.38-2.39-1.38z"/></svg>`,
+    configPaths: ["~/.codex/sessions/", ".codex/skills/"],
+    builtinTools: ["Codex Skills", "CLI Terminal", "Agent Execution"],
+    format: "skill_md",
+    description: "OpenAI 官方通用代码智能体，支持沙盒环境与多会话恢复执行。"
+  },
+  // 4. Antigravity (Google Antigravity CLI / Runner)
+  antigravity: {
+    id: "antigravity",
+    aliases: ["agy", "google-antigravity"],
+    name: "Antigravity",
+    badge: "Google Antigravity",
+    color: "#a855f7",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0f172a" stroke="#334155" stroke-width="1.2"/><path d="M12 4.5L18.5 15.5H5.5L12 4.5Z" stroke="#38bdf8" stroke-width="2" stroke-linejoin="round"/><path d="M12 8L16 15H8L12 8Z" fill="#38bdf8" opacity="0.4"/><path d="M12 11.5L14 15H10L12 11.5Z" fill="#38bdf8"/></svg>`,
+    configPaths: ["AGENTS.md", ".gemini/config/skills/", ".gemini/antigravity/builtin/skills/"],
+    builtinTools: ["Agent Skills (SKILL.md)", "Custom MCP Servers", "Subagent Workflows", "Sidecars"],
+    format: "skill_md",
+    description: "Google DeepMind 核心智能体环境，原生支持多智能体协同与复杂任务自驱。"
+  },
+  // 5. Antigravity IDE (Antigravity 独立 IDE 桌面端)
+  antigravity_ide: {
+    id: "antigravity_ide",
+    aliases: ["antigravity-ide", "agy-ide"],
+    name: "Antigravity IDE",
+    badge: "Antigravity IDE",
+    color: "#818cf8",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="20" height="20" rx="5" fill="#1e1b4b" stroke="#6366f1" stroke-width="1.2"/><path d="M12 4L19 16H5L12 4Z" stroke="#818cf8" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.5" fill="#c7d2fe"/><path d="M5 19H19" stroke="#6366f1" stroke-width="2" stroke-linecap="round"/></svg>`,
+    configPaths: ["~/.antigravity-ide/workspaces/", ".antigravity/ide.json"],
+    builtinTools: ["IDE Workspace", "Dual Agent Panel", "Visual Terminal", "Code Lens"],
+    format: "skill_md",
+    description: "专为 Antigravity 设计的下一代全场景 AI 原生集成开发环境。"
+  },
+  // 6. Zed (Zed Editor)
+  zed: {
+    id: "zed",
+    aliases: ["zed-editor", "zed-industries"],
+    name: "Zed",
+    badge: "Zed Editor",
+    color: "#e2e8f0",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="#18181b" stroke="#52525b" stroke-width="1.5"/><path d="M7 7.5H17L7 16.5H17" stroke="#fafafa" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    configPaths: ["~/.config/zed/settings.json", ".zed/tasks.json", ".zed/rules/"],
+    builtinTools: ["Zed Assistant", "Multi-model Buffer", "GPUI GPU Acceleration", "Slash Commands"],
+    format: "json",
+    description: "高性能 GPU 渲染 Rust 架构编辑器，拥有极速响应与内嵌智能助手。"
+  },
+  // 7. GitHub Copilot
+  copilot: {
+    id: "copilot",
+    aliases: ["github-copilot", "github_copilot", "copilot-workspace"],
+    name: "GitHub Copilot",
+    badge: "GitHub Copilot",
+    color: "#a855f7",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 inline-block align-middle text-[#a855f7]" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>`,
+    configPaths: [".github/copilot-instructions.md", ".github/workflows/"],
+    builtinTools: ["Copilot Chat", "Copilot Workspace", "Code Completion", "Agent Mode"],
+    format: "markdown",
+    description: "GitHub 官方深度集成的代码生成与工作区智能助手。"
+  },
+  // 8. Devin (Cognition Devin)
+  devin: {
+    id: "devin",
+    aliases: ["cognition-devin", "devin-ai"],
+    name: "Devin",
+    badge: "Cognition Devin",
+    color: "#38bdf8",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="3" width="18" height="18" rx="5" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/><circle cx="8.5" cy="12" r="2.5" fill="#38bdf8"/><circle cx="15.5" cy="12" r="2.5" fill="#38bdf8"/></svg>`,
+    configPaths: [".devin/playbooks/", ".devin/instructions.md"],
+    builtinTools: ["Autonomous Shell", "Browser Execution", "Code Editor", "Playbooks API"],
+    format: "markdown",
+    description: "全球首个完全自主 AI 软件工程师，具备独立终端与浏览器探索执行能力。"
+  },
+  // 9. Kiro (Kiro Editor)
+  kiro: {
+    id: "kiro",
+    aliases: ["kiro-editor", "kiro-ai"],
+    name: "Kiro",
+    badge: "Kiro Editor",
+    color: "#e2e8f0",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#18181b" stroke="#3f3f46" stroke-width="1.2"/><path d="M7 16V10C7 7.23858 9.23858 5 12 5C14.7614 5 17 7.23858 17 10V16L14.5 14.5L12 16L9.5 14.5L7 16Z" fill="#fafafa"/><circle cx="10" cy="10" r="1.2" fill="#18181b"/><circle cx="14" cy="10" r="1.2" fill="#18181b"/></svg>`,
+    configPaths: [".kiro/settings.json", ".kiro/rules.md"],
+    builtinTools: ["Ghost Assistant", "Inline Refactor", "Workspace Indexing"],
+    format: "markdown",
+    description: "轻灵极简的高效 AI 编码编辑器，以幽灵般轻量无感介入代码编辑。"
+  },
+  // 10. Cursor (Cursor IDE)
   cursor: {
     id: "cursor",
+    aliases: ["cursor-ide", "anysphere-cursor"],
     name: "Cursor",
     badge: "Cursor IDE",
     color: "#818cf8",
@@ -13,109 +132,285 @@ const EDITORS_REGISTRY = {
     configPaths: [".cursor/rules/*.mdc", ".cursorrules", ".cursor/mcp.json", ".cursor/commands/"],
     builtinTools: ["Cursor Rules (.mdc)", "Slash Commands (.cursor/commands)", "MCP Integration", "Agent Terminal"],
     format: "mdc",
-    description: "The AI-first Code Editor built on VS Code fork with deep codebase indexing."
+    description: "基于 VS Code 深度定制的 AI 原生编辑器，支持代码库深度向量索引与 .mdc 规则。"
   },
-  claude: {
-    id: "claude",
-    name: "Claude Code / Desktop",
-    badge: "Anthropic Claude",
-    color: "#d97706",
-    logoSvg: `<svg viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 inline-block align-middle text-[#d97706]" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M13.827 3.504a1 1 0 00-1.654 0l-2.45 3.92-4.43-1.37a1 1 0 00-1.22 1.116l.872 4.545-4.103 2.13a1 1 0 000 1.764l4.103 2.13-.872 4.545a1 1 0 001.22 1.116l4.43-1.37 2.45 3.92a1 1 0 001.654 0l2.45-3.92 4.43 1.37a1 1 0 001.22-1.116l-.872-4.545 4.103-2.13a1 1 0 000-1.764l-4.103-2.13.872-4.545a1 1 0 00-1.22-1.116l-4.43 1.37-2.45-3.92z"/></svg>`,
-    configPaths: ["CLAUDE.md", ".claude/skills/", "~/.claude/skills/", "claude_desktop_config.json"],
-    builtinTools: ["Agent Skills (SKILL.md)", "Subagent Workflows", "Claude MCP", "Memory Loop"],
-    format: "skill_md",
-    description: "Anthropic's frontier coding agent with native tool execution and skill discovery."
+  // 11. Grok CLI (xAI Grok)
+  grok_cli: {
+    id: "grok_cli",
+    aliases: ["grok", "grok-cli", "xai-grok"],
+    name: "Grok CLI",
+    badge: "xAI Grok CLI",
+    color: "#06b6d4",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9" stroke="#06b6d4" stroke-width="2"/><path d="M8 16L16 8M16 8H10M16 8V14" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    configPaths: ["~/.grok/config.toml", ".grok/context/"],
+    builtinTools: ["Real-time Search", "Terminal Shell", "xAI Engine"],
+    format: "toml",
+    description: "xAI 打造的无拘束、具备实时网络感知与深度系统指令执行的 CLI 工具。"
   },
+  // 12. CodeBuddy (CodeBuddy AI)
+  codebuddy: {
+    id: "codebuddy",
+    aliases: ["code-buddy"],
+    name: "CodeBuddy",
+    badge: "CodeBuddy",
+    color: "#6366f1",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#312e81" stroke="#6366f1" stroke-width="1.2"/><path d="M7 11C7 8.23858 9.23858 6 12 6C14.7614 6 17 8.23858 17 11V14C17 16.2091 15.2091 18 13 18H11C8.79086 18 7 16.2091 7 14V11Z" fill="#a5b4fc"/><path d="M5 12C5 10.5 6 9.5 7 9.5V14.5C6 14.5 5 13.5 5 12ZM19 12C19 10.5 18 9.5 17 9.5V14.5C18 14.5 19 13.5 19 12Z" fill="#818cf8"/><circle cx="10" cy="12" r="1.2" fill="#1e1b4b"/><circle cx="14" cy="12" r="1.2" fill="#1e1b4b"/></svg>`,
+    configPaths: [".codebuddy/rules.json", ".codebuddy/prompts/"],
+    builtinTools: ["Buddy Chat", "Code Reviewer", "Workflow Pipelines"],
+    format: "json",
+    description: "面向全流程工程团队的结对编程 AI 助手，提供自动化代码评审与协同建议。"
+  },
+  // 13. CodeBuddy CN (CodeBuddy 国内腾讯版)
+  codebuddy_cn: {
+    id: "codebuddy_cn",
+    aliases: ["codebuddy-cn", "tencent-codebuddy"],
+    name: "CodeBuddy CN",
+    badge: "CodeBuddy CN",
+    color: "#818cf8",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#1e1b4b" stroke="#818cf8" stroke-width="1.5"/><path d="M7 11C7 8.23858 9.23858 6 12 6C14.7614 6 17 8.23858 17 11V14C17 16.2091 15.2091 18 13 18H11C8.79086 18 7 16.2091 7 14V11Z" fill="#c7d2fe"/><circle cx="10" cy="12" r="1.2" fill="#312e81"/><circle cx="14" cy="12" r="1.2" fill="#312e81"/><rect x="15" y="3" width="6" height="4" rx="1.5" fill="#ef4444"/><text x="18" y="6" font-size="3" fill="#ffffff" font-weight="bold" text-anchor="middle">CN</text></svg>`,
+    configPaths: ["~/.codebuddy-cn/config.json", ".codebuddy/"],
+    builtinTools: ["企业级代码库索引", "国内专网合规", "腾讯云 DevOps 联动"],
+    format: "json",
+    description: "CodeBuddy 国内本土化版本，严格遵循数据安全与企业专网部署规范。"
+  },
+  // 14. WorkBuddy (WorkBuddy AI)
+  workbuddy: {
+    id: "workbuddy",
+    aliases: ["work-buddy"],
+    name: "WorkBuddy",
+    badge: "WorkBuddy",
+    color: "#10b981",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#064e3b" stroke="#10b981" stroke-width="1.2"/><path d="M7 9C7 7.5 8.5 6 12 6C15.5 6 17 7.5 17 9V15C17 17 15 18 12 18C9 18 7 17 7 15V9Z" fill="#34d399"/><circle cx="10" cy="11" r="1.5" fill="#022c22"/><circle cx="14" cy="11" r="1.5" fill="#022c22"/><path d="M10 14.5C10.5 15.2 11.2 15.5 12 15.5C12.8 15.5 13.5 15.2 14 14.5" stroke="#022c22" stroke-width="1.2" stroke-linecap="round"/></svg>`,
+    configPaths: [".workbuddy/tasks.json", ".workbuddy/skills/"],
+    builtinTools: ["Work Agent", "Daily Planner", "Team Collab"],
+    format: "json",
+    description: "聚焦企业办公与研发流程一体化的智能协同伙伴与日程助手。"
+  },
+  // 15. Qoder (Qoder AI / Qoder CN)
+  qoder: {
+    id: "qoder",
+    aliases: ["qoder-cn", "qoder-ai"],
+    name: "Qoder",
+    badge: "Qoder",
+    color: "#10b981",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#062e24" stroke="#10b981" stroke-width="1.5"/><circle cx="12" cy="11" r="4.5" stroke="#34d399" stroke-width="2.2"/><path d="M14.5 14.5L18 18" stroke="#34d399" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+    configPaths: ["~/.qoder-cn/skill-usage.json", ".qoder/skills.json", ".qoder/"],
+    builtinTools: ["Qoder Skills", "Task Planner", "IDE Workspace"],
+    format: "json",
+    description: "企业级 AI 编码助手，全面纳管本地技能调用、上下文检索与自动化任务拆解。"
+  },
+  // 16. ZCode (ZCode Editor)
+  zcode: {
+    id: "zcode",
+    aliases: ["z-code"],
+    name: "ZCode",
+    badge: "ZCode",
+    color: "#94a3b8",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="#09090b" stroke="#71717a" stroke-width="1.5"/><path d="M8 8H16L8 16H16" stroke="#ffffff" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"/></svg>`,
+    configPaths: [".zcode/config.json", ".zcode/rules/"],
+    builtinTools: ["ZCode Terminal", "Fast Completion", "Workspace AST"],
+    format: "json",
+    description: "专为极致精简开发设计的极速代码编辑器与命令行辅助套件。"
+  },
+  // 17. Trae (ByteDance Trae)
+  trae: {
+    id: "trae",
+    aliases: ["bytedance-trae", "trae-ai"],
+    name: "Trae",
+    badge: "ByteDance Trae",
+    color: "#10b981",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="#064e3b" stroke="#10b981" stroke-width="1.2"/><rect x="6.5" y="6.5" width="11" height="11" rx="2" stroke="#34d399" stroke-width="2"/><circle cx="10" cy="12" r="1.2" fill="#34d399"/><circle cx="14" cy="12" r="1.2" fill="#34d399"/></svg>`,
+    configPaths: [".trae/rules/", ".trae/skills/", "~/.trae/"],
+    builtinTools: ["Trae Builder", "Trae Agent", "ByteDance Ecosystem"],
+    format: "markdown",
+    description: "字节跳动出品的自适应 AI 原生集成开发环境，搭载 Builder 与 Agent 双模式。"
+  },
+  // 18. TRAE SOLO (Trae Solo)
+  trae_solo: {
+    id: "trae_solo",
+    aliases: ["trae-solo", "solo-trae"],
+    name: "TRAE SOLO",
+    badge: "TRAE SOLO",
+    color: "#14b8a6",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="#134e4a" stroke="#14b8a6" stroke-width="1.2"/><rect x="6.5" y="6.5" width="11" height="11" rx="2" stroke="#2dd4bf" stroke-width="2"/><path d="M10 10H14M10 14H14" stroke="#2dd4bf" stroke-width="1.5" stroke-linecap="round"/></svg>`,
+    configPaths: [".trae/solo.json", "~/.trae-solo/"],
+    builtinTools: ["Solo Agent", "Direct Code Generation", "Local Sandbox"],
+    format: "markdown",
+    description: "Trae 独立单机极客版本，专注于无干扰极速智能全栈自驱开发。"
+  },
+  // 19. Trae CN (字节跳动 Trae 国内版)
+  trae_cn: {
+    id: "trae_cn",
+    aliases: ["trae-cn", "bytedance-trae-cn"],
+    name: "Trae CN",
+    badge: "Trae CN",
+    color: "#059669",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="#064e3b" stroke="#059669" stroke-width="1.5"/><rect x="6.5" y="6.5" width="11" height="11" rx="2" stroke="#34d399" stroke-width="2"/><rect x="14.5" y="3.5" width="6" height="4" rx="1.5" fill="#ef4444"/><text x="17.5" y="6.5" font-size="3" fill="#ffffff" font-weight="bold" text-anchor="middle">CN</text></svg>`,
+    configPaths: ["~/.trae-cn/config.json", ".trae-cn/"],
+    builtinTools: ["国内模型直连", "飞书体系联动", "火山引擎底层加速"],
+    format: "markdown",
+    description: "Trae 国内特制版，深度集成火山方舟大模型生态与飞书团队协同。"
+  },
+  // 20. TRAE SOLO CN (Trae Solo 国内版)
+  trae_solo_cn: {
+    id: "trae_solo_cn",
+    aliases: ["trae-solo-cn", "trae_solo_cn"],
+    name: "TRAE SOLO CN",
+    badge: "TRAE SOLO CN",
+    color: "#0d9488",
+    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><rect x="2.5" y="2.5" width="19" height="19" rx="4.5" fill="#134e4a" stroke="#0d9488" stroke-width="1.5"/><rect x="6.5" y="6.5" width="11" height="11" rx="2" stroke="#2dd4bf" stroke-width="2"/><rect x="14.5" y="3.5" width="6" height="4" rx="1.5" fill="#ef4444"/><text x="17.5" y="6.5" font-size="2.8" fill="#ffffff" font-weight="bold" text-anchor="middle">CN</text></svg>`,
+    configPaths: ["~/.trae-solo-cn/config.json", ".trae-solo/"],
+    builtinTools: ["本地极速推理", "国内低延迟专线", "独立工作空间"],
+    format: "markdown",
+    description: "Trae Solo 国内版，免配置快速直连国内最优算力，独立纯粹极简编码。"
+  },
+  // 辅助生态兼容
   vscode: {
     id: "vscode",
-    name: "VS Code / Copilot",
+    aliases: ["code", "visual-studio-code"],
+    name: "VS Code",
     badge: "VS Code",
     color: "#38bdf8",
     logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><path d="M17.5 2.5L6.8 11.2L2.5 7.8L0.8 8.8L5.2 13.2L0.8 17.6L2.5 18.6L6.8 15.2L17.5 23.9L23.2 21.1V5.3L17.5 2.5ZM17.5 7.9V18.5L8.7 13.2L17.5 7.9Z" fill="#38bdf8"/></svg>`,
-    configPaths: [".github/copilot-instructions.md", ".vscode/settings.json", ".vscode/tasks.json"],
-    builtinTools: ["Copilot Instructions", "Custom Prompt Templates", "Workspace Agents", "Tasks API"],
+    configPaths: [".github/copilot-instructions.md", ".vscode/settings.json"],
+    builtinTools: ["VS Code Extensions", "Workspace Tasks"],
     format: "markdown",
-    description: "Microsoft's flagship editor with GitHub Copilot Workspace and instruction files."
+    description: "微软旗舰跨平台源码编辑器。"
   },
   windsurf: {
     id: "windsurf",
+    aliases: ["codeium-windsurf"],
     name: "Windsurf",
-    badge: "Codeium Windsurf",
+    badge: "Windsurf",
     color: "#2dd4bf",
     logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><path d="M3.5 14.5C5.5 9 10 5.5 16 5.5C18.5 5.5 20.5 6.5 22 8C20 9.5 17.5 10.5 14.5 10.5C9.5 10.5 6 13 3.5 14.5Z" fill="#2dd4bf"/><path d="M2 18.5C4 13 8.5 9.5 14.5 9.5C17 9.5 19 10.5 20.5 12C18.5 13.5 16 14.5 13 14.5C8 14.5 4.5 17 2 18.5Z" fill="#14b8a6" opacity="0.85"/></svg>`,
-    configPaths: [".windsurf/rules/", ".codeium/windsurf/", ".windsurfrules"],
-    builtinTools: ["Cascade Flows", "Windsurf Rules", "Codebase Memories", "Context Indexer"],
+    configPaths: [".windsurf/rules/", ".windsurfrules"],
+    builtinTools: ["Cascade Flows", "Windsurf Rules"],
     format: "markdown",
-    description: "Codeium's agentic IDE featuring Cascade multi-file workflows and real-time flows."
-  },
-  antigravity: {
-    id: "antigravity",
-    name: "Google Antigravity",
-    badge: "Google Antigravity",
-    color: "#a855f7",
-    logoSvg: `<svg viewBox="0 0 24 24" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" fill="#EA4335"/></svg>`,
-    configPaths: ["AGENTS.md", ".gemini/config/skills/", ".gemini/antigravity/builtin/skills/"],
-    builtinTools: ["Agent Skills (SKILL.md)", "Custom MCP Servers", "Subagent Workflows", "Sidecars"],
-    format: "skill_md",
-    description: "Google DeepMind's agentic coding platform with multi-agent orchestration and skills."
-  },
-  codex: {
-    id: "codex",
-    name: "OpenAI Codex",
-    badge: "OpenAI Codex",
-    color: "#06b6d4",
-    logoSvg: `<svg viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 inline-block align-middle text-[#06b6d4]" xmlns="http://www.w3.org/2000/svg"><path d="M22.282 9.821a5.985 5.985 0 0 0-.516-4.91 6.046 6.046 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.18a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.097 5.98 5.98 0 0 0 .51 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073zM13.26 22.43a4.476 4.476 0 0 1-2.876-1.04l.141-.081 4.779-2.758a.795.795 0 0 0 .392-.681v-6.737l2.02 1.168a.071.071 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494zM3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085 4.783 2.759a.771.771 0 0 0 .78 0l5.843-3.369v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.14-1.646zM2.34 8.79a4.485 4.485 0 0 1 2.366-1.973V12.7a.766.766 0 0 0 .388.677l5.815 3.355-2.02 1.168a.076.076 0 0 1-.071 0l-4.83-2.786A4.504 4.504 0 0 1 2.34 8.79zm16.597 3.855l-5.833-3.387L15.124 8.1a.076.076 0 0 1 .071 0l4.83 2.791a4.494 4.494 0 0 1-.676 8.105v-5.688a.79.79 0 0 0-.412-.663zm2.01-3.023l-.141-.085-4.773-2.782a.776.776 0 0 0-.785 0L9.409 10.12V7.793a.08.08 0 0 1 .033-.061l4.839-2.791a4.5 4.5 0 0 1 6.67 4.93zM8.306 13.064l2.39-1.38 2.39 1.38v2.76l-2.39 1.38-2.39-1.38z"/></svg>`,
-    configPaths: ["~/.codex/sessions/", ".codex/skills/"],
-    builtinTools: ["Codex Skills", "CLI Terminal", "Agent Execution"],
-    format: "skill_md",
-    description: "OpenAI's frontier coding agent with session memory and skill execution."
-  },
-  qoder: {
-    id: "qoder",
-    name: "Qoder CN",
-    badge: "Qoder CN",
-    color: "#10b981",
-    logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><rect x="2.5" y="2.5" width="19" height="19" rx="5" stroke="#10b981" stroke-width="2.2"/><path d="M8 12C8 9.79086 9.79086 8 12 8C14.2091 8 16 9.79086 16 12C16 14.2091 14.2091 16 12 16C9.79086 16 8 14.2091 8 12Z" stroke="#10b981" stroke-width="2"/><path d="M14.5 14.5L18 18" stroke="#34d399" stroke-width="2.5" stroke-linecap="round"/><circle cx="12" cy="12" r="1.5" fill="#34d399"/></svg>`,
-    configPaths: ["~/.qoder-cn/skill-usage.json", ".qoder/"],
-    builtinTools: ["Qoder Skills", "Task Planner", "IDE Workspace"],
-    format: "json",
-    description: "Enterprise AI coding assistant with local skill indexing and task execution."
+    description: "Codeium 打造的 Cascade 智能 IDE。"
   },
   cline: {
     id: "cline",
+    aliases: ["roo-code", "roomodes"],
     name: "Cline / Roo Code",
     badge: "Cline / Roo",
     color: "#f97316",
     logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="4" width="18" height="16" rx="3" stroke="#f97316" stroke-width="2"/><circle cx="8" cy="10" r="1.5" fill="#f97316"/><circle cx="16" cy="10" r="1.5" fill="#f97316"/><path d="M8 15H16" stroke="#f97316" stroke-width="2" stroke-linecap="round"/></svg>`,
-    configPaths: [".clinerules", ".roomodes", "cline_mcp_settings.json"],
-    builtinTools: ["Cline Rules", "Custom Modes", "STDIO MCP Servers", "Browser Sandbox"],
+    configPaths: [".clinerules", ".roomodes"],
+    builtinTools: ["Cline Modes", "MCP Tools"],
     format: "markdown",
-    description: "Autonomous open-source coding agents running in VS Code with terminal execution."
+    description: "开源自主智能体插件。"
   },
   mcp: {
     id: "mcp",
-    name: "Model Context Protocol",
-    badge: "MCP Tooling",
+    aliases: ["model-context-protocol"],
+    name: "MCP Tooling",
+    badge: "MCP",
     color: "#10b981",
     logoSvg: `<svg viewBox="0 0 24 24" fill="none" class="w-4 h-4 inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><path d="M7 10L12 15L17 10" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 3V15" stroke="#10b981" stroke-width="2" stroke-linecap="round"/><rect x="4" y="17" width="16" height="4" rx="2" fill="#10b981" opacity="0.3"/></svg>`,
-    configPaths: ["mcp.json", ".cursor/mcp.json", "claude_desktop_config.json"],
-    builtinTools: ["STDIO Servers", "SSE Transports", "Tool Calling AST", "Prompt Resources"],
+    configPaths: ["mcp.json", ".cursor/mcp.json"],
+    builtinTools: ["STDIO Servers", "SSE Transports"],
     format: "json",
-    description: "The universal open standard connecting AI models to external tools and data sources."
+    description: "开放模型上下文协议。"
   }
 };
 
 /**
+ * Lookup editor definition by id or alias
+ */
+function findEditorRecord(editorId) {
+  if (!editorId) return null;
+  const norm = String(editorId).trim().toLowerCase();
+  if (EDITORS_REGISTRY[norm]) return EDITORS_REGISTRY[norm];
+  const replaced = norm.replace(/[-_ ]/g, "_");
+  if (EDITORS_REGISTRY[replaced]) return EDITORS_REGISTRY[replaced];
+  const dashed = norm.replace(/[_ ]/g, "-");
+  for (const key in EDITORS_REGISTRY) {
+    const entry = EDITORS_REGISTRY[key];
+    if (entry.id === norm || entry.id === replaced || entry.id === dashed) return entry;
+    if (entry.aliases && entry.aliases.some(a => a === norm || a === replaced || a === dashed)) return entry;
+  }
+  return null;
+}
+
+/**
  * Return official editor brand SVG with custom class applied
  */
+const OFFICIAL_EDITOR_ICON_URIS = {
+  "antigravity": "data:image/png;base64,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",
+  "claude": "data:image/png;base64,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",
+  "cline": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgdmlld0JveD0iMCAwIDI1NiAyNTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHJlY3Qgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiIHJ4PSI2MCIgZmlsbD0iIzFGMTIwOSIvPgogIDxyZWN0IHg9IjQ2IiB5PSI1NCIgd2lkdGg9IjE2NCIgaGVpZ2h0PSIxNDgiIHJ4PSIzMiIgZmlsbD0iIzJBMTcwQyIgc3Ryb2tlPSIjRjk3MzE2IiBzdHJva2Utd2lkdGg9IjEyIi8+CiAgPGNpcmNsZSBjeD0iOTgiIGN5PSIxMTIiIHI9IjE1IiBmaWxsPSIjRkI5MjNDIi8+CiAgPGNpcmNsZSBjeD0iMTU4IiBjeT0iMTEyIiByPSIxNSIgZmlsbD0iI0ZCOTIzQyIvPgogIDxwYXRoIGQ9Ik05NCAxNTZIMTYyIiBzdHJva2U9IiNGQjkyM0MiIHN0cm9rZS13aWR0aD0iMTYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8L3N2Zz4K",
+  "codex": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgdmlld0JveD0iMCAwIDI1NiAyNTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHJlY3Qgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiIHJ4PSI2MCIgZmlsbD0iIzBCMTIyMCIvPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM2LCAzNikgc2NhbGUoNy42NjY3KSI+CiAgICA8cGF0aCBmaWxsPSIjMTBBMzdGIiBkPSJNMjIuMjgyIDkuODIxYTUuOTg1IDUuOTg1IDAgMCAwLS41MTYtNC45MSA2LjA0NiA2LjA0NiAwIDAgMC02LjUxLTIuOUE2LjA2NSA2LjA2NSAwIDAgMCA0Ljk4MSA0LjE4YTUuOTg1IDUuOTg1IDAgMCAwLTMuOTk4IDIuOSA2LjA0NiA2LjA0NiAwIDAgMCAuNzQzIDcuMDk3IDUuOTggNS45OCAwIDAgMCAuNTEgNC45MTEgNi4wNTEgNi4wNTEgMCAwIDAgNi41MTUgMi45QTUuOTg1IDUuOTg1IDAgMCAwIDEzLjI2IDI0YTYuMDU2IDYuMDU2IDAgMCAwIDUuNzcyLTQuMjA2IDUuOTkgNS45OSAwIDAgMCAzLjk5Ny0yLjkgNi4wNTYgNi4wNTYgMCAwIDAtLjc0Ny03LjA3M3pNMTMuMjYgMjIuNDNhNC40NzYgNC40NzYgMCAwIDEtMi44NzYtMS4wNGwuMTQxLS4wODEgNC43NzktMi43NThhLjc5NS43OTUgMCAwIDAgLjM5Mi0uNjgxdi02LjczN2wyLjAyIDEuMTY4YS4wNzEuMDcxIDAgMCAxIC4wMzguMDUydjUuNTgzYTQuNTA0IDQuNTA0IDAgMCAxLTQuNDk0IDQuNDk0ek0zLjYgMTguMzA0YTQuNDcgNC40NyAwIDAgMS0uNTM1LTMuMDE0bC4xNDIuMDg1IDQuNzgzIDIuNzU5YS43NzEuNzcxIDAgMCAwIC43OCAwbDUuODQzLTMuMzY5djIuMzMyYS4wOC4wOCAwIDAgMS0uMDMzLjA2Mkw5Ljc0IDE5Ljk1YTQuNSA0LjUgMCAwIDEtNi4xNC0xLjY0NnpNMi4zNCA4Ljc5YTQuNDg1IDQuNDg1IDAgMCAxIDIuMzY2LTEuOTczVjEyLjdhLjc2Ni43NjYgMCAwIDAgLjM4OC42NzdsNS44MTUgMy4zNTUtMi4wMiAxLjE2OGEuMDc2LjA3NiAwIDAgMS0uMDcxIDBsLTQuODMtMi43ODZBNC41MDQgNC41MDQgMCAwIDEgMi4zNCA4Ljc5em0xNi41OTcgMy44NTVsLTUuODMzLTMuMzg3TDE1LjEyNCA4LjFhLjA3Ni4wNzYgMCAwIDEgLjA3MSAwbDQuODMgMi43OTFhNC40OTQgNC40OTQgMCAwIDEtLjY3NiA4LjEwNXYtNS42ODhhLjc5Ljc5IDAgMCAwLS40MTItLjY2M3ptMi4wMS0zLjAyM2wtLjE0MS0uMDg1LTQuNzczLTIuNzgyYS43NzYuNzc2IDAgMCAwLS43ODUgMEw5LjQwOSAxMC4xMlY3Ljc5M2EuMDguMDggMCAwIDEgLjAzMy0uMDYxbDQuODM5LTIuNzkxYTQuNSA0LjUgMCAwIDEgNi42NyA0Ljkzek04LjMwNiAxMy4wNjRsMi4zOS0xLjM4IDIuMzkgMS4zOHYyLjc2bC0yLjM5IDEuMzgtMi4zOS0xLjM4eiIvPgogIDwvZz4KPC9zdmc+Cg==",
+  "copilot": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgdmlld0JveD0iMCAwIDI1NiAyNTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiByeD0iNjAiIGZpbGw9IiMyNDI5MzgiLz4KPHBhdGggZD0iTTEyOC4wMDEgMzBDNzIuNzc5MSAzMCAyOCA3NC43NzA4IDI4IDEzMC4wMDFDMjggMTc0LjE4NCA1Ni42NTMzIDIxMS42NjggOTYuMzg2NyAyMjQuODkxQzEwMS4zODQgMjI1LjgxNyAxMDMuMjE5IDIyMi43MjIgMTAzLjIxOSAyMjAuMDgxQzEwMy4yMTkgMjE3LjY5NiAxMDMuMTI2IDIwOS44MTkgMTAzLjA4MyAyMDEuNDYzQzc1LjI2MzEgMjA3LjUxMiA2OS4zOTI3IDE4OS42NjQgNjkuMzkyNyAxODkuNjY0QzY0Ljg0MzcgMTc4LjEwNSA1OC4yODk0IDE3NS4wMzIgNTguMjg5NCAxNzUuMDMyQzQ5LjIxNjMgMTY4LjgyNSA1OC45NzMzIDE2OC45NTMgNTguOTczMyAxNjguOTUzQzY5LjAxNTEgMTY5LjY1OCA3NC4zMDI2IDE3OS4yNTggNzQuMzAyNiAxNzkuMjU4QzgzLjIyMTcgMTk0LjU0NiA5Ny42OTY1IDE5MC4xMjYgMTAzLjQwMyAxODcuNTcxQzEwNC4zMDEgMTgxLjEwNyAxMDYuODkyIDE3Ni42OTYgMTA5Ljc1MiAxNzQuMTk5Qzg3LjU0MDUgMTcxLjY3IDY0LjE5MTMgMTYzLjA5NSA2NC4xOTEzIDEyNC43NzhDNjQuMTkxMyAxMTMuODYgNjguMDk3NyAxMDQuOTM5IDc0LjQ5NDcgOTcuOTM2MkM3My40NTY0IDk1LjQxNzUgNzAuMDMzNSA4NS4yNDY1IDc1LjQ2MzUgNzEuNDcyMkM3NS40NjM1IDcxLjQ3MjIgODMuODYwOSA2OC43ODQ1IDEwMi45NzEgODEuNzIyNkMxMTAuOTQ4IDc5LjUwNjkgMTE5LjUwMiA3OC4zOTU4IDEyOC4wMDEgNzguMzU3N0MxMzYuNDk5IDc4LjM5NTggMTQ1LjA2MSA3OS41MDY5IDE1My4wNTIgODEuNzIyNkMxNzIuMTM5IDY4Ljc4NDUgMTgwLjUyNSA3MS40NzIyIDE4MC41MjUgNzEuNDcyMkMxODUuOTY4IDg1LjI0NjUgMTgyLjU0NCA5NS40MTc1IDE4MS41MDUgOTcuOTM2MkMxODcuOTE3IDEwNC45MzkgMTkxLjc5NyAxMTMuODYgMTkxLjc5NyAxMjQuNzc4QzE5MS43OTcgMTYzLjE4NyAxNjguNDAzIDE3MS42NDQgMTQ2LjEzNSAxNzQuMTE5QzE0OS43MjIgMTc3LjIyMyAxNTIuOTE4IDE4My4zMDggMTUyLjkxOCAxOTIuNjM4QzE1Mi45MTggMjA2LjAxOCAxNTIuODAyIDIxNi43ODcgMTUyLjgwMiAyMjAuMDgxQzE1Mi44MDIgMjIyLjc0MiAxNTQuNjAyIDIyNS44NiAxNTkuNjcxIDIyNC44NzhDMTk5LjM4MyAyMTEuNjQgMjI4IDE3NC4xNjkgMjI4IDEzMC4wMDFDMjI4IDc0Ljc3MDggMTgzLjIyNyAzMCAxMjguMDAxIDMwWk02NS40NTM2IDE3Mi40NTNDNjUuMjMzMyAxNzIuOTUgNjQuNDUxNyAxNzMuMDk5IDYzLjczOTYgMTcyLjc1OEM2My4wMTQzIDE3Mi40MzIgNjIuNjA2OSAxNzEuNzU0IDYyLjg0MjEgMTcxLjI1NkM2My4wNTc0IDE3MC43NDQgNjMuODQwNiAxNzAuNjAyIDY0LjU2NDMgMTcwLjk0NUM2NS4yOTEzIDE3MS4yNzEgNjUuNzA1MyAxNzEuOTU1IDY1LjQ1MzYgMTcyLjQ1M1pNNzAuMzcyNSAxNzYuODQyQzY5Ljg5NTYgMTc3LjI4NSA2OC45NjMzIDE3Ny4wNzkgNjguMzMwNyAxNzYuMzhDNjcuNjc2NiAxNzUuNjgzIDY3LjU1NCAxNzQuNzUxIDY4LjAzNzYgMTc0LjMwMkM2OC41Mjk0IDE3My44NiA2OS40MzM2IDE3NC4wNjcgNzAuMDg5MyAxNzQuNzY0QzcwLjc0MzQgMTc1LjQ3IDcwLjg3MDkgMTc2LjM5NSA3MC4zNzI1IDE3Ni44NDJaTTczLjc0NzEgMTgyLjQ1OEM3My4xMzQ0IDE4Mi44ODQgNzIuMTMyNSAxODIuNDg1IDcxLjUxMzIgMTgxLjU5NUM3MC45MDA0IDE4MC43MDYgNzAuOTAwNCAxNzkuNjQgNzEuNTI2NCAxNzkuMjEyQzcyLjE0NzQgMTc4Ljc4NSA3My4xMzQ0IDE3OS4xNjkgNzMuNzYyIDE4MC4wNTJDNzQuMzczIDE4MC45NTYgNzQuMzczIDE4Mi4wMjMgNzMuNzQ3MSAxODIuNDU4Wk03OS40NTQyIDE4OC45NjJDNzguOTA2MSAxODkuNTY2IDc3LjczODYgMTg5LjQwNCA3Ni44ODQxIDE4OC41NzlDNzYuMDA5OCAxODcuNzczIDc1Ljc2NjMgMTg2LjYyOSA3Ni4zMTYxIDE4Ni4wMjRDNzYuODcwOSAxODUuNDE4IDc4LjA0NSAxODUuNTg5IDc4LjkwNjEgMTg2LjQwN0M3OS43NzM4IDE4Ny4yMTEgODAuMDM4NyAxODguMzY0IDc5LjQ1NDIgMTg4Ljk2MlpNODYuODMwMSAxOTEuMTU3Qzg2LjU4ODMgMTkxLjk0MSA4NS40NjM5IDE5Mi4yOTcgODQuMzMxMiAxOTEuOTY0QzgzLjIwMDIgMTkxLjYyMSA4Mi40NiAxOTAuNzA0IDgyLjY4ODUgMTg5LjkxMkM4Mi45MjM3IDE4OS4xMjQgODQuMDUzIDE4OC43NTMgODUuMTk0IDE4OS4xMDlDODYuMzIzNCAxODkuNDUgODcuMDY1MiAxOTAuMzYxIDg2LjgzMDEgMTkxLjE1N1pNOTUuMjI0MiAxOTIuMDg5Qzk1LjI1MjMgMTkyLjkxMyA5NC4yOTE5IDE5My41OTcgOTMuMTAyOSAxOTMuNjEyQzkxLjkwNzMgMTkzLjYzOSA5MC45NDAyIDE5Mi45NzEgOTAuOTI2OSAxOTIuMTZDOTAuOTI2OSAxOTEuMzI3IDkxLjg2NTkgMTkwLjY1IDkzLjA2MTUgMTkwLjYzQzk0LjI1MDUgMTkwLjYwNyA5NS4yMjQyIDE5MS4yNjkgOTUuMjI0MiAxOTIuMDg5Wk0xMDMuNDcgMTkxLjc3M0MxMDMuNjEzIDE5Mi41NzcgMTAyLjc4NyAxOTMuNDA0IDEwMS42MDYgMTkzLjYyNEMxMDAuNDQ1IDE5My44MzYgOTkuMzcwMiAxOTMuMzM5IDk5LjIyMjkgMTkyLjU0MUM5OS4wNzg4IDE5MS43MTYgOTkuOTIgMTkwLjg5IDEwMS4wNzkgMTkwLjY3NkMxMDIuMjYyIDE5MC40NzEgMTAzLjMyIDE5MC45NTUgMTAzLjQ3IDE5MS43NzNaIiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4K",
+  "cursor": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgdmlld0JveD0iMCAwIDI1NiAyNTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHJlY3Qgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiIHJ4PSI2MCIgZmlsbD0iIzE0MTQxNCIvPgogIDxwYXRoIGQ9Ik0xMjggNDJMMjA0IDg2VjE3NEwxMjggMjE4TDUyIDE3NFY4NkwxMjggNDJaIiBmaWxsPSIjMUUxRTFFIiBzdHJva2U9IiMzMzMzMzMiIHN0cm9rZS13aWR0aD0iNCIvPgogIDxwYXRoIGQ9Ik0xMjggNDJMMjA0IDg2TDEyOCAxMzBMNTIgODZMMTI4IDQyWiIgZmlsbD0iIzJFMkUyRSIvPgogIDxwYXRoIGQ9Ik0xMjggMTMwVjIxOEwyMDQgMTc0Vjg2TDEyOCAxMzBaIiBmaWxsPSIjMjQyNDI0Ii8+CiAgPHBhdGggZD0iTTUyIDg2VjE3NEwxMjggMjE4VjEzMEw1MiA4NloiIGZpbGw9IiMxQTFBMUEiLz4KICA8cGF0aCBkPSJNMTI4IDEzMEwyMDQgODYiIHN0cm9rZT0iIzQ0NDQ0NCIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPHBhdGggZD0iTTEyOCAxMzBWMjE4IiBzdHJva2U9IiM0NDQ0NDQiIHN0cm9rZS13aWR0aD0iMyIvPgogIDxwYXRoIGQ9Ik0xMjggMTMwTDUyIDg2IiBzdHJva2U9IiM0NDQ0NDQiIHN0cm9rZS13aWR0aD0iMyIvPgogIDxwb2x5Z29uIHBvaW50cz0iMTI4LDY4IDE4MCw5OCAxMjgsMTI4IDc2LDk4IiBmaWxsPSIjMDBFNUZGIiBmaWxsLW9wYWNpdHk9IjAuOSIvPgogIDxwb2x5Z29uIHBvaW50cz0iMTI4LDEyOCAxODAsOTggMTgwLDE1OCAxMjgsMTg4IiBmaWxsPSIjMDBCMEZGIiBmaWxsLW9wYWNpdHk9IjAuOCIvPgogIDxwb2x5Z29uIHBvaW50cz0iMTI4LDEyOCA3Niw5OCA3NiwxNTggMTI4LDE4OCIgZmlsbD0iIzAwODFDQiIgZmlsbC1vcGFjaXR5PSIwLjg1Ii8+Cjwvc3ZnPgo=",
+  "devin": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgdmlld0JveD0iMCAwIDI1NiAyNTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHJlY3Qgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiIHJ4PSI2MCIgZmlsbD0iIzBDMTkyQyIvPgogIDxwYXRoIGQ9Ik02OCA2NEgxMzJDMTcwIDY0IDE5NiA5MCAxOTYgMTI4QzE5NiAxNjYgMTcwIDE5MiAxMzIgMTkySDY4VjY0WiIgZmlsbD0iIzBFQTVFOSIgZmlsbC1vcGFjaXR5PSIwLjE4IiBzdHJva2U9IiMzOEJERjgiIHN0cm9rZS13aWR0aD0iMTYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8Y2lyY2xlIGN4PSIxMjYiIGN5PSIxMjgiIHI9IjIyIiBmaWxsPSIjMzhCREY4Ii8+Cjwvc3ZnPgo=",
+  "kiro": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgdmlld0JveD0iMCAwIDI1NiAyNTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHJlY3Qgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiIHJ4PSI2MCIgZmlsbD0iIzE3MTEyQiIvPgogIDxwYXRoIGQ9Ik0xMjggNDhDODYgNDggNjQgNzggNjQgMTE4VjE5Mkw5MiAxNzRMMTE2IDE5MkwxNDAgMTc0TDE2NCAxOTJMMTkyIDE3NFYxMThDMTkyIDc4IDE3MCA0OCAxMjggNDhaIiBmaWxsPSIjN0MzQUVEIiBmaWxsLW9wYWNpdHk9IjAuMjQiIHN0cm9rZT0iI0E3OEJGQSIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjEwNiIgY3k9IjExNiIgcj0iMTIiIGZpbGw9IiNFREU5RkUiLz4KICA8Y2lyY2xlIGN4PSIxNTAiIGN5PSIxMTYiIHI9IjEyIiBmaWxsPSIjRURFOUZFIi8+Cjwvc3ZnPgo=",
+  "qoder": "data:image/png;base64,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",
+  "trae": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgdmlld0JveD0iMCAwIDI1NiAyNTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHJlY3Qgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiIHJ4PSI2MCIgZmlsbD0iIzA1MkUyNCIvPgogIDxyZWN0IHg9IjUyIiB5PSI1MiIgd2lkdGg9IjE1MiIgaGVpZ2h0PSIxNTIiIHJ4PSIzNiIgZmlsbD0iIzA2NEUzQiIgc3Ryb2tlPSIjMTBCOTgxIiBzdHJva2Utd2lkdGg9IjEwIi8+CiAgPHBhdGggZD0iTTg0IDk0SDE3Mk0xMjggOTRWMTcyIiBzdHJva2U9IiMzNEQzOTkiIHN0cm9rZS13aWR0aD0iMjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9Ijk2IiBjeT0iMTQ0IiByPSIxMSIgZmlsbD0iIzZFRTdCNyIvPgogIDxjaXJjbGUgY3g9IjE2MCIgY3k9IjE0NCIgcj0iMTEiIGZpbGw9IiM2RUU3QjciLz4KPC9zdmc+Cg==",
+  "vscode": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiBmaWxsPSJub25lIiB2aWV3Qm94PSIwIDAgMjU2IDI1NiI+PHJlY3Qgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiIGZpbGw9IiMyNDI5MzgiIHJ4PSI2MCIvPjxwYXRoIGZpbGw9IiMyNDg5Q0EiIGQ9Ik0zMy43MTU4IDEwMC4yMDhDMzMuNzE1OCAxMDAuMjA4IDI4Ljk4MTQgOTYuNzk1IDM0LjY2MjcgOTIuMjM4MUw0Ny44OTk0IDgwLjQwMkM0Ny44OTk0IDgwLjQwMiA1MS42ODY5IDc2LjQxNzIgNTUuNjkxNSA3OS44ODkxTDE3Ny44NCAxNzIuMzY4VjIxNi43MTRDMTc3Ljg0IDIxNi43MTQgMTc3Ljc4MSAyMjMuNjc4IDE2OC44NDQgMjIyLjkwOEwzMy43MTU4IDEwMC4yMDhaIi8+PHBhdGggZmlsbD0iIzEwNzBCMyIgZD0iTTY1LjE5OTcgMTI4Ljc5MkwzMy43MTU3IDE1Ny40MTVDMzMuNzE1NyAxNTcuNDE1IDMwLjQ4MDUgMTU5LjgyMiAzMy43MTU3IDE2NC4xMjNMNDguMzMzMyAxNzcuNDE4QzQ4LjMzMzMgMTc3LjQxOCA1MS44MDUyIDE4MS4xNDcgNTYuOTM0MSAxNzYuOTA1TDkwLjMxMTkgMTUxLjU5Nkw2NS4xOTk3IDEyOC43OTJaIi8+PHBhdGggZmlsbD0iIzA4NzdCOSIgZD0iTTEyMC40NzQgMTI5LjAyOUwxNzguMjE1IDg0LjkzOTFMMTc3Ljg0IDQwLjgzQzE3Ny44NCA0MC44MyAxNzUuMzc0IDMxLjIwMzMgMTY3LjE0OCAzNi4yMTM5TDkwLjMxMiAxMDYuMTQ1TDEyMC40NzQgMTI5LjAyOVoiLz48cGF0aCBmaWxsPSIjM0M5OUQ0IiBkPSJNMTY4Ljg0NCAyMjIuOTY4QzE3Mi4xOTggMjI2LjQgMTc2LjI2MiAyMjUuMjc2IDE3Ni4yNjIgMjI1LjI3NkwyMjEuMjU5IDIwMy4xMDNDMjI3LjAxOSAxOTkuMTc3IDIyNi4yMSAxOTQuMzA1IDIyNi4yMSAxOTQuMzA1VjYxLjg5ODJDMjI2LjIxIDU2LjA3ODggMjIwLjI1MiA1NC4wNjY3IDIyMC4yNTIgNTQuMDY2N0wxODEuMjUzIDM1LjI2N0MxNzIuNzMxIDMwIDE2Ny4xNDggMzYuMjEzOSAxNjcuMTQ4IDM2LjIxMzlDMTY3LjE0OCAzNi4yMTM5IDE3NC4zMjggMzEuMDQ1NSAxNzcuODQgNDAuODNWMjE1LjkwNUMxNzcuODQgMjE3LjEwOSAxNzcuNTgzIDIxOC4yOTIgMTc3LjA3MSAyMTkuMzU4QzE3Ni4wNDUgMjIxLjQyOSAxNzMuODE2IDIyMy4zNjIgMTY4LjQ3IDIyMi41NTNMMTY4Ljg0NCAyMjIuOTY4WiIvPjwvc3ZnPg==",
+  "windsurf": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgdmlld0JveD0iMCAwIDI1NiAyNTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHJlY3Qgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiIHJ4PSI2MCIgZmlsbD0iIzBDMTUyNyIvPgogIDxwYXRoIGQ9Ik02MCAxNjBDODUgMTMwIDExNSAxMTAgMTQ1IDExMEMxNzUgMTEwIDE4NSAxMzUgMjAwIDEzNUMyMTAgMTM1IDIxOCAxMjggMjIwIDEyMEMyMTUgMTU1IDE4NSAxNzUgMTU1IDE3NUMxMjAgMTc1IDEwNSAxNDUgOTAgMTQ1QzgwIDE0NSA3MCAxNTIgNjAgMTYwWiIgZmlsbD0idXJsKCNzdXJmLWdyYWQxKSIvPgogIDxwYXRoIGQ9Ik00MCAxODVDNjggMTUwIDEwMiAxMjUgMTM4IDEyNUMxNzAgMTI1IDE4MiAxNTIgMjAyIDE1MkMyMTIgMTUyIDIyMiAxNDUgMjI4IDEzNUMyMjIgMTc1IDE4OCAyMDAgMTUwIDIwMEMxMTAgMjAwIDkyIDE2OCA3NiAxNjhDNjUgMTY4IDUyIDE3NiA0MCAxODVaIiBmaWxsPSJ1cmwoI3N1cmYtZ3JhZDIpIi8+CiAgPGNpcmNsZSBjeD0iMTcwIiBjeT0iODUiIHI9IjIyIiBmaWxsPSIjMDlEM0FDIi8+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InN1cmYtZ3JhZDEiIHgxPSI2MCIgeTE9IjExMCIgeDI9IjIyMCIgeTI9IjE3NSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjMDBGMkZFIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzRGQUNGRSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ic3VyZi1ncmFkMiIgeDE9IjQwIiB5MT0iMTI1IiB4Mj0iMjI4IiB5Mj0iMjAwIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+CiAgICAgIDxzdG9wIHN0b3AtY29sb3I9IiMwOUQzQUMiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDA3MkZGIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KPC9zdmc+Cg==",
+  "zed": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgdmlld0JveD0iMCAwIDI1NiAyNTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHJlY3Qgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiIHJ4PSI2MCIgZmlsbD0iIzBGMTcyQSIvPgogIDxyZWN0IHg9IjQ0IiB5PSI0NCIgd2lkdGg9IjE2OCIgaGVpZ2h0PSIxNjgiIHJ4PSIzNCIgZmlsbD0iIzE4MTgxQiIgc3Ryb2tlPSIjM0YzRjQ2IiBzdHJva2Utd2lkdGg9IjgiLz4KICA8cGF0aCBkPSJNNzggODJIMTc4TDc4IDE3NEgxNzgiIHN0cm9rZT0iI0Y4RkFGQyIgc3Ryb2tlLXdpZHRoPSIyMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iMTc4IiBjeT0iODIiIHI9IjEwIiBmaWxsPSIjMzhCREY4Ii8+Cjwvc3ZnPgo=",
+  "antigravity_ide": "data:image/png;base64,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",
+  "trae_solo": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgdmlld0JveD0iMCAwIDI1NiAyNTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHJlY3Qgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiIHJ4PSI2MCIgZmlsbD0iIzA1MkUyNCIvPgogIDxyZWN0IHg9IjUyIiB5PSI1MiIgd2lkdGg9IjE1MiIgaGVpZ2h0PSIxNTIiIHJ4PSIzNiIgZmlsbD0iIzA2NEUzQiIgc3Ryb2tlPSIjMTBCOTgxIiBzdHJva2Utd2lkdGg9IjEwIi8+CiAgPHBhdGggZD0iTTg0IDk0SDE3Mk0xMjggOTRWMTcyIiBzdHJva2U9IiMzNEQzOTkiIHN0cm9rZS13aWR0aD0iMjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9Ijk2IiBjeT0iMTQ0IiByPSIxMSIgZmlsbD0iIzZFRTdCNyIvPgogIDxjaXJjbGUgY3g9IjE2MCIgY3k9IjE0NCIgcj0iMTEiIGZpbGw9IiM2RUU3QjciLz4KPC9zdmc+Cg==",
+  "trae_cn": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgdmlld0JveD0iMCAwIDI1NiAyNTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHJlY3Qgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiIHJ4PSI2MCIgZmlsbD0iIzA1MkUyNCIvPgogIDxyZWN0IHg9IjUyIiB5PSI1MiIgd2lkdGg9IjE1MiIgaGVpZ2h0PSIxNTIiIHJ4PSIzNiIgZmlsbD0iIzA2NEUzQiIgc3Ryb2tlPSIjMTBCOTgxIiBzdHJva2Utd2lkdGg9IjEwIi8+CiAgPHBhdGggZD0iTTg0IDk0SDE3Mk0xMjggOTRWMTcyIiBzdHJva2U9IiMzNEQzOTkiIHN0cm9rZS13aWR0aD0iMjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9Ijk2IiBjeT0iMTQ0IiByPSIxMSIgZmlsbD0iIzZFRTdCNyIvPgogIDxjaXJjbGUgY3g9IjE2MCIgY3k9IjE0NCIgcj0iMTEiIGZpbGw9IiM2RUU3QjciLz4KPC9zdmc+Cg==",
+  "trae_solo_cn": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgdmlld0JveD0iMCAwIDI1NiAyNTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHJlY3Qgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiIHJ4PSI2MCIgZmlsbD0iIzA1MkUyNCIvPgogIDxyZWN0IHg9IjUyIiB5PSI1MiIgd2lkdGg9IjE1MiIgaGVpZ2h0PSIxNTIiIHJ4PSIzNiIgZmlsbD0iIzA2NEUzQiIgc3Ryb2tlPSIjMTBCOTgxIiBzdHJva2Utd2lkdGg9IjEwIi8+CiAgPHBhdGggZD0iTTg0IDk0SDE3Mk0xMjggOTRWMTcyIiBzdHJva2U9IiMzNEQzOTkiIHN0cm9rZS13aWR0aD0iMjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9Ijk2IiBjeT0iMTQ0IiByPSIxMSIgZmlsbD0iIzZFRTdCNyIvPgogIDxjaXJjbGUgY3g9IjE2MCIgY3k9IjE0NCIgcj0iMTEiIGZpbGw9IiM2RUU3QjciLz4KPC9zdmc+Cg==",
+  "github_copilot": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgdmlld0JveD0iMCAwIDI1NiAyNTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiByeD0iNjAiIGZpbGw9IiMyNDI5MzgiLz4KPHBhdGggZD0iTTEyOC4wMDEgMzBDNzIuNzc5MSAzMCAyOCA3NC43NzA4IDI4IDEzMC4wMDFDMjggMTc0LjE4NCA1Ni42NTMzIDIxMS42NjggOTYuMzg2NyAyMjQuODkxQzEwMS4zODQgMjI1LjgxNyAxMDMuMjE5IDIyMi43MjIgMTAzLjIxOSAyMjAuMDgxQzEwMy4yMTkgMjE3LjY5NiAxMDMuMTI2IDIwOS44MTkgMTAzLjA4MyAyMDEuNDYzQzc1LjI2MzEgMjA3LjUxMiA2OS4zOTI3IDE4OS42NjQgNjkuMzkyNyAxODkuNjY0QzY0Ljg0MzcgMTc4LjEwNSA1OC4yODk0IDE3NS4wMzIgNTguMjg5NCAxNzUuMDMyQzQ5LjIxNjMgMTY4LjgyNSA1OC45NzMzIDE2OC45NTMgNTguOTczMyAxNjguOTUzQzY5LjAxNTEgMTY5LjY1OCA3NC4zMDI2IDE3OS4yNTggNzQuMzAyNiAxNzkuMjU4QzgzLjIyMTcgMTk0LjU0NiA5Ny42OTY1IDE5MC4xMjYgMTAzLjQwMyAxODcuNTcxQzEwNC4zMDEgMTgxLjEwNyAxMDYuODkyIDE3Ni42OTYgMTA5Ljc1MiAxNzQuMTk5Qzg3LjU0MDUgMTcxLjY3IDY0LjE5MTMgMTYzLjA5NSA2NC4xOTEzIDEyNC43NzhDNjQuMTkxMyAxMTMuODYgNjguMDk3NyAxMDQuOTM5IDc0LjQ5NDcgOTcuOTM2MkM3My40NTY0IDk1LjQxNzUgNzAuMDMzNSA4NS4yNDY1IDc1LjQ2MzUgNzEuNDcyMkM3NS40NjM1IDcxLjQ3MjIgODMuODYwOSA2OC43ODQ1IDEwMi45NzEgODEuNzIyNkMxMTAuOTQ4IDc5LjUwNjkgMTE5LjUwMiA3OC4zOTU4IDEyOC4wMDEgNzguMzU3N0MxMzYuNDk5IDc4LjM5NTggMTQ1LjA2MSA3OS41MDY5IDE1My4wNTIgODEuNzIyNkMxNzIuMTM5IDY4Ljc4NDUgMTgwLjUyNSA3MS40NzIyIDE4MC41MjUgNzEuNDcyMkMxODUuOTY4IDg1LjI0NjUgMTgyLjU0NCA5NS40MTc1IDE4MS41MDUgOTcuOTM2MkMxODcuOTE3IDEwNC45MzkgMTkxLjc5NyAxMTMuODYgMTkxLjc5NyAxMjQuNzc4QzE5MS43OTcgMTYzLjE4NyAxNjguNDAzIDE3MS42NDQgMTQ2LjEzNSAxNzQuMTE5QzE0OS43MjIgMTc3LjIyMyAxNTIuOTE4IDE4My4zMDggMTUyLjkxOCAxOTIuNjM4QzE1Mi45MTggMjA2LjAxOCAxNTIuODAyIDIxNi43ODcgMTUyLjgwMiAyMjAuMDgxQzE1Mi44MDIgMjIyLjc0MiAxNTQuNjAyIDIyNS44NiAxNTkuNjcxIDIyNC44NzhDMTk5LjM4MyAyMTEuNjQgMjI4IDE3NC4xNjkgMjI4IDEzMC4wMDFDMjI4IDc0Ljc3MDggMTgzLjIyNyAzMCAxMjguMDAxIDMwWk02NS40NTM2IDE3Mi40NTNDNjUuMjMzMyAxNzIuOTUgNjQuNDUxNyAxNzMuMDk5IDYzLjczOTYgMTcyLjc1OEM2My4wMTQzIDE3Mi40MzIgNjIuNjA2OSAxNzEuNzU0IDYyLjg0MjEgMTcxLjI1NkM2My4wNTc0IDE3MC43NDQgNjMuODQwNiAxNzAuNjAyIDY0LjU2NDMgMTcwLjk0NUM2NS4yOTEzIDE3MS4yNzEgNjUuNzA1MyAxNzEuOTU1IDY1LjQ1MzYgMTcyLjQ1M1pNNzAuMzcyNSAxNzYuODQyQzY5Ljg5NTYgMTc3LjI4NSA2OC45NjMzIDE3Ny4wNzkgNjguMzMwNyAxNzYuMzhDNjcuNjc2NiAxNzUuNjgzIDY3LjU1NCAxNzQuNzUxIDY4LjAzNzYgMTc0LjMwMkM2OC41Mjk0IDE3My44NiA2OS40MzM2IDE3NC4wNjcgNzAuMDg5MyAxNzQuNzY0QzcwLjc0MzQgMTc1LjQ3IDcwLjg3MDkgMTc2LjM5NSA3MC4zNzI1IDE3Ni44NDJaTTczLjc0NzEgMTgyLjQ1OEM3My4xMzQ0IDE4Mi44ODQgNzIuMTMyNSAxODIuNDg1IDcxLjUxMzIgMTgxLjU5NUM3MC45MDA0IDE4MC43MDYgNzAuOTAwNCAxNzkuNjQgNzEuNTI2NCAxNzkuMjEyQzcyLjE0NzQgMTc4Ljc4NSA3My4xMzQ0IDE3OS4xNjkgNzMuNzYyIDE4MC4wNTJDNzQuMzczIDE4MC45NTYgNzQuMzczIDE4Mi4wMjMgNzMuNzQ3MSAxODIuNDU4Wk03OS40NTQyIDE4OC45NjJDNzguOTA2MSAxODkuNTY2IDc3LjczODYgMTg5LjQwNCA3Ni44ODQxIDE4OC41NzlDNzYuMDA5OCAxODcuNzczIDc1Ljc2NjMgMTg2LjYyOSA3Ni4zMTYxIDE4Ni4wMjRDNzYuODcwOSAxODUuNDE4IDc4LjA0NSAxODUuNTg5IDc4LjkwNjEgMTg2LjQwN0M3OS43NzM4IDE4Ny4yMTEgODAuMDM4NyAxODguMzY0IDc5LjQ1NDIgMTg4Ljk2MlpNODYuODMwMSAxOTEuMTU3Qzg2LjU4ODMgMTkxLjk0MSA4NS40NjM5IDE5Mi4yOTcgODQuMzMxMiAxOTEuOTY0QzgzLjIwMDIgMTkxLjYyMSA4Mi40NiAxOTAuNzA0IDgyLjY4ODUgMTg5LjkxMkM4Mi45MjM3IDE4OS4xMjQgODQuMDUzIDE4OC43NTMgODUuMTk0IDE4OS4xMDlDODYuMzIzNCAxODkuNDUgODcuMDY1MiAxOTAuMzYxIDg2LjgzMDEgMTkxLjE1N1pNOTUuMjI0MiAxOTIuMDg5Qzk1LjI1MjMgMTkyLjkxMyA5NC4yOTE5IDE5My41OTcgOTMuMTAyOSAxOTMuNjEyQzkxLjkwNzMgMTkzLjYzOSA5MC45NDAyIDE5Mi45NzEgOTAuOTI2OSAxOTIuMTZDOTAuOTI2OSAxOTEuMzI3IDkxLjg2NTkgMTkwLjY1IDkzLjA2MTUgMTkwLjYzQzk0LjI1MDUgMTkwLjYwNyA5NS4yMjQyIDE5MS4yNjkgOTUuMjI0MiAxOTIuMDg5Wk0xMDMuNDcgMTkxLjc3M0MxMDMuNjEzIDE5Mi41NzcgMTAyLjc4NyAxOTMuNDA0IDEwMS42MDYgMTkzLjYyNEMxMDAuNDQ1IDE5My44MzYgOTkuMzcwMiAxOTMuMzM5IDk5LjIyMjkgMTkyLjU0MUM5OS4wNzg4IDE5MS43MTYgOTkuOTIgMTkwLjg5IDEwMS4wNzkgMTkwLjY3NkMxMDIuMjYyIDE5MC40NzEgMTAzLjMyIDE5MC45NTUgMTAzLjQ3IDE5MS43NzNaIiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4K",
+  "claude_code": "data:image/png;base64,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"
+};
+
 function getEditorLogoSvg(editorId, className = "w-4 h-4") {
-  const norm = (editorId || "").toLowerCase();
-  const reg = EDITORS_REGISTRY[norm];
+  const reg = findEditorRecord(editorId);
+  const key = reg ? reg.id : String(editorId || "").trim().toLowerCase();
+  const uri = OFFICIAL_EDITOR_ICON_URIS[key] || OFFICIAL_EDITOR_ICON_URIS[String(editorId || "").trim().toLowerCase()];
+  if (uri) {
+    const alt = (reg && reg.name) ? reg.name : (editorId || "AI Editor");
+    return `<img src="${uri}" alt="${alt}" class="${className} inline-block align-middle rounded-[4px] object-contain shrink-0 select-none" draggable="false" />`;
+  }
   if (!reg || !reg.logoSvg) {
     return `<svg viewBox="0 0 24 24" fill="none" class="${className} inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9" stroke="#94a3b8" stroke-width="2"/><path d="M12 8V16M8 12H16" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/></svg>`;
   }
-  // Replace default w-4 h-4 with custom className if needed
   return reg.logoSvg.replace(/class="[^"]*"/, `class="${className} inline-block align-middle"`);
+}
+
+/**
+ * Return friendly display name for editor/platform
+ */
+function getEditorDisplayName(editorId) {
+  const reg = findEditorRecord(editorId);
+  if (reg && reg.name) return reg.name;
+  return editorId || "未知平台";
+}
+
+/**
+ * Return tailwind badge color classes for editor
+ */
+function getEditorBadgeColor(editorId) {
+  const reg = findEditorRecord(editorId);
+  const color = reg && reg.color ? reg.color : "#94a3b8";
+  const id = reg ? reg.id : (editorId || "");
+  switch (id) {
+    case "relay": return "bg-rose-500/20 text-rose-300 border border-rose-500/40";
+    case "claude": return "bg-amber-500/20 text-amber-300 border border-amber-500/40";
+    case "codex": return "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40";
+    case "antigravity": return "bg-purple-500/20 text-purple-300 border border-purple-500/40";
+    case "antigravity_ide": return "bg-indigo-500/20 text-indigo-300 border border-indigo-500/40";
+    case "zed": return "bg-slate-500/20 text-slate-200 border border-slate-500/40";
+    case "copilot": return "bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40";
+    case "devin": return "bg-sky-500/20 text-sky-300 border border-sky-500/40";
+    case "kiro": return "bg-zinc-500/20 text-zinc-200 border border-zinc-500/40";
+    case "cursor": return "bg-indigo-500/20 text-indigo-300 border border-indigo-500/40";
+    case "grok_cli": return "bg-teal-500/20 text-teal-300 border border-teal-500/40";
+    case "codebuddy":
+    case "codebuddy_cn": return "bg-violet-500/20 text-violet-300 border border-violet-500/40";
+    case "workbuddy": return "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+    case "qoder": return "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+    case "zcode": return "bg-slate-500/20 text-slate-200 border border-slate-500/40";
+    case "trae":
+    case "trae_solo":
+    case "trae_cn":
+    case "trae_solo_cn": return "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+    default: return "bg-slate-500/20 text-slate-300 border border-slate-500/30";
+  }
 }
 
 /**
@@ -440,6 +735,24 @@ function detectEditorForPath(filePath, filename = "") {
   return null;
 }
 
+if (typeof window !== 'undefined') {
+  window.EDITORS_REGISTRY = EDITORS_REGISTRY;
+  window.EDITORS_BUILTIN_SKILLS = EDITORS_BUILTIN_SKILLS;
+  window.findEditorRecord = findEditorRecord;
+  window.getEditorLogoSvg = getEditorLogoSvg;
+  window.getEditorDisplayName = getEditorDisplayName;
+  window.getEditorBadgeColor = getEditorBadgeColor;
+  window.detectEditorForPath = detectEditorForPath;
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { EDITORS_REGISTRY, EDITORS_BUILTIN_SKILLS, getEditorLogoSvg, detectEditorForPath };
+  module.exports = {
+    EDITORS_REGISTRY,
+    EDITORS_BUILTIN_SKILLS,
+    findEditorRecord,
+    getEditorLogoSvg,
+    getEditorDisplayName,
+    getEditorBadgeColor,
+    detectEditorForPath
+  };
 }

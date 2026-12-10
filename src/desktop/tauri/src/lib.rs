@@ -1,11 +1,111 @@
-use ohmyskills_core::{
-    compile_router as core_compile_router,
-    diagnose_skills as core_diagnose_skills,
-    estimate_tokens as core_estimate_tokens,
-    get_default_sponsor as core_get_default_sponsor,
-    parse_file as core_parse_file,
-    DiagnosticReport, SkillModel, SponsorInfo,
+use ohmyskills_core::catalog::{
+    get_catalog_dir, get_ohmyskills_dir, load_registry, scan_and_rebuild_registry,
 };
+use ohmyskills_core::history::{load_history, rank_skills};
+use ohmyskills_core::models::{AnalyticsReport, HistoryStore, Registry, RouteCandidate};
+use ohmyskills_core::scanner::{get_analytics_path, run_full_scan as core_run_full_scan};
+use ohmyskills_core::skillsync::{default_targets, run_sync, SyncReport};
+use ohmyskills_core::{
+    compile_router as core_compile_router, diagnose_skills as core_diagnose_skills,
+    estimate_tokens as core_estimate_tokens, get_default_sponsor as core_get_default_sponsor,
+    parse_file as core_parse_file, DiagnosticReport, SkillModel, SponsorInfo,
+};
+use serde::Serialize;
+use std::collections::HashMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Serialize)]
+pub struct DetectedEditor {
+    pub id: String,
+    pub name: String,
+    pub dir: String,
+    pub installed: bool,
+    pub default_enabled: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct WorkbenchPayload {
+    pub catalog_dir: String,
+    pub data_dir: String,
+    pub has_data: bool,
+    pub registry: Registry,
+    pub analytics: AnalyticsReport,
+    pub history: HistoryStore,
+    pub detected_editors: Vec<DetectedEditor>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct AuditResultPayload {
+    pub directory: String,
+    pub skills: Vec<SkillModel>,
+    pub report: DiagnosticReport,
+    pub routers: HashMap<String, String>,
+}
+
+fn load_workbench_snapshot() -> WorkbenchPayload {
+    let registry = load_registry().unwrap_or_default();
+    let analytics_path = get_analytics_path();
+    let analytics: AnalyticsReport = if analytics_path.exists() {
+        fs::read_to_string(&analytics_path)
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default()
+    } else {
+        AnalyticsReport::default()
+    };
+    let history = load_history();
+    let has_data = registry.total > 0 || analytics.total_invocations > 0;
+    let detected_editors = default_targets()
+        .into_iter()
+        .map(|t| {
+            let parent_exists = t.dir.parent().map(|p| p.exists()).unwrap_or(false);
+            let installed = t.dir.exists() || parent_exists;
+            DetectedEditor {
+                id: t.id,
+                name: t.name,
+                dir: t.dir.to_string_lossy().to_string(),
+                installed,
+                default_enabled: t.default_enabled,
+            }
+        })
+        .collect();
+
+    WorkbenchPayload {
+        catalog_dir: get_catalog_dir().to_string_lossy().to_string(),
+        data_dir: get_ohmyskills_dir().to_string_lossy().to_string(),
+        has_data,
+        registry,
+        analytics,
+        history,
+        detected_editors,
+    }
+}
+
+fn collect_project_rule_files(dir: &Path, files: &mut Vec<PathBuf>) {
+    if let Ok(entries) = fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                if matches!(name, "node_modules" | ".git" | "target" | ".planning" | "dist" | "dist-site" | "dist-app") {
+                    continue;
+                }
+                collect_project_rule_files(&path, files);
+            } else if path.is_file() {
+                let fname = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                if fname.ends_with(".mdc")
+                    || fname.ends_with(".md")
+                    || fname == ".cursorrules"
+                    || fname == "AGENTS.md"
+                    || fname == "CLAUDE.md"
+                {
+                    files.push(path);
+                }
+            }
+        }
+    }
+}
 
 #[tauri::command]
 fn parse_file(filename: String, content: String, path: String) -> SkillModel {
@@ -32,6 +132,73 @@ fn get_sponsor_info() -> SponsorInfo {
     core_get_default_sponsor()
 }
 
+#[tauri::command]
+fn get_workbench_data() -> WorkbenchPayload {
+    load_workbench_snapshot()
+}
+
+#[tauri::command]
+async fn run_full_scan() -> Result<WorkbenchPayload, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let reg = scan_and_rebuild_registry().map_err(|e| e.to_string())?;
+        let mut history = load_history();
+        let _ = core_run_full_scan(&reg, &mut history);
+        Ok(load_workbench_snapshot())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn sync_skills(dry_run: bool, only: Option<Vec<String>>) -> Result<SyncReport, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        run_sync(dry_run, only.as_deref(), true).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn route_skills(query: String, limit: Option<usize>) -> Vec<RouteCandidate> {
+    let reg = load_registry().unwrap_or_default();
+    let history = load_history();
+    let cap = limit.unwrap_or(8).clamp(1, 50);
+    rank_skills(&query, &reg, &history, cap)
+}
+
+#[tauri::command]
+async fn audit_directory(dir: String) -> Result<AuditResultPayload, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let root = Path::new(&dir);
+        if !root.exists() || !root.is_dir() {
+            return Err(format!("目录不存在或不可读: {}", dir));
+        }
+        let mut files = Vec::new();
+        collect_project_rule_files(root, &mut files);
+        let mut skills = Vec::new();
+        for f in files {
+            if let Ok(content) = fs::read_to_string(&f) {
+                let fname = f.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                let p_str = f.to_string_lossy().to_string();
+                skills.push(core_parse_file(fname, &content, &p_str));
+            }
+        }
+        let report = core_diagnose_skills(&skills);
+        let mut routers = HashMap::new();
+        for target in ["cursor", "claude", "antigravity"] {
+            routers.insert(target.to_string(), core_compile_router(&skills, target));
+        }
+        Ok(AuditResultPayload {
+            directory: dir,
+            skills,
+            report,
+            routers,
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -40,6 +207,11 @@ pub fn run() {
             compile_router,
             diagnose_skills,
             get_sponsor_info,
+            get_workbench_data,
+            run_full_scan,
+            sync_skills,
+            route_skills,
+            audit_directory,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

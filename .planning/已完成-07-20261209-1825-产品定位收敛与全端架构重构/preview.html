@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>产品定位收敛与全端架构重构 - PLAN-07-20261209-1825</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; color: #24292f; max-width: 1100px; margin: 0 auto; padding: 32px 20px; background: #f6f8fa; }
+    .card { background: #ffffff; border: 1px solid #d0d7de; border-radius: 8px; padding: 24px; margin-bottom: 24px; }
+    h1, h2, h3 { color: #0969da; }
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+    th, td { border: 1px solid #d0d7de; padding: 10px 14px; text-align: left; }
+    th { background: #f6f8fa; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+    .badge-current { background: #ffebe9; color: #cf222e; }
+    .badge-target { background: #dafbe1; color: #1a7f37; }
+  </style>
+</head>
+<body>
+  <h1>产品定位收敛与全端架构重构（PLAN-07-20261209-1825）</h1>
+  <div class="card">
+    <h2>1. 现状与规划对比分析</h2>
+    <table>
+      <thead><tr><th>对比维度</th><th>现状实现</th><th>拟规划方案</th><th>优缺点与风险</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>产品定位</td>
+          <td>文档主打项目规则审计与 Meta-Router，工作台实际为个人会话分析与技能看板</td>
+          <td>以「跨端技能同步 + 会话分析 + 路由」为主线，项目规则审计收编为子工具</td>
+          <td>心智统一，避免新用户落差；需同步调整落地页与文档叙事</td>
+        </tr>
+        <tr>
+          <td>构建产物</td>
+          <td><code>build-web.sh</code> 仅输出 SEO 页至 <code>dist/</code>，与 Tauri 依赖的 <code>dist/app.html</code> 断链</td>
+          <td>物理分离 <code>dist-site/</code>（官网+SEO）与 <code>dist-app/</code>（Tauri 桌面端）</td>
+          <td>构建隔离无污染，CF Pages 与 Tauri 各自闭环；需更新 CI/发布脚本</td>
+        </tr>
+        <tr>
+          <td>桌面端与引擎</td>
+          <td>Tauri 仅暴露 5 个旧版审计 IPC；<code>html.rs</code> 生成重复旧看板；核心逻辑散落 CLI</td>
+          <td><code>scanner/skillsync/catalog</code> 下沉至 <code>ohmyskills-core</code>；Tauri 补全完整 IPC；废弃 <code>html.rs</code></td>
+          <td>消除双套界面与代码重复，工作台获得真实原生读写与同步能力</td>
+        </tr>
+        <tr>
+          <td>开源通用性</td>
+          <td>硬编码 <code>~/Project/OhMySkills</code>，<code>data/</code> 含个人数据，<code>install.sh</code> 含占位脚本</td>
+          <td>清理个人数据与硬编码，默认同步主流 4 端，桌面端增加首次冷启动引导</td>
+          <td>外部开发者可真正开箱即用；个人专属扩展退化为可选配置</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h2>2. UML 核心逻辑流转对比</h2>
+    <h3><span class="badge badge-current">【现状逻辑图】</span></h3>
+    <pre class="mermaid">flowchart TD
+  CLI["CLI: scan (语义重载)"] -->|无参数| Personal["扫描冷库与会话 -> 写入 ~/.ohmyskills/"]
+  CLI -->|带目录| Audit["项目规则审计 (孤立命令行)"]
+  Personal --> Copy["硬编码复制 ~/Project/OhMySkills/web/app"]
+  Personal --> OldHTML["html.rs 生成旧版 ~/.ohmyskills/index.html"]
+  BuildWeb["build-web.sh -> dist/ (仅SEO)"] -.断链.-> Tauri["Tauri (寻找 dist/app.html)"]
+  Tauri --> OldIPC["仅暴露 5 个旧版规则审计 IPC"]
+  AppHTML["app.html (含静态假数字)"] -.无连接.-> OldIPC</pre>
+    <h3><span class="badge badge-target">【固化实现后的逻辑图】</span></h3>
+    <pre class="mermaid">flowchart TD
+  Core["ohmyskills-core (统一引擎: catalog / scanner / skillsync / doctor / router)"]
+  CLI["CLI (职责清晰)"] --> Core
+  CLI -->|scan| PersonalScan["个人冷库与多端会话扫描"]
+  CLI -->|audit &lt;dir&gt;| ProjectAudit["项目规则体检与 Meta-Router"]
+  BuildSite["build-site -> dist-site/"] --> CF["Cloudflare Pages (Landing + SEO)"]
+  BuildApp["build-app -> dist-app/"] --> Tauri["Tauri 桌面端 (OhMySkills.app)"]
+  Tauri --> NewIPC["完整原生 IPC (scan / sync / route / audit / workbench)"]
+  NewIPC --> Core
+  AppHTML["app.html (冷启动引导 + 技能/会话/项目审计 Tab)"] --> NewIPC</pre>
+  </div>
+  <div class="card">
+    <h2>3. 涉及资源清单</h2>
+    <table>
+      <thead><tr><th>文件路径</th><th>变更类型</th><th>功能职责</th></tr></thead>
+      <tbody>
+        <tr><td><code>scripts/build-web.sh</code>、<code>scripts/release.sh</code>、<code>src/desktop/tauri/tauri.conf.json</code></td><td>修改</td><td>分离 <code>dist-site/</code> 与 <code>dist-app/</code> 构建及 Tauri 引用</td></tr>
+        <tr><td><code>data/*.json</code>、<code>install.sh</code>、<code>.gitignore</code></td><td>修改/清理</td><td>清理个人数据、重写通用安装脚本、补充忽略规则</td></tr>
+        <tr><td><code>src/crates/ohmyskills-core/src/</code></td><td>新增/重构</td><td>承接 <code>models/catalog/history/scanner/skillsync</code></td></tr>
+        <tr><td><code>src/crates/ohmyskills-cli/src/main.rs</code>、<code>html.rs</code></td><td>修改/删除</td><td>移除硬编码与 <code>html.rs</code>，解耦 <code>scan</code> 与 <code>audit</code></td></tr>
+        <tr><td><code>src/desktop/tauri/src/lib.rs</code></td><td>修改</td><td>补全桌面端原生 IPC 命令</td></tr>
+        <tr><td><code>web/app/app.html</code>、<code>web/shared/bridge.js</code>、<code>web/shared/analytics.js</code></td><td>修改/清理</td><td>去除假数据、冷启动引导、整合项目审计 Tab、清理未用 JS</td></tr>
+        <tr><td><code>integrations/dsh-plugin/src/{catalog,server}.rs</code></td><td>删除</td><td>移除与 CLI 重复的历史源码副本</td></tr>
+        <tr><td><code>README.md</code>、<code>docs/PROJECT_INFO.md</code>、<code>docs/DEPLOY.md</code></td><td>修改</td><td>统一产品定位与构建部署说明</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <script>if (window.mermaid) { mermaid.initialize({ startOnLoad: true, theme: 'neutral' }); }</script>
+</body>
+</html>

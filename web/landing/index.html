@@ -1,19 +1,16 @@
 <!DOCTYPE html>
-<html lang="en" class="dark scroll-smooth">
+<html lang="en" class="light scroll-smooth" data-theme="light">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>OhMySkills (Official) - AI Agent Skills &amp; Rules Governance Workbench</title>
-  <meta name="description" content="Official website for OhMySkills: The ultimate governance framework for Cursor Rules, Claude Skills, Antigravity, and Windsurf.">
+  <meta name="description" content="OhMySkills: Sync your canonical skill library across Cursor, Claude Code, Codex & Antigravity, analyze multi-editor sessions, and audit project rules.">
   
   <!-- Favicon -->
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  
-  <!-- Fonts & Tailwind -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -22,27 +19,26 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-            mono: ['Fira Code', 'monospace']
+            sans: ['"Noto Sans SC"', '"Source Han Sans SC"', 'sans-serif'],
+            mono: ['"Noto Sans SC"', '"Source Han Sans SC"', 'monospace']
           },
           colors: {
-            // Purple & Violet Electric SaaS Palette
             brand: {
-              50: '#faf5ff',
-              100: '#f3e8ff',
-              200: '#e9d5ff',
-              300: '#d8b4fe',
-              400: '#c084fc',
-              500: '#a855f7',
-              600: '#9333ea',
-              700: '#7e22ce',
-              800: '#6b21a8'
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              300: '#6ee7b7',
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46'
             },
             cosmos: {
-              800: '#1f1638',
-              850: '#17102e',
-              900: '#100b22',
-              950: '#090514'
+              800: '#1C2638',
+              850: '#161D2B',
+              900: '#111622',
+              950: '#0A0D12'
             }
           }
         }
@@ -56,14 +52,206 @@
   <script src="bridge.js"></script>
 
   <style>
-    .bg-cosmos-grid {
-      background-size: 38px 38px;
-      background-image: 
-        linear-gradient(to right, rgba(168, 85, 247, 0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(168, 85, 247, 0.05) 1px, transparent 1px);
+    /* ========================================================================= */
+    /* L0 防套壳底座 × 光棱 Prism 空间液态光学双模式令牌 (desktop-workbench)      */
+    /* ========================================================================= */
+    :root {
+      --font-sans: "Noto Sans SC", "Source Han Sans SC", sans-serif;
+      --sat: env(safe-area-inset-top, 14px);
+      --sab: env(safe-area-inset-bottom, 16px);
+
+      /* 日光空间液态光学 (Default Daylight 四极柔光底场) */
+      --ambient-light-field:
+        radial-gradient(58% 64% at 18% 20%, rgba(56, 152, 255, 0.30) 0%, transparent 62%),
+        radial-gradient(54% 58% at 84% 22%, rgba(255, 166, 108, 0.26) 0%, transparent 60%),
+        radial-gradient(58% 60% at 52% 86%, rgba(36, 200, 150, 0.28) 0%, transparent 64%),
+        radial-gradient(46% 52% at 88% 82%, rgba(138, 122, 248, 0.16) 0%, transparent 58%),
+        #DCE7F5;
+
+      --ink-primary: #0B1320;
+      --ink-secondary: #475569;
+      --ink-muted: #64748B;
+
+      --glass-neutral-bg: linear-gradient(154deg, rgba(255,255,255,0.68) 0%, rgba(240,248,255,0.34) 52%, rgba(255,255,255,0.56) 100%);
+      --glass-rim: rgba(255, 255, 255, 0.94);
+      --glass-bevel: inset 0 1.6px 0 rgba(255, 255, 255, 0.98), inset 1.4px 0 0 rgba(255, 255, 255, 0.85);
+      --glass-caustic-blue: 0 20px 44px -14px rgba(14, 165, 233, 0.24), 0 6px 16px rgba(10, 28, 64, 0.08);
+      --glass-caustic-emerald: 0 22px 48px -14px rgba(16, 185, 129, 0.26), 0 6px 16px rgba(10, 28, 64, 0.08);
+      --glass-caustic-amber: 0 22px 48px -14px rgba(245, 158, 11, 0.24), 0 6px 16px rgba(10, 28, 64, 0.08);
+
+      --glass-hero-emerald:
+        radial-gradient(85% 90% at 24% 24%, rgba(52, 211, 153, 0.24) 0%, transparent 72%),
+        var(--glass-neutral-bg);
+      --glass-hero-amber:
+        radial-gradient(85% 90% at 78% 24%, rgba(251, 146, 60, 0.22) 0%, transparent 72%),
+        var(--glass-neutral-bg);
+
+      --r-outer: 28px;
+      --pad-card: 10px;
+      --r-inner: 18px;
+      --r-chip: 12px;
+
+      --surface-sheet: rgba(244, 249, 255, 0.88);
+      --surface-input: rgba(255, 255, 255, 0.72);
+      --surface-subtle: rgba(255, 255, 255, 0.48);
+      --border-subtle: rgba(15, 23, 42, 0.10);
     }
-    .glow-cosmos {
-      background: radial-gradient(circle at 50% 18%, rgba(147, 51, 234, 0.22) 0%, rgba(79, 70, 229, 0.12) 40%, transparent 70%);
+
+    [data-theme="dark"], html.dark {
+      /* 暗夜 Obsidian Mica */
+      --ambient-light-field:
+        radial-gradient(56% 62% at 20% 22%, rgba(14, 165, 233, 0.16) 0%, transparent 64%),
+        radial-gradient(52% 58% at 82% 76%, rgba(16, 185, 129, 0.13) 0%, transparent 64%),
+        #0A0D12;
+
+      --ink-primary: #F8FAFC;
+      --ink-secondary: #94A3B8;
+      --ink-muted: #64748B;
+
+      --glass-neutral-bg: linear-gradient(154deg, rgba(255,255,255,0.09) 0%, rgba(20,26,38,0.62) 52%, rgba(255,255,255,0.05) 100%);
+      --glass-rim: rgba(255, 255, 255, 0.18);
+      --glass-bevel: inset 0 1.4px 0 rgba(255, 255, 255, 0.28), inset 1px 0 0 rgba(255, 255, 255, 0.16);
+      --glass-caustic-blue: 0 24px 56px -14px rgba(0, 0, 0, 0.65), 0 10px 26px -8px rgba(14, 165, 233, 0.22);
+      --glass-caustic-emerald: 0 24px 56px -14px rgba(0, 0, 0, 0.65), 0 10px 26px -8px rgba(16, 185, 129, 0.24);
+      --glass-caustic-amber: 0 24px 56px -14px rgba(0, 0, 0, 0.65), 0 10px 26px -8px rgba(245, 158, 11, 0.22);
+
+      --glass-hero-emerald:
+        radial-gradient(85% 90% at 24% 24%, rgba(16, 185, 129, 0.20) 0%, transparent 72%),
+        var(--glass-neutral-bg);
+      --glass-hero-amber:
+        radial-gradient(85% 90% at 78% 24%, rgba(245, 158, 11, 0.18) 0%, transparent 72%),
+        var(--glass-neutral-bg);
+
+      --surface-sheet: rgba(16, 20, 29, 0.90);
+      --surface-input: rgba(255, 255, 255, 0.06);
+      --surface-subtle: rgba(255, 255, 255, 0.05);
+      --border-subtle: rgba(255, 255, 255, 0.12);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      height: 100%;
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -webkit-text-size-adjust: 100%;
+      color: var(--ink-primary);
+      background: var(--ambient-light-field);
+    }
+
+    body {
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      overscroll-behavior: contain;
+      color: var(--ink-primary);
+      background: var(--ambient-light-field) !important;
+    }
+
+    button, a, nav, header, [role="button"], [role="tab"] {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: manipulation;
+    }
+    .selectable-body, code, pre {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    input, textarea, select {
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--ink-primary);
+      background: var(--surface-input);
+      border: 1px solid var(--border-subtle);
+      outline: none;
+    }
+    .tap-target { min-width: 44px; min-height: 44px; }
+    .pressable { transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease; }
+    .pressable:active { transform: scale(0.96); opacity: 0.90; }
+
+    /* 立体液态玻璃核心容器与数学同心圆角 */
+    .prism-glass-card {
+      border-radius: var(--r-outer);
+      padding: var(--pad-card);
+      background: var(--glass-neutral-bg);
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border: 1.4px solid var(--glass-rim);
+      box-shadow: var(--glass-bevel), var(--glass-caustic-blue);
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 200ms ease;
+    }
+    .prism-glass-inner { border-radius: var(--r-inner); }
+    .prism-hero-emerald {
+      background: var(--glass-hero-emerald) !important;
+      box-shadow: var(--glass-bevel), var(--glass-caustic-emerald) !important;
+    }
+    .prism-hero-amber {
+      background: var(--glass-hero-amber) !important;
+      box-shadow: var(--glass-bevel), var(--glass-caustic-amber) !important;
+    }
+    @supports (corner-shape: squircle) {
+      .prism-glass-card, .prism-glass-inner { corner-shape: squircle; }
+    }
+
+    /* 分段 Tab 水滴表面张力滑块 */
+    .prism-seg-group {
+      position: relative;
+      background: var(--surface-subtle);
+      border: 1.2px solid var(--glass-rim);
+      border-radius: 14px;
+      padding: 4px;
+      box-shadow: var(--glass-bevel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .prism-seg-thumb {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      height: calc(100% - 8px);
+      border-radius: 10px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, 0.45), 0 8px 20px -6px rgba(16, 185, 129, 0.45);
+      pointer-events: none;
+      z-index: 0;
+      will-change: transform, width;
+    }
+    .demo-tab-btn { position: relative; z-index: 1; }
+    .demo-pane-shell {
+      transition: opacity 190ms cubic-bezier(0.22, 1, 0.36, 1), transform 190ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 跨区飞行液珠 & 翡翠星花微光 */
+    @keyframes emeraldSparkleBurst {
+      0% { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
+      100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.1); opacity: 0; }
+    }
+    .prism-sparkle-dot {
+      position: fixed;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #10B981;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.85);
+      pointer-events: none;
+      z-index: 200;
+      animation: emeraldSparkleBurst 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .prism-flight-drop {
+      position: fixed;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 32% 32%, #ffffff 0%, #34d399 45%, #0ea5e9 100%);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.65);
+      pointer-events: none;
+      z-index: 220;
+      will-change: transform, opacity;
     }
 
     /* Infinite Editors Carousel */
@@ -76,84 +264,125 @@
       width: max-content;
       animation: marquee 35s linear infinite;
     }
-    .animate-marquee:hover {
-      animation-play-state: paused;
+    .animate-marquee:hover { animation-play-state: paused; }
+
+    /* 双模式语义覆盖（清除旧紫粉与黑底框） */
+    header.prism-header {
+      background: var(--surface-sheet) !important;
+      backdrop-filter: blur(28px) saturate(185%);
+      -webkit-backdrop-filter: blur(28px) saturate(185%);
+      border-bottom: 1.2px solid var(--glass-rim) !important;
+      box-shadow: var(--glass-bevel), 0 8px 24px -10px rgba(14, 165, 233, 0.14);
+    }
+    [class*="bg-cosmos-900"] {
+      background: var(--glass-neutral-bg) !important;
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border: 1.4px solid var(--glass-rim) !important;
+      box-shadow: var(--glass-bevel), var(--glass-caustic-blue) !important;
+      border-radius: var(--r-outer) !important;
+    }
+    [class*="bg-cosmos-850"],
+    [class*="bg-cosmos-800"],
+    [class*="bg-cosmos-950"] {
+      background: var(--surface-subtle) !important;
+      border-color: var(--border-subtle) !important;
+    }
+    html.light .text-white { color: var(--ink-primary) !important; }
+    html.light [class*="text-slate-100"],
+    html.light [class*="text-slate-200"],
+    html.light [class*="text-slate-300"] { color: var(--ink-primary) !important; }
+    html.light [class*="text-slate-400"] { color: var(--ink-secondary) !important; }
+    html.light [class*="text-purple-"],
+    html.light [class*="text-fuchsia-"] { color: #0369a1 !important; }
+    html.light [class*="border-purple-"] { border-color: var(--border-subtle) !important; }
+    html.light .bg-brand-600,
+    html.light .bg-emerald-600,
+    html.light .prism-cta-solid { color: #ffffff !important; }
+    html.light .bg-brand-600 *,
+    html.light .bg-emerald-600 *,
+    html.light .prism-cta-solid * { color: #ffffff !important; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
     }
   </style>
 </head>
 
-<body class="bg-cosmos-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-brand-500 selection:text-white">
+<body class="min-h-[100dvh] flex flex-col font-sans selection:bg-emerald-600 selection:text-white">
 
   <!-- UNMISTAKABLE PUBLIC SITE IDENTIFIER BANNER -->
-  <div class="bg-gradient-to-r from-violet-950 via-purple-900/80 to-indigo-950 border-b border-purple-500/40 text-purple-200 text-xs py-2 px-4 text-center font-medium tracking-wide flex items-center justify-center space-x-2 shadow-sm">
-    <span class="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 font-mono text-[10px] uppercase font-bold border border-purple-500/30">PUBLIC SHOWCASE</span>
-    <span>[ 官网推广主页 • 面向公网发布 ] 包含产品特性介绍、交互演示视频与 CLI 安装指引，支持随时在线体验治理工作台</span>
+  <div class="border-b text-xs py-2 px-4 text-center font-medium tracking-wide flex items-center justify-center space-x-2" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">
+    <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-mono text-[10px] uppercase font-bold border border-emerald-500/30">PUBLIC SHOWCASE</span>
+    <span>[ 官网推广主页 • 面向公网发布 ] 包含产品特性介绍、交互演示与 CLI 安装指引，支持随时在线体验治理工作台</span>
   </div>
 
   <!-- Toast Notification Container -->
   <div id="toast-container" class="fixed top-12 right-5 z-[100] flex flex-col space-y-2 pointer-events-none"></div>
 
-  <!-- Ambient Cosmic Violet Glow & Grid -->
-  <div class="fixed inset-0 glow-cosmos pointer-events-none z-0"></div>
-  <div class="fixed inset-0 bg-cosmos-grid pointer-events-none z-0 opacity-80"></div>
-
-  <!-- Header & Navigation -->
-  <header class="relative z-30 border-b border-purple-900/60 bg-cosmos-950/85 backdrop-blur-md sticky top-0">
+  <!-- Header & Navigation (Mica 液态玻璃顶栏) -->
+  <header class="prism-header relative z-30 sticky top-0">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       
       <!-- Brand Logo -->
-      <a href="/" class="flex items-center space-x-3 group">
-        <img src="/favicon.svg" alt="OhMySkills Logo" class="w-9 h-9 rounded-xl shadow-lg shadow-purple-500/25 object-contain group-hover:scale-105 transition">
+      <a href="/" class="flex items-center space-x-3 group pressable">
+        <img src="/favicon.svg" alt="OhMySkills Logo" class="w-9 h-9 rounded-xl shadow-sm object-contain group-hover:scale-105 transition">
         <div>
           <div class="flex items-center space-x-2">
-            <span class="font-extrabold tracking-tight text-white text-base sm:text-lg">OhMySkills</span>
-            <span class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40">OFFICIAL SITE</span>
+            <span class="font-extrabold tracking-tight text-base sm:text-lg">OhMySkills</span>
+            <span class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">OFFICIAL SITE</span>
           </div>
-          <p class="text-[11px] text-purple-300/70 hidden sm:block">AI 技能与规则全流程治理体系 • 永久开源免费</p>
+          <p class="text-[11px] opacity-70 hidden sm:block">AI 技能与规则全流程治理体系 • 永久开源免费</p>
         </div>
       </a>
 
-      <!-- Desktop Nav (Clean items) -->
-      <nav class="hidden md:flex items-center space-x-6 text-xs text-purple-200 font-medium whitespace-nowrap">
-        <a href="#features" data-i18n="nav.features" class="hover:text-white transition">Features</a>
-        <a href="#demos" data-i18n="nav.demos" class="hover:text-white transition text-purple-300 font-semibold flex items-center space-x-1">
-          <span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse"></span>
+      <!-- Desktop Nav -->
+      <nav class="hidden md:flex items-center space-x-6 text-xs font-medium whitespace-nowrap" style="color: var(--ink-secondary);">
+        <a href="#features" data-i18n="nav.features" class="hover:text-emerald-600 transition">Features</a>
+        <a href="#demos" data-i18n="nav.demos" class="hover:text-emerald-600 transition font-semibold flex items-center space-x-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
           <span data-i18n="nav.demos">Showcase &amp; Demos</span>
         </a>
-        <a href="#architecture" data-i18n="nav.architecture" class="hover:text-white transition">Architecture</a>
-        <a href="/app.html" data-i18n="nav.workbench" class="text-fuchsia-300 hover:text-white transition font-semibold flex items-center space-x-1">
+        <a href="#architecture" data-i18n="nav.architecture" class="hover:text-emerald-600 transition">Architecture</a>
+        <a href="/app.html" data-i18n="nav.workbench" class="text-sky-700 dark:text-sky-300 hover:text-emerald-600 transition font-semibold flex items-center space-x-1">
           <i data-lucide="layout" class="w-3.5 h-3.5"></i>
           <span data-i18n="nav.workbench">Online Workbench</span>
         </a>
-        <a href="#download" data-i18n="nav.install" class="hover:text-white transition">Install CLI</a>
-        <a href="/changelog/" class="hover:text-white transition flex items-center space-x-1">
+        <a href="#download" data-i18n="nav.install" class="hover:text-emerald-600 transition">Install CLI</a>
+        <a href="/changelog/" class="hover:text-emerald-600 transition flex items-center space-x-1">
           <span data-i18n="nav.changelog">Changelog</span>
-          <span class="w-1.5 h-1.5 rounded-full bg-fuchsia-400"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
         </a>
       </nav>
 
       <!-- Action Nav & Language Switcher -->
-      <div class="flex items-center space-x-3">
-        <!-- Language Switcher -->
-        <div class="flex items-center space-x-1 bg-cosmos-900 border border-purple-900/80 rounded-lg p-0.5 text-[11px] font-mono">
-          <button id="lang-toggle-en" onclick="I18n.setLanguage('en')" class="px-2 py-0.5 rounded text-white bg-purple-600 font-bold shadow-sm transition">EN</button>
-          <button id="lang-toggle-zh" onclick="I18n.setLanguage('zh')" class="px-2 py-0.5 rounded text-purple-300 hover:text-white transition">中文</button>
+      <div class="flex items-center space-x-2.5">
+        <div class="flex items-center space-x-1 rounded-xl p-0.5 text-[11px] font-mono border" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
+          <button id="lang-toggle-en" onclick="I18n.setLanguage('en')" class="pressable px-2 py-1 rounded-lg text-white bg-emerald-600 font-bold shadow-sm transition">EN</button>
+          <button id="lang-toggle-zh" onclick="I18n.setLanguage('zh')" class="pressable px-2 py-1 rounded-lg transition">中文</button>
         </div>
 
-        <!-- GitHub Repo Star -->
-        <a href="https://github.com/aquarkgn/ohmyskills" target="_blank" rel="noopener" class="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-cosmos-900 hover:bg-cosmos-850 text-purple-200 hover:text-white border border-purple-900/80 transition">
+        <button id="themeToggleBtn" onclick="toggleAppTheme()" title="切换日光柔光 / 暗夜 Mica" class="pressable px-2.5 py-1.5 text-xs font-mono rounded-xl border transition flex items-center space-x-1" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
+          <i data-lucide="sun" id="themeToggleIcon" class="w-3.5 h-3.5 text-amber-500"></i>
+          <span id="themeToggleText" class="hidden sm:inline">日光柔光</span>
+        </button>
+
+        <a href="https://github.com/aquarkgn/ohmyskills" target="_blank" rel="noopener" class="pressable hidden sm:flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
           <i data-lucide="github" class="w-4 h-4"></i>
           <span>GitHub</span>
         </a>
 
-        <!-- Open Web App CTA -->
-        <a href="/app.html" class="px-3.5 py-2 text-xs font-bold rounded-lg bg-cosmos-900 hover:bg-cosmos-850 text-fuchsia-300 hover:text-white border border-purple-600/50 hover:border-purple-400 transition flex items-center space-x-1.5 whitespace-nowrap">
-          <i data-lucide="play" class="w-3.5 h-3.5 text-fuchsia-400"></i>
+        <a href="/app.html" class="pressable px-3.5 py-2 text-xs font-bold rounded-xl border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 transition flex items-center space-x-1.5 whitespace-nowrap" style="background: rgba(16, 185, 129, 0.12);">
+          <i data-lucide="play" class="w-3.5 h-3.5"></i>
           <span data-i18n="nav.btn_open_app">Open Online App</span>
         </a>
 
-        <!-- Main CTA: Install CLI -->
-        <a href="#download" class="px-4 py-2 text-xs font-bold rounded-lg bg-gradient-to-r from-purple-600 via-violet-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-md shadow-purple-500/30 transition flex items-center space-x-1.5 whitespace-nowrap">
+        <a href="#download" class="pressable prism-cta-solid px-4 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-md shadow-emerald-500/25 transition flex items-center space-x-1.5 whitespace-nowrap">
           <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
           <span data-i18n="nav.btn_download">Install CLI</span>
         </a>
@@ -169,111 +398,111 @@
     <section class="text-center space-y-6 max-w-4xl mx-auto pt-6">
       
       <!-- Safe & Free Badge -->
-      <div class="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-300 text-xs font-semibold shadow-inner">
-        <i data-lucide="sparkles" class="w-4 h-4 text-purple-400"></i>
+      <div class="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-emerald-500/12 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold shadow-sm backdrop-blur-md">
+        <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
         <span data-i18n="hero.badge_private">100% Client-Side Sandbox</span>
-        <span class="text-purple-600">•</span>
+        <span class="opacity-50">•</span>
         <span data-i18n="hero.badge_free">Forever Free &amp; MIT</span>
-        <span class="text-purple-600">•</span>
+        <span class="opacity-50">•</span>
         <span data-i18n="hero.badge_zero_config">Zero Backend • 0 Data Ingress</span>
       </div>
 
       <!-- Main Headline -->
-      <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight max-w-5xl mx-auto">
+      <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight max-w-5xl mx-auto">
         <span data-i18n="hero.title_part1" class="inline-block">Master Your AI Agent Skills &amp; Rules.</span>
-        <span class="block mt-2 text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-fuchsia-300 to-indigo-300" data-i18n="hero.title_gradient">
+        <span class="block mt-2 text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-teal-500 to-sky-600 dark:from-emerald-400 dark:via-teal-300 dark:to-sky-400" data-i18n="hero.title_gradient">
           Zero Context Bloat. Zero Configuration Drift.
         </span>
       </h1>
 
       <!-- Subhead -->
-      <p data-i18n="hero.subtitle" class="text-sm sm:text-base text-purple-100/80 leading-relaxed max-w-2xl mx-auto">
-        The ultimate governance workbench for Cursor Rules, Claude Skills, Antigravity, and Windsurf. Perform instant AST linting, quantify per-turn token waste, compile modular meta-routers, and sync bi-directionally—100% private in your browser.
+      <p data-i18n="hero.subtitle" class="text-sm sm:text-base opacity-80 leading-relaxed max-w-2xl mx-auto">
+        The unified skill hub &amp; governance workbench for Cursor, Claude Code, Codex, and Antigravity. Sync one canonical skill library across editors, analyze session invocations, route skills on demand, and audit project rules—100% locally.
       </p>
 
       <!-- Action Buttons -->
       <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-        <a href="/app.html" class="px-6 py-3 text-sm font-bold rounded-xl bg-gradient-to-r from-purple-600 via-fuchsia-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white shadow-xl shadow-purple-500/30 transition flex items-center space-x-2">
+        <a href="/app.html" class="pressable prism-cta-solid px-6 py-3 text-sm font-bold rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-lg shadow-emerald-500/25 transition flex items-center space-x-2">
           <i data-lucide="layout" class="w-4 h-4"></i>
           <span data-i18n="hero.cta_open_app">Launch Online Workbench</span>
         </a>
-        <a href="#download" class="px-5 py-3 text-sm font-semibold rounded-xl bg-cosmos-900 hover:bg-cosmos-850 text-purple-200 border border-purple-900 hover:border-purple-500/50 transition flex items-center space-x-2">
-          <i data-lucide="terminal" class="w-4 h-4 text-purple-400"></i>
+        <a href="#download" class="pressable prism-glass-card !py-3 !px-5 text-sm font-semibold transition flex items-center space-x-2">
+          <i data-lucide="terminal" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
           <span data-i18n="nav.btn_download">Install Local CLI</span>
         </a>
-        <a href="#demos" class="px-5 py-3 text-sm font-semibold rounded-xl bg-cosmos-900 hover:bg-cosmos-850 text-purple-200 border border-purple-900 hover:border-purple-500/50 transition flex items-center space-x-2">
-          <i data-lucide="play-circle" class="w-4 h-4 text-purple-400"></i>
+        <a href="#demos" class="pressable prism-glass-card !py-3 !px-5 text-sm font-semibold transition flex items-center space-x-2">
+          <i data-lucide="play-circle" class="w-4 h-4 text-sky-600 dark:text-sky-400"></i>
           <span data-i18n="nav.demos">Explore Live Demos</span>
         </a>
       </div>
 
-      <!-- Fast Terminal Copy Box -->
-      <div class="max-w-xl mx-auto mt-6 bg-cosmos-900/90 border border-purple-900/80 rounded-2xl shadow-2xl overflow-hidden text-left">
-        <div class="bg-cosmos-950 px-4 py-2 border-b border-purple-900/80 flex items-center justify-between text-xs">
-          <div class="flex items-center space-x-2 text-purple-300/70">
-            <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80 inline-block"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80 inline-block"></span>
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80 inline-block"></span>
-            <span data-i18n="hero.terminal_title" class="text-[11px] font-mono ml-2">One-line local installation via terminal</span>
+      <!-- Fast Terminal Copy Box (核心主角卡 1：内部淡彩微光 + 同心圆角) -->
+      <div class="prism-glass-card prism-hero-emerald max-w-xl mx-auto mt-6 !p-2.5 text-left">
+        <div class="prism-glass-inner overflow-hidden border" style="background: var(--surface-sheet); border-color: var(--border-subtle);">
+          <div class="px-4 py-2 border-b flex items-center justify-between text-xs" style="border-color: var(--border-subtle);">
+            <div class="flex items-center space-x-2 opacity-75">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80 inline-block"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80 inline-block"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80 inline-block"></span>
+              <span data-i18n="hero.terminal_title" class="text-[11px] font-mono ml-2">One-line local installation via terminal</span>
+            </div>
+            <span class="text-[10px] font-mono text-emerald-600 dark:text-emerald-400">macOS / Linux / WSL</span>
           </div>
-          <span class="text-[10px] font-mono text-purple-400">macOS / Linux / WSL</span>
-        </div>
-        <div class="p-3.5 flex items-center justify-between font-mono text-xs text-slate-200">
-          <div class="flex items-center space-x-2 truncate">
-            <span class="text-purple-400 select-none">$</span>
-            <span id="install-command-text" class="text-slate-100 truncate">curl -fsSL https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh | bash</span>
+          <div class="p-3.5 flex items-center justify-between font-mono text-xs">
+            <div class="flex items-center space-x-2 truncate">
+              <span class="text-emerald-600 dark:text-emerald-400 select-none font-bold">$</span>
+              <span id="install-command-text" class="truncate selectable-body">curl -fsSL https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh | bash</span>
+            </div>
+            <button id="heroCopyCmdBtn" onclick="copyInstallCommand(this)" class="pressable px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 transition flex items-center space-x-1 text-[11px] font-semibold flex-shrink-0 ml-2">
+              <i id="copy-install-icon" data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span id="copy-install-label" data-i18n="hero.copy">Copy</span>
+            </button>
           </div>
-          <button onclick="copyInstallCommand()" class="px-2.5 py-1 rounded bg-purple-950/80 hover:bg-purple-900 text-purple-300 hover:text-white border border-purple-800/80 transition flex items-center space-x-1 text-[11px] flex-shrink-0 ml-2">
-            <i id="copy-install-icon" data-lucide="copy" class="w-3.5 h-3.5"></i>
-            <span id="copy-install-label" data-i18n="hero.copy">Copy</span>
-          </button>
         </div>
       </div>
 
       <!-- Supported Editor Logos Bar (Interactive Infinite Carousel) -->
-      <div class="pt-8 border-t border-purple-900/50 max-w-4xl mx-auto space-y-3">
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-1 text-purple-400/80">
+      <div class="pt-8 border-t max-w-4xl mx-auto space-y-3" style="border-color: var(--border-subtle);">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-1 opacity-80">
           <p data-i18n="hero.editors_bar_title" class="text-[11px] font-mono uppercase tracking-wider font-semibold">NATIVE SPECIFICATION SUPPORT FOR LEADING AI TOOLS &amp; EDITORS</p>
-          <span data-i18n="hero.editors_hint" class="text-[11px] font-mono text-purple-300/70">Hover to view prompt • Click to launch &amp; auto-run</span>
+          <span data-i18n="hero.editors_hint" class="text-[11px] font-mono">Hover to view prompt • Click to launch &amp; auto-run</span>
         </div>
         
-        <!-- Marquee Slider Container -->
         <div class="relative w-full overflow-hidden py-3 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
-          <div class="animate-marquee flex items-center space-x-4" id="editors-carousel-track">
-            <!-- Items injected by script or static duplication for seamless loop -->
-          </div>
+          <div class="animate-marquee flex items-center space-x-4" id="editors-carousel-track"></div>
         </div>
       </div>
 
     </section>
 
     <!-- SECTION: SHOWCASE & INTERACTIVE DEMOS -->
-    <section id="demos" class="space-y-10 border-t border-purple-900/60 pt-16">
+    <section id="demos" class="space-y-10 border-t pt-16" style="border-color: var(--border-subtle);">
       <div class="text-center max-w-2xl mx-auto space-y-3">
-        <span data-i18n="demos.kicker" class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-300 font-semibold uppercase border border-purple-500/30">Interactive Previews</span>
-        <h2 data-i18n="demos.title" class="text-2xl sm:text-3xl font-extrabold text-white">See OhMySkills in Action</h2>
-        <p data-i18n="demos.subtitle" class="text-xs sm:text-sm text-purple-200/70">Explore how OhMySkills gives deep multi-editor visibility, slashes token waste by 94%, and unifies cross-editor rule specifications.</p>
+        <span data-i18n="demos.kicker" class="text-[11px] font-mono px-3 py-1 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 font-semibold uppercase border border-sky-500/30">Interactive Previews</span>
+        <h2 data-i18n="demos.title" class="text-2xl sm:text-3xl font-extrabold">See OhMySkills in Action</h2>
+        <p data-i18n="demos.subtitle" class="text-xs sm:text-sm opacity-75">Explore how OhMySkills gives deep multi-editor visibility, slashes token waste by 94%, and unifies cross-editor rule specifications.</p>
       </div>
 
-      <!-- Demo Interactive Tabs -->
+      <!-- Demo Interactive Tabs (水滴表面张力分段滑块) -->
       <div class="max-w-5xl mx-auto space-y-6">
-        <div class="flex items-center justify-center space-x-2 bg-cosmos-900/90 border border-purple-900/80 p-1.5 rounded-2xl max-w-lg mx-auto text-xs font-medium">
-          <button id="tab-btn-analytics" onclick="switchDemoTab('analytics')" class="px-4 py-2 rounded-xl bg-purple-600 text-white font-semibold shadow-sm transition flex items-center space-x-1.5">
+        <div id="demoSegGroup" class="prism-seg-group flex items-center justify-center max-w-xl mx-auto text-xs font-medium">
+          <div id="demoSegThumb" class="prism-seg-thumb"></div>
+          <button id="tab-btn-analytics" onclick="switchDemoTab('analytics')" class="demo-tab-btn pressable flex-1 px-4 py-2 rounded-xl text-white font-semibold transition flex items-center justify-center space-x-1.5">
             <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i>
             <span data-i18n="demos.tab_analytics">Multi-Editor Analytics</span>
           </button>
-          <button id="tab-btn-tokens" onclick="switchDemoTab('tokens')" class="px-4 py-2 rounded-xl text-purple-300 hover:text-white hover:bg-cosmos-850 transition flex items-center space-x-1.5">
+          <button id="tab-btn-tokens" onclick="switchDemoTab('tokens')" class="demo-tab-btn pressable flex-1 px-4 py-2 rounded-xl transition flex items-center justify-center space-x-1.5">
             <i data-lucide="zap" class="w-3.5 h-3.5"></i>
             <span data-i18n="demos.tab_tokens">Token Savings &amp; Linting</span>
           </button>
-          <button id="tab-btn-cross" onclick="switchDemoTab('cross')" class="px-4 py-2 rounded-xl text-purple-300 hover:text-white hover:bg-cosmos-850 transition flex items-center space-x-1.5">
+          <button id="tab-btn-cross" onclick="switchDemoTab('cross')" class="demo-tab-btn pressable flex-1 px-4 py-2 rounded-xl transition flex items-center justify-center space-x-1.5">
             <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
             <span data-i18n="demos.tab_cross">Cross-Editor Compiling</span>
           </button>
         </div>
 
-        <!-- TAB CONTENT 1: ANALYTICS MOCKUP -->
-        <div id="demo-pane-analytics" class="bg-cosmos-900 border border-purple-900/80 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl relative overflow-hidden">
+        <!-- TAB CONTENT 1: ANALYTICS MOCKUP (核心主角卡 2) -->
+        <div id="demo-pane-analytics" class="demo-pane-shell prism-glass-card prism-hero-amber p-6 sm:p-8 space-y-6 relative overflow-hidden">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-purple-900/60 pb-5 gap-4">
             <div>
               <div class="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/30 text-[11px] font-mono mb-1.5">
@@ -658,26 +887,118 @@
 
   <!-- Page Interactivity Scripts -->
   <script>
+    const PRISM_DROPLET = { k: 340, c: 16 };
+    let segX = 0, segW = 0, segV = 0, segTargetX = 0, segTargetW = 0, segRaf = 0, segLast = 0;
+
+    function glideDemoSegThumb(btnEl, immediate = false) {
+      const thumb = document.getElementById('demoSegThumb');
+      const group = document.getElementById('demoSegGroup');
+      if (!thumb || !group || !btnEl) return;
+      const gRect = group.getBoundingClientRect();
+      const bRect = btnEl.getBoundingClientRect();
+      segTargetX = bRect.left - gRect.left - 4;
+      segTargetW = bRect.width;
+      if (immediate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        segX = segTargetX; segW = segTargetW; segV = 0;
+        thumb.style.width = `${segW.toFixed(1)}px`;
+        thumb.style.transform = `translate3d(${segX.toFixed(2)}px, 0, 0)`;
+        return;
+      }
+      if (!segW) { segX = segTargetX; segW = segTargetW; }
+      if (!segRaf) {
+        segLast = performance.now();
+        segRaf = requestAnimationFrame(function step(now) {
+          const dt = Math.min(0.032, (now - segLast) / 1000);
+          segLast = now;
+          const f = -PRISM_DROPLET.k * (segX - segTargetX) - PRISM_DROPLET.c * segV;
+          segV += f * dt;
+          segX += segV * dt;
+          segW += (segTargetW - segW) * Math.min(1, dt * 16);
+          const stretch = 1 + Math.min(0.28, Math.abs(segV) * 0.00045);
+          const squash = 1 / Math.sqrt(stretch);
+          thumb.style.width = `${segW.toFixed(1)}px`;
+          thumb.style.transform = `translate3d(${segX.toFixed(2)}px, 0, 0) scaleX(${stretch.toFixed(3)}) scaleY(${squash.toFixed(3)})`;
+          if (Math.abs(segX - segTargetX) < 0.25 && Math.abs(segV) < 1.2) {
+            segX = segTargetX; segW = segTargetW; segV = 0; segRaf = 0;
+            thumb.style.width = `${segW.toFixed(1)}px`;
+            thumb.style.transform = `translate3d(${segX.toFixed(2)}px, 0, 0) scale(1)`;
+            return;
+          }
+          segRaf = requestAnimationFrame(step);
+        });
+      }
+    }
+
+    function launchDroplet(fromEl, toEl) {
+      if (!fromEl || !toEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const r1 = fromEl.getBoundingClientRect();
+      const r2 = toEl.getBoundingClientRect();
+      const sx = r1.left + r1.width / 2;
+      const sy = r1.top + r1.height / 2;
+      const ex = (r2.width ? r2.left + r2.width / 2 : window.innerWidth - 80);
+      const ey = (r2.height ? r2.top + r2.height / 2 : 56);
+      const drop = document.createElement('div');
+      drop.className = 'prism-flight-drop';
+      drop.style.left = sx + 'px';
+      drop.style.top = sy + 'px';
+      document.body.appendChild(drop);
+      const start = performance.now();
+      const dur = 340;
+      requestAnimationFrame(function frame(now) {
+        const t = Math.min(1, (now - start) / dur);
+        const ease = 1 - Math.pow(1 - t, 3);
+        const arc = -40 * Math.sin(Math.PI * t);
+        const dx = (ex - sx) * ease;
+        const dy = (ey - sy) * ease + arc;
+        drop.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${(1 - 0.3 * t).toFixed(2)})`;
+        drop.style.opacity = t > 0.85 ? String((1 - t) / 0.15) : '1';
+        if (t < 1) requestAnimationFrame(frame);
+        else { drop.remove(); triggerEmeraldSparkle(fromEl); }
+      });
+    }
+
+    function triggerEmeraldSparkle(anchorEl) {
+      if (!anchorEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const rect = anchorEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      for (let i = 0; i < 6; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'prism-sparkle-dot';
+        const angle = (Math.PI * 2 * i) / 6 + (Math.random() * 0.3);
+        const dist = 16 + Math.random() * 14;
+        dot.style.left = cx + 'px';
+        dot.style.top = cy + 'px';
+        dot.style.setProperty('--tx', (Math.cos(angle) * dist).toFixed(1) + 'px');
+        dot.style.setProperty('--ty', (Math.sin(angle) * dist).toFixed(1) + 'px');
+        document.body.appendChild(dot);
+        setTimeout(() => dot.remove(), 380);
+      }
+    }
+
     const Toast = {
       show(message, type = 'info', duration = 3000) {
         const container = document.getElementById('toast-container');
         if (!container) return;
         const toast = document.createElement('div');
-        toast.className = `pointer-events-auto flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-medium border shadow-2xl backdrop-blur-md transition-all duration-300 transform translate-y-2 opacity-0 bg-purple-950/95 border-purple-500/50 text-purple-200`;
-        toast.innerHTML = `<i data-lucide="check" class="w-4 h-4 flex-shrink-0"></i><span>${message}</span>`;
+        toast.className = `pointer-events-auto flex items-center space-x-2 px-4 py-2.5 rounded-2xl text-xs font-medium border shadow-xl backdrop-blur-xl transition-all duration-200 transform translate-y-2 opacity-0`;
+        toast.style.background = 'var(--surface-sheet)';
+        toast.style.borderColor = 'var(--glass-rim)';
+        toast.style.color = 'var(--ink-primary)';
+        toast.innerHTML = `<i data-lucide="check" class="w-4 h-4 text-emerald-500 flex-shrink-0"></i><span>${message}</span>`;
         container.appendChild(toast);
         if (window.lucide) lucide.createIcons();
         requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
         setTimeout(() => {
           toast.classList.add('opacity-0', 'translate-x-4');
-          setTimeout(() => toast.remove(), 300);
+          setTimeout(() => toast.remove(), 240);
         }, duration);
       },
       success(msg, duration) { this.show(msg, 'success', duration); },
       info(msg, duration) { this.show(msg, 'info', duration); }
     };
 
-    async function copyInstallCommand() {
+    async function copyInstallCommand(btnEl) {
       const text = document.getElementById('install-command-text').textContent;
       await navigator.clipboard.writeText(text);
       const icon = document.getElementById('copy-install-icon');
@@ -685,6 +1006,7 @@
       if (icon) icon.setAttribute('data-lucide', 'check');
       if (label) label.textContent = I18n.t('hero.copied');
       if (window.lucide) lucide.createIcons();
+      launchDroplet(btnEl || document.getElementById('heroCopyCmdBtn'), document.getElementById('toast-container'));
       Toast.success(I18n.t('hero.copied'));
       setTimeout(() => {
         if (icon) icon.setAttribute('data-lucide', 'copy');
@@ -700,10 +1022,11 @@
         const pane = document.getElementById(`demo-pane-${t}`);
         if (btn && pane) {
           if (t === tab) {
-            btn.className = "px-4 py-2 rounded-xl bg-purple-600 text-white font-semibold shadow-sm transition flex items-center space-x-1.5";
+            btn.className = "demo-tab-btn pressable flex-1 px-4 py-2 rounded-xl text-white font-semibold transition flex items-center justify-center space-x-1.5";
+            glideDemoSegThumb(btn);
             pane.classList.remove('hidden');
           } else {
-            btn.className = "px-4 py-2 rounded-xl text-purple-300 hover:text-white hover:bg-cosmos-850 transition flex items-center space-x-1.5";
+            btn.className = "demo-tab-btn pressable flex-1 px-4 py-2 rounded-xl opacity-75 hover:opacity-100 transition flex items-center justify-center space-x-1.5";
             pane.classList.add('hidden');
           }
         }
@@ -835,9 +1158,55 @@
       }
     }
 
+    function getStoredTheme() {
+      try {
+        return localStorage.getItem('ohmyskills_theme') || 'light';
+      } catch (e) {
+        return 'light';
+      }
+    }
+
+    function applyTheme(theme) {
+      const root = document.documentElement;
+      const icon = document.getElementById('themeToggleIcon');
+      const text = document.getElementById('themeToggleText');
+      if (theme === 'light') {
+        root.classList.remove('dark');
+        root.classList.add('light');
+        root.setAttribute('data-theme', 'light');
+        if (text) text.textContent = '日光柔光';
+        if (icon) {
+          icon.setAttribute('data-lucide', 'sun');
+          icon.className = 'w-3.5 h-3.5 text-amber-500';
+        }
+      } else {
+        root.classList.remove('light');
+        root.classList.add('dark');
+        root.setAttribute('data-theme', 'dark');
+        if (text) text.textContent = '暗夜 Mica';
+        if (icon) {
+          icon.setAttribute('data-lucide', 'moon');
+          icon.className = 'w-3.5 h-3.5 text-sky-400';
+        }
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleAppTheme() {
+      const isLight = document.documentElement.classList.contains('light');
+      const target = isLight ? 'dark' : 'light';
+      try {
+        localStorage.setItem('ohmyskills_theme', target);
+      } catch (e) {}
+      applyTheme(target);
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
       I18n.init();
+      applyTheme(getStoredTheme());
       renderEditorsCarousel();
+      const activeDemoBtn = document.getElementById('tab-btn-analytics');
+      if (activeDemoBtn) glideDemoSegThumb(activeDemoBtn, true);
       if (window.lucide) lucide.createIcons();
     });
   </script>

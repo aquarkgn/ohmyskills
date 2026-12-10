@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-CN" class="dark scroll-smooth">
+<html lang="zh-CN" class="light scroll-smooth" data-theme="light">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OhMySkills ⚡ AI 技能与会话调用本地功能主页 • Local Workbench</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>OhMySkills - AI 技能与会话调用本地功能主页 • Local Workbench</title>
   <meta name="description" content="OhMySkills 本地离线技能管理、场景提示词指南与多端会话调用分析控制台。">
   
   <!-- Favicons -->
@@ -36,16 +38,16 @@
               800: '#065f46'
             },
             dark: {
-              950: '#060a12',
-              900: '#0a101d',
-              850: '#0f1728',
-              800: '#162238',
-              700: '#213352'
+              950: '#0A0D12',
+              900: '#111622',
+              850: '#161D2B',
+              800: '#1C2638',
+              700: '#27354D'
             }
           },
           fontFamily: {
-            sans: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'Arial', 'sans-serif'],
-            mono: ['JetBrains Mono', 'Fira Code', 'Menlo', 'Monaco', 'Courier New', 'monospace']
+            sans: ['"Noto Sans SC"', '"Source Han Sans SC"', 'sans-serif'],
+            mono: ['"Noto Sans SC"', '"Source Han Sans SC"', 'monospace']
           }
         }
       }
@@ -53,502 +55,660 @@
   </script>
 
   <style>
-    /* Industrial Terminal Grid & Ambient Glow */
-    .bg-stellar-grid {
-      background-size: 36px 36px;
-      background-image: 
-        linear-gradient(to right, rgba(16, 185, 129, 0.04) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(16, 185, 129, 0.04) 1px, transparent 1px);
-    }
-    .glow-stellar {
-      background: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.16) 0%, rgba(6, 182, 212, 0.06) 40%, rgba(6, 10, 18, 0) 70%);
-    }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #0a101d; }
-    ::-webkit-scrollbar-thumb { background: #213352; border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: #059669; }
+    /* ========================================================================= */
+    /* L0 防套壳底座 × 光棱 Prism 空间液态光学双模式令牌 (desktop-workbench)      */
+    /* ========================================================================= */
+    :root {
+      --font-sans: "Noto Sans SC", "Source Han Sans SC", sans-serif;
+      --sat: env(safe-area-inset-top, 14px);
+      --sab: env(safe-area-inset-bottom, 16px);
 
-    /* Fused Skill Card & Smooth Hover Expansion */
-    .fused-skill-card {
-      background: #0d1527;
-      border: 1px solid rgba(51, 65, 85, 0.7);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+      /* === 日光空间液态光学 (Default Daylight 四极柔光底场) === */
+      --ambient-light-field:
+        radial-gradient(58% 64% at 18% 20%, rgba(56, 152, 255, 0.30) 0%, transparent 62%),
+        radial-gradient(54% 58% at 84% 22%, rgba(255, 166, 108, 0.26) 0%, transparent 60%),
+        radial-gradient(58% 60% at 52% 86%, rgba(36, 200, 150, 0.28) 0%, transparent 64%),
+        radial-gradient(46% 52% at 88% 82%, rgba(138, 122, 248, 0.16) 0%, transparent 58%),
+        #DCE7F5;
+
+      --ink-primary: #0B1320;
+      --ink-secondary: #475569;
+      --ink-muted: #64748B;
+
+      /* 80% 无色清透辅助卡：中心通透、顶左 1.5px 镜面亮棱、同色焦散彩影 */
+      --glass-neutral-bg: linear-gradient(154deg, rgba(255,255,255,0.68) 0%, rgba(240,248,255,0.34) 52%, rgba(255,255,255,0.56) 100%);
+      --glass-sidebar-bg: linear-gradient(180deg, rgba(255,255,255,0.64) 0%, rgba(235,244,255,0.46) 100%);
+      --glass-rim: rgba(255, 255, 255, 0.94);
+      --glass-bevel: inset 0 1.6px 0 rgba(255, 255, 255, 0.98), inset 1.4px 0 0 rgba(255, 255, 255, 0.85);
+      --glass-caustic-blue: 0 20px 44px -14px rgba(14, 165, 233, 0.24), 0 6px 16px rgba(10, 28, 64, 0.08);
+      --glass-caustic-emerald: 0 22px 48px -14px rgba(16, 185, 129, 0.26), 0 6px 16px rgba(10, 28, 64, 0.08);
+      --glass-caustic-amber: 0 22px 48px -14px rgba(245, 158, 11, 0.24), 0 6px 16px rgba(10, 28, 64, 0.08);
+
+      /* 20% 核心主角卡内部微光（二八配色法则） */
+      --glass-hero-emerald:
+        radial-gradient(85% 90% at 24% 24%, rgba(52, 211, 153, 0.24) 0%, transparent 72%),
+        var(--glass-neutral-bg);
+      --glass-hero-amber:
+        radial-gradient(85% 90% at 78% 24%, rgba(251, 146, 60, 0.22) 0%, transparent 72%),
+        var(--glass-neutral-bg);
+
+      /* 数学同心圆角 R_inner = max(0, R_outer - Padding) */
+      --r-outer: 28px;
+      --pad-card: 10px;
+      --r-inner: 18px;
+      --r-chip: 12px;
+
+      --surface-sheet: rgba(244, 249, 255, 0.90);
+      --surface-input: rgba(255, 255, 255, 0.72);
+      --surface-subtle: rgba(255, 255, 255, 0.48);
+      --border-subtle: rgba(15, 23, 42, 0.10);
+      --scrollbar-thumb: rgba(100, 116, 139, 0.35);
+    }
+
+    [data-theme="dark"], html.dark {
+      /* === 暗夜 Obsidian Mica（无点阵网格、无刺眼绿霓虹） === */
+      --ambient-light-field:
+        radial-gradient(56% 62% at 20% 22%, rgba(14, 165, 233, 0.16) 0%, transparent 64%),
+        radial-gradient(52% 58% at 82% 76%, rgba(16, 185, 129, 0.13) 0%, transparent 64%),
+        radial-gradient(44% 48% at 78% 18%, rgba(56, 189, 248, 0.10) 0%, transparent 60%),
+        #0A0D12;
+
+      --ink-primary: #F8FAFC;
+      --ink-secondary: #94A3B8;
+      --ink-muted: #64748B;
+
+      --glass-neutral-bg: linear-gradient(154deg, rgba(255,255,255,0.09) 0%, rgba(20,26,38,0.62) 52%, rgba(255,255,255,0.05) 100%);
+      --glass-sidebar-bg: linear-gradient(180deg, rgba(22,29,43,0.72) 0%, rgba(14,19,29,0.78) 100%);
+      --glass-rim: rgba(255, 255, 255, 0.18);
+      --glass-bevel: inset 0 1.4px 0 rgba(255, 255, 255, 0.28), inset 1px 0 0 rgba(255, 255, 255, 0.16);
+      --glass-caustic-blue: 0 24px 56px -14px rgba(0, 0, 0, 0.65), 0 10px 26px -8px rgba(14, 165, 233, 0.22);
+      --glass-caustic-emerald: 0 24px 56px -14px rgba(0, 0, 0, 0.65), 0 10px 26px -8px rgba(16, 185, 129, 0.24);
+      --glass-caustic-amber: 0 24px 56px -14px rgba(0, 0, 0, 0.65), 0 10px 26px -8px rgba(245, 158, 11, 0.22);
+
+      --glass-hero-emerald:
+        radial-gradient(85% 90% at 24% 24%, rgba(16, 185, 129, 0.20) 0%, transparent 72%),
+        var(--glass-neutral-bg);
+      --glass-hero-amber:
+        radial-gradient(85% 90% at 78% 24%, rgba(245, 158, 11, 0.18) 0%, transparent 72%),
+        var(--glass-neutral-bg);
+
+      --surface-sheet: rgba(16, 20, 29, 0.92);
+      --surface-input: rgba(255, 255, 255, 0.06);
+      --surface-subtle: rgba(255, 255, 255, 0.05);
+      --border-subtle: rgba(255, 255, 255, 0.12);
+      --scrollbar-thumb: rgba(148, 163, 184, 0.25);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      height: 100%;
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -webkit-text-size-adjust: 100%;
+      color: var(--ink-primary);
+      background: var(--ambient-light-field);
+    }
+
+    body {
+      min-height: 100dvh;
+      height: 100dvh;
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      overscroll-behavior: none;
+      color: var(--ink-primary);
+      background: var(--ambient-light-field) !important;
+      overflow: hidden;
+    }
+
+    button, a, nav, aside, [role="button"], [role="tab"] {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: manipulation;
+    }
+
+    .selectable-body, .select-text, pre, code {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    input, textarea, select {
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.5;
+      color: var(--ink-primary);
+      background: var(--surface-input);
+      border: 1.2px solid var(--border-subtle);
+      border-radius: var(--r-chip);
+      outline: none;
+      transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: rgba(16, 185, 129, 0.65) !important;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16) !important;
+    }
+
+    .scroll-contain {
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tap-target {
+      min-width: 44px;
+      min-height: 44px;
+    }
+    .pressable {
+      transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease;
+    }
+    .pressable:active {
+      transform: scale(0.96);
+      opacity: 0.90;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(16, 185, 129, 0.55); }
+
+    /* ========================================================================= */
+    /* 立体液态玻璃核心组件 & 数学同心圆角                                       */
+    /* ========================================================================= */
+    .prism-glass-card {
+      border-radius: var(--r-outer);
+      padding: var(--pad-card);
+      background: var(--glass-neutral-bg);
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border: 1.4px solid var(--glass-rim);
+      box-shadow: var(--glass-bevel), var(--glass-caustic-blue);
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 200ms ease;
+    }
+    .prism-glass-inner {
+      border-radius: var(--r-inner);
+    }
+    .prism-hero-emerald {
+      background: var(--glass-hero-emerald) !important;
+      box-shadow: var(--glass-bevel), var(--glass-caustic-emerald) !important;
+    }
+    .prism-hero-amber {
+      background: var(--glass-hero-amber) !important;
+      box-shadow: var(--glass-bevel), var(--glass-caustic-amber) !important;
+    }
+    @supports (corner-shape: squircle) {
+      .prism-glass-card, .prism-glass-inner { corner-shape: squircle; }
+    }
+
+    /* 左侧 Mica 导航栏 */
+    .app-sidebar {
+      background: var(--glass-sidebar-bg) !important;
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border-right: 1.2px solid var(--glass-rim) !important;
+      box-shadow: var(--glass-bevel);
+      transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1), padding 220ms ease;
+    }
+    .app-sidebar.collapsed {
+      width: 72px !important;
+      padding-left: 0.625rem !important;
+      padding-right: 0.625rem !important;
+    }
+    .app-sidebar.collapsed .sidebar-label,
+    .app-sidebar.collapsed .sidebar-brand-text,
+    .app-sidebar.collapsed #editorSidebarSubmenu {
+      display: none !important;
+    }
+    .app-sidebar.collapsed .sidebar-item {
+      justify-content: center;
+      padding-left: 0.5rem;
+      padding-right: 0.5rem;
+    }
+    .sidebar-subitem {
+      border-radius: 10px;
+      color: var(--ink-secondary);
+      transition: color 150ms ease, background-color 150ms ease;
+    }
+    .sidebar-subitem:hover {
+      background-color: var(--surface-subtle);
+      color: var(--ink-primary);
+    }
+    .sidebar-subitem.active {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(14, 165, 233, 0.10));
+      color: #047857 !important;
+      font-weight: 700;
+      border: 1px solid rgba(16, 185, 129, 0.30);
+    }
+    [data-theme="dark"] .sidebar-subitem.active,
+    html.dark .sidebar-subitem.active {
+      color: #6ee7b7 !important;
+    }
+    .sidebar-nav-shell {
+      position: relative;
+    }
+    .sidebar-droplet-pill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 44px;
+      border-radius: var(--r-chip);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.20), rgba(14, 165, 233, 0.14));
+      border: 1.2px solid rgba(16, 185, 129, 0.40);
+      box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, 0.65), 0 8px 20px -6px rgba(16, 185, 129, 0.28);
+      pointer-events: none;
+      z-index: 0;
+      will-change: transform;
+    }
+    .sidebar-item {
+      position: relative;
+      z-index: 1;
+      min-height: 44px;
+      border-radius: var(--r-chip);
+      color: var(--ink-secondary);
+      transition: color 180ms ease, background-color 180ms ease;
+    }
+    .sidebar-item:hover {
+      background-color: var(--surface-subtle);
+      color: var(--ink-primary);
+    }
+    .sidebar-item.active {
+      color: #047857 !important;
+      font-weight: 700;
+    }
+    [data-theme="dark"] .sidebar-item.active,
+    html.dark .sidebar-item.active {
+      color: #6ee7b7 !important;
+    }
+
+    /* 分段 Tab 水滴表面张力滑块容器 */
+    .prism-seg-group {
+      position: relative;
+      background: var(--surface-subtle);
+      border: 1.2px solid var(--glass-rim);
+      border-radius: 14px;
+      padding: 4px;
+      box-shadow: var(--glass-bevel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .prism-seg-thumb {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      height: calc(100% - 8px);
+      border-radius: 10px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, 0.45), 0 8px 20px -6px rgba(16, 185, 129, 0.45);
+      pointer-events: none;
+      z-index: 0;
+      will-change: transform, width;
+    }
+
+    /* ========================================================================= */
+    /* 动态渲染卡片与双模式无缝适配 (覆盖 analytics.js 生成的旧类)                 */
+    /* ========================================================================= */
+    .fused-skill-card,
+    .session-history-card,
+    .session-tree-node,
+    .session-turn-card,
+    #tab-view-guide > div,
+    #tab-view-faq > div,
+    #cold-start-onboarding,
+    #ohmyskills-top-banner,
+    #sponsor-top-banner,
+    .prism-surface-card {
+      background: var(--glass-neutral-bg) !important;
+      backdrop-filter: blur(26px) saturate(185%) !important;
+      -webkit-backdrop-filter: blur(26px) saturate(185%) !important;
+      border: 1.4px solid var(--glass-rim) !important;
+      border-radius: var(--r-outer) !important;
+      box-shadow: var(--glass-bevel), var(--glass-caustic-blue) !important;
+      color: var(--ink-primary);
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 200ms ease;
     }
     .fused-skill-card:hover {
-      border-color: rgba(16, 185, 129, 0.7);
-      box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(16, 185, 129, 0.25);
+      border-color: rgba(16, 185, 129, 0.58) !important;
+      box-shadow: var(--glass-bevel), var(--glass-caustic-emerald) !important;
       transform: translateY(-2px);
     }
     .fused-card-hover-panel {
-      transition: max-height 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease-in-out, padding 0.25s ease-in-out;
+      transition: max-height 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease-in-out, padding 180ms ease-in-out;
     }
 
-    /* ========================================================================= */
-    /* LIGHT THEME (明亮主题 - SOFT CLOUD 柔和现代 SaaS 体系，对标 Cockpit Tools) */
-    /* ========================================================================= */
-    html.light {
-      background-color: #f4f6fa !important;
-      color: #1e293b !important;
-      color-scheme: light;
-    }
-    html.light body {
-      background-color: #f4f6fa !important;
-      color: #1e293b !important;
-    }
-
-    /* 1. 彻底移除刺眼的网格与荧光光斑，保持纯净温和的冷灰底色 */
-    html.light .bg-stellar-grid,
-    html.light .glow-stellar {
-      display: none !important;
-      opacity: 0 !important;
-      visibility: hidden !important;
-    }
-    html.light [class*="bg-[#060a12]"],
-    html.light [class*="bg-[#080d1a]"],
-    html.light [class*="bg-[#0a101d]"] {
-      background-color: #f4f6fa !important;
-    }
-
-    /* 2. 最顶部离线终端提示条：极简淡雅浅色化 */
-    html.light [class*="from-emerald-950"] {
-      background: #f8fafc !important;
-      border-bottom: 1px solid #e2e8f0 !important;
-      color: #475569 !important;
-      box-shadow: none !important;
-    }
-    html.light [class*="from-emerald-950"] .text-white {
-      color: #0f172a !important;
-    }
-    html.light [class*="from-emerald-950"] [class*="text-emerald-300"],
-    html.light [class*="from-emerald-950"] [class*="text-emerald-400"] {
-      color: #047857 !important;
-    }
-    html.light [class*="from-emerald-950"] [class*="text-slate-300"],
-    html.light [class*="from-emerald-950"] [class*="text-slate-400"] {
-      color: #64748b !important;
-    }
-    html.light [class*="from-emerald-950"] [class*="bg-emerald-500/20"] {
-      background-color: #ecfdf5 !important;
-      border-color: #a7f3d0 !important;
-      color: #047857 !important;
-    }
-
-    /* 3. 顶栏 Header：极简高透白、极微阴影、精致圆角按钮 */
-    html.light header {
-      background-color: rgba(255, 255, 255, 0.96) !important;
-      border-bottom: 1px solid rgba(226, 232, 240, 0.9) !important;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
-    }
-    html.light header [class*="text-white"] {
-      color: #0f172a !important;
-    }
-    html.light header [class*="text-emerald-400"] {
-      color: #059669 !important;
-    }
-    html.light header nav,
-    html.light nav.bg-dark-900 {
-      background-color: #f1f5f9 !important;
-      border: 1px solid #e2e8f0 !important;
-    }
-    html.light .nav-tab-btn:not(.bg-brand-600) {
-      color: #475569 !important;
-    }
-    html.light .nav-tab-btn:not(.bg-brand-600):hover {
-      background-color: #e2e8f0 !important;
-      color: #0f172a !important;
-    }
-    html.light .nav-tab-btn.bg-brand-600 {
-      background-color: #10b981 !important;
-      color: #ffffff !important;
-      box-shadow: 0 2px 4px rgba(16, 185, 129, 0.25) !important;
-    }
-    html.light header button,
-    html.light header a {
-      background-color: #ffffff !important;
-      border: 1px solid #cbd5e1 !important;
-      color: #334155 !important;
-    }
-    html.light header button:hover,
-    html.light header a:hover {
-      background-color: #f8fafc !important;
-      color: #0f172a !important;
-      border-color: #94a3b8 !important;
-    }
-
-    /* 4. 主卡片体系：大圆角 16px、纯白、弥散浅阴影、超浅描边，对标图 1 */
+    /* 日光模式语义映射 (防止 analytics.js 的 bg-dark-* / text-white 出现白底黑字或黑框穿帮) */
+    html.light .bg-dark-950,
+    html.light .bg-dark-900,
+    html.light .bg-dark-850,
+    html.light .bg-dark-800,
+    html.light [class*="bg-dark-950/"],
+    html.light [class*="bg-dark-900/"],
+    html.light [class*="bg-dark-850/"],
     html.light [class*="bg-[#0e1626]"],
     html.light [class*="bg-[#0d1527]"],
     html.light [class*="bg-[#121c32]"],
-    html.light [class*="bg-dark-900"],
-    html.light .fused-skill-card,
-    html.light .session-history-card,
-    html.light .session-tree-node,
-    html.light #tab-view-guide > div,
-    html.light #tab-view-faq > div {
-      background-color: #ffffff !important;
-      border: 1px solid rgba(226, 232, 240, 0.9) !important;
-      border-radius: 16px !important;
-      box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 2px 6px -1px rgba(15, 23, 42, 0.02) !important;
+    html.light [class*="bg-[#060a12]"],
+    html.light [class*="bg-[#080d1a]"],
+    html.light [class*="bg-[#0a101d]"] {
+      background: var(--surface-subtle) !important;
+      border-color: var(--border-subtle) !important;
+      color: var(--ink-primary) !important;
     }
-    html.light .fused-skill-card:hover {
-      border-color: #10b981 !important;
-      box-shadow: 0 16px 32px -4px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(16, 185, 129, 0.2) !important;
-      transform: translateY(-2px);
+    html.light [class*="border-dark-"],
+    html.light [class*="border-slate-800"],
+    html.light [class*="border-slate-700"] {
+      border-color: var(--border-subtle) !important;
     }
-
-    /* 5. 嵌入式子容器（描述框、提示词气泡、时间线、参数框） */
-    html.light [class*="bg-dark-950"],
-    html.light [class*="bg-dark-850"],
-    html.light [class*="bg-dark-800"] {
-      background-color: #f8fafc !important;
-      border-color: #e2e8f0 !important;
-      color: #1e293b !important;
-    }
-    html.light [class*="bg-dark-950/"],
-    html.light [class*="bg-dark-900/"],
-    html.light [class*="bg-dark-850/"] {
-      background-color: #f8fafc !important;
-      border-color: #e2e8f0 !important;
-    }
-    html.light [class*="border-dark-800"],
-    html.light [class*="border-dark-700"],
-    html.light [class*="border-slate-800"] {
-      border-color: #e2e8f0 !important;
-    }
-
-    /* 6. 核心指标数字与单位优化 */
-    html.light [id^="stat-analytics-"] {
-      font-weight: 800 !important;
-    }
-    html.light #stat-analytics-total { color: #0f172a !important; }
-    html.light #stat-analytics-editors { color: #0284c7 !important; }
-    html.light #stat-analytics-skills { color: #059669 !important; }
     html.light #hud-editor-logos {
-      background-color: #f8fafc !important;
-      border-color: #e2e8f0 !important;
+      background: var(--surface-subtle) !important;
+      border-color: var(--border-subtle) !important;
       box-shadow: none !important;
     }
 
-    /* 7. 状态徽章与药丸全面重构（浅柔底色 + 深饱和高对比文字，彻底根除“文字看不清”） */
-    /* 绿色标签（Three Dimensions / 自定义技能 / 活跃指标） */
+    /* 7. 状态徽章与药丸（高对比光学通透胶囊） */
+    html.light [class*="text-brand-300"],
+    html.light [class*="text-brand-400"],
+    html.light [class*="text-emerald-200"],
     html.light [class*="text-emerald-300"],
     html.light [class*="text-emerald-400"] {
-      color: #047857 !important; /* 深翡翠绿，对比度 7.2:1 */
-    }
-    html.light [class*="bg-emerald-500/"] {
-      background-color: #ecfdf5 !important;
-      border-color: #a7f3d0 !important;
-    }
-    html.light [class*="bg-emerald-500/10"] {
-      background-color: #ecfdf5 !important;
-      border-color: #a7f3d0 !important;
       color: #047857 !important;
     }
+    html.light [class*="bg-brand-500/"],
+    html.light [class*="bg-brand-600/"],
+    html.light [class*="bg-emerald-500/"],
+    html.light [class*="bg-emerald-600/"] {
+      background-color: rgba(236, 253, 245, 0.78) !important;
+      border-color: rgba(16, 185, 129, 0.35) !important;
+      color: #047857 !important;
+    }
+    html.light [class*="bg-brand-500/"]:hover,
+    html.light [class*="bg-brand-600/"]:hover {
+      background-color: #059669 !important;
+      border-color: #059669 !important;
+      color: #ffffff !important;
+    }
+    html.light [class*="bg-brand-500/"]:hover *,
+    html.light [class*="bg-brand-600/"]:hover * {
+      color: #ffffff !important;
+    }
     html.light [class*="bg-emerald-500"]:not([class*="/"]):not(.bg-brand-600) {
-      background-color: #10b981 !important;
+      background-color: #059669 !important;
       color: #ffffff !important;
     }
 
-    /* 紫色标签（内置技能 / 会话匹配数 / 官方规则） */
     html.light [class*="text-purple-300"],
     html.light [class*="text-purple-400"] {
-      color: #6d28d9 !important; /* 深紫罗兰色，对比度 7.8:1 */
+      color: #4338ca !important;
     }
     html.light [class*="bg-purple-500/"] {
-      background-color: #f5f3ff !important;
-      border-color: #ddd6fe !important;
+      background-color: rgba(238, 242, 255, 0.78) !important;
+      border-color: rgba(129, 140, 248, 0.35) !important;
     }
 
-    /* 蓝青标签（会话详情 / 次级状态 / 双语模式） */
+    html.light [class*="text-cyan-200"],
     html.light [class*="text-cyan-300"],
     html.light [class*="text-cyan-400"] {
-      color: #0369a1 !important; /* 深海蓝，对比度 7.1:1 */
+      color: #0369a1 !important;
     }
-    html.light [class*="bg-cyan-500/"] {
-      background-color: #f0f9ff !important;
-      border-color: #bae6fd !important;
+    html.light [class*="bg-cyan-500/"],
+    html.light [class*="bg-cyan-950/"] {
+      background-color: rgba(240, 249, 255, 0.78) !important;
+      border-color: rgba(14, 165, 233, 0.32) !important;
+      color: #0369a1 !important;
     }
 
-    /* 琥珀暖色（赞助 / 提示） */
     html.light [class*="text-amber-300"],
     html.light [class*="text-amber-400"] {
-      color: #b45309 !important; /* 深琥珀棕，对比度 6.9:1 */
+      color: #b45309 !important;
     }
     html.light [class*="bg-amber-500/"] {
-      background-color: #fffbeb !important;
-      border-color: #fde68a !important;
+      background-color: rgba(255, 251, 235, 0.80) !important;
+      border-color: rgba(245, 158, 11, 0.35) !important;
     }
 
-    /* 红色标签（中转站等） */
     html.light [class*="text-rose-300"],
     html.light [class*="text-rose-400"] {
       color: #be123c !important;
     }
     html.light [class*="bg-rose-500/"] {
-      background-color: #fff1f2 !important;
-      border-color: #fecdd3 !important;
+      background-color: rgba(255, 241, 242, 0.80) !important;
+      border-color: rgba(244, 63, 94, 0.30) !important;
     }
 
-    /* 靛蓝标签（Antigravity IDE / Cursor） */
     html.light [class*="text-indigo-300"],
     html.light [class*="text-indigo-400"] {
       color: #4338ca !important;
     }
     html.light [class*="bg-indigo-500/"] {
-      background-color: #eef2ff !important;
-      border-color: #c7d2fe !important;
+      background-color: rgba(238, 242, 255, 0.78) !important;
+      border-color: rgba(99, 102, 241, 0.30) !important;
     }
 
-    /* 天蓝标签（Devin） */
     html.light [class*="text-sky-300"],
     html.light [class*="text-sky-400"] {
       color: #0369a1 !important;
     }
     html.light [class*="bg-sky-500/"] {
-      background-color: #f0f9ff !important;
-      border-color: #bae6fd !important;
+      background-color: rgba(240, 249, 255, 0.78) !important;
+      border-color: rgba(14, 165, 233, 0.30) !important;
     }
 
-    /* 蓝绿标签（Grok CLI） */
     html.light [class*="text-teal-300"],
     html.light [class*="text-teal-400"] {
       color: #0f766e !important;
     }
     html.light [class*="bg-teal-500/"] {
-      background-color: #f0fdfa !important;
-      border-color: #99f6e4 !important;
+      background-color: rgba(240, 253, 250, 0.78) !important;
+      border-color: rgba(20, 184, 166, 0.32) !important;
     }
 
-    /* 紫罗兰标签（CodeBuddy） */
     html.light [class*="text-violet-300"],
     html.light [class*="text-violet-400"] {
-      color: #6d28d9 !important;
+      color: #4338ca !important;
     }
     html.light [class*="bg-violet-500/"] {
-      background-color: #f5f3ff !important;
-      border-color: #ddd6fe !important;
+      background-color: rgba(238, 242, 255, 0.78) !important;
+      border-color: rgba(99, 102, 241, 0.30) !important;
     }
 
-    /* 紫红标签（Copilot） */
     html.light [class*="text-fuchsia-300"],
     html.light [class*="text-fuchsia-400"] {
-      color: #a21caf !important;
-    }
-    html.light [class*="bg-fuchsia-500/"] {
-      background-color: #fdf4ff !important;
-      border-color: #f5d0fe !important;
-    }
-
-    /* 灰调中性标签（Zed / ZCode / Kiro） */
-    html.light [class*="bg-slate-500/"],
-    html.light [class*="bg-zinc-500/"] {
-      background-color: #f1f5f9 !important;
-      border-color: #cbd5e1 !important;
-    }
-
-    /* 文字阶梯层级 */
-    html.light .text-white {
-      color: #0f172a !important; /* 标题大字深黑 */
-    }
-    html.light [class*="text-slate-100"],
-    html.light [class*="text-slate-200"],
-    html.light [class*="text-slate-300"] {
-      color: #1e293b !important; /* 正文清晰深蓝灰 */
-    }
-    html.light [class*="text-slate-400"] {
-      color: #475569 !important; /* 次级文字 */
-    }
-    html.light [class*="text-slate-500"] {
-      color: #64748b !important; /* 说明辅助文字 */
-    }
-
-    /* 保护：激活主按钮白字 */
-    html.light .bg-brand-600,
-    html.light .bg-brand-700,
-    html.light .bg-emerald-600,
-    html.light [class*="bg-brand-600"],
-    html.light [class*="bg-brand-700"] {
-      color: #ffffff !important;
-    }
-    html.light .bg-brand-600 *,
-    html.light .bg-brand-700 *,
-    html.light [class*="bg-brand-600"] *,
-    html.light [class*="bg-brand-700"] * {
-      color: #ffffff !important;
-    }
-
-    /* 8. 顶部横幅收敛：消除极端黑黄绿碰撞 */
-    html.light #sponsor-top-banner {
-      background-color: #fffbeb !important;
-      border: 1px solid #fde68a !important;
-      box-shadow: 0 2px 8px rgba(180, 83, 9, 0.04) !important;
-      border-radius: 14px !important;
-    }
-    html.light #sponsor-top-banner #sponsor-title {
-      color: #92400e !important;
-    }
-    html.light #sponsor-top-banner #sponsor-desc {
-      color: #b45309 !important;
-    }
-    html.light #sponsor-top-banner #sponsor-badge {
-      background-color: #fef3c7 !important;
-      border-color: #fde68a !important;
-      color: #92400e !important;
-    }
-    html.light #ohmyskills-top-banner {
-      background-color: #ffffff !important;
-      border: 1px solid #e2e8f0 !important;
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
-      border-radius: 16px !important;
-    }
-
-    /* 9. 筛选标签与药丸按钮 */
-    html.light #skillTypeFilterGroup button:not(.active),
-    html.light #domainFilterTabs button:not(.active),
-    html.light #sessionAssocFilterGroup button:not(.active) {
-      background-color: #ffffff !important;
-      border: 1px solid #e2e8f0 !important;
-      color: #475569 !important;
-    }
-    html.light #skillTypeFilterGroup button:not(.active):hover,
-    html.light #domainFilterTabs button:not(.active):hover,
-    html.light #sessionAssocFilterGroup button:not(.active):hover {
-      background-color: #f1f5f9 !important;
-      color: #0f172a !important;
-    }
-    html.light #skillTypeFilterGroup button.active,
-    html.light #domainFilterTabs button.active,
-    html.light #sessionAssocFilterGroup button.active {
-      background-color: #10b981 !important;
-      color: #ffffff !important;
-      border-color: #10b981 !important;
-      box-shadow: 0 1px 3px rgba(16, 185, 129, 0.25) !important;
-    }
-
-    /* 10. 表单输入框、搜索框、下拉框现代柔和圆角 */
-    html.light input,
-    html.light select,
-    html.light textarea {
-      background-color: #ffffff !important;
-      border: 1px solid #cbd5e1 !important;
-      color: #0f172a !important;
-      border-radius: 10px !important;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
-    }
-    html.light select option {
-      background-color: #ffffff !important;
-      color: #0f172a !important;
-    }
-    html.light input::placeholder {
-      color: #94a3b8 !important;
-    }
-    html.light input:focus,
-    html.light select:focus {
-      border-color: #10b981 !important;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15) !important;
-    }
-
-    /* 11. AI 回复气泡、抽屉与弹窗 */
-    html.light [class*="bg-cyan-950"],
-    html.light [class*="bg-cyan-900"] {
-      background-color: #f0f9ff !important;
-      border-color: #bae6fd !important;
       color: #0369a1 !important;
     }
-    html.light [class*="bg-cyan-950"]:hover,
-    html.light [class*="bg-cyan-900"]:hover {
-      background-color: #e0f2fe !important;
-    }
-    html.light [class*="bg-brand-600/20"] {
-      background-color: #ecfdf5 !important;
-      color: #047857 !important;
-      border-color: #a7f3d0 !important;
-    }
-    html.light [class*="bg-brand-600/20"]:hover {
-      background-color: #059669 !important;
-      color: #ffffff !important;
-    }
-    html.light .skill-popover {
-      background: rgba(255, 255, 255, 0.98) !important;
-      border: 1px solid #cbd5e1 !important;
-      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.15) !important;
-    }
-    html.light #popover-response-body,
-    html.light #popover-fullprompt-body {
-      background-color: #f8fafc !important;
-      border: 1px solid #e2e8f0 !important;
-      color: #0f172a !important;
-    }
-    html.light [class*="before:bg-dark-800"]::before {
-      background-color: #cbd5e1 !important;
-    }
-    html.light ::-webkit-scrollbar-track { background: #f1f5f9; }
-    html.light ::-webkit-scrollbar-thumb { background: #cbd5e1; }
-    html.light mark {
-      background-color: #fef08a !important;
-      color: #854d0e !important;
+    html.light [class*="bg-fuchsia-500/"] {
+      background-color: rgba(240, 249, 255, 0.78) !important;
+      border-color: rgba(14, 165, 233, 0.30) !important;
     }
 
-    /* Desktop Inspector Drawer (Slide-Over Panel) */
+    html.light [class*="bg-slate-500/"],
+    html.light [class*="bg-zinc-500/"] {
+      background-color: var(--surface-subtle) !important;
+      border-color: var(--border-subtle) !important;
+    }
+
+    html.light .text-white { color: var(--ink-primary) !important; }
+    html.light [class*="text-slate-100"],
+    html.light [class*="text-slate-200"],
+    html.light [class*="text-slate-300"] { color: var(--ink-primary) !important; }
+    html.light [class*="text-slate-400"] { color: var(--ink-secondary) !important; }
+    html.light [class*="text-slate-500"] { color: var(--ink-muted) !important; }
+
+    html.light .bg-brand-600:not([class*="/"]),
+    html.light .bg-brand-700:not([class*="/"]),
+    html.light .bg-emerald-600:not([class*="/"]),
+    html.light .bg-cyan-600:not([class*="/"]) {
+      color: #ffffff !important;
+    }
+    html.light .bg-brand-600:not([class*="/"]) *,
+    html.light .bg-brand-700:not([class*="/"]) *,
+    html.light .bg-emerald-600:not([class*="/"]) *,
+    html.light .bg-cyan-600:not([class*="/"]) * {
+      color: #ffffff !important;
+    }
+
+    /* 8. 顶部横幅语义点缀 */
+    html.light #sponsor-top-banner {
+      background: var(--glass-hero-amber) !important;
+      box-shadow: var(--glass-bevel), var(--glass-caustic-amber) !important;
+    }
+    html.light #sponsor-top-banner #sponsor-title { color: #92400e !important; }
+    html.light #sponsor-top-banner #sponsor-desc { color: #b45309 !important; }
+
+    /* 9. 筛选标签与药丸按钮 */
+    #skillTypeFilterGroup button:not(.active),
+    #domainFilterTabs button:not(.active),
+    #sessionAssocFilterGroup button:not(.active) {
+      background: var(--surface-subtle) !important;
+      border: 1px solid var(--border-subtle) !important;
+      color: var(--ink-secondary) !important;
+      border-radius: var(--r-chip) !important;
+    }
+    #skillTypeFilterGroup button:not(.active):hover,
+    #domainFilterTabs button:not(.active):hover,
+    #sessionAssocFilterGroup button:not(.active):hover {
+      background: var(--surface-input) !important;
+      color: var(--ink-primary) !important;
+    }
+    #skillTypeFilterGroup button.active,
+    #domainFilterTabs button.active,
+    #sessionAssocFilterGroup button.active {
+      background: linear-gradient(135deg, #10b981, #059669) !important;
+      color: #ffffff !important;
+      border-color: transparent !important;
+      border-radius: var(--r-chip) !important;
+      box-shadow: 0 8px 18px -6px rgba(16, 185, 129, 0.45) !important;
+    }
+
+    /* 10. 弹窗 / 抽屉 / 浮层：与主界面 100% 统一液态玻璃材质 */
     .skill-popover {
       position: fixed;
       top: 24px;
       right: 24px;
       bottom: 24px;
-      width: 440px;
+      width: 460px;
       max-width: calc(100vw - 48px);
-      background: rgba(10, 16, 29, 0.98);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(16, 185, 129, 0.5);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(16, 185, 129, 0.25);
-      border-radius: 16px;
+      background: var(--surface-sheet) !important;
+      backdrop-filter: blur(30px) saturate(190%) !important;
+      -webkit-backdrop-filter: blur(30px) saturate(190%) !important;
+      border: 1.4px solid var(--glass-rim) !important;
+      box-shadow: var(--glass-bevel), var(--glass-caustic-emerald) !important;
+      border-radius: var(--r-outer) !important;
       padding: 20px;
       z-index: 100;
       display: flex;
       flex-direction: column;
       opacity: 0;
       visibility: hidden;
-      transform: translateX(40px);
-      transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.2s;
+      transform: translate3d(24px, 0, 0) scale(0.96);
+      transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 210ms cubic-bezier(0.22, 1, 0.36, 1), visibility 200ms;
       pointer-events: none;
     }
     .skill-popover.active {
       opacity: 1;
       visibility: visible;
-      transform: translateX(0);
+      transform: translate3d(0, 0, 0) scale(1);
       pointer-events: auto;
     }
+    .skill-popover .popover-inner-content {
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 110ms ease-out 95ms, transform 140ms cubic-bezier(0.22, 1, 0.36, 1) 95ms;
+    }
+    .skill-popover.active .popover-inner-content {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .source-row-ghost-out {
+      opacity: 0 !important;
+      transition: opacity 55ms linear !important;
+    }
     .card-item.active-inspect {
-      border-color: #10b981;
-      background: #0f1728;
-      box-shadow: 0 0 0 1px #10b981;
+      border-color: rgba(16, 185, 129, 0.72) !important;
+      box-shadow: var(--glass-bevel), var(--glass-caustic-emerald) !important;
     }
 
-    /* Startup Loader Animation */
+    .prism-modal-sheet {
+      background: var(--surface-sheet) !important;
+      backdrop-filter: blur(30px) saturate(190%) !important;
+      -webkit-backdrop-filter: blur(30px) saturate(190%) !important;
+      border: 1.4px solid var(--glass-rim) !important;
+      box-shadow: var(--glass-bevel), var(--glass-caustic-blue) !important;
+      border-radius: var(--r-outer) !important;
+    }
+
+    /* < 1s 棱镜聚光开屏 */
     #startup-loader {
-      transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      background: var(--ambient-light-field) !important;
+      color: var(--ink-primary) !important;
+      transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     #startup-loader.loader-hidden {
       opacity: 0;
-      transform: scale(1.02);
+      transform: scale(1.03);
       pointer-events: none;
     }
     #startup-loader-bar {
-      box-shadow: 0 0 14px rgba(16, 185, 129, 0.6);
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
     }
     @keyframes loaderPulseGlow {
-      0%, 100% { opacity: 0.3; transform: scale(1); }
-      50% { opacity: 0.65; transform: scale(1.08); }
+      0%, 100% { opacity: 0.32; transform: scale(1); }
+      50% { opacity: 0.65; transform: scale(1.06); }
     }
     .animate-loader-glow {
-      animation: loaderPulseGlow 2.5s infinite ease-in-out;
+      animation: loaderPulseGlow 2.2s infinite ease-in-out;
     }
 
-    /* ========================================================================= */
-    /* 对话历史与对答排版 (Session Turns, Markdown & Collapsible 3 Lines)         */
-    /* ========================================================================= */
+    /* 翡翠星花微光完成礼 + 跨区飞行液珠 + 弯月液面微杯 */
+    @keyframes emeraldSparkleBurst {
+      0% { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
+      100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.1); opacity: 0; }
+    }
+    .prism-sparkle-dot {
+      position: fixed;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #10B981;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.85);
+      pointer-events: none;
+      z-index: 200;
+      animation: emeraldSparkleBurst 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .prism-done-stamp {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      background: rgba(16, 185, 129, 0.14);
+      color: #047857;
+      border: 1px solid rgba(16, 185, 129, 0.32);
+    }
+    [data-theme="dark"] .prism-done-stamp {
+      color: #6ee7b7;
+    }
+    .prism-flight-drop {
+      position: fixed;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 32% 32%, #ffffff 0%, #34d399 45%, #0ea5e9 100%);
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.65);
+      pointer-events: none;
+      z-index: 220;
+      will-change: transform, opacity;
+    }
+    @keyframes meniscusWave {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .meniscus-wave-track {
+      animation: meniscusWave 4.2s linear infinite;
+    }
+
+    /* 对话历史与 Markdown 排版 */
     .collapsible-3lines {
       max-height: 4.8rem !important;
       overflow: hidden !important;
@@ -560,71 +720,68 @@
       bottom: 0;
       height: 2.2rem;
       pointer-events: none;
-      background: linear-gradient(to top, rgba(6, 10, 18, 0.98) 0%, rgba(6, 10, 18, 0.75) 50%, transparent 100%);
+      background: linear-gradient(to top, var(--surface-sheet) 0%, transparent 100%);
     }
-    html.light .collapsible-3lines .fade-overlay {
-      background: linear-gradient(to top, #ffffff 0%, rgba(255, 255, 255, 0.85) 50%, transparent 100%) !important;
-    }
-
-    /* Markdown Formatted Content Styles */
     .formatted-markdown {
-      line-height: 1.6;
+      line-height: 1.65;
       font-size: 0.8125rem;
     }
     .formatted-markdown table {
       border-collapse: collapse;
       width: 100%;
     }
-    .formatted-markdown th, 
+    .formatted-markdown th,
     .formatted-markdown td {
-      border: 1px solid rgba(51, 65, 85, 0.5);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 10px;
     }
     .formatted-markdown th {
-      background-color: rgba(10, 16, 29, 0.95);
+      background: var(--surface-subtle);
+      color: var(--ink-primary);
     }
-    html.light .formatted-markdown th,
-    html.light .formatted-markdown td {
-      border: 1px solid #e2e8f0 !important;
+    .formatted-markdown pre {
+      background: var(--surface-input) !important;
+      border: 1px solid var(--border-subtle) !important;
+      border-radius: var(--r-chip) !important;
+      color: var(--ink-primary) !important;
     }
-    html.light .formatted-markdown th {
-      background-color: #f1f5f9 !important;
-      color: #0f172a !important;
-    }
-    html.light .formatted-markdown td {
-      background-color: #ffffff !important;
-      color: #334155 !important;
-    }
-    html.light .formatted-markdown strong {
-      color: #0f172a !important;
-    }
-    html.light .formatted-markdown pre {
-      background-color: #f8fafc !important;
-      border-color: #e2e8f0 !important;
-      color: #0f172a !important;
-    }
-    html.light .formatted-markdown code:not(pre code) {
-      background-color: #f1f5f9 !important;
-      border-color: #cbd5e1 !important;
+    .formatted-markdown code:not(pre code) {
+      background: var(--surface-subtle) !important;
+      border: 1px solid var(--border-subtle) !important;
       color: #0284c7 !important;
     }
-    html.light .session-turn-card {
-      background-color: #ffffff !important;
-      border-color: #e2e8f0 !important;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+    [data-theme="dark"] .formatted-markdown code:not(pre code) {
+      color: #38bdf8 !important;
     }
-    html.light .session-turn-user {
-      background-color: #f8fafc !important;
-      border-color: #e2e8f0 !important;
+    .session-turn-user {
+      background: var(--surface-subtle) !important;
+      border: 1px solid var(--border-subtle) !important;
+      border-radius: var(--r-inner) !important;
     }
-    html.light .session-turn-assistant {
-      background-color: #f0fdfa !important;
-      border-color: #99f6e4 !important;
-      box-shadow: 0 1px 3px rgba(13, 148, 136, 0.04) !important;
+    .session-turn-assistant {
+      background: rgba(16, 185, 129, 0.08) !important;
+      border: 1px solid rgba(16, 185, 129, 0.28) !important;
+      border-radius: var(--r-inner) !important;
+    }
+    mark {
+      background-color: rgba(250, 204, 21, 0.45) !important;
+      color: var(--ink-primary) !important;
+      border-radius: 4px;
+      padding: 0 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
     }
   </style>
 
   <script>
-    // Global Startup Loader Controller
+    // Global Startup Loader Controller (< 1s 棱镜聚光开屏)
     window.updateStartupLoader = function(text, percent) {
       try {
         var statusEl = document.getElementById('startup-loader-status');
@@ -644,173 +801,318 @@
           loader.classList.add('loader-hidden');
           setTimeout(function() {
             if (loader.parentNode) loader.parentNode.removeChild(loader);
-          }, 400);
-        }, 120);
+          }, 280);
+        }, 80);
       } catch (e) {}
     };
 
-    // Auto dismiss failsafe (2.5s max)
+    // < 1s 开屏保底退出 (880ms)
     setTimeout(function() {
       if (typeof window.hideStartupLoader === 'function') {
         window.hideStartupLoader();
       }
-    }, 2500);
+    }, 880);
   </script>
 </head>
 
-<body class="bg-dark-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-brand-500 selection:text-white">
+<body class="h-[100dvh] overflow-hidden flex font-sans selection:bg-emerald-600 selection:text-white">
 
-  <!-- STARTUP LOADING SCREEN OVERLAY -->
-  <div id="startup-loader" class="fixed inset-0 z-[120] flex flex-col items-center justify-center bg-[#060a12] text-slate-100 select-none">
-    <div class="relative flex flex-col items-center max-w-sm px-6 text-center">
-      <!-- Pulsing Brand Ambient Glow -->
-      <div class="relative mb-6">
-        <div class="absolute -inset-3 bg-gradient-to-r from-emerald-500/30 via-cyan-500/20 to-indigo-500/30 rounded-3xl blur-xl animate-loader-glow"></div>
-        <div class="relative w-[72px] h-[72px] rounded-2xl bg-gradient-to-br from-[#1e1b4b] via-[#0f172a] to-[#06080e] p-1 shadow-2xl border border-emerald-500/40 flex items-center justify-center">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="w-14 h-14">
+  <!-- STARTUP LOADING SCREEN OVERLAY (< 1s 棱镜聚光开屏) -->
+  <div id="startup-loader" class="fixed inset-0 z-[120] flex flex-col items-center justify-center select-none">
+    <div class="prism-glass-card relative flex flex-col items-center max-w-sm px-8 py-8 text-center">
+      <div class="relative mb-5">
+        <div class="absolute -inset-3 bg-gradient-to-r from-emerald-400/25 via-sky-400/20 to-amber-300/25 rounded-3xl blur-xl animate-loader-glow"></div>
+        <div class="relative w-[72px] h-[72px] prism-glass-inner p-2 border border-white/60 shadow-lg flex items-center justify-center" style="background: var(--glass-hero-emerald);">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="w-12 h-12">
             <defs>
               <linearGradient id="ldrBoltGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#38bdf8"/>
-                <stop offset="50%" stop-color="#818cf8"/>
-                <stop offset="100%" stop-color="#34d399"/>
+                <stop offset="0%" stop-color="#0ea5e9"/>
+                <stop offset="100%" stop-color="#10b981"/>
               </linearGradient>
-              <filter id="ldrGlow" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="3" result="blur"/>
-                <feMerge>
-                  <feMergeNode in="blur"/>
-                  <feMergeNode in="SourceGraphic"/>
-                </feMerge>
-              </filter>
             </defs>
-            <rect x="6" y="6" width="116" height="116" rx="28" fill="none" stroke="#818cf8" stroke-opacity="0.3" stroke-width="2"/>
-            <path d="M32 40L54 64L32 88" stroke="#818cf8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M76 26L52 68H72L64 102L96 56H74L84 26H76Z" fill="url(#ldrBoltGrad)" filter="url(#ldrGlow)"/>
+            <rect x="6" y="6" width="116" height="116" rx="28" fill="none" stroke="#10b981" stroke-opacity="0.35" stroke-width="2.5"/>
+            <path d="M32 40L54 64L32 88" stroke="#0284c7" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <path d="M76 26L52 68H72L64 102L96 56H74L84 26H76Z" fill="url(#ldrBoltGrad)"/>
           </svg>
         </div>
       </div>
 
-      <!-- App Title & Tagline -->
-      <h1 class="text-2xl font-black tracking-tight text-white flex items-center space-x-1.5 font-mono">
-        <span>OhMy</span><span class="text-emerald-400">Skills</span>
+      <h1 class="text-2xl font-extrabold tracking-tight flex items-center space-x-1.5">
+        <span>OhMy</span><span class="text-emerald-500">Skills</span>
       </h1>
-      <p class="mt-1 text-xs text-slate-400 font-mono tracking-wide">
-        AI Agent 规则与技能治理工作台 • 本地原生引擎
+      <p class="mt-1 text-xs opacity-75 tracking-wide">
+        AI Agent 规则与技能治理工作台 · 本地原生引擎
       </p>
 
-      <!-- Progress Track & Animated Glow Bar -->
-      <div class="w-64 h-1.5 bg-slate-900 rounded-full mt-6 overflow-hidden border border-slate-800 relative">
-        <div id="startup-loader-bar" class="h-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-500 rounded-full transition-all duration-300 ease-out" style="width: 25%;"></div>
+      <div class="w-60 h-1.5 rounded-full mt-5 overflow-hidden relative" style="background: var(--surface-subtle); border: 1px solid var(--border-subtle);">
+        <div id="startup-loader-bar" class="h-full bg-gradient-to-r from-emerald-500 to-sky-500 rounded-full transition-all duration-200 ease-out" style="width: 35%;"></div>
       </div>
 
-      <!-- Loading Step Status -->
-      <div class="mt-3.5 flex items-center space-x-2 text-xs text-emerald-400/90 font-mono">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping inline-block"></span>
-        <span id="startup-loader-status">正在启动本地引擎与渲染环境...</span>
+      <div class="mt-3 flex items-center space-x-2 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping inline-block"></span>
+        <span id="startup-loader-status">正在唤醒光棱空间光学工作台...</span>
       </div>
-    </div>
-  </div>
-
-  <!-- LOCAL WORKBENCH IDENTIFIER TOPBAR -->
-  <div class="bg-gradient-to-r from-emerald-950/95 via-dark-900 to-cyan-950/95 border-b border-emerald-500/50 text-emerald-300 text-xs py-2 px-4 flex flex-col sm:flex-row sm:items-center justify-between font-mono gap-2 shadow-md">
-    <div class="flex items-center space-x-2">
-      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse inline-block shadow-sm shadow-emerald-400"></span>
-      <span class="font-bold text-white">[ 本地功能主页 • LOCAL FUNCTIONAL WORKBENCH ]</span>
-      <span class="text-emerald-400/80">• 纯本地离线执行 • 零外部数据上报</span>
-    </div>
-    <div class="flex items-center space-x-4 text-[11px] text-slate-300">
-      <span>DEV_PORT: <span class="text-emerald-400 font-bold">39091</span></span>
-      <span>STORAGE: <span class="text-slate-200">~/.ohmyskills/</span></span>
-      <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold">OFFLINE CONSOLE</span>
     </div>
   </div>
 
   <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed top-14 right-5 z-[110] flex flex-col space-y-2 pointer-events-none"></div>
+  <div id="toast-container" class="fixed top-5 right-5 z-[110] flex flex-col space-y-2 pointer-events-none"></div>
 
-  <!-- Ambient Glow & Grid -->
-  <div class="fixed inset-0 glow-stellar pointer-events-none z-0"></div>
-  <div class="fixed inset-0 bg-stellar-grid pointer-events-none z-0 opacity-70"></div>
+  <!-- App Shell: Left Mica Sidebar + Right Content -->
+  <div class="relative z-10 flex w-full h-[100dvh] overflow-hidden">
 
-  <!-- Platform Header -->
-  <header class="relative z-30 border-b border-dark-800/80 bg-dark-950/90 backdrop-blur-md sticky top-0">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      
-      <!-- Brand Logo -->
-      <div class="flex items-center space-x-3">
-        <div class="w-9 h-9 rounded-xl shadow-lg shadow-emerald-500/20 flex items-center justify-center overflow-hidden border border-emerald-500/30 bg-gradient-to-br from-[#1e1b4b] via-[#0f172a] to-[#06080e] p-0.5">
-          <img src="assets/favicon.svg" onerror="if(this.src.indexOf('assets/')!==-1){this.src='favicon.svg';}else{this.style.display='none';this.nextElementSibling.style.display='block';}" alt="OhMySkills Logo" class="w-full h-full object-contain">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="w-full h-full hidden">
-            <defs>
-              <linearGradient id="navBoltGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#38bdf8"/>
-                <stop offset="50%" stop-color="#818cf8"/>
-                <stop offset="100%" stop-color="#34d399"/>
-              </linearGradient>
-            </defs>
-            <path d="M32 40L54 64L32 88" stroke="#818cf8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M76 26L52 68H72L64 102L96 56H74L84 26H76Z" fill="url(#navBoltGrad)"/>
-          </svg>
-        </div>
-        <div>
-          <div class="flex items-center space-x-2">
-            <span class="font-extrabold tracking-tight text-white text-base sm:text-lg">OhMySkills</span>
-            <span class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 uppercase">LOCAL CONSOLE</span>
+    <!-- Left Fixed Mica Sidebar -->
+    <aside id="appSidebar" class="app-sidebar w-[236px] flex-shrink-0 flex flex-col justify-between px-3.5 py-5 select-none relative z-30">
+      <div class="space-y-4 overflow-y-auto overflow-x-hidden pr-0.5">
+        <!-- Brand Header -->
+        <div class="flex items-center justify-between gap-2 px-1.5 pt-1 pb-2">
+          <div class="flex items-center space-x-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl shadow-sm flex items-center justify-center overflow-hidden border border-white/60 p-1 flex-shrink-0" style="background: var(--glass-hero-emerald);">
+              <img src="assets/favicon.svg" onerror="if(this.src.indexOf('assets/')!==-1){this.src='favicon.svg';}else{this.style.display='none';this.nextElementSibling.style.display='block';}" alt="OhMySkills Logo" class="w-full h-full object-contain">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="w-full h-full hidden">
+                <path d="M32 40L54 64L32 88" stroke="#0284c7" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                <path d="M76 26L52 68H72L64 102L96 56H74L84 26H76Z" fill="#10b981"/>
+              </svg>
+            </div>
+            <div class="min-w-0 sidebar-brand-text">
+              <div class="font-bold tracking-tight text-[15px] leading-tight truncate">OhMySkills</div>
+              <div class="text-[11px] opacity-65 truncate">空间液态光学工作台</div>
+            </div>
           </div>
-          <p class="text-[11px] text-emerald-400/80 hidden sm:block">本地 AI 技能与会话记录管理看板</p>
+          <button id="sidebarCollapseBtn" onclick="toggleSidebarCollapse()" title="收起/展开侧边栏" class="p-1.5 rounded-lg opacity-70 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 transition flex-shrink-0">
+            <i data-lucide="panel-left-close" id="sidebarCollapseIcon" class="w-4 h-4"></i>
+          </button>
         </div>
+
+        <!-- Primary Navigation with Water Droplet Spring Pill -->
+        <nav class="sidebar-nav-shell space-y-1 text-[13px]" id="sidebarNavShell">
+          <div id="sidebarDropletPill" class="sidebar-droplet-pill"></div>
+          <button id="side-btn-dashboard" onclick="selectSidebarNav('dashboard')" title="概览仪表盘" class="sidebar-item pressable tap-target active w-full flex items-center space-x-2.5 px-3 py-2 text-left">
+            <i data-lucide="layout-dashboard" class="w-4 h-4 flex-shrink-0"></i>
+            <span class="sidebar-label truncate">概览仪表盘</span>
+          </button>
+          <button id="side-btn-skills" onclick="selectSidebarNav('skills')" title="技能库" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
+            <i data-lucide="layers" class="w-4 h-4 flex-shrink-0"></i>
+            <span class="sidebar-label truncate">技能库</span>
+          </button>
+          <div class="space-y-1">
+            <button id="side-btn-editors" onclick="selectSidebarNav('editors')" title="编辑器环境" class="sidebar-item pressable tap-target w-full flex items-center justify-between px-3 py-2 text-left">
+              <span class="flex items-center space-x-2.5 min-w-0">
+                <i data-lucide="cpu" class="w-4 h-4 flex-shrink-0"></i>
+                <span class="sidebar-label truncate">编辑器环境</span>
+              </span>
+              <i data-lucide="chevron-down" id="editorSubmenuArrow" class="sidebar-label w-3.5 h-3.5 opacity-60 transition-transform duration-200 flex-shrink-0"></i>
+            </button>
+            <div id="editorSidebarSubmenu" class="hidden pl-4 pr-1 py-1 space-y-0.5 text-[12px]">
+              <!-- Dynamically populated by AnalyticsEngine -->
+            </div>
+          </div>
+          <button id="side-btn-sessions" onclick="selectSidebarNav('sessions')" title="会话与提示词" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
+            <i data-lucide="history" class="w-4 h-4 flex-shrink-0"></i>
+            <span class="sidebar-label truncate">会话与提示词</span>
+          </button>
+          <button id="side-btn-guide" onclick="selectSidebarNav('guide')" title="快速上手" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
+            <i data-lucide="compass" class="w-4 h-4 flex-shrink-0"></i>
+            <span class="sidebar-label truncate">快速上手</span>
+          </button>
+        </nav>
       </div>
 
-      <!-- Main Navigation Tabs (Skills + Editors + Sessions + Guide + FAQ) -->
-      <nav class="flex items-center space-x-1.5 bg-dark-900 border border-dark-800 rounded-xl p-1 text-xs">
-        <button id="nav-btn-skills" onclick="switchMainTab('skills')" class="nav-tab-btn px-3 sm:px-4 py-1.5 rounded-lg font-bold text-white bg-brand-600 shadow-sm transition flex items-center space-x-1.5">
-          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-          <span>技能全景卡片</span>
+      <!-- Bottom Utility Navigation -->
+      <div class="space-y-1 pt-3 border-t text-[12px]" style="border-color: var(--border-subtle);">
+        <button id="side-btn-faq" onclick="selectSidebarNav('faq')" title="常见问题" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
+          <i data-lucide="help-circle" class="w-4 h-4 flex-shrink-0"></i>
+          <span class="sidebar-label truncate">常见问题</span>
         </button>
-        <button id="nav-btn-editors" onclick="switchMainTab('editors')" class="nav-tab-btn px-3 sm:px-4 py-1.5 rounded-lg font-medium text-slate-300 hover:text-white hover:bg-dark-850 transition flex items-center space-x-1.5">
-          <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
-          <span>编辑器维度</span>
+        <button id="sidebarRefreshBtn" onclick="triggerPrismRefresh(this)" title="立即扫描" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
+          <i data-lucide="refresh-cw" class="w-4 h-4 flex-shrink-0 text-emerald-600"></i>
+          <span class="sidebar-label truncate">立即扫描</span>
         </button>
-        <button id="nav-btn-sessions" onclick="switchMainTab('sessions')" class="nav-tab-btn px-3 sm:px-4 py-1.5 rounded-lg font-medium text-slate-300 hover:text-white hover:bg-dark-850 transition flex items-center space-x-1.5">
-          <i data-lucide="history" class="w-3.5 h-3.5"></i>
-          <span>对话历史</span>
+        <button id="themeToggleBtn" onclick="toggleAppTheme()" title="切换主题" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
+          <i data-lucide="sun" id="themeToggleIcon" class="w-4 h-4 flex-shrink-0 text-amber-500"></i>
+          <span id="themeToggleText" class="sidebar-label truncate">日光柔光</span>
         </button>
-        <button id="nav-btn-guide" onclick="switchMainTab('guide')" class="nav-tab-btn px-3 sm:px-4 py-1.5 rounded-lg font-medium text-slate-300 hover:text-white hover:bg-dark-850 transition flex items-center space-x-1.5">
-          <i data-lucide="compass" class="w-3.5 h-3.5"></i>
-          <span>使用引导</span>
-        </button>
-        <button id="nav-btn-faq" onclick="switchMainTab('faq')" class="nav-tab-btn px-3 sm:px-4 py-1.5 rounded-lg font-medium text-slate-300 hover:text-white hover:bg-dark-850 transition flex items-center space-x-1.5">
-          <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
-          <span>常见问题</span>
-        </button>
-      </nav>
-
-      <!-- Right Action Tools -->
-      <div class="flex items-center space-x-2.5">
-        <!-- Theme Toggle Button (默认使用命令主题，可切换明亮主题) -->
-        <button id="themeToggleBtn" onclick="toggleAppTheme()" title="切换明亮主题 / 命令主题 (默认使用命令主题)" class="px-3 py-1.5 text-xs font-mono font-medium rounded-lg bg-dark-900 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700 transition flex items-center space-x-1.5 shadow-sm">
-          <i data-lucide="terminal" id="themeToggleIcon" class="w-3.5 h-3.5 text-brand-400"></i>
-          <span id="themeToggleText">命令主题</span>
-        </button>
-
-        <button onclick="reloadAllLocalData()" title="从本地磁盘重新加载最新数据" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-200 border border-dark-700 transition flex items-center space-x-1.5">
-          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-400"></i>
-          <span class="hidden sm:inline">刷新数据</span>
-        </button>
-
-        <a href="index.html" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-dark-900 hover:bg-dark-850 text-slate-300 hover:text-white border border-dark-700 transition flex items-center space-x-1" title="切换至对外官网主页">
-          <i data-lucide="external-link" class="w-3.5 h-3.5 text-cyan-400"></i>
-          <span class="hidden sm:inline">官网主页</span>
+        <a href="https://github.com/aquarkgn/ohmyskills" target="_blank" rel="noopener noreferrer" title="GitHub 开源主页" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left opacity-80 hover:opacity-100">
+          <i data-lucide="external-link" class="w-4 h-4 flex-shrink-0"></i>
+          <span class="sidebar-label truncate">GitHub 开源主页</span>
         </a>
       </div>
+    </aside>
 
-    </div>
-  </header>
+    <!-- Right Main Content Area -->
+    <div class="flex-1 min-w-0 flex flex-col overflow-hidden">
 
-  <!-- Main Container -->
-  <main class="relative z-10 flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <!-- Fixed App Topbar -->
+      <header class="flex-shrink-0 h-14 px-6 border-b flex items-center justify-between gap-4 select-none relative z-20" style="border-color: var(--border-subtle); background: var(--glass-neutral-bg); backdrop-filter: blur(18px); color: var(--ink-primary);">
+        <div class="min-w-0 flex items-baseline space-x-3">
+          <h1 id="appHeaderTitle" class="text-[15px] font-bold tracking-tight truncate" style="color: var(--ink-primary);">概览仪表盘</h1>
+          <span id="appHeaderSubtitle" class="text-xs truncate hidden sm:inline" style="color: var(--ink-secondary);">本地 AI 技能资产、跨端环境与调用态势总览</span>
+        </div>
+        <div class="flex items-center space-x-2.5 flex-shrink-0">
+          <div id="analyticsStatusPill" class="prism-surface-card text-[11px] flex items-center space-x-1.5 rounded-lg px-3 py-1.5 font-mono">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span>最后扫描: <span id="analytics-updated-at" class="font-bold">-</span></span>
+          </div>
+          <button id="topRefreshBtn" onclick="triggerPrismRefresh(this)" class="pressable tap-target px-3.5 py-1.5 text-xs font-bold rounded-lg bg-brand-600 hover:bg-brand-500 text-white transition flex items-center space-x-1.5 shadow-sm">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>立即扫描</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable App Workspace -->
+      <div class="flex-1 min-w-0 overflow-y-auto scroll-contain">
+        <main class="relative z-10 w-full px-6 py-5 space-y-5">
 
     <!-- ========================================================================= -->
-    <!-- VIEW 0: ONBOARDING & BEGINNER GUIDE (TAB: 使用引导)                       -->
+    <!-- VIEW 0-A: DASHBOARD OVERVIEW (TAB: 概览仪表盘 - 独立首页)                  -->
+    <!-- ========================================================================= -->
+    <div id="tab-view-dashboard" class="space-y-5">
+      <!-- Cold Start Onboarding (无本地数据时自动展示) -->
+      <section id="cold-start-onboarding" class="hidden bg-[#0e1626] border border-cyan-500/40 rounded-2xl p-6 space-y-4 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[11px] font-mono">
+              <span>首次启动引导</span>
+            </div>
+            <h2 class="text-lg font-bold text-white">欢迎使用 OhMySkills 本地技能治理工作台</h2>
+            <p class="text-xs text-slate-400">尚未检测到本地扫描索引。点击下方按钮扫描本机技能冷库与 AI 编辑器会话日志，或一键同步至已探测的编辑器。</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button onclick="runColdStartScan()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold transition flex items-center space-x-1.5 shadow-md">
+              <i data-lucide="radar" class="w-4 h-4"></i>
+              <span>立即扫描本机数据</span>
+            </button>
+            <button onclick="runColdStartSync()" class="px-4 py-2 rounded-xl bg-dark-850 hover:bg-dark-800 text-slate-200 border border-dark-700 text-xs font-semibold transition flex items-center space-x-1.5">
+              <i data-lucide="link" class="w-4 h-4 text-cyan-400"></i>
+              <span>同步默认编辑器</span>
+            </button>
+          </div>
+        </div>
+        <div id="cold-start-editors-list" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-dark-800/80 text-xs"></div>
+      </section>
+
+      <!-- 4 Core Metric HUD Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="prism-glass-card prism-hero-emerald p-4 flex items-center justify-between">
+          <div>
+            <p class="text-xs opacity-75 uppercase tracking-wider font-semibold">识别调用总数</p>
+            <div class="flex items-baseline space-x-2 mt-1">
+              <span id="stat-analytics-total" class="text-2xl font-extrabold tabular-nums">--</span>
+              <span class="text-xs text-emerald-600 dark:text-emerald-400 font-medium">次调用</span>
+            </div>
+            <p class="text-[11px] opacity-65 mt-1">全编辑器去重统计</p>
+          </div>
+          <div class="w-11 h-11 prism-glass-inner relative overflow-hidden border border-emerald-400/35 flex items-center justify-center flex-shrink-0" style="background: rgba(16, 185, 129, 0.10);">
+            <svg viewBox="0 0 80 44" class="absolute inset-x-0 bottom-0 w-[200%] h-7 meniscus-wave-track opacity-55 pointer-events-none">
+              <path d="M0 10 Q10 4 20 10 T40 10 T60 10 T80 10 V44 H0 Z" fill="rgba(16, 185, 129, 0.45)"/>
+              <path d="M0 13 Q10 18 20 13 T40 13 T60 13 T80 13 V44 H0 Z" fill="rgba(14, 165, 233, 0.30)"/>
+            </svg>
+            <i data-lucide="zap" class="w-5 h-5 text-emerald-600 dark:text-emerald-400 relative z-10"></i>
+          </div>
+        </div>
+
+        <div class="prism-glass-card p-4 flex items-center justify-between cursor-pointer" onclick="selectSidebarNav('editors')">
+          <div>
+            <p class="text-xs opacity-75 uppercase tracking-wider font-semibold">适配活跃编辑器</p>
+            <div class="flex items-baseline space-x-2 mt-1">
+              <span id="stat-analytics-editors" class="text-2xl font-extrabold text-sky-600 dark:text-sky-400 tabular-nums">--</span>
+              <span class="text-xs opacity-70 font-medium">端环境</span>
+            </div>
+            <p class="text-[11px] opacity-65 mt-1">点击查看各端详情</p>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 p-2 prism-glass-inner border border-white/50" style="background: var(--surface-subtle);" id="hud-editor-logos">
+            <span class="w-4 h-4 flex items-center justify-center"></span>
+            <span class="w-4 h-4 flex items-center justify-center"></span>
+            <span class="w-4 h-4 flex items-center justify-center"></span>
+            <span class="w-4 h-4 flex items-center justify-center"></span>
+          </div>
+        </div>
+
+        <div class="prism-glass-card prism-hero-amber p-4 flex items-center justify-between cursor-pointer" onclick="selectSidebarNav('skills')">
+          <div>
+            <p class="text-xs opacity-75 uppercase tracking-wider font-semibold">纳管技能总量</p>
+            <div class="flex items-baseline space-x-2 mt-1">
+              <span id="stat-analytics-skills" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">--</span>
+              <span class="text-xs text-amber-600 dark:text-amber-400 font-medium">项场景</span>
+            </div>
+            <p class="text-[11px] opacity-65 mt-1">点击进入技能库</p>
+          </div>
+          <div class="w-11 h-11 prism-glass-inner relative overflow-hidden border border-amber-400/35 flex items-center justify-center flex-shrink-0" style="background: rgba(245, 158, 11, 0.10);">
+            <svg viewBox="0 0 80 44" class="absolute inset-x-0 bottom-0 w-[200%] h-7 meniscus-wave-track opacity-55 pointer-events-none">
+              <path d="M0 11 Q10 5 20 11 T40 11 T60 11 T80 11 V44 H0 Z" fill="rgba(245, 158, 11, 0.42)"/>
+            </svg>
+            <i data-lucide="layers" class="w-5 h-5 text-amber-600 dark:text-amber-400 relative z-10"></i>
+          </div>
+        </div>
+
+        <div class="prism-glass-card p-4 flex items-center justify-between">
+          <div>
+            <p class="text-xs opacity-75 uppercase tracking-wider font-semibold">计划任务调度</p>
+            <div class="flex items-baseline space-x-2 mt-1">
+              <span class="text-2xl font-extrabold text-sky-700 dark:text-sky-300">已就绪</span>
+              <span class="text-xs opacity-75 font-medium">周期自检</span>
+            </div>
+            <p class="text-[11px] opacity-65 mt-1">LaunchAgent / systemd / 定时守护</p>
+          </div>
+          <div class="w-11 h-11 prism-glass-inner border border-white/50 flex items-center justify-center flex-shrink-0" style="background: var(--surface-subtle);">
+            <i data-lucide="clock" class="w-5 h-5 text-sky-600 dark:text-sky-400"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dashboard 2-Column App Summary Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left: Top Used Skills -->
+        <section class="lg:col-span-7 prism-glass-card p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold">高频调用技能排行</h2>
+              <p class="text-xs opacity-65 mt-0.5">按跨端实际调用频次降序排列，点击可查看详情</p>
+            </div>
+            <button onclick="selectSidebarNav('skills')" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center space-x-1">
+              <span>全部技能</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="dashboard-top-skills" class="space-y-2">
+            <!-- Populated by renderDashboardView() -->
+          </div>
+        </section>
+
+        <!-- Right: Editor Breakdown + Recent Sessions -->
+        <div class="lg:col-span-5 space-y-5">
+          <section class="prism-glass-card p-5 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold">编辑器调用分布</h2>
+              <button onclick="selectSidebarNav('editors')" class="text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline flex items-center space-x-1">
+                <span>管理环境</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div id="dashboard-editor-breakdown" class="space-y-2.5">
+              <!-- Populated by renderDashboardView() -->
+            </div>
+          </section>
+
+          <section class="prism-glass-card p-5 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold">最近会话活动</h2>
+              <button onclick="selectSidebarNav('sessions')" class="text-xs font-semibold text-purple-600 dark:text-purple-400 hover:underline flex items-center space-x-1">
+                <span>全部会话</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div id="dashboard-recent-sessions" class="space-y-2">
+              <!-- Populated by renderDashboardView() -->
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 0: ONBOARDING & BEGINNER GUIDE (TAB: 快速上手)                       -->
     <!-- 极简两步上手指南：为什么要用我 -> 一键复制引导提示词                        -->
     <!-- ========================================================================= -->
     <div id="tab-view-guide" class="space-y-6 hidden">
@@ -830,7 +1132,7 @@
           </div>
           <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2 flex-shrink-0">
             <button onclick="switchMainTab('skills')" class="px-4 py-2 text-xs font-bold rounded-xl bg-brand-600 hover:bg-brand-500 text-white shadow-lg shadow-emerald-900/30 transition flex items-center space-x-1.5">
-              <span>进入技能全景卡片</span>
+              <span>进入技能库</span>
               <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -972,7 +1274,7 @@
             <button onclick="switchMainTab('faq')" class="text-cyan-300 hover:text-cyan-200 underline font-semibold transition">查看常用问题页面 (FAQ) →</button>
           </div>
           <button onclick="switchMainTab('skills')" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold transition flex items-center space-x-1.5 shadow-md">
-            <span>我已掌握用法，立即进入技能全景卡片</span>
+            <span>我已掌握用法，立即进入技能库</span>
             <i data-lucide="arrow-right" class="w-4 h-4"></i>
           </button>
         </div>
@@ -981,135 +1283,22 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- VIEW 1: SKILLS FUSED CARDS (TAB: 技能全景卡片)                             -->
-    <!-- 融合原“已纳管技能广场”与“Skills画像”为统一卡片，鼠标移入展开技能说明与提示词排序 -->
+    <!-- VIEW 1: SKILLS CATALOG (TAB: 技能库 - 纯净 App 视图)                       -->
     <!-- ========================================================================= -->
-    <div id="tab-view-skills" class="space-y-8">
-
-      <!-- ========================================================================= -->
-      <!-- GLOBAL TOP SECTION: CROSS-PLATFORM ANALYTICS HUD (仅在全景 TAB 中展示)      -->
-      <!-- ========================================================================= -->
-      <section class="space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div class="flex items-center space-x-2">
-              <span class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 uppercase font-semibold border border-emerald-500/30">Three Dimensions</span>
-              <h2 class="text-xl sm:text-2xl font-bold text-white">本地 AI 技能与会话管理中枢</h2>
-            </div>
-            <p class="text-xs text-slate-400 mt-1">
-              自动解析 Antigravity、Claude Code、Codex 与 Qoder CN 本地技能配置与调用记录，清晰掌握使用情况。
-            </p>
-          </div>
-
-          <div class="flex items-center space-x-3">
-            <div class="text-[11px] text-slate-400 flex items-center space-x-1.5 bg-dark-900 border border-dark-700 rounded-lg px-3 py-1.5 font-mono">
-              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span>最后扫描: <span id="analytics-updated-at" class="text-slate-200 font-bold">-</span></span>
-            </div>
-            <button onclick="reloadAllLocalData()" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-dark-800 hover:bg-dark-700 text-slate-200 border border-dark-700 transition flex items-center space-x-1.5">
-              <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-emerald-400"></i>
-              <span>刷新分析</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- SECTION: SPONSOR TOP BANNER (双轨商业化赞助位) -->
-        <section id="sponsor-top-banner" class="hidden bg-[#0d1527] border border-amber-500/40 rounded-xl px-4 py-2.5 shadow-md transition-all flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
-          <div class="flex items-center space-x-2.5 min-w-0 flex-1">
-            <span id="sponsor-badge" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-mono font-bold flex-shrink-0 flex items-center space-x-1">
-              <i data-lucide="award" class="w-3.5 h-3.5 text-amber-400"></i>
-              <span id="sponsor-badge-text">官方生态推荐</span>
-            </span>
-            <div class="truncate text-slate-200 text-xs flex-1">
-              <span id="sponsor-title" class="font-semibold text-white mr-1.5"></span>
-              <span id="sponsor-desc" class="text-slate-400"></span>
-            </div>
-          </div>
-          <div class="flex items-center space-x-2 flex-shrink-0">
-            <a id="sponsor-link" href="https://github.com/aquarkgn/ohmyskills" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 text-xs rounded bg-amber-600 hover:bg-amber-500 text-white font-mono font-semibold transition flex items-center space-x-1 shadow-sm">
-              <span id="sponsor-cta">了解详情</span>
-              <i data-lucide="external-link" class="w-3 h-3"></i>
-            </a>
-          </div>
-        </section>
-
-        <!-- SECTION: OHMYSKILLS TOP BANNER (位置移动至标题下方、指标卡片上方，突出核心引导) -->
-        <section id="ohmyskills-top-banner" class="bg-[#0e1626] border border-emerald-500/40 rounded-xl p-3 sm:p-4 shadow-md transition-all">
-          <!-- Rendered dynamically by renderTopBanner() in analytics.js -->
-        </section>
-
-        <!-- 4 Core Metric HUD Cards (高对比度边框与深色底色) -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-[#0e1626] border border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-sm">
-            <div>
-              <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">识别调用总数</p>
-              <div class="flex items-baseline space-x-2 mt-1">
-                <span id="stat-analytics-total" class="text-2xl font-extrabold text-white">1,003</span>
-                <span class="text-xs text-emerald-400 font-mono">次调用</span>
-              </div>
-              <p class="text-[11px] text-slate-500 mt-1">全编辑器去重统计</p>
-            </div>
-            <div class="w-10 h-10 rounded-xl bg-dark-800 flex items-center justify-center text-emerald-400"><i data-lucide="zap" class="w-5 h-5"></i></div>
-          </div>
-
-          <div class="bg-[#0e1626] border border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-sm">
-            <div>
-              <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">适配活跃编辑器</p>
-              <div class="flex items-baseline space-x-2 mt-1">
-                <span id="stat-analytics-editors" class="text-2xl font-extrabold text-cyan-400">4</span>
-                <span class="text-xs text-slate-400 font-mono">端环境</span>
-              </div>
-              <p class="text-[11px] text-slate-500 mt-1">Antigravity · Claude · Codex · Qoder</p>
-            </div>
-            <div class="grid grid-cols-2 gap-1.5 p-2 rounded-xl bg-dark-950 border border-dark-800 shadow-inner" id="hud-editor-logos">
-              <span class="w-4 h-4 flex items-center justify-center"></span>
-              <span class="w-4 h-4 flex items-center justify-center"></span>
-              <span class="w-4 h-4 flex items-center justify-center"></span>
-              <span class="w-4 h-4 flex items-center justify-center"></span>
-            </div>
-          </div>
-
-          <div class="bg-[#0e1626] border border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-sm">
-            <div>
-              <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">纳管技能总量</p>
-              <div class="flex items-baseline space-x-2 mt-1">
-                <span id="stat-analytics-skills" class="text-2xl font-extrabold text-emerald-400">112</span>
-                <span class="text-xs text-emerald-400 font-mono">项场景</span>
-              </div>
-              <p class="text-[11px] text-slate-500 mt-1">支持随端装配与即时启用</p>
-            </div>
-            <div class="w-10 h-10 rounded-xl bg-dark-800 flex items-center justify-center text-emerald-400"><i data-lucide="layers" class="w-5 h-5"></i></div>
-          </div>
-
-          <div class="bg-[#0e1626] border border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-sm">
-            <div>
-              <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">计划任务调度</p>
-              <div class="flex items-baseline space-x-2 mt-1">
-                <span class="text-2xl font-extrabold text-purple-400">已就绪</span>
-                <span class="text-xs text-purple-400 font-mono">周期自检</span>
-              </div>
-              <p class="text-[11px] text-slate-500 mt-1">LaunchAgent / systemd / 定时守护</p>
-            </div>
-            <div class="w-10 h-10 rounded-xl bg-dark-800 flex items-center justify-center text-purple-400"><i data-lucide="clock" class="w-5 h-5"></i></div>
-          </div>
-        </div>
-      </section>
+    <div id="tab-view-skills" class="space-y-4 hidden">
 
       <!-- SECTION: FUSED SKILLS CATALOG GRID -->
-      <section class="space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 class="text-lg font-bold text-white flex items-center space-x-2">
-              <span>已纳管技能全景卡片</span>
-              <span id="filtered-skills-count" class="text-xs font-mono font-normal px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">共 112 项</span>
-            </h2>
-            <p class="text-xs text-slate-400 mt-0.5">置顶包含 OhMySkills 核心元技能 · 正面展示调用指标与跨端分布 · 鼠标移入展开技能介绍与调用提示词历史</p>
+      <section class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center space-x-2.5">
+            <span class="text-sm font-bold">已纳管技能</span>
+            <span id="filtered-skills-count" class="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">共 0 项</span>
           </div>
 
           <!-- Controls: Search & Sort -->
           <div class="flex items-center space-x-2.5 w-full sm:w-auto">
             <div class="relative w-full sm:w-72">
-              <input type="text" id="skillSearchInput" oninput="handleSkillSearch(this.value)" placeholder="搜索技能、触发词、描述、提示词..." class="w-full bg-dark-900 border border-dark-700 rounded-xl px-3.5 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500">
+              <input type="text" id="skillSearchInput" oninput="handleSkillSearch(this.value)" placeholder="搜索技能名称、触发词、描述..." class="w-full bg-dark-900 border border-dark-700 rounded-xl px-3.5 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-brand-500">
               <span class="absolute right-3 top-2 text-[10px] text-slate-500 font-mono">⌘K</span>
             </div>
 
@@ -1126,22 +1315,22 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-dark-900/60 p-2.5 rounded-xl border border-dark-800/80">
           <!-- Left: Skill Type Filter (All / Built-in / Custom) -->
           <div class="flex items-center space-x-1 text-xs" id="skillTypeFilterGroup">
-            <span class="text-[11px] text-slate-400 font-mono mr-1">类型:</span>
+            <span class="text-[11px] text-slate-400 font-mono mr-1">来源:</span>
             <button onclick="setSkillTypeFilter('all')" data-type="all" class="type-filter-btn active px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition text-xs">全部</button>
             <button onclick="setSkillTypeFilter('builtin')" data-type="builtin" class="type-filter-btn px-2.5 py-1 rounded-lg font-medium bg-dark-950 text-purple-300 hover:text-white border border-dark-800 transition flex items-center space-x-1 text-xs">
               <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
-              <span>官方内置技能</span>
+              <span>官方内置</span>
             </button>
             <button onclick="setSkillTypeFilter('custom')" data-type="custom" class="type-filter-btn px-2.5 py-1 rounded-lg font-medium bg-dark-950 text-emerald-300 hover:text-white border border-dark-800 transition flex items-center space-x-1 text-xs">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              <span>用户自定义技能</span>
+              <span>自定义技能</span>
             </button>
           </div>
 
           <!-- Right: Quick Translation Notice -->
           <div class="text-[11px] text-cyan-300/80 font-mono flex items-center space-x-1.5 bg-dark-950 px-2.5 py-1 rounded-lg border border-cyan-500/20">
             <i data-lucide="languages" class="w-3.5 h-3.5 text-cyan-400"></i>
-            <span>双语模式：异语种优先展示翻译卡片，保留原文对照</span>
+            <span>双语对照模式</span>
           </div>
         </div>
 
@@ -1160,6 +1349,7 @@
         <div id="skillsCatalogGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <!-- Dynamically populated from JS -->
         </div>
+        <div id="skillsCatalogPagination" class="pt-2"></div>
       </section>
 
     </div>
@@ -1172,10 +1362,9 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-dark-800 pb-4">
         <div>
           <h2 class="text-lg font-bold text-white flex items-center space-x-2">
-            <span>编辑器内置技能与调用画像</span>
-            <span class="text-xs font-mono font-normal px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">6 端技能库已纳管</span>
+            <span id="editor-view-title">编辑器技能与调用画像</span>
           </h2>
-          <p class="text-xs text-slate-400 mt-0.5">选择不同编辑器环境，查看该端内置装配的技能列表、功能详细说明及端内调用情况</p>
+          <p class="text-xs text-slate-400 mt-0.5">通过左侧菜单切换 AI 编辑器，查看该端已纳管技能列表、功能说明及端内真实调用情况</p>
         </div>
 
         <!-- Search in Editor Skills -->
@@ -1184,10 +1373,8 @@
         </div>
       </div>
 
-      <!-- Editor Selector Pills -->
-      <div class="flex flex-wrap items-center gap-2" id="editorTabsPills">
-        <!-- Populated from JS -->
-      </div>
+      <!-- Editor Selector Pills (视图内简洁筛选) -->
+      <div class="flex flex-wrap items-center gap-2" id="editorTabsPills"></div>
 
       <!-- Active Editor Metadata Overview Header -->
       <div id="editorOverviewHeader">
@@ -1198,6 +1385,7 @@
       <div id="editorSkillsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <!-- Populated from JS -->
       </div>
+      <div id="editorSkillsPagination" class="pt-2"></div>
     </div>
 
     <!-- ========================================================================= -->
@@ -1205,35 +1393,32 @@
     <!-- 治理管理所属编辑器、关联技能与调用提示词三要素，提供多维联动检索与复制        -->
     <!-- ========================================================================= -->
     <div id="tab-view-sessions" class="space-y-6 hidden">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-dark-800 pb-4">
-        <div>
-          <h2 class="text-lg font-bold text-white flex items-center space-x-2">
-            <span>跨平台对话历史与提示词检索</span>
-            <span id="sessions-match-count" class="text-xs font-mono font-normal px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20">共匹配 0 条会话调用记录</span>
-          </h2>
-          <p class="text-xs text-slate-400 mt-0.5">按编辑器、技能与调用提示词快速检索，支持查看完整 AI 回答与一键复用指令</p>
+      <div id="sessionsListShell" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-dark-800 pb-4">
+        <div class="flex items-center space-x-2.5">
+          <span id="sessions-match-count" class="text-xs font-mono font-normal px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20">共匹配 0 条记录</span>
         </div>
 
-        <!-- View Mode Toggle (History Tree FIRST, then Prompt Cards) -->
+        <!-- View Mode Toggle -->
         <div class="flex items-center bg-dark-900 border border-dark-800 rounded-xl p-1 text-xs font-medium space-x-1 flex-shrink-0">
           <button id="session-view-tree-btn" onclick="AnalyticsEngine.setSessionViewMode('tree')" class="session-view-btn active px-3 py-1.5 rounded-lg text-white bg-brand-600 shadow-sm transition flex items-center space-x-1.5 font-bold">
             <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
-            <span>对话历史树</span>
+            <span>会话记录</span>
           </button>
           <button id="session-view-cards-btn" onclick="AnalyticsEngine.setSessionViewMode('cards')" class="session-view-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-dark-850 transition flex items-center space-x-1.5 font-medium">
             <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
-            <span>提示词速查卡片</span>
+            <span>提示词流</span>
           </button>
         </div>
       </div>
 
-      <!-- Toolbar: [Editor] + [Association Status] + [Skill] + [Prompt Keyword] -->
-      <div class="bg-[#0e1626] border border-slate-800 rounded-xl p-4 flex flex-col lg:flex-row items-stretch lg:items-center gap-3 shadow-sm">
+      <!-- Toolbar: Clean 2-group App Filter Bar -->
+      <div class="bg-[#0e1626] border border-slate-800 rounded-xl p-3.5 flex flex-wrap items-center gap-3 shadow-sm">
         <!-- 1. Editor Filter Select -->
         <div class="flex items-center space-x-2 flex-shrink-0">
           <span class="text-xs text-slate-400 font-mono">编辑器:</span>
-          <select id="sessionEditorSelect" onchange="AnalyticsEngine.setSessionEditorFilter(this.value)" class="bg-dark-950 border border-dark-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-brand-500">
-            <option value="all">全部软件平台 (All Platforms)</option>
+          <select id="sessionEditorSelect" onchange="AnalyticsEngine.setSessionEditorFilter(this.value)" class="bg-dark-950 border border-dark-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-brand-500 max-w-[140px]">
+            <option value="all">全部编辑器</option>
             <option value="relay">中转站</option>
             <option value="claude">Claude</option>
             <option value="codex">Codex</option>
@@ -1268,15 +1453,15 @@
 
         <!-- 3. Skill Filter Select -->
         <div class="flex items-center space-x-2 flex-shrink-0" id="sessionSkillSelectWrapper">
-          <span class="text-xs text-slate-400 font-mono">具体技能:</span>
-          <select id="sessionSkillSelect" onchange="AnalyticsEngine.setSessionSkillFilter(this.value)" class="bg-dark-950 border border-dark-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-brand-500 max-w-[180px]">
-            <option value="all">全部关联技能 (All)</option>
+          <span class="text-xs text-slate-400 font-mono">技能:</span>
+          <select id="sessionSkillSelect" onchange="AnalyticsEngine.setSessionSkillFilter(this.value)" class="bg-dark-950 border border-dark-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-brand-500 w-[165px] truncate">
+            <option value="all">全部关联技能</option>
             <!-- Populated from JS -->
           </select>
         </div>
 
         <!-- 4. Prompt Keyword & Response Multi-Field Search Input -->
-        <div class="flex-grow flex items-center gap-2">
+        <div class="flex-1 min-w-[220px] flex items-center gap-2">
           <div class="relative w-full">
             <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
               <i data-lucide="search" class="w-3.5 h-3.5"></i>
@@ -1305,6 +1490,11 @@
       <div id="sessionsTreeContainer" class="space-y-4">
         <!-- Populated from JS -->
       </div>
+      <div id="sessionsPagination" class="pt-2"></div>
+      </div>
+
+      <!-- Inline Session Detail View (Embedded inside main workspace) -->
+      <div id="sessionInlineDetailContainer" class="hidden space-y-5"></div>
     </div>
 
     <!-- ========================================================================= -->
@@ -1329,10 +1519,10 @@
           <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2 flex-shrink-0">
             <button onclick="switchMainTab('guide')" class="px-3.5 py-1.5 text-xs font-medium rounded-xl bg-dark-850 hover:bg-dark-800 text-slate-200 border border-dark-700 transition flex items-center space-x-1.5">
               <i data-lucide="compass" class="w-3.5 h-3.5 text-cyan-400"></i>
-              <span>返回使用引导</span>
+              <span>返回快速上手</span>
             </button>
             <button onclick="switchMainTab('skills')" class="px-4 py-2 text-xs font-bold rounded-xl bg-brand-600 hover:bg-brand-500 text-white shadow-lg shadow-emerald-900/30 transition flex items-center space-x-1.5">
-              <span>进入技能全景卡片</span>
+              <span>进入技能库</span>
               <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -1433,10 +1623,10 @@
         <div class="flex flex-col sm:flex-row items-center justify-between pt-5 border-t border-dark-800/80 gap-3 text-xs text-slate-400">
           <button onclick="switchMainTab('guide')" class="px-4 py-2 rounded-xl bg-dark-850 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700 transition flex items-center space-x-1.5">
             <i data-lucide="compass" class="w-4 h-4 text-cyan-400"></i>
-            <span>查看极简两步使用引导</span>
+            <span>查看快速上手引导</span>
           </button>
           <button onclick="switchMainTab('skills')" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold transition flex items-center space-x-1.5 shadow-md">
-            <span>进入技能全景卡片</span>
+            <span>进入技能库</span>
             <i data-lucide="arrow-right" class="w-4 h-4"></i>
           </button>
         </div>
@@ -1444,22 +1634,26 @@
       </div>
     </div>
 
-  </main>
+      </main>
+      </div>
+    </div>
+  </div>
 
-  <!-- DESKTOP SKILL INSPECTOR DRAWER (SLIDE-OVER PANEL) -->
+  <!-- DESKTOP SKILL INSPECTOR DRAWER (0.20s 零重影液态玻璃抽屉) -->
   <div id="skillPopover" class="skill-popover">
-    <div class="flex items-center justify-between border-b border-dark-800 pb-3 mb-3">
+    <div class="popover-inner-content flex flex-col h-full">
+    <div class="flex items-center justify-between border-b pb-3 mb-3" style="border-color: var(--border-subtle);">
       <div class="flex items-center space-x-2 truncate">
-        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-        <h3 id="popover-skill-name" class="font-bold text-white text-base truncate">Skill Details</h3>
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+        <h3 id="popover-skill-name" class="font-bold text-base truncate">Skill Details</h3>
         <span id="popover-skill-type-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-full"></span>
       </div>
-      <button onclick="closeSkillInspector()" class="p-1 rounded-lg hover:bg-dark-800 text-slate-400 hover:text-white transition">
+      <button onclick="closeSkillInspector()" class="pressable tap-target p-1.5 rounded-xl hover:bg-emerald-500/10 transition flex items-center justify-center">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
     </div>
 
-    <div class="flex-grow overflow-y-auto space-y-4 pr-1 text-xs">
+    <div class="flex-grow overflow-y-auto scroll-contain space-y-4 pr-1 text-xs">
       <!-- 技能功能说明与双语对照 -->
       <div id="popover-desc-container" class="space-y-2">
         <div>
@@ -1521,11 +1715,12 @@
         </div>
       </div>
     </div>
+    </div>
   </div>
 
-  <!-- MODAL: GLOBAL AGENT SKILLS PLATFORMS -->
-  <div id="registriesModal" class="fixed inset-0 z-[120] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm" onclick="if (event.target === this) closeRegistriesModal()">
-    <div class="bg-[#0e1626] border border-emerald-500/50 rounded-2xl p-6 max-w-2xl w-full max-h-[85vh] overflow-y-auto space-y-5 shadow-2xl relative">
+  <!-- MODAL: GLOBAL AGENT SKILLS PLATFORMS (统一液态玻璃材质) -->
+  <div id="registriesModal" class="fixed inset-0 z-[120] hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-md" onclick="if (event.target === this) closeRegistriesModal()">
+    <div class="prism-modal-sheet p-6 max-w-2xl w-full max-h-[85dvh] overflow-y-auto scroll-contain space-y-5 relative">
       <div class="flex items-center justify-between border-b border-dark-800 pb-3.5">
         <div class="flex items-center space-x-2.5">
           <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
@@ -1554,12 +1749,125 @@
   </div>
 
   <script>
-    // Theme Management: 默认使用命令主题 (Command Theme)，支持切换明亮主题 (Light Theme)
+    // =========================================================================
+    // 光棱 · Prism 物理引擎（水滴表面张力 / 0.20s 原位缩放 / 跨区飞珠 / 翡翠星花）
+    // =========================================================================
+    const PRISM_SPRING = {
+      droplet: { k: 340, c: 16 },
+      snappy: { k: 420, c: 30 }
+    };
+
+    function createWaterDropletPill(pillEl) {
+      let y = 0, v = 0, target = 0, raf = 0, lastTs = 0;
+      const { k, c } = PRISM_SPRING.droplet;
+      function step(now) {
+        const dt = Math.min(0.032, (now - lastTs) / 1000);
+        lastTs = now;
+        const f = -k * (y - target) - c * v;
+        v += f * dt;
+        y += v * dt;
+        const stretch = 1 + Math.min(0.24, Math.abs(v) * 0.00045);
+        const squash = 1 / Math.sqrt(stretch);
+        pillEl.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) scaleY(${stretch.toFixed(3)}) scaleX(${squash.toFixed(3)})`;
+        if (Math.abs(y - target) < 0.25 && Math.abs(v) < 1.2) {
+          y = target; v = 0; raf = 0;
+          pillEl.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) scale(1)`;
+          return;
+        }
+        raf = requestAnimationFrame(step);
+      }
+      return {
+        glideTo(nextY) {
+          target = nextY;
+          if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            y = target;
+            pillEl.style.transform = `translate3d(0, ${y}px, 0)`;
+            return;
+          }
+          if (!raf) { lastTs = performance.now(); raf = requestAnimationFrame(step); }
+        }
+      };
+    }
+
+    const sidebarPillEl = document.getElementById('sidebarDropletPill');
+    const sidebarDropletCtrl = sidebarPillEl ? createWaterDropletPill(sidebarPillEl) : null;
+
+    function syncSidebarDroplet(btnEl) {
+      if (!sidebarDropletCtrl || !btnEl) return;
+      const shell = document.getElementById('sidebarNavShell');
+      if (!shell) return;
+      const topOffset = btnEl.offsetTop;
+      sidebarDropletCtrl.glideTo(topOffset);
+    }
+
+    // 跨区域操作飞行液珠轨迹
+    function launchDroplet(fromEl, toEl) {
+      if (!fromEl || !toEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const r1 = fromEl.getBoundingClientRect();
+      const r2 = toEl.getBoundingClientRect();
+      const sx = r1.left + r1.width / 2;
+      const sy = r1.top + r1.height / 2;
+      const ex = r2.left + r2.width / 2;
+      const ey = r2.top + r2.height / 2;
+      const drop = document.createElement('div');
+      drop.className = 'prism-flight-drop';
+      drop.style.left = sx + 'px';
+      drop.style.top = sy + 'px';
+      document.body.appendChild(drop);
+
+      const start = performance.now();
+      const dur = 340;
+      function frame(now) {
+        const t = Math.min(1, (now - start) / dur);
+        const ease = 1 - Math.pow(1 - t, 3);
+        const arc = -42 * Math.sin(Math.PI * t);
+        const dx = (ex - sx) * ease;
+        const dy = (ey - sy) * ease + arc;
+        const scale = 1 - 0.35 * t;
+        drop.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${scale.toFixed(2)})`;
+        drop.style.opacity = t > 0.85 ? String((1 - t) / 0.15) : '1';
+        if (t < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          drop.remove();
+          triggerEmeraldSparkle(toEl);
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    // 翡翠星花微光完成礼（禁删除横线）
+    function triggerEmeraldSparkle(anchorEl) {
+      if (!anchorEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const rect = anchorEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      for (let i = 0; i < 6; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'prism-sparkle-dot';
+        const angle = (Math.PI * 2 * i) / 6 + (Math.random() * 0.3);
+        const dist = 16 + Math.random() * 14;
+        dot.style.left = cx + 'px';
+        dot.style.top = cy + 'px';
+        dot.style.setProperty('--tx', (Math.cos(angle) * dist).toFixed(1) + 'px');
+        dot.style.setProperty('--ty', (Math.sin(angle) * dist).toFixed(1) + 'px');
+        document.body.appendChild(dot);
+        setTimeout(() => dot.remove(), 380);
+      }
+    }
+
+    function triggerPrismRefresh(btnEl) {
+      const targetPill = document.getElementById('analyticsStatusPill') || document.getElementById('toast-container');
+      launchDroplet(btnEl, targetPill);
+      if (typeof reloadAllLocalData === 'function') reloadAllLocalData();
+    }
+
+    // Theme Management: 默认日光四极柔光场 (light)，支持暗夜 Obsidian Mica (dark)
     function getStoredTheme() {
       try {
-        return localStorage.getItem('ohmyskills_theme') || 'command';
+        return localStorage.getItem('ohmyskills_theme') || 'light';
       } catch (e) {
-        return 'command';
+        return 'light';
       }
     }
 
@@ -1567,43 +1875,94 @@
       const root = document.documentElement;
       const icon = document.getElementById('themeToggleIcon');
       const text = document.getElementById('themeToggleText');
-      const btn = document.getElementById('themeToggleBtn');
       if (theme === 'light') {
         root.classList.remove('dark');
         root.classList.add('light');
-        if (text) text.textContent = '明亮主题';
+        root.setAttribute('data-theme', 'light');
+        if (text) text.textContent = '日光柔光';
         if (icon) {
           icon.setAttribute('data-lucide', 'sun');
-          icon.className = 'w-3.5 h-3.5 text-amber-500';
-        }
-        if (btn) {
-          btn.className = 'px-3 py-1.5 text-xs font-mono font-bold rounded-lg bg-amber-100/80 hover:bg-amber-200/80 text-amber-900 border border-amber-300 transition flex items-center space-x-1.5 shadow-sm';
+          icon.className = 'w-4 h-4 flex-shrink-0 text-amber-500';
         }
       } else {
         root.classList.remove('light');
         root.classList.add('dark');
-        if (text) text.textContent = '命令主题';
+        root.setAttribute('data-theme', 'dark');
+        if (text) text.textContent = '暗夜 Mica';
         if (icon) {
-          icon.setAttribute('data-lucide', 'terminal');
-          icon.className = 'w-3.5 h-3.5 text-brand-400';
-        }
-        if (btn) {
-          btn.className = 'px-3 py-1.5 text-xs font-mono font-medium rounded-lg bg-dark-900 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700 transition flex items-center space-x-1.5 shadow-sm';
+          icon.setAttribute('data-lucide', 'moon');
+          icon.className = 'w-4 h-4 flex-shrink-0 text-sky-400';
         }
       }
       if (window.lucide) window.lucide.createIcons();
     }
 
+    function setSidebarActive(id) {
+      document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+      const target = document.getElementById(id);
+      if (target) {
+        target.classList.add('active');
+        syncSidebarDroplet(target);
+      }
+    }
+
+    function selectSidebarNav(tab) {
+      setSidebarActive('side-btn-' + tab);
+      const submenu = document.getElementById('editorSidebarSubmenu');
+      const arrow = document.getElementById('editorSubmenuArrow');
+      if (submenu) {
+        if (tab === 'editors') {
+          const isOpen = !submenu.classList.contains('hidden');
+          const alreadyEditors = document.getElementById('tab-view-editors') && !document.getElementById('tab-view-editors').classList.contains('hidden');
+          if (alreadyEditors && isOpen) {
+            submenu.classList.add('hidden');
+            if (arrow) arrow.style.transform = 'rotate(0deg)';
+          } else {
+            submenu.classList.remove('hidden');
+            if (arrow) arrow.style.transform = 'rotate(180deg)';
+          }
+        } else {
+          submenu.classList.add('hidden');
+          if (arrow) arrow.style.transform = 'rotate(0deg)';
+        }
+      }
+      if (typeof switchMainTab === 'function') switchMainTab(tab);
+    }
+
+    function toggleSidebarCollapse() {
+      const sidebar = document.getElementById('appSidebar');
+      const icon = document.getElementById('sidebarCollapseIcon');
+      if (!sidebar) return;
+      const collapsed = sidebar.classList.toggle('collapsed');
+      if (icon) {
+        icon.setAttribute('data-lucide', collapsed ? 'panel-left-open' : 'panel-left-close');
+        if (window.lucide) window.lucide.createIcons();
+      }
+      try {
+        localStorage.setItem('ohmyskills_sidebar_collapsed', collapsed ? '1' : '0');
+      } catch (e) {}
+    }
+
+    (function restoreSidebarState() {
+      try {
+        if (localStorage.getItem('ohmyskills_sidebar_collapsed') === '1') {
+          const sidebar = document.getElementById('appSidebar');
+          const icon = document.getElementById('sidebarCollapseIcon');
+          if (sidebar) sidebar.classList.add('collapsed');
+          if (icon) icon.setAttribute('data-lucide', 'panel-left-open');
+        }
+      } catch (e) {}
+    })();
+
     function toggleAppTheme() {
       const isLight = document.documentElement.classList.contains('light');
-      const target = isLight ? 'command' : 'light';
+      const target = isLight ? 'dark' : 'light';
       try {
         localStorage.setItem('ohmyskills_theme', target);
       } catch (e) {}
       applyTheme(target);
     }
 
-    // 清空会话检索关键词
     function clearSessionSearch() {
       const input = document.getElementById("sessionPromptSearchInput");
       const btn = document.getElementById("sessionSearchClearBtn");
@@ -1616,8 +1975,11 @@
       if (btn) btn.classList.add("hidden");
     }
 
-    // 初始化应用主题（默认命令主题）
     applyTheme(getStoredTheme());
+    requestAnimationFrame(() => {
+      const activeNav = document.querySelector('.sidebar-item.active');
+      if (activeNav) syncSidebarDroplet(activeNav);
+    });
   </script>
 
 </body>

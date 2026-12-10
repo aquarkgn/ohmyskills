@@ -1,42 +1,51 @@
 #!/bin/bash
-# OhMySkills - Instant Local Installer
+# OhMySkills - Universal Local Installer
 # Usage: curl -fsSL https://ohmyskills.dev/install.sh | bash
+set -euo pipefail
 
-set -e
-
-echo "⚡ Installing OhMySkills CLI..."
+REPO="aquarkgn/ohmyskills"
+INSTALL_DIR="${OHMYSKILLS_INSTALL_DIR:-${HOME}/.local/bin}"
 
 OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
 ARCH="$(uname -m)"
 
-if [ "$ARCH" = "x86_64" ]; then
-    ARCH="amd64"
-elif [ "$ARCH" = "arm64" ] || [ "$ARCH" = "aarch64" ]; then
-    ARCH="arm64"
-fi
+case "$ARCH" in
+  x86_64|amd64) ARCH="x86_64" ;;
+  arm64|aarch64) ARCH="aarch64" ;;
+  *)
+    echo "Unsupported architecture: $ARCH" >&2
+    exit 1
+    ;;
+esac
 
-INSTALL_DIR="${HOME}/.local/bin"
+case "$OS" in
+  darwin) TARGET="${ARCH}-apple-darwin" ;;
+  linux)  TARGET="${ARCH}-unknown-linux-gnu" ;;
+  *)
+    echo "Unsupported OS: $OS (use Windows release archive or cargo install)" >&2
+    exit 1
+    ;;
+esac
+
 mkdir -p "$INSTALL_DIR"
 
-# If local build exists, install/update directly
-if [ -f "${HOME}/Project/OhMySkills/target/release/ohmyskills" ]; then
-    cp -f "${HOME}/Project/OhMySkills/target/release/ohmyskills" "${INSTALL_DIR}/ohmyskills"
-    chmod +x "${INSTALL_DIR}/ohmyskills"
-    echo "OhMySkills binary updated at ${INSTALL_DIR}/ohmyskills"
-elif [ -f "${HOME}/.local/bin/ohmyskills" ]; then
-    echo "OhMySkills binary already installed at ${INSTALL_DIR}/ohmyskills"
-else
-    echo "📦 Downloading latest release for ${OS}-${ARCH}..."
-    # Fallback placeholder script if downloading in standalone mode
-    cat << 'EOF' > "${INSTALL_DIR}/ohmyskills"
-#!/bin/bash
-echo "OhMySkills CLI - The Oh-My-Zsh for AI Skills"
-echo "Run 'ohmyskills doctor' to audit your .cursor/rules directory."
-echo "Run 'ohmyskills scan' to refresh index and open local dashboard."
-EOF
-    chmod +x "${INSTALL_DIR}/ohmyskills"
+ARCHIVE_URL="https://github.com/${REPO}/releases/latest/download/ohmyskills-${TARGET}.tar.gz"
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+echo "Installing OhMySkills CLI (${TARGET})..."
+
+if curl -fsSL "$ARCHIVE_URL" -o "${TMP_DIR}/ohmyskills.tar.gz"; then
+  tar -xzf "${TMP_DIR}/ohmyskills.tar.gz" -C "$TMP_DIR"
+  if [ -f "${TMP_DIR}/ohmyskills" ]; then
+    install -m 755 "${TMP_DIR}/ohmyskills" "${INSTALL_DIR}/ohmyskills"
+    echo "Installed ohmyskills to ${INSTALL_DIR}/ohmyskills"
+    echo "Run 'ohmyskills --help' to get started."
+    exit 0
+  fi
 fi
 
-echo ""
-echo "🎉 Installation complete!"
-echo "Run 'ohmyskills --help' to get started."
+echo "Prebuilt binary download failed for ${TARGET}." >&2
+echo "You can build from source with Cargo:" >&2
+echo "  cargo install --git https://github.com/${REPO}.git ohmyskills-cli" >&2
+exit 1

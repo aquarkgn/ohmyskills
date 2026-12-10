@@ -21,7 +21,7 @@
 | `docs/*.png` | 面板各状态渲染截图 |
 | `build/` | 构建产物，可直接安装 |
 
-> `src/catalog.rs` / `src/server.rs` 是插件依赖的 `ohmyskills serve` 实现（路由、检索、SKILL.md 预览），目前尚未并入 `src/crates/ohmyskills-core`；后续应把 `get_catalog_dir()` / `get_ohmyskills_dir()` / `dirs_home()` 上收到 core，消除两套路由实现。
+> 本目录为可选的 DeepSeek Harness 客户端扩展集成。路由与检索服务统一由主仓库 `ohmyskills serve`（基于 `ohmyskills-core`）提供，已移除历史重复源码副本。
 
 ---
 

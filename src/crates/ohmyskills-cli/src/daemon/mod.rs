@@ -1,4 +1,4 @@
-use crate::catalog::dirs_home;
+use ohmyskills_core::catalog::dirs_home;
 use std::fs;
 use std::process::Command;
 

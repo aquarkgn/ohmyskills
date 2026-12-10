@@ -1,4 +1,4 @@
-use crate::catalog::{dirs_home, get_catalog_dir, get_ohmyskills_dir};
+use ohmyskills_core::catalog::{dirs_home, get_catalog_dir, get_ohmyskills_dir};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;

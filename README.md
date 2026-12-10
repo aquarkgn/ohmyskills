@@ -1,7 +1,7 @@
 # OhMySkills ⚡
 
-> **The Oh-My-Zsh for your AI Agent Skills & Cursor Rules.**  
-> Source-available, privacy-first. Audit, organize, and compile your `.cursor/rules/`, Claude Skills, Antigravity, and Copilot prompts into lean on-demand routers in seconds.
+> **The Oh-My-Zsh for your Multi-Editor AI Agent Skills & Rules.**  
+> Source-available, privacy-first. Sync one canonical skill library across Cursor, Claude Code, Codex, and Antigravity, analyze cross-editor session invocations, route skills on demand, and audit project `.cursor/rules/` in one unified Tauri desktop workbench & Rust CLI.
 
 [![License: BSL 1.1](https://img.shields.io/badge/License-BSL%201.1-amber.svg)](LICENSE)
 [![Source Available](https://img.shields.io/badge/Source--Available-yes-blue.svg)](LICENSE)
@@ -24,13 +24,11 @@ As AI coding workflows evolve from simple prompts to dozens of `.cursor/rules/*.
 
 ## 🚀 Key Features
 
-- **🛡️ 100% Client-Side Privacy**: Built with browser-native File System Access API. Your proprietary code standards and sensitive prompts never leave your machine.
-- **🩺 Skill Doctor & Token Linter**: Scans your rule directory in milliseconds. Identifies syntax flaws, broken links, duplicate identifiers, and quantifies your per-turn token waste with an actionable health grade (A~F).
-- **🔀 Multi-Platform Meta-Router Compiler**: Compiles 50+ monolithic rules into 1 lightweight dynamic router prompt tailored for **Cursor** (`.cursor/rules/*.mdc`), **Claude Code** (`CLAUDE.md`), **Antigravity / Windsurf** (`AGENTS.md`), and **GitHub Copilot** (`copilot-instructions.md`).
-- **📝 In-Place AST Inspector & Live Editor**: Inspect full prompt instructions, edit frontmatter properties (globs, triggers, alwaysApply) with live token estimation, and re-audit on the fly.
-- **🔄 Direct Local Disk Sync**: Connect directly to your local project folder via native directory write handles to persist Auto-Fix optimizations back to disk without manual ZIP re-extraction.
-- **📦 Universal ZIP & Standalone HTML Export**: Download standardized bundle archives or export a self-contained portable HTML dashboard to share across your engineering team.
-- **🧩 DSH Plugin**: An in-composer OhMySkills router panel for DeepSeek Harness — skill suggestions, past sessions and scenario prompts, collapsed into one hint bar.
+- **🔄 Cross-Editor Skill Library Sync (`ohmyskills sync`)**: Maintain one canonical skill library and converge absolute symlinks across **Cursor**, **Claude Code**, **Codex**, and **Antigravity** (plus optional targets via `--only`), with automatic backups and conflict protection.
+- **📊 Multi-Editor Session Analytics**: Incrementally parses local session logs across Antigravity, Claude Code, Codex, and Qoder into `~/.ohmyskills/analytics.json` for 3-dimensional skill, editor, and session insights inside the **OhMySkills Tauri Desktop Workbench**.
+- **🧭 On-Demand Skill Routing (`ohmyskills route`)**: Ranks skills in milliseconds with history-weighted scoring so you always find the right capability without loading monolithic prompts.
+- **🩺 Project Rule Audit & Meta-Router (`ohmyskills audit` / `compile` & Desktop Audit Tab)**: Scans project `.cursor/rules/*.mdc`, `CLAUDE.md`, and `AGENTS.md` to quantify per-turn token waste (A~F grade) and compile lean dynamic Meta-Router prompts.
+- **🧩 Optional DSH Plugin**: An in-composer OhMySkills router panel for DeepSeek Harness (`integrations/dsh-plugin/`).
 
 ---
 
@@ -41,7 +39,8 @@ As AI coding workflows evolve from simple prompts to dozens of `.cursor/rules/*.
 | `web/landing/` | Public landing page (`index.html`) deployed to Cloudflare Pages |
 | `web/app/` | Workbench & analytics platform (`app.html`), opened locally by `ohmyskills open` |
 | `web/shared/` | Shared browser modules: parser, doctor, router, i18n, registries, editors, analytics |
-| `web/seo/` | Static site builder (rules pages, changelog, sitemap, robots) |
+| `web/seo/` | Site data builder: page templates (`build-seo-pages.js`) and the stack/concept catalog (`stack-data.js`) |
+| `src/site/` | Site shell for the data site: local stylesheet, Tailwind bootstrap, page shell inputs |
 | `web/assets/` | Logos, favicons, editor icons |
 | `src/crates/` | Rust workspace: `ohmyskills-core` (engine) and `ohmyskills-cli` (the `ohmyskills` binary) |
 | `src/desktop/` | Tauri desktop workbench |
@@ -51,7 +50,14 @@ As AI coding workflows evolve from simple prompts to dozens of `.cursor/rules/*.
 | `docs/` | Project overview, roadmap, deployment guide |
 | `tests/fixtures/` | Sample rules used by the engine tests |
 
-Generated output (`dist/`, `rules/`, `changelog/`, `sitemap.xml`, `robots.txt`, `target/`) is never committed. Runtime user data lives in `~/.ohmyskills/`, not in this repository.
+### Separated Build Artifacts (`dist-site/` & `dist-app/`)
+
+`bash scripts/build-web.sh` produces two physically separated outputs:
+
+- `dist-site/` (`--site`): Public landing page (`index.html`), SEO rule directory (`directory.html`, `rules/<slug>/index.html`), `sitemap.xml`, and `robots.txt` for Cloudflare Pages.
+- `dist-app/` (`--app`): Offline-ready desktop workbench (`app.html` + shared scripts & local assets) embedded by Tauri (`src/desktop/tauri/tauri.conf.json`).
+
+Generated output (`dist-site/`, `dist-app/`, `dist/`, `rules/`, `sitemap.xml`, `robots.txt`, `target/`, `changelog/`) is never committed. Runtime user data (`analytics.json`, `history.json`, `registry.json`) lives in `~/.ohmyskills/`, not in this repository.
 
 ---
 
@@ -63,20 +69,20 @@ Generated output (`dist/`, `rules/`, `changelog/`, `sitemap.xml`, `robots.txt`, 
 curl -fsSL https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh | bash
 ```
 
-### Build the Web Workbench
+### Build the Web & Desktop App
 
 ```bash
-bash scripts/build-web.sh                 # web/ -> dist/
-python3 -m http.server 39090 -d dist      # http://localhost:39090
+bash scripts/build-web.sh                 # builds dist-site/ and dist-app/
+python3 -m http.server 39090 -d dist-site # preview landing & SEO directory
+bash scripts/release.sh --desktop         # bundle OhMySkills.app from dist-app/
 ```
-
-Copy `~/.ohmyskills/analytics.json` and `history.json` into `data/` first if you want the analytics view to show your own sessions.
 
 ### Build the CLI
 
 ```bash
 cargo build --release -p ohmyskills-cli
-./target/release/ohmyskills scan tests/fixtures/rules
+./target/release/ohmyskills scan
+./target/release/ohmyskills audit tests/fixtures/rules
 ```
 
 ### Install the DSH Plugin
@@ -84,6 +90,34 @@ cargo build --release -p ohmyskills-cli
 ```bash
 bash scripts/install-dsh-plugin.sh
 ```
+
+### Sync Skills to Editor Global Directories
+
+The skill library is the single source of truth; every editor keeps one absolute
+symlink per skill in its own global directory. `ohmyskills sync` converges the four
+default mainstream targets (and supports optional targets via `--only` or `--only all`):
+
+| Target | Global skill directory | Mode |
+| :--- | :--- | :--- |
+| Cursor | `~/.cursor/skills/` | Default |
+| Claude | `~/.claude/skills/` | Default |
+| Codex | `~/.codex/skills/` | Default |
+| Antigravity | `~/.gemini/config/skills/` | Default |
+| Copilot / DSH / Qoder / Others | `~/.copilot/skills/`, `~/.agents/skills/`, etc. | Optional (`--only`) |
+
+```bash
+ohmyskills sync --dry-run                  # preview only, writes nothing
+ohmyskills sync                            # links repaired/created, report in ~/.ohmyskills/sync_report.json
+ohmyskills sync --only codex,claude        # limit to selected targets
+```
+
+Sources are `~/Skills/catalog`, `~/Skills` and `~/.agents/skills` (first
+occurrence wins). Solid directories already present in a target are treated as
+independent installs and never overwritten; stale or wrongly-pointing symlinks
+are backed up under `~/.ohmyskills/backups/` before being rebuilt;
+platform-managed skills (`kymo-*`) only fill missing targets so a platform
+registration is never replaced by the library copy. `ohmyskills doctor` prints
+the per-target coverage.
 
 ### Check Versions
 

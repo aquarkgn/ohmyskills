@@ -64,7 +64,7 @@ OhMySkills/
 └── .planning/              # 阶段性开发计划归档
 ```
 
-**不进入版本库的内容**：`dist/`、`rules/`、`changelog/`、`sitemap.xml`、`robots.txt`、`target/`、`desktop/tauri/gen/`，以及 `data/analytics.json`、`data/history.json`（属于 `~/.ohmyskills/` 的运行时数据）。
+**不进入版本库的内容**：`dist-site/`、`dist-app/`、`dist/`、`rules/`、`changelog/`、`sitemap.xml`、`robots.txt`、`target/`、`desktop/tauri/gen/`，以及 `data/analytics.json`、`data/history.json`（属于 `~/.ohmyskills/` 的运行时数据）。
 
 ---
 
@@ -72,8 +72,8 @@ OhMySkills/
 
 | 环境类型 | 访问端点 (URL) | 部署载体 | 状态 |
 | :--- | :--- | :--- | :--- |
-| **正式生产环境** | [https://ohmyskills.dev](https://ohmyskills.dev) | Cloudflare Pages（Build output: `dist`） | 规划接入 |
-| **本地预览服务** | [http://localhost:39090](http://localhost:39090) | `python3 -m http.server 39090 -d dist` | 可用 |
+| **正式生产环境** | [https://ohmyskills.dev](https://ohmyskills.dev) | Cloudflare Pages（Build output: `dist-site`） | 规划接入 |
+| **本地预览服务** | [http://localhost:39090](http://localhost:39090) | `python3 -m http.server 39090 -d dist-site` | 可用 |
 | **本地插件服务** | `127.0.0.1:39091` | `ohmyskills serve`（面板自动回退内置快照） | 插件侧实现 |
 
 ---
@@ -81,16 +81,17 @@ OhMySkills/
 ## 4. 本地启动与调试命令
 
 ```bash
-# 1) 构建静态站点（web/ -> dist/）
+# 1) 构建静态站点与桌面端前端（web/ -> dist-site/ & dist-app/）
 bash scripts/build-web.sh
 
-# 2) 本地预览
-python3 -m http.server 39090 -d dist
+# 2) 本地预览官网与 SEO 目录
+python3 -m http.server 39090 -d dist-site
 open http://localhost:39090/
 
-# 3) 构建 CLI 并体检样例规则
+# 3) 构建 CLI 并分别执行个人扫描与项目规则审计
 cargo build --release -p ohmyskills-cli
-./target/release/ohmyskills scan tests/fixtures/rules
+./target/release/ohmyskills scan
+./target/release/ohmyskills audit tests/fixtures/rules
 
 # 4) 构建并安装 DSH 插件
 bash scripts/install-dsh-plugin.sh

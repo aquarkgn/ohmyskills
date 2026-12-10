@@ -13,9 +13,9 @@
 //! - `GET  /skill/:name/doc?lines=`      first N lines of a skill's SKILL.md
 //! - `POST /record`                      `{skill, prompt, source, outcome}`
 
-use crate::catalog::{get_catalog_dir, load_registry, scan_and_rebuild_registry};
-use crate::history::{load_history, rank_skills, record_usage};
-use crate::models::{AnalyticsReport, Registry, SessionGroup};
+use ohmyskills_core::catalog::{get_catalog_dir, load_registry, scan_and_rebuild_registry};
+use ohmyskills_core::history::{load_history, rank_skills, record_usage};
+use ohmyskills_core::models::{AnalyticsReport, Registry, RouteCandidate, SessionGroup};
 use std::collections::HashMap;
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -246,7 +246,13 @@ fn respond(stream: &mut TcpStream, req: Request) -> std::io::Result<()> {
             }
         }
         ("OPTIONS", _) => write_response(stream, 204, "text/plain", ""),
-        ("GET", _) | ("POST", _) => {
+        ("GET", path) => {
+            if !try_serve_static(stream, path)? {
+                write_response(stream, 404, "application/json", "{\"error\":\"not found\"}")?;
+            }
+            Ok(())
+        }
+        ("POST", _) => {
             write_response(stream, 404, "application/json", "{\"error\":\"not found\"}")
         }
         _ => write_response(stream, 404, "application/json", "{\"error\":\"not found\"}"),
@@ -263,6 +269,15 @@ fn write_response(
     content_type: &str,
     body: &str,
 ) -> std::io::Result<()> {
+    write_bytes_response(stream, status, content_type, body.as_bytes())
+}
+
+fn write_bytes_response(
+    stream: &mut TcpStream,
+    status: u16,
+    content_type: &str,
+    body: &[u8],
+) -> std::io::Result<()> {
     let reason = match status {
         200 => "OK",
         204 => "No Content",
@@ -271,23 +286,72 @@ fn write_response(
         413 => "Payload Too Large",
         _ => "OK",
     };
+    let ct_header = if content_type.starts_with("text/")
+        || content_type.contains("json")
+        || content_type.contains("javascript")
+    {
+        format!("{}; charset=utf-8", content_type)
+    } else {
+        content_type.to_string()
+    };
     let head = format!(
-        "HTTP/1.1 {} {}\r\nContent-Type: {}; charset=utf-8\r\nContent-Length: {}\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: content-type\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: content-type\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
         status,
         reason,
-        content_type,
-        body.as_bytes().len()
+        ct_header,
+        body.len()
     );
     stream.write_all(head.as_bytes())?;
-    stream.write_all(body.as_bytes())?;
+    stream.write_all(body)?;
     stream.flush()
+}
+
+fn content_type_for(path: &std::path::Path) -> &'static str {
+    match path.extension().and_then(|e| e.to_str()).unwrap_or("") {
+        "html" | "htm" => "text/html",
+        "js" | "mjs" => "application/javascript",
+        "json" => "application/json",
+        "css" => "text/css",
+        "svg" => "image/svg+xml",
+        "png" => "image/png",
+        "ico" => "image/x-icon",
+        "txt" | "md" => "text/plain",
+        _ => "application/octet-stream",
+    }
+}
+
+fn try_serve_static(stream: &mut TcpStream, raw_path: &str) -> std::io::Result<bool> {
+    let rel = raw_path.trim_start_matches('/');
+    if rel.is_empty() || rel.contains("..") || rel.contains('\\') {
+        return Ok(false);
+    }
+
+    // 仅向桌面端与本地工具提供 JSON 运行数据，不再在浏览器托管 HTML 页面。
+    let allowed_json = [
+        "registry.json",
+        "analytics.json",
+        "history.json",
+        "sync_report.json",
+    ];
+    if !allowed_json.contains(&rel) {
+        return Ok(false);
+    }
+
+    let path = ohmyskills_core::catalog::get_ohmyskills_dir().join(rel);
+    if path.is_file() {
+        if let Ok(bytes) = std::fs::read(&path) {
+            write_bytes_response(stream, 200, content_type_for(&path), &bytes)?;
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 // ---------------------------------------------------------------------------
 // Endpoint payload builders
 // ---------------------------------------------------------------------------
 
-fn route_json(candidates: &[crate::models::RouteCandidate]) -> String {
+fn route_json(candidates: &[RouteCandidate]) -> String {
     let mut out = String::from("{\"ok\":true,\"candidates\":[");
     for (index, candidate) in candidates.iter().enumerate() {
         if index > 0 {
@@ -325,7 +389,7 @@ fn route_json(candidates: &[crate::models::RouteCandidate]) -> String {
 }
 
 fn load_analytics() -> Option<AnalyticsReport> {
-    let path = crate::catalog::get_ohmyskills_dir().join("analytics.json");
+    let path = ohmyskills_core::catalog::get_ohmyskills_dir().join("analytics.json");
     let data = fs::read_to_string(path).ok()?;
     serde_json::from_str(&data).ok()
 }
@@ -602,7 +666,7 @@ fn record_json(body: &str) -> Result<String, String> {
         escape_json(outcome),
         escape_json(&truncate(prompt, 200))
     );
-    let audit = crate::catalog::get_ohmyskills_dir().join("panel-events.jsonl");
+    let audit = ohmyskills_core::catalog::get_ohmyskills_dir().join("panel-events.jsonl");
     if let Ok(mut file) = fs::OpenOptions::new().create(true).append(true).open(audit) {
         let _ = file.write_all(line.as_bytes());
     }

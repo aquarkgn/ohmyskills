@@ -1,11 +1,17 @@
 //! OhMySkills Core Engine
-//! High-performance native engine for AI rule parsing, token estimation, and meta-router compilation.
+//! Unified native engine for skill catalog, cross-editor session analytics,
+//! symlink sync, rule auditing, and meta-router compilation.
 
+pub mod catalog;
 pub mod doctor;
+pub mod history;
+pub mod models;
 pub mod parser;
 pub mod paths;
 pub mod ranking;
 pub mod router;
+pub mod scanner;
+pub mod skillsync;
 pub mod sponsor;
 
 pub use doctor::{diagnose_skills, DiagnosticIssue, DiagnosticReport};

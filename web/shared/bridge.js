@@ -90,6 +90,62 @@
     },
 
     /**
+     * Load unified workbench payload (registry, analytics, history, detected editors)
+     */
+    async getWorkbenchData() {
+      if (this.isNative()) {
+        try {
+          return await this._invoke('get_workbench_data');
+        } catch (err) {
+          console.warn('[EngineBridge] Native get_workbench_data failed:', err);
+        }
+      }
+      return null;
+    },
+
+    /**
+     * Trigger full local catalog + multi-editor session scan via native Tauri kernel
+     */
+    async runFullScan() {
+      if (this.isNative()) {
+        return await this._invoke('run_full_scan');
+      }
+      throw new Error('需要桌面端或 CLI `ohmyskills scan` 支持');
+    },
+
+    /**
+     * Sync catalog skills to editor global directories
+     */
+    async syncSkills(dryRun = false, only = null) {
+      if (this.isNative()) {
+        return await this._invoke('sync_skills', { dryRun, only });
+      }
+      throw new Error('需要桌面端或 CLI `ohmyskills sync` 支持');
+    },
+
+    /**
+     * Route plain-language query to matching skills
+     */
+    async routeSkills(query, limit = 8) {
+      if (this.isNative()) {
+        return await this._invoke('route_skills', { query, limit });
+      }
+      const resp = await fetch(`http://127.0.0.1:39091/route?q=${encodeURIComponent(query)}&limit=${limit}`).catch(() => null);
+      if (resp && resp.ok) return await resp.json();
+      return [];
+    },
+
+    /**
+     * Audit a project directory (.cursor/rules, CLAUDE.md, AGENTS.md) and compile Meta-Router prompts
+     */
+    async auditDirectory(dir) {
+      if (this.isNative()) {
+        return await this._invoke('audit_directory', { dir });
+      }
+      throw new Error('项目目录审计需在桌面端运行或执行 `ohmyskills audit <dir>`');
+    },
+
+    /**
      * Run full diagnostics and health scoring on skills collection
      */
     async diagnose(skills) {
