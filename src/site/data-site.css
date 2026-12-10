@@ -1,35 +1,89 @@
 /*
- * OhMySkills data site - local runtime styles.
+ * OhMySkills data site - local runtime styles (rereel.ai Acid-Tech Dark theme).
  *
- * Loaded by every generated page from `assets/data-site.css`. The file only
- * bootstraps the locally vendored Tailwind runtime (web/assets/tailwind.cdn.js)
- * with the site palette; it makes zero network requests itself.
+ * Loaded by every generated SEO directory & rule detail page from `assets/data-site.css`.
  */
 
-/* --- 站点实色配色（不进 CDN，直接交给本地运行时） --- */
 :root {
-  --site-bg: #f8fafc;
-  --site-ink: #0f172a;
+  color-scheme: dark;
+  --atlas-bg: #000000;
+  --atlas-panel: #0c0d0e;
+  --atlas-panel-2: #131517;
+  --atlas-panel-3: #1a1c1e;
+  --atlas-panel-4: #232527;
+
+  --atlas-ink: #f7f7f8;
+  --atlas-ink-2: #a2a3a5;
+  --atlas-ink-3: #6e6f71;
+
+  --atlas-acid: #d1fe17;
+  --atlas-acid-hover: #dfff56;
+  --atlas-acid-mid: rgba(209, 254, 23, 0.42);
+  --atlas-acid-dim: rgba(209, 254, 23, 0.12);
+  --atlas-on-acid: #1a1a1a;
+
+  --atlas-hair: rgba(255, 255, 255, 0.075);
+  --atlas-hair-strong: rgba(255, 255, 255, 0.145);
+  --atlas-hair-bright: rgba(255, 255, 255, 0.26);
+
+  --atlas-live: #4ade80;
+  --atlas-warn: #ffb020;
+  --atlas-fail: #ff4d6d;
 }
 
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  background-color: var(--atlas-bg);
+  color: var(--atlas-ink);
 }
 
 body {
-  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
-    'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  margin: 0;
+  background-color: var(--atlas-bg);
+  color: var(--atlas-ink);
+  font-family: "Inter Variable", "Inter", "Noto Sans SC", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
   font-feature-settings: 'kern', 'liga';
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
 }
 
 code,
 pre,
 .font-mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  font-family: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* 行数截断：条目卡片摘要只显示两行，避免不同页面的卡片高度抖动 */
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+}
+
+.atlas-display {
+  font-family: "Inter Display", "Inter Variable", "Inter", "Noto Sans SC", sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 0.98;
+}
+
+.atlas-card {
+  background-color: var(--atlas-panel);
+  border: 1px solid var(--atlas-hair);
+  border-radius: 18px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.atlas-card:hover {
+  border-color: var(--atlas-hair-strong);
+  background-color: var(--atlas-panel-2);
+}
+
+.atlas-dots {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
 .line-clamp-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -37,7 +91,11 @@ pre,
   overflow: hidden;
 }
 
-/* 打印友好：数据站条目经常被整页打印或导出成 PDF */
+::selection {
+  background: var(--atlas-acid);
+  color: var(--atlas-on-acid);
+}
+
 @media print {
   header,
   footer,
@@ -46,21 +104,6 @@ pre,
   }
   body {
     background: #fff;
+    color: #000;
   }
-  a[href]::after {
-    content: '';
-  }
-}
-/* 站点外壳的最小兜底：即使单页被单独拷走、没有 Tailwind 运行时，也不至于整页散版 */
-body {
-  margin: 0;
-  color: #334155;
-  background: #f8fafc;
-  line-height: 1.6;
-}
-
-h1,
-h2,
-h3 {
-  line-height: 1.25;
 }

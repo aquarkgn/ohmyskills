@@ -185,10 +185,10 @@ function renderRelated(page, catalog, prefix) {
   const picks = (sameCategory.length ? sameCategory : catalog.filter((p) => p.slug !== page.slug)).slice(0, 6);
   return picks
     .map(
-      (p) => `        <a href="${prefix}rules/${p.slug}/index.html" class="group block rounded-xl border border-slate-200/70 bg-white/70 p-4 transition hover:border-indigo-300 hover:shadow-sm">
-          <div class="text-[11px] font-mono uppercase tracking-wider text-indigo-500">${escapeHtml(p.categoryLabel)}</div>
-          <div class="mt-1 text-sm font-semibold text-slate-800 group-hover:text-indigo-600">${escapeHtml(p.h1)}</div>
-          <p class="mt-1 text-xs leading-relaxed text-slate-500 line-clamp-2">${escapeHtml(p.metaDesc)}</p>
+      (p) => `        <a href="${prefix}rules/${p.slug}/index.html" class="group block rounded-[18px] border border-white/[0.075] bg-[#0c0d0e] p-4 transition hover:border-white/[0.145] hover:bg-[#131517]">
+          <div class="text-[11px] font-mono uppercase tracking-wider text-[#d1fe17]">${escapeHtml(p.categoryLabel)}</div>
+          <div class="mt-1 text-sm font-semibold text-[#f7f7f8] group-hover:text-[#d1fe17] transition-colors">${escapeHtml(p.h1)}</div>
+          <p class="mt-1 text-xs leading-relaxed text-[#a2a3a5] line-clamp-2">${escapeHtml(p.metaDesc)}</p>
         </a>`
     )
     .join('\n');
@@ -201,7 +201,7 @@ function renderPage(page, catalog, siblings, site) {
   const catIndex = site.index.filter((p) => p.category === page.category);
 
   return `<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="dark" style="color-scheme: dark;">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -221,99 +221,100 @@ function renderPage(page, catalog, siblings, site) {
   <script src="${prefix}assets/tailwind.config.js"></script>
   <script src="${prefix}assets/tailwind.cdn.js"></script>
 </head>
-<body class="bg-slate-50 text-slate-700 antialiased">
+<body class="bg-black text-[#f7f7f8] antialiased">
 
-<!-- 站点外壳：任何页面都能回到数据总览 -->
-<header class="sticky top-0 z-30 border-b border-slate-200 bg-white/85 backdrop-blur">
-  <div class="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-    <a href="${prefix}index.html" class="flex items-center gap-2.5">
-      <img src="${prefix}assets/favicon.svg" alt="" width="28" height="28" class="rounded-lg">
-      <span class="text-sm font-bold tracking-tight text-slate-900">${SITE_NAME}</span>
-      <span class="hidden rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-medium text-indigo-600 sm:inline">静态数据站</span>
+<!-- 站点外壳：任何页面都能回到首页与数据总览 -->
+<header class="sticky top-0 z-30 h-[58px] border-b border-white/[0.075] bg-black/75 backdrop-blur-xl">
+  <div class="mx-auto flex h-full max-w-5xl items-center justify-between px-4">
+    <a href="${prefix}index.html" class="flex items-center gap-2.5 group">
+      <span class="w-7 h-7 rounded-lg bg-[#d1fe17] text-[#1a1a1a] flex items-center justify-center font-mono font-bold text-sm">O</span>
+      <span class="text-sm font-semibold tracking-tight text-white group-hover:text-[#d1fe17] transition-colors">${SITE_NAME}</span>
+      <span class="hidden rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[10px] font-mono text-[#a2a3a5] sm:inline">RULES</span>
     </a>
-    <nav class="flex items-center gap-4 text-xs text-slate-500">
-      <a class="hover:text-indigo-600" href="${prefix}index.html">数据总览</a>
-      <a class="hover:text-indigo-600" href="${prefix}index.html#stacks">技术栈</a>
-      <a class="hover:text-indigo-600" href="${prefix}index.html#recent">最近更新</a>
+    <nav class="flex items-center gap-5 text-xs text-[#a2a3a5]">
+      <a class="hover:text-white transition-colors" href="${prefix}index.html">推广首页</a>
+      <a class="hover:text-white transition-colors" href="${prefix}directory.html">规则总览</a>
+      <a class="hover:text-white transition-colors" href="${prefix}directory.html#stacks">技术栈</a>
+      <a class="hover:text-white transition-colors" href="${prefix}directory.html#recent">最近更新</a>
     </nav>
   </div>
 </header>
 
 <main class="mx-auto max-w-5xl px-4 py-8">
 
-  <nav class="flex items-center gap-2 text-[11px] font-mono text-slate-400" aria-label="Breadcrumb">
-    <a class="hover:text-slate-600" href="${prefix}index.html">首页</a>
+  <nav class="flex items-center gap-2 text-[11px] font-mono text-[#6e6f71]" aria-label="Breadcrumb">
+    <a class="hover:text-white transition-colors" href="${prefix}directory.html">规则目录</a>
     <span>/</span>
-    <a class="hover:text-slate-600" href="${prefix}index.html?cat=${page.category}">${escapeHtml(page.categoryLabel)}</a>
+    <a class="hover:text-white transition-colors" href="${prefix}directory.html#cat-${page.category}">${escapeHtml(page.categoryLabel)}</a>
     <span>/</span>
-    <span class="text-slate-600">${page.concept ? escapeHtml(page.concept) : escapeHtml(page.stack)}</span>
+    <span class="text-[#a2a3a5]">${page.concept ? escapeHtml(page.concept) : escapeHtml(page.stack)}</span>
   </nav>
 
   <article class="mt-4">
-    <header class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+    <header class="rounded-[18px] border border-white/[0.075] bg-[#0c0d0e] p-6 sm:p-8">
       <div class="flex flex-wrap items-center gap-2 text-[11px]">
-        <span class="rounded-md bg-indigo-50 px-2 py-0.5 font-medium text-indigo-600">${escapeHtml(page.categoryLabel)}</span>
-        <span class="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-slate-500">${escapeHtml(page.slug)}</span>
-        <span class="text-slate-400">更新于 ${updated}</span>
+        <span class="rounded-md bg-[#d1fe17]/15 border border-[#d1fe17]/30 px-2 py-0.5 font-mono font-medium text-[#d1fe17]">${escapeHtml(page.categoryLabel)}</span>
+        <span class="rounded-md bg-[#1a1c1e] border border-white/[0.075] px-2 py-0.5 font-mono text-[#a2a3a5]">${escapeHtml(page.slug)}</span>
+        <span class="text-[#6e6f71]">更新于 ${updated}</span>
       </div>
-      <h1 class="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">${escapeHtml(page.h1)}</h1>
-      <p class="mt-3 text-sm leading-relaxed text-slate-600">${escapeHtml(page.metaDesc)}</p>
-      <dl class="mt-5 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 text-xs sm:grid-cols-4">
-        <div><dt class="text-slate-400">技术栈</dt><dd class="mt-0.5 font-semibold text-slate-700">${escapeHtml(page.stack)}</dd></div>
-        <div><dt class="text-slate-400">主题</dt><dd class="mt-0.5 font-semibold text-slate-700">${page.concept ? escapeHtml(page.concept) : '工程基线'}</dd></div>
-        <div><dt class="text-slate-400">条目</dt><dd class="mt-0.5 font-semibold text-slate-700">${page.do.length + page.avoid.length + page.verify.length} 条</dd></div>
-        <div><dt class="text-slate-400">版本</dt><dd class="mt-0.5 font-semibold text-slate-700">v${site.version}</dd></div>
+      <h1 class="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">${escapeHtml(page.h1)}</h1>
+      <p class="mt-3 text-sm leading-relaxed text-[#a2a3a5]">${escapeHtml(page.metaDesc)}</p>
+      <dl class="mt-5 grid grid-cols-2 gap-3 border-t border-white/[0.075] pt-4 text-xs sm:grid-cols-4">
+        <div><dt class="text-[#6e6f71]">技术栈</dt><dd class="mt-0.5 font-semibold text-[#f7f7f8]">${escapeHtml(page.stack)}</dd></div>
+        <div><dt class="text-[#6e6f71]">主题</dt><dd class="mt-0.5 font-semibold text-[#f7f7f8]">${page.concept ? escapeHtml(page.concept) : '工程基线'}</dd></div>
+        <div><dt class="text-[#6e6f71]">条目</dt><dd class="mt-0.5 font-semibold text-[#d1fe17] font-mono">${page.do.length + page.avoid.length + page.verify.length} 条</dd></div>
+        <div><dt class="text-[#6e6f71]">版本</dt><dd class="mt-0.5 font-semibold text-[#f7f7f8] font-mono">v${site.version}</dd></div>
       </dl>
     </header>
 
     <section class="mt-6 grid gap-4 md:grid-cols-2">
-      <div class="rounded-xl border border-emerald-200/70 bg-emerald-50/50 p-5">
-        <h2 class="flex items-center gap-2 text-sm font-bold text-emerald-800">
-          <span class="inline-flex h-5 w-5 items-center justify-center rounded bg-emerald-500 text-[11px] text-white">✓</span>
+      <div class="rounded-[18px] border border-[#4ade80]/20 bg-[#0c0d0e] p-5">
+        <h2 class="flex items-center gap-2 text-sm font-bold text-[#4ade80]">
+          <span class="inline-flex h-5 w-5 items-center justify-center rounded bg-[#4ade80]/20 text-[11px] text-[#4ade80]">✓</span>
           应当这么做
         </h2>
-        <ul class="mt-3 space-y-2 text-xs leading-relaxed text-slate-700">
-${renderList(page.do, '✓', 'bg-emerald-500/15 text-emerald-700')}
+        <ul class="mt-3 space-y-2 text-xs leading-relaxed text-[#a2a3a5]">
+${renderList(page.do, '✓', 'bg-[#4ade80]/15 text-[#4ade80]')}
         </ul>
       </div>
-      <div class="rounded-xl border border-rose-200/70 bg-rose-50/50 p-5">
-        <h2 class="flex items-center gap-2 text-sm font-bold text-rose-800">
-          <span class="inline-flex h-5 w-5 items-center justify-center rounded bg-rose-500 text-[11px] text-white">✕</span>
+      <div class="rounded-[18px] border border-[#ff4d6d]/20 bg-[#0c0d0e] p-5">
+        <h2 class="flex items-center gap-2 text-sm font-bold text-[#ff4d6d]">
+          <span class="inline-flex h-5 w-5 items-center justify-center rounded bg-[#ff4d6d]/20 text-[11px] text-[#ff4d6d]">✕</span>
           常见反模式
         </h2>
-        <ul class="mt-3 space-y-2 text-xs leading-relaxed text-slate-700">
-${renderList(page.avoid, '✕', 'bg-rose-500/15 text-rose-700')}
+        <ul class="mt-3 space-y-2 text-xs leading-relaxed text-[#a2a3a5]">
+${renderList(page.avoid, '✕', 'bg-[#ff4d6d]/15 text-[#ff4d6d]')}
         </ul>
       </div>
     </section>
 
-    <section class="mt-4 rounded-xl border border-slate-200 bg-white p-5">
-      <h2 class="flex items-center gap-2 text-sm font-bold text-slate-800">
-        <span class="inline-flex h-5 w-5 items-center justify-center rounded bg-slate-800 text-[11px] text-white">◎</span>
+    <section class="mt-4 rounded-[18px] border border-white/[0.075] bg-[#0c0d0e] p-5">
+      <h2 class="flex items-center gap-2 text-sm font-bold text-white">
+        <span class="inline-flex h-5 w-5 items-center justify-center rounded bg-[#d1fe17]/20 text-[11px] text-[#d1fe17]">◎</span>
         交付前验证
       </h2>
-      <ul class="mt-3 space-y-2 text-xs leading-relaxed text-slate-600">
-${renderList(page.verify, '◎', 'bg-slate-200 text-slate-600')}
+      <ul class="mt-3 space-y-2 text-xs leading-relaxed text-[#a2a3a5]">
+${renderList(page.verify, '◎', 'bg-[#d1fe17]/15 text-[#d1fe17]')}
       </ul>
     </section>
 
-    <section class="mt-6 rounded-xl border border-slate-200 bg-white p-5">
+    <section class="mt-6 rounded-[18px] border border-white/[0.075] bg-[#0c0d0e] p-5">
       <div class="flex items-center justify-between">
-        <h2 class="text-sm font-bold text-slate-800">同分类条目</h2>
-        <span class="text-[11px] text-slate-400">${catIndex.length} 篇</span>
+        <h2 class="text-sm font-bold text-white">同分类条目</h2>
+        <span class="text-[11px] font-mono text-[#6e6f71]">${catIndex.length} 篇</span>
       </div>
       <div class="mt-3 grid gap-3 sm:grid-cols-2">
 ${renderRelated(page, catalog, prefix)}
       </div>
     </section>
 
-    <section class="mt-6 rounded-xl border border-slate-200 bg-white p-5">
-      <h2 class="text-sm font-bold text-slate-800">同一技术栈的其他条目</h2>
+    <section class="mt-6 rounded-[18px] border border-white/[0.075] bg-[#0c0d0e] p-5">
+      <h2 class="text-sm font-bold text-white">同一技术栈的其他条目</h2>
       <ul class="mt-3 grid gap-x-6 gap-y-1.5 text-xs sm:grid-cols-2">
 ${siblings
   .map(
     (p) =>
-      `        <li><a class="text-indigo-600 hover:underline" href="${prefix}rules/${p.slug}/index.html">${escapeHtml(
+      `        <li><a class="text-[#d1fe17] hover:underline" href="${prefix}rules/${p.slug}/index.html">${escapeHtml(
         p.concept ? `${p.stack} · ${p.concept}` : `${p.stack} 工程基线`
       )}</a></li>`
   )
@@ -323,9 +324,9 @@ ${siblings
   </article>
 </main>
 
-<footer class="mt-10 border-t border-slate-200 bg-white py-8">
-  <div class="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-4 text-[11px] text-slate-400 sm:flex-row">
-    <p>${SITE_NAME} · ${SITE_TAGLINE} · 共 ${catalog.length} 篇 · 纯静态 · 无追踪脚本</p>
+<footer class="mt-10 border-t border-white/[0.075] bg-black py-8">
+  <div class="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-4 text-[11px] text-[#6e6f71] sm:flex-row">
+    <p>${SITE_NAME} · ${SITE_TAGLINE} · 共 ${catalog.length} 篇 · 纯静态</p>
     <p class="font-mono">build ${site.version} · ${site.builtAt}</p>
   </div>
 </footer>
@@ -354,13 +355,13 @@ function renderEntryPage(catalog, site) {
   const featured = catalog.filter((p) => !p.concept).slice(0, 12);
 
   return `<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="dark" style="color-scheme: dark;">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${SITE_NAME} · ${SITE_TAGLINE}</title>
   <meta name="description" content="${SITE_NAME} 是一个纯静态的 AI 智能体技能与工程规则数据站，收录 ${catalog.length} 篇按技术栈与技术主题索引的规则条目。">
-  <link rel="canonical" href="${BASE_URL}/">
+  <link rel="canonical" href="${BASE_URL}/directory.html">
   <meta property="og:title" content="${SITE_NAME} · ${SITE_TAGLINE}">
   <meta property="og:type" content="website">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
@@ -368,19 +369,20 @@ function renderEntryPage(catalog, site) {
   <script src="assets/tailwind.config.js"></script>
   <script src="assets/tailwind.cdn.js"></script>
 </head>
-<body class="bg-slate-50 text-slate-700 antialiased">
+<body class="bg-black text-[#f7f7f8] antialiased">
 
-<header class="sticky top-0 z-30 border-b border-slate-200 bg-white/85 backdrop-blur">
-  <div class="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-    <a href="index.html" class="flex items-center gap-2.5">
-      <img src="assets/favicon.svg" alt="" width="28" height="28" class="rounded-lg">
-      <span class="text-sm font-bold tracking-tight text-slate-900">${SITE_NAME}</span>
-      <span class="hidden rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-medium text-indigo-600 sm:inline">静态数据站</span>
+<header class="sticky top-0 z-30 h-[58px] border-b border-white/[0.075] bg-black/75 backdrop-blur-xl">
+  <div class="mx-auto flex h-full max-w-6xl items-center justify-between px-4">
+    <a href="index.html" class="flex items-center gap-2.5 group">
+      <span class="w-7 h-7 rounded-lg bg-[#d1fe17] text-[#1a1a1a] flex items-center justify-center font-mono font-bold text-sm">O</span>
+      <span class="text-sm font-semibold tracking-tight text-white group-hover:text-[#d1fe17] transition-colors">${SITE_NAME}</span>
+      <span class="hidden rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[10px] font-mono text-[#a2a3a5] sm:inline">DIRECTORY</span>
     </a>
-    <nav class="flex items-center gap-4 text-xs text-slate-500">
-      <a class="hover:text-indigo-600" href="#stacks">技术栈</a>
-      <a class="hover:text-indigo-600" href="#recent">最近更新</a>
-      <a class="hover:text-indigo-600" href="#about">关于</a>
+    <nav class="flex items-center gap-5 text-xs text-[#a2a3a5]">
+      <a class="hover:text-white transition-colors" href="index.html">推广首页</a>
+      <a class="hover:text-white transition-colors" href="#stacks">技术栈</a>
+      <a class="hover:text-white transition-colors" href="#recent">最近更新</a>
+      <a class="hover:text-white transition-colors" href="#about">关于</a>
     </nav>
   </div>
 </header>
@@ -388,58 +390,58 @@ function renderEntryPage(catalog, site) {
 <main class="mx-auto max-w-6xl px-4">
 
   <section class="py-12 sm:py-16">
-    <p class="text-[11px] font-mono uppercase tracking-[0.2em] text-indigo-500">static data archive</p>
-    <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">AI 智能体技能与工程规则数据站</h1>
-    <p class="mt-4 max-w-2xl text-sm leading-relaxed text-slate-600">
-      按技术栈与技术主题索引的规则条目档案：每条记录给出<strong class="font-semibold text-slate-800">应当这么做</strong>、
-      <strong class="font-semibold text-slate-800">常见反模式</strong>与<strong class="font-semibold text-slate-800">交付前验证</strong>三组条目，
+    <p class="text-[11px] font-mono uppercase tracking-[0.2em] text-[#d1fe17]">STATIC DATA ARCHIVE</p>
+    <h1 class="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">AI 智能体技能与工程规则数据站</h1>
+    <p class="mt-4 max-w-2xl text-sm leading-relaxed text-[#a2a3a5]">
+      按技术栈与技术主题索引的规则条目档案：每条记录给出<strong class="font-semibold text-white">应当这么做</strong>、
+      <strong class="font-semibold text-white">常见反模式</strong>与<strong class="font-semibold text-white">交付前验证</strong>三组条目，
       全部为纯静态 HTML，可被任意静态服务器托管，不依赖后端接口与第三方脚本。
     </p>
     <div class="mt-8 grid max-w-2xl grid-cols-2 gap-3 sm:grid-cols-4">
-      <div class="rounded-xl border border-slate-200 bg-white p-4"><div class="text-2xl font-extrabold text-slate-900">${catalog.length}</div><div class="mt-1 text-[11px] text-slate-400">规则条目</div></div>
-      <div class="rounded-xl border border-slate-200 bg-white p-4"><div class="text-2xl font-extrabold text-slate-900">${catalog.filter((p) => !p.concept).length}</div><div class="mt-1 text-[11px] text-slate-400">技术栈基线</div></div>
-      <div class="rounded-xl border border-slate-200 bg-white p-4"><div class="text-2xl font-extrabold text-slate-900">${cats.size}</div><div class="mt-1 text-[11px] text-slate-400">分类</div></div>
-      <div class="rounded-xl border border-slate-200 bg-white p-4"><div class="text-2xl font-extrabold text-slate-900">0</div><div class="mt-1 text-[11px] text-slate-400">外部依赖</div></div>
+      <div class="rounded-[18px] border border-white/[0.075] bg-[#0c0d0e] p-4"><div class="text-2xl font-mono font-bold text-[#d1fe17]">${catalog.length}</div><div class="mt-1 text-[11px] text-[#6e6f71]">规则条目</div></div>
+      <div class="rounded-[18px] border border-white/[0.075] bg-[#0c0d0e] p-4"><div class="text-2xl font-mono font-bold text-white">${catalog.filter((p) => !p.concept).length}</div><div class="mt-1 text-[11px] text-[#6e6f71]">技术栈基线</div></div>
+      <div class="rounded-[18px] border border-white/[0.075] bg-[#0c0d0e] p-4"><div class="text-2xl font-mono font-bold text-white">${cats.size}</div><div class="mt-1 text-[11px] text-[#6e6f71]">分类</div></div>
+      <div class="rounded-[18px] border border-white/[0.075] bg-[#0c0d0e] p-4"><div class="text-2xl font-mono font-bold text-white">0</div><div class="mt-1 text-[11px] text-[#6e6f71]">外部依赖</div></div>
     </div>
   </section>
 
-  <section class="border-t border-slate-200 py-10">
-    <h2 class="text-lg font-bold text-slate-900">精选条目</h2>
+  <section class="border-t border-white/[0.075] py-10">
+    <h2 class="text-lg font-bold text-white">精选条目</h2>
     <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 ${featured
   .map(
-    (p) => `      <a class="group rounded-xl border border-slate-200 bg-white p-4 transition hover:border-indigo-300 hover:shadow-sm" href="rules/${p.slug}/index.html">
-        <div class="text-[11px] font-mono uppercase tracking-wider text-indigo-500">${escapeHtml(p.categoryLabel)}</div>
-        <div class="mt-1 text-sm font-semibold text-slate-800 group-hover:text-indigo-600">${escapeHtml(p.h1)}</div>
-        <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-500">${escapeHtml(p.metaDesc)}</p>
+    (p) => `      <a class="group rounded-[18px] border border-white/[0.075] bg-[#0c0d0e] p-4 transition hover:border-white/[0.145] hover:bg-[#131517]" href="rules/${p.slug}/index.html">
+        <div class="text-[11px] font-mono uppercase tracking-wider text-[#d1fe17]">${escapeHtml(p.categoryLabel)}</div>
+        <div class="mt-1 text-sm font-semibold text-white group-hover:text-[#d1fe17] transition-colors">${escapeHtml(p.h1)}</div>
+        <p class="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#a2a3a5]">${escapeHtml(p.metaDesc)}</p>
       </a>`
   )
   .join('\n')}
     </div>
   </section>
 
-  <section id="stacks" class="border-t border-slate-200 py-10">
-    <h2 class="text-lg font-bold text-slate-900">按分类浏览</h2>
-    <p class="mt-1 text-xs text-slate-500">共 ${cats.size} 个分类，${catalog.length} 篇条目，单页最多 60 个链接。</p>
+  <section id="stacks" class="border-t border-white/[0.075] py-10">
+    <h2 class="text-lg font-bold text-white">按分类浏览</h2>
+    <p class="mt-1 text-xs text-[#6e6f71]">共 ${cats.size} 个分类，${catalog.length} 篇条目。</p>
     <div class="mt-5 grid gap-4 md:grid-cols-2">
 ${[...cats.entries()]
   .map(([key, bucket]) => {
     const shown = bucket.items.slice(0, 14);
-    return `      <div class="rounded-xl border border-slate-200 bg-white p-5" id="cat-${key}">
+    return `      <div class="rounded-[18px] border border-white/[0.075] bg-[#0c0d0e] p-5" id="cat-${key}">
         <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-slate-800">${escapeHtml(bucket.label)}</h3>
-          <span class="text-[11px] text-slate-400">${bucket.items.length} 个技术栈</span>
+          <h3 class="text-sm font-bold text-white">${escapeHtml(bucket.label)}</h3>
+          <span class="text-[11px] font-mono text-[#6e6f71]">${bucket.items.length} 个技术栈</span>
         </div>
         <ul class="mt-3 flex flex-wrap gap-1.5">
 ${shown
   .map(
     (p) =>
-      `          <li><a class="inline-block rounded-md bg-slate-50 px-2 py-1 text-[11px] text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-600" href="rules/${p.slug}/index.html">${escapeHtml(
+      `          <li><a class="inline-block rounded-md border border-white/[0.075] bg-[#131517] px-2 py-1 text-[11px] text-[#a2a3a5] transition hover:border-[#d1fe17]/40 hover:text-[#d1fe17]" href="rules/${p.slug}/index.html">${escapeHtml(
         p.stack
       )}</a></li>`
   )
   .join('\n')}
-${bucket.items.length > shown.length ? `          <li><span class="inline-block px-2 py-1 text-[11px] text-slate-400">+${bucket.items.length - shown.length} 个</span></li>` : ''}
+${bucket.items.length > shown.length ? `          <li><span class="inline-block px-2 py-1 text-[11px] text-[#6e6f71]">+${bucket.items.length - shown.length} 个</span></li>` : ''}
         </ul>
       </div>`;
   })
@@ -447,18 +449,18 @@ ${bucket.items.length > shown.length ? `          <li><span class="inline-block 
     </div>
   </section>
 
-  <section id="recent" class="border-t border-slate-200 py-10">
-    <h2 class="text-lg font-bold text-slate-900">最近更新</h2>
-    <ul class="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+  <section id="recent" class="border-t border-white/[0.075] py-10">
+    <h2 class="text-lg font-bold text-white">最近更新</h2>
+    <ul class="mt-4 divide-y divide-white/[0.075] rounded-[18px] border border-white/[0.075] bg-[#0c0d0e]">
 ${recent
   .map(
     ({ p, date }) => `      <li>
-        <a class="flex items-center justify-between gap-4 px-4 py-3 transition hover:bg-slate-50" href="rules/${p.slug}/index.html">
+        <a class="flex items-center justify-between gap-4 px-4 py-3 transition hover:bg-[#131517]" href="rules/${p.slug}/index.html">
           <span class="min-w-0">
-            <span class="block truncate text-sm font-medium text-slate-800">${escapeHtml(p.h1)}</span>
-            <span class="mt-0.5 block truncate text-[11px] text-slate-400">${escapeHtml(p.metaDesc)}</span>
+            <span class="block truncate text-sm font-medium text-white">${escapeHtml(p.h1)}</span>
+            <span class="mt-0.5 block truncate text-[11px] text-[#6e6f71]">${escapeHtml(p.metaDesc)}</span>
           </span>
-          <span class="flex-shrink-0 font-mono text-[11px] text-slate-400">${date}</span>
+          <span class="flex-shrink-0 font-mono text-[11px] text-[#6e6f71]">${date}</span>
         </a>
       </li>`
   )
@@ -466,40 +468,40 @@ ${recent
     </ul>
   </section>
 
-  <section id="about" class="border-t border-slate-200 py-10">
-    <h2 class="text-lg font-bold text-slate-900">关于本站</h2>
-    <dl class="mt-4 grid gap-4 text-xs leading-relaxed text-slate-600 sm:grid-cols-2">
-      <div class="rounded-xl border border-slate-200 bg-white p-5">
-        <dt class="font-semibold text-slate-800">数据形态</dt>
-        <dd class="mt-1.5">纯静态 HTML 页面树，每篇一个目录、一个 <code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px]">index.html</code>，目录内自带图标与样式引用，可整树复制托管。</dd>
+  <section id="about" class="border-t border-white/[0.075] py-10">
+    <h2 class="text-lg font-bold text-white">关于本站</h2>
+    <dl class="mt-4 grid gap-4 text-xs leading-relaxed text-[#a2a3a5] sm:grid-cols-2">
+      <div class="rounded-[18px] border border-white/[0.075] bg-[#0c0d0e] p-5">
+        <dt class="font-semibold text-white">数据形态</dt>
+        <dd class="mt-1.5">纯静态 HTML 页面树，每篇一个目录、一个 <code class="rounded bg-[#1a1c1e] px-1 py-0.5 font-mono text-[11px] text-[#d1fe17]">index.html</code>，目录内自带图标与样式引用，可整树复制托管。</dd>
       </div>
-      <div class="rounded-xl border border-slate-200 bg-white p-5">
-        <dt class="font-semibold text-slate-800">更新方式</dt>
+      <div class="rounded-[18px] border border-white/[0.075] bg-[#0c0d0e] p-5">
+        <dt class="font-semibold text-white">更新方式</dt>
         <dd class="mt-1.5">内容与模板分离，条目由站内目录文件驱动；重新构建即全量再生成，无需数据库与接口。</dd>
       </div>
-      <div class="rounded-xl border border-slate-200 bg-white p-5">
-        <dt class="font-semibold text-slate-800">无追踪</dt>
+      <div class="rounded-[18px] border border-white/[0.075] bg-[#0c0d0e] p-5">
+        <dt class="font-semibold text-white">无追踪</dt>
         <dd class="mt-1.5">页面不加载任何第三方脚本、字体或统计组件，也不提供评论、登录与表单提交。</dd>
       </div>
-      <div class="rounded-xl border border-slate-200 bg-white p-5">
-        <dt class="font-semibold text-slate-800">索引</dt>
-        <dd class="mt-1.5">站点地图见 <a class="text-indigo-600 hover:underline" href="sitemap.xml">sitemap.xml</a>，抓取策略见 <a class="text-indigo-600 hover:underline" href="robots.txt">robots.txt</a>。</dd>
+      <div class="rounded-[18px] border border-white/[0.075] bg-[#0c0d0e] p-5">
+        <dt class="font-semibold text-white">索引</dt>
+        <dd class="mt-1.5">站点地图见 <a class="text-[#d1fe17] hover:underline" href="sitemap.xml">sitemap.xml</a>，抓取策略见 <a class="text-[#d1fe17] hover:underline" href="robots.txt">robots.txt</a>。</dd>
       </div>
     </dl>
   </section>
 
-  <section class="border-t border-slate-200 py-8">
+  <section class="border-t border-white/[0.075] py-8">
     <form class="flex flex-col gap-2 sm:flex-row" onsubmit="return false" aria-label="站内查询（纯前端）">
-      <input id="q" type="search" placeholder="输入技术栈或主题，例如 postgres migration" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-400 sm:max-w-md">
-      <button type="button" onclick="__filter()" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">筛选</button>
+      <input id="q" type="search" placeholder="输入技术栈或主题，例如 postgres migration" class="w-full rounded-xl border border-white/10 bg-[#0c0d0e] px-3.5 py-2 text-sm text-white placeholder-[#6e6f71] outline-none focus:border-[#d1fe17]/50 sm:max-w-md">
+      <button type="button" onclick="__filter()" class="rounded-xl bg-[#d1fe17] px-4 py-2 text-sm font-semibold text-[#1a1a1a] hover:bg-[#dfff56] transition cursor-pointer">筛选</button>
     </form>
-    <ul id="q-results" class="mt-3 hidden divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white text-xs"></ul>
+    <ul id="q-results" class="mt-3 hidden divide-y divide-white/[0.075] rounded-[18px] border border-white/[0.075] bg-[#0c0d0e] text-xs"></ul>
   </section>
 </main>
 
-<footer class="border-t border-slate-200 bg-white py-8">
-  <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-[11px] text-slate-400 sm:flex-row">
-    <p>${SITE_NAME} · ${SITE_TAGLINE} · 共 ${catalog.length} 篇 · 纯静态 · 无追踪脚本</p>
+<footer class="border-t border-white/[0.075] bg-black py-8">
+  <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-[11px] text-[#6e6f71] sm:flex-row">
+    <p>${SITE_NAME} · ${SITE_TAGLINE} · 共 ${catalog.length} 篇 · 纯静态</p>
     <p class="font-mono">build ${site.version} · ${site.builtAt}</p>
   </div>
 </footer>
@@ -527,11 +529,11 @@ ${recent
       }).slice(0, 20);
       box.innerHTML = hits.length
         ? hits.map(function (i) {
-            return '<li><a class="block px-4 py-2.5 hover:bg-slate-50" href="rules/' + i.s + '/index.html">' +
-              '<span class="block text-sm font-medium text-slate-800">' + i.t + '</span>' +
-              '<span class="block truncate text-[11px] text-slate-400">' + i.d + '</span></a></li>';
+            return '<li><a class="block px-4 py-2.5 hover:bg-[#131517]" href="rules/' + i.s + '/index.html">' +
+              '<span class="block text-sm font-medium text-white">' + i.t + '</span>' +
+              '<span class="block truncate text-[11px] text-[#6e6f71]">' + i.d + '</span></a></li>';
           }).join('')
-        : '<li class="px-4 py-3 text-slate-400">没有匹配的条目</li>';
+        : '<li class="px-4 py-3 text-[#6e6f71]">没有匹配的条目</li>';
       box.classList.remove('hidden');
     });
   }

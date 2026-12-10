@@ -1,0 +1,13 @@
+target/
+dist/
+dist-app/
+dist-site/
+.git/
+.planning/
+node_modules/
+src/crates/
+src/desktop/
+tests/
+analytics.json
+Cargo.lock
+Cargo.toml

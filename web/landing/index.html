@@ -1,17 +1,16 @@
 <!DOCTYPE html>
-<html lang="en" class="light scroll-smooth" data-theme="light">
+<html lang="en" class="dark scroll-smooth" style="color-scheme: dark;">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>OhMySkills (Official) - AI Agent Skills &amp; Rules Governance Workbench</title>
-  <meta name="description" content="OhMySkills: Sync your canonical skill library across Cursor, Claude Code, Codex & Antigravity, analyze multi-editor sessions, and audit project rules.">
-  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>OhMySkills — AI Agent Skills &amp; Rules Governance Workbench</title>
+  <meta name="description" content="OhMySkills: Sync your canonical skill library across Cursor, Claude Code, Codex &amp; Antigravity, analyze multi-editor sessions, and audit project rules.">
+
   <!-- Favicon -->
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  
+
+  <!-- Tailwind Runtime -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -19,1000 +18,766 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Noto Sans SC"', '"Source Han Sans SC"', 'sans-serif'],
-            mono: ['"Noto Sans SC"', '"Source Han Sans SC"', 'monospace']
+            sans: ['"Inter Variable"', '"Inter"', '"Noto Sans SC"', '"PingFang SC"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            display: ['"Inter Display"', '"Inter Variable"', '"Inter"', '"Noto Sans SC"', 'sans-serif'],
+            mono: ['"JetBrains Mono Variable"', '"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
           },
           colors: {
-            brand: {
-              50: '#ecfdf5',
-              100: '#d1fae5',
-              200: '#a7f3d0',
-              300: '#6ee7b7',
-              400: '#34d399',
-              500: '#10b981',
-              600: '#059669',
-              700: '#047857',
-              800: '#065f46'
+            acid: {
+              DEFAULT: '#d1fe17',
+              hover: '#dfff56',
+              on: '#1a1a1a'
             },
-            cosmos: {
-              800: '#1C2638',
-              850: '#161D2B',
-              900: '#111622',
-              950: '#0A0D12'
+            panel: {
+              DEFAULT: '#0c0d0e',
+              2: '#131517',
+              3: '#1a1c1e',
+              4: '#232527'
+            },
+            ink: {
+              DEFAULT: '#f7f7f8',
+              2: '#a2a3a5',
+              3: '#6e6f71'
             }
           }
         }
       }
     };
   </script>
-  
+
   <!-- Lucide Icons, i18n & Native Engine Bridge -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="i18n.js"></script>
   <script src="bridge.js"></script>
 
   <style>
-    /* ========================================================================= */
-    /* L0 防套壳底座 × 光棱 Prism 空间液态光学双模式令牌 (desktop-workbench)      */
-    /* ========================================================================= */
     :root {
-      --font-sans: "Noto Sans SC", "Source Han Sans SC", sans-serif;
-      --sat: env(safe-area-inset-top, 14px);
-      --sab: env(safe-area-inset-bottom, 16px);
+      color-scheme: dark;
+      --atlas-bg: #000000;
+      --atlas-panel: #0c0d0e;
+      --atlas-panel-2: #131517;
+      --atlas-panel-3: #1a1c1e;
+      --atlas-panel-4: #232527;
 
-      /* 日光空间液态光学 (Default Daylight 四极柔光底场) */
-      --ambient-light-field:
-        radial-gradient(58% 64% at 18% 20%, rgba(56, 152, 255, 0.30) 0%, transparent 62%),
-        radial-gradient(54% 58% at 84% 22%, rgba(255, 166, 108, 0.26) 0%, transparent 60%),
-        radial-gradient(58% 60% at 52% 86%, rgba(36, 200, 150, 0.28) 0%, transparent 64%),
-        radial-gradient(46% 52% at 88% 82%, rgba(138, 122, 248, 0.16) 0%, transparent 58%),
-        #DCE7F5;
+      --atlas-ink: #f7f7f8;
+      --atlas-ink-2: #a2a3a5;
+      --atlas-ink-3: #6e6f71;
 
-      --ink-primary: #0B1320;
-      --ink-secondary: #475569;
-      --ink-muted: #64748B;
+      --atlas-acid: #d1fe17;
+      --atlas-acid-hover: #dfff56;
+      --atlas-acid-mid: rgba(209, 254, 23, 0.42);
+      --atlas-acid-dim: rgba(209, 254, 23, 0.12);
+      --atlas-on-acid: #1a1a1a;
 
-      --glass-neutral-bg: linear-gradient(154deg, rgba(255,255,255,0.68) 0%, rgba(240,248,255,0.34) 52%, rgba(255,255,255,0.56) 100%);
-      --glass-rim: rgba(255, 255, 255, 0.94);
-      --glass-bevel: inset 0 1.6px 0 rgba(255, 255, 255, 0.98), inset 1.4px 0 0 rgba(255, 255, 255, 0.85);
-      --glass-caustic-blue: 0 20px 44px -14px rgba(14, 165, 233, 0.24), 0 6px 16px rgba(10, 28, 64, 0.08);
-      --glass-caustic-emerald: 0 22px 48px -14px rgba(16, 185, 129, 0.26), 0 6px 16px rgba(10, 28, 64, 0.08);
-      --glass-caustic-amber: 0 22px 48px -14px rgba(245, 158, 11, 0.24), 0 6px 16px rgba(10, 28, 64, 0.08);
-
-      --glass-hero-emerald:
-        radial-gradient(85% 90% at 24% 24%, rgba(52, 211, 153, 0.24) 0%, transparent 72%),
-        var(--glass-neutral-bg);
-      --glass-hero-amber:
-        radial-gradient(85% 90% at 78% 24%, rgba(251, 146, 60, 0.22) 0%, transparent 72%),
-        var(--glass-neutral-bg);
-
-      --r-outer: 28px;
-      --pad-card: 10px;
-      --r-inner: 18px;
-      --r-chip: 12px;
-
-      --surface-sheet: rgba(244, 249, 255, 0.88);
-      --surface-input: rgba(255, 255, 255, 0.72);
-      --surface-subtle: rgba(255, 255, 255, 0.48);
-      --border-subtle: rgba(15, 23, 42, 0.10);
+      --atlas-hair: rgba(255, 255, 255, 0.075);
+      --atlas-hair-strong: rgba(255, 255, 255, 0.145);
+      --atlas-hair-bright: rgba(255, 255, 255, 0.26);
     }
 
-    [data-theme="dark"], html.dark {
-      /* 暗夜 Obsidian Mica */
-      --ambient-light-field:
-        radial-gradient(56% 62% at 20% 22%, rgba(14, 165, 233, 0.16) 0%, transparent 64%),
-        radial-gradient(52% 58% at 82% 76%, rgba(16, 185, 129, 0.13) 0%, transparent 64%),
-        #0A0D12;
-
-      --ink-primary: #F8FAFC;
-      --ink-secondary: #94A3B8;
-      --ink-muted: #64748B;
-
-      --glass-neutral-bg: linear-gradient(154deg, rgba(255,255,255,0.09) 0%, rgba(20,26,38,0.62) 52%, rgba(255,255,255,0.05) 100%);
-      --glass-rim: rgba(255, 255, 255, 0.18);
-      --glass-bevel: inset 0 1.4px 0 rgba(255, 255, 255, 0.28), inset 1px 0 0 rgba(255, 255, 255, 0.16);
-      --glass-caustic-blue: 0 24px 56px -14px rgba(0, 0, 0, 0.65), 0 10px 26px -8px rgba(14, 165, 233, 0.22);
-      --glass-caustic-emerald: 0 24px 56px -14px rgba(0, 0, 0, 0.65), 0 10px 26px -8px rgba(16, 185, 129, 0.24);
-      --glass-caustic-amber: 0 24px 56px -14px rgba(0, 0, 0, 0.65), 0 10px 26px -8px rgba(245, 158, 11, 0.22);
-
-      --glass-hero-emerald:
-        radial-gradient(85% 90% at 24% 24%, rgba(16, 185, 129, 0.20) 0%, transparent 72%),
-        var(--glass-neutral-bg);
-      --glass-hero-amber:
-        radial-gradient(85% 90% at 78% 24%, rgba(245, 158, 11, 0.18) 0%, transparent 72%),
-        var(--glass-neutral-bg);
-
-      --surface-sheet: rgba(16, 20, 29, 0.90);
-      --surface-input: rgba(255, 255, 255, 0.06);
-      --surface-subtle: rgba(255, 255, 255, 0.05);
-      --border-subtle: rgba(255, 255, 255, 0.12);
-    }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html {
-      height: 100%;
-      font-family: var(--font-sans);
+    html, body {
+      background-color: var(--atlas-bg);
+      color: var(--atlas-ink);
+      font-family: "Inter Variable", "Inter", "Noto Sans SC", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-font-smoothing: antialiased;
-      -webkit-text-size-adjust: 100%;
-      color: var(--ink-primary);
-      background: var(--ambient-light-field);
+      overflow-x: hidden;
     }
 
-    body {
-      min-height: 100dvh;
-      font-family: var(--font-sans);
-      font-variant-numeric: tabular-nums;
-      overscroll-behavior: contain;
-      color: var(--ink-primary);
-      background: var(--ambient-light-field) !important;
+    ::selection {
+      background: var(--atlas-acid);
+      color: var(--atlas-on-acid);
     }
 
-    button, a, nav, header, [role="button"], [role="tab"] {
-      -webkit-user-select: none;
-      user-select: none;
-      -webkit-touch-callout: none;
-      touch-action: manipulation;
-    }
-    .selectable-body, code, pre {
-      -webkit-user-select: text;
-      user-select: text;
-    }
-    input, textarea, select {
-      font-family: var(--font-sans);
-      font-size: 16px;
-      line-height: 1.5;
-      color: var(--ink-primary);
-      background: var(--surface-input);
-      border: 1px solid var(--border-subtle);
-      outline: none;
-    }
-    .tap-target { min-width: 44px; min-height: 44px; }
-    .pressable { transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease; }
-    .pressable:active { transform: scale(0.96); opacity: 0.90; }
-
-    /* 立体液态玻璃核心容器与数学同心圆角 */
-    .prism-glass-card {
-      border-radius: var(--r-outer);
-      padding: var(--pad-card);
-      background: var(--glass-neutral-bg);
-      backdrop-filter: blur(26px) saturate(185%);
-      -webkit-backdrop-filter: blur(26px) saturate(185%);
-      border: 1.4px solid var(--glass-rim);
-      box-shadow: var(--glass-bevel), var(--glass-caustic-blue);
-      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 200ms ease;
-    }
-    .prism-glass-inner { border-radius: var(--r-inner); }
-    .prism-hero-emerald {
-      background: var(--glass-hero-emerald) !important;
-      box-shadow: var(--glass-bevel), var(--glass-caustic-emerald) !important;
-    }
-    .prism-hero-amber {
-      background: var(--glass-hero-amber) !important;
-      box-shadow: var(--glass-bevel), var(--glass-caustic-amber) !important;
-    }
-    @supports (corner-shape: squircle) {
-      .prism-glass-card, .prism-glass-inner { corner-shape: squircle; }
-    }
-
-    /* 分段 Tab 水滴表面张力滑块 */
-    .prism-seg-group {
-      position: relative;
-      background: var(--surface-subtle);
-      border: 1.2px solid var(--glass-rim);
-      border-radius: 14px;
-      padding: 4px;
-      box-shadow: var(--glass-bevel);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-    }
-    .prism-seg-thumb {
-      position: absolute;
-      top: 4px;
-      left: 4px;
-      height: calc(100% - 8px);
-      border-radius: 10px;
-      background: linear-gradient(135deg, #10b981, #059669);
-      box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, 0.45), 0 8px 20px -6px rgba(16, 185, 129, 0.45);
+    /* rereel.ai Hero Ambient Backdrop */
+    .console-backdrop-glow {
+      position: fixed;
+      inset: 0;
       pointer-events: none;
       z-index: 0;
-      will-change: transform, width;
-    }
-    .demo-tab-btn { position: relative; z-index: 1; }
-    .demo-pane-shell {
-      transition: opacity 190ms cubic-bezier(0.22, 1, 0.36, 1), transform 190ms cubic-bezier(0.22, 1, 0.36, 1);
+      background: radial-gradient(640px 540px at 50% 24%, rgba(209, 254, 23, 0.10) 0%, rgba(209, 254, 23, 0.035) 48%, transparent 100%);
     }
 
-    /* 跨区飞行液珠 & 翡翠星花微光 */
-    @keyframes emeraldSparkleBurst {
-      0% { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
-      100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.1); opacity: 0; }
-    }
-    .prism-sparkle-dot {
+    .console-backdrop-dots {
       position: fixed;
-      width: 7px;
-      height: 7px;
-      border-radius: 999px;
-      background: #10B981;
-      box-shadow: 0 0 10px rgba(16, 185, 129, 0.85);
+      inset: 0;
       pointer-events: none;
-      z-index: 200;
-      animation: emeraldSparkleBurst 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    .prism-flight-drop {
-      position: fixed;
-      width: 14px;
-      height: 14px;
-      border-radius: 999px;
-      background: radial-gradient(circle at 32% 32%, #ffffff 0%, #34d399 45%, #0ea5e9 100%);
-      box-shadow: 0 0 16px rgba(16, 185, 129, 0.65);
-      pointer-events: none;
-      z-index: 220;
-      will-change: transform, opacity;
+      z-index: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.22) 1px, transparent 1px);
+      background-size: 16px 16px;
+      mask-image: radial-gradient(ellipse 75% 55% at 50% 25%, black 10%, transparent 78%);
+      -webkit-mask-image: radial-gradient(ellipse 75% 55% at 50% 25%, black 10%, transparent 78%);
+      opacity: 0.45;
     }
 
-    /* Infinite Editors Carousel */
+    /* Prompt / Terminal Composer Shell */
+    .console-shell {
+      background: rgba(24, 24, 28, 0.92);
+      backdrop-filter: blur(17px);
+      -webkit-backdrop-filter: blur(17px);
+      border: 1px solid var(--atlas-hair-strong);
+      box-shadow:
+        0 -4px 8px rgba(209, 254, 23, 0.07),
+        0 -12px 42px rgba(209, 254, 23, 0.16),
+        0 24px 60px -30px rgba(0, 0, 0, 0.9);
+    }
+
+    .console-rim {
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.02),
+        inset 2.3px 2.3px 0 -2px rgba(255, 255, 255, 0.13),
+        inset -2.3px -2.3px 0 -2px rgba(255, 255, 255, 0.12),
+        inset -0.3px -1px 4px rgba(0, 0, 0, 0.10),
+        0 4px 12px -3px rgba(0, 0, 0, 0.50);
+    }
+
+    .console-submit-ready {
+      background: radial-gradient(circle, rgba(209, 254, 23, 0.85) 0%, #d1fe17 100%);
+      color: #1a1a1a;
+      box-shadow:
+        inset 0 1px 3px rgba(255, 255, 255, 0.35),
+        inset 0 4px 4px rgba(255, 255, 255, 0.25);
+    }
+    .console-submit-ready:hover {
+      background: #dfff56;
+    }
+
+    /* Section Display Headings */
+    .atlas-display {
+      font-family: "Inter Display", "Inter Variable", "Inter", "Noto Sans SC", sans-serif;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 0.96;
+    }
+
+    .atlas-card {
+      background-color: var(--atlas-panel);
+      border: 1px solid var(--atlas-hair);
+      border-radius: 18px;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .atlas-card:hover {
+      border-color: var(--atlas-hair-strong);
+      background-color: var(--atlas-panel-2);
+    }
+
+    /* Marquee */
     @keyframes marquee {
-      0% { transform: translateX(0%); }
+      0% { transform: translateX(0); }
       100% { transform: translateX(-50%); }
     }
     .animate-marquee {
       display: flex;
       width: max-content;
-      animation: marquee 35s linear infinite;
+      animation: marquee 32s linear infinite;
     }
-    .animate-marquee:hover { animation-play-state: paused; }
+    .animate-marquee:hover {
+      animation-play-state: paused;
+    }
 
-    /* 双模式语义覆盖（清除旧紫粉与黑底框） */
-    header.prism-header {
-      background: var(--surface-sheet) !important;
-      backdrop-filter: blur(28px) saturate(185%);
-      -webkit-backdrop-filter: blur(28px) saturate(185%);
-      border-bottom: 1.2px solid var(--glass-rim) !important;
-      box-shadow: var(--glass-bevel), 0 8px 24px -10px rgba(14, 165, 233, 0.14);
-    }
-    [class*="bg-cosmos-900"] {
-      background: var(--glass-neutral-bg) !important;
-      backdrop-filter: blur(26px) saturate(185%);
-      -webkit-backdrop-filter: blur(26px) saturate(185%);
-      border: 1.4px solid var(--glass-rim) !important;
-      box-shadow: var(--glass-bevel), var(--glass-caustic-blue) !important;
-      border-radius: var(--r-outer) !important;
-    }
-    [class*="bg-cosmos-850"],
-    [class*="bg-cosmos-800"],
-    [class*="bg-cosmos-950"] {
-      background: var(--surface-subtle) !important;
-      border-color: var(--border-subtle) !important;
-    }
-    html.light .text-white { color: var(--ink-primary) !important; }
-    html.light [class*="text-slate-100"],
-    html.light [class*="text-slate-200"],
-    html.light [class*="text-slate-300"] { color: var(--ink-primary) !important; }
-    html.light [class*="text-slate-400"] { color: var(--ink-secondary) !important; }
-    html.light [class*="text-purple-"],
-    html.light [class*="text-fuchsia-"] { color: #0369a1 !important; }
-    html.light [class*="border-purple-"] { border-color: var(--border-subtle) !important; }
-    html.light .bg-brand-600,
-    html.light .bg-emerald-600,
-    html.light .prism-cta-solid { color: #ffffff !important; }
-    html.light .bg-brand-600 *,
-    html.light .bg-emerald-600 *,
-    html.light .prism-cta-solid * { color: #ffffff !important; }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #000; }
+    ::-webkit-scrollbar-thumb { background: #232527; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
 
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
-      }
+    /* FAQ Accordion */
+    .faq-answer {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.24s ease;
+    }
+    .faq-item[data-open="true"] .faq-answer {
+      grid-template-rows: 1fr;
+    }
+    .faq-item[data-open="true"] .faq-plus {
+      transform: rotate(45deg);
+      color: var(--atlas-acid);
     }
   </style>
 </head>
+<body class="min-h-screen flex flex-col bg-black text-[#f7f7f8] antialiased">
 
-<body class="min-h-[100dvh] flex flex-col font-sans selection:bg-emerald-600 selection:text-white">
+  <!-- Ambient Backdrop -->
+  <div class="console-backdrop-glow"></div>
+  <div class="console-backdrop-dots"></div>
 
-  <!-- UNMISTAKABLE PUBLIC SITE IDENTIFIER BANNER -->
-  <div class="border-b text-xs py-2 px-4 text-center font-medium tracking-wide flex items-center justify-center space-x-2" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">
-    <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-mono text-[10px] uppercase font-bold border border-emerald-500/30">PUBLIC SHOWCASE</span>
-    <span>[ 官网推广主页 • 面向公网发布 ] 包含产品特性介绍、交互演示与 CLI 安装指引，支持随时在线体验治理工作台</span>
-  </div>
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
 
-  <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed top-12 right-5 z-[100] flex flex-col space-y-2 pointer-events-none"></div>
-
-  <!-- Header & Navigation (Mica 液态玻璃顶栏) -->
-  <header class="prism-header relative z-30 sticky top-0">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      
-      <!-- Brand Logo -->
-      <a href="/" class="flex items-center space-x-3 group pressable">
-        <img src="/favicon.svg" alt="OhMySkills Logo" class="w-9 h-9 rounded-xl shadow-sm object-contain group-hover:scale-105 transition">
-        <div>
-          <div class="flex items-center space-x-2">
-            <span class="font-extrabold tracking-tight text-base sm:text-lg">OhMySkills</span>
-            <span class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">OFFICIAL SITE</span>
-          </div>
-          <p class="text-[11px] opacity-70 hidden sm:block">AI 技能与规则全流程治理体系 • 永久开源免费</p>
-        </div>
+  <!-- Sticky Header (58px, bg-black/75 backdrop-blur-xl) -->
+  <header class="sticky top-0 z-40 h-[58px] bg-black/75 backdrop-blur-xl border-b border-white/[0.075]">
+    <div class="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+      <!-- Brand -->
+      <a href="/" class="flex items-center gap-2.5 group flex-shrink-0">
+        <span class="w-7 h-7 rounded-lg bg-[#d1fe17] text-[#1a1a1a] flex items-center justify-center font-mono font-bold text-sm tracking-tighter">
+          O
+        </span>
+        <span class="font-semibold tracking-tight text-[15px] text-white group-hover:text-[#d1fe17] transition-colors">
+          OhMySkills
+        </span>
+        <span class="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider rounded-full border border-white/10 text-[#a2a3a5] bg-white/[0.03]">
+          Open Source
+        </span>
       </a>
 
-      <!-- Desktop Nav -->
-      <nav class="hidden md:flex items-center space-x-6 text-xs font-medium whitespace-nowrap" style="color: var(--ink-secondary);">
-        <a href="#features" data-i18n="nav.features" class="hover:text-emerald-600 transition">Features</a>
-        <a href="#demos" data-i18n="nav.demos" class="hover:text-emerald-600 transition font-semibold flex items-center space-x-1">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span data-i18n="nav.demos">Showcase &amp; Demos</span>
-        </a>
-        <a href="#architecture" data-i18n="nav.architecture" class="hover:text-emerald-600 transition">Architecture</a>
-        <a href="/app.html" data-i18n="nav.workbench" class="text-sky-700 dark:text-sky-300 hover:text-emerald-600 transition font-semibold flex items-center space-x-1">
-          <i data-lucide="layout" class="w-3.5 h-3.5"></i>
-          <span data-i18n="nav.workbench">Online Workbench</span>
-        </a>
-        <a href="#download" data-i18n="nav.install" class="hover:text-emerald-600 transition">Install CLI</a>
-        <a href="/changelog/" class="hover:text-emerald-600 transition flex items-center space-x-1">
-          <span data-i18n="nav.changelog">Changelog</span>
-          <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
-        </a>
+      <!-- Center Nav -->
+      <nav class="hidden md:flex items-center gap-7 text-[13px] font-medium text-[#a2a3a5]">
+        <a href="#features" data-i18n="nav.features" class="hover:text-white transition-colors">Features</a>
+        <a href="#demos" data-i18n="nav.demos" class="hover:text-white transition-colors">Demos</a>
+        <a href="/directory.html" class="hover:text-white transition-colors">Rules Directory</a>
+        <a href="/app.html" data-i18n="nav.workbench" class="hover:text-white transition-colors">Workbench</a>
+        <a href="/changelog/" data-i18n="nav.changelog" class="hover:text-white transition-colors">Changelog</a>
       </nav>
 
-      <!-- Action Nav & Language Switcher -->
-      <div class="flex items-center space-x-2.5">
-        <div class="flex items-center space-x-1 rounded-xl p-0.5 text-[11px] font-mono border" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
-          <button id="lang-toggle-en" onclick="I18n.setLanguage('en')" class="pressable px-2 py-1 rounded-lg text-white bg-emerald-600 font-bold shadow-sm transition">EN</button>
-          <button id="lang-toggle-zh" onclick="I18n.setLanguage('zh')" class="pressable px-2 py-1 rounded-lg transition">中文</button>
+      <!-- Right Actions -->
+      <div class="flex items-center gap-2.5">
+        <!-- Language Toggle -->
+        <div class="flex items-center rounded-lg p-0.5 text-[11px] font-mono border border-white/10 bg-[#0c0d0e]">
+          <button id="lang-toggle-en" onclick="I18n.setLanguage('en')" class="px-2 py-1 rounded-md text-[#1a1a1a] bg-[#d1fe17] font-bold transition">EN</button>
+          <button id="lang-toggle-zh" onclick="I18n.setLanguage('zh')" class="px-2 py-1 rounded-md text-[#a2a3a5] hover:text-white transition">中文</button>
         </div>
 
-        <button id="themeToggleBtn" onclick="toggleAppTheme()" title="切换日光柔光 / 暗夜 Mica" class="pressable px-2.5 py-1.5 text-xs font-mono rounded-xl border transition flex items-center space-x-1" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
-          <i data-lucide="sun" id="themeToggleIcon" class="w-3.5 h-3.5 text-amber-500"></i>
-          <span id="themeToggleText" class="hidden sm:inline">日光柔光</span>
-        </button>
-
-        <a href="https://github.com/aquarkgn/ohmyskills" target="_blank" rel="noopener" class="pressable hidden sm:flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
-          <i data-lucide="github" class="w-4 h-4"></i>
+        <a href="https://github.com/aquarkgn/ohmyskills" target="_blank" rel="noopener" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xl border border-white/10 text-[#a2a3a5] hover:text-white hover:border-white/25 transition">
+          <i data-lucide="github" class="w-3.5 h-3.5"></i>
           <span>GitHub</span>
         </a>
 
-        <a href="/app.html" class="pressable px-3.5 py-2 text-xs font-bold rounded-xl border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 transition flex items-center space-x-1.5 whitespace-nowrap" style="background: rgba(16, 185, 129, 0.12);">
-          <i data-lucide="play" class="w-3.5 h-3.5"></i>
-          <span data-i18n="nav.btn_open_app">Open Online App</span>
-        </a>
-
-        <a href="#download" class="pressable prism-cta-solid px-4 py-2 text-xs font-bold rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-md shadow-emerald-500/25 transition flex items-center space-x-1.5 whitespace-nowrap">
-          <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+        <a href="#download" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-xl bg-[#d1fe17] hover:bg-[#dfff56] text-[#1a1a1a] transition whitespace-nowrap">
           <span data-i18n="nav.btn_download">Install CLI</span>
         </a>
       </div>
-
     </div>
   </header>
 
   <!-- Main Content -->
-  <main class="relative z-10 flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-24">
+  <main class="relative z-10 flex-grow">
 
-    <!-- HERO SECTION -->
-    <section class="text-center space-y-6 max-w-4xl mx-auto pt-6">
-      
-      <!-- Safe & Free Badge -->
-      <div class="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-emerald-500/12 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold shadow-sm backdrop-blur-md">
-        <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+    <!-- HERO STAGE -->
+    <section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 sm:pt-24 pb-16 text-center">
+      <!-- Micro Eyebrow -->
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/10 bg-white/[0.025] text-[11px] font-mono text-[#a2a3a5] mb-6">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#d1fe17]"></span>
         <span data-i18n="hero.badge_private">100% Client-Side Sandbox</span>
-        <span class="opacity-50">•</span>
-        <span data-i18n="hero.badge_free">Forever Free &amp; MIT</span>
-        <span class="opacity-50">•</span>
-        <span data-i18n="hero.badge_zero_config">Zero Backend • 0 Data Ingress</span>
+        <span class="text-[#6e6f71]">/</span>
+        <span data-i18n="hero.badge_free">Forever Free &amp; BSL 1.1</span>
       </div>
 
-      <!-- Main Headline -->
-      <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight max-w-5xl mx-auto">
-        <span data-i18n="hero.title_part1" class="inline-block">Master Your AI Agent Skills &amp; Rules.</span>
-        <span class="block mt-2 text-transparent bg-clip-text bg-gradient-to-r from-emerald-600 via-teal-500 to-sky-600 dark:from-emerald-400 dark:via-teal-300 dark:to-sky-400" data-i18n="hero.title_gradient">
-          Zero Context Bloat. Zero Configuration Drift.
+      <!-- Headline (rereel.ai scale & acid highlight) -->
+      <h1 class="text-3xl sm:text-5xl font-medium tracking-[-0.025em] leading-[1.18] text-white max-w-3xl mx-auto">
+        <span data-i18n="hero.title_part1">Master Your AI Agent Skills &amp; Rules.</span>
+        <span class="block mt-1.5 text-[#d1fe17]" data-i18n="hero.title_gradient">
+          Zero Context Bloat.
         </span>
       </h1>
 
-      <!-- Subhead -->
-      <p data-i18n="hero.subtitle" class="text-sm sm:text-base opacity-80 leading-relaxed max-w-2xl mx-auto">
-        The unified skill hub &amp; governance workbench for Cursor, Claude Code, Codex, and Antigravity. Sync one canonical skill library across editors, analyze session invocations, route skills on demand, and audit project rules—100% locally.
+      <p data-i18n="hero.subtitle" class="mt-5 text-sm sm:text-[15px] text-[#a2a3a5] leading-relaxed max-w-2xl mx-auto">
+        The unified skill hub &amp; governance workbench for Cursor, Claude Code, Codex, and Antigravity. Sync one canonical skill library across editors, analyze session invocations, and audit project rules—100% locally.
       </p>
 
-      <!-- Action Buttons -->
-      <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-        <a href="/app.html" class="pressable prism-cta-solid px-6 py-3 text-sm font-bold rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-lg shadow-emerald-500/25 transition flex items-center space-x-2">
-          <i data-lucide="layout" class="w-4 h-4"></i>
-          <span data-i18n="hero.cta_open_app">Launch Online Workbench</span>
-        </a>
-        <a href="#download" class="pressable prism-glass-card !py-3 !px-5 text-sm font-semibold transition flex items-center space-x-2">
-          <i data-lucide="terminal" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
-          <span data-i18n="nav.btn_download">Install Local CLI</span>
-        </a>
-        <a href="#demos" class="pressable prism-glass-card !py-3 !px-5 text-sm font-semibold transition flex items-center space-x-2">
-          <i data-lucide="play-circle" class="w-4 h-4 text-sky-600 dark:text-sky-400"></i>
-          <span data-i18n="nav.demos">Explore Live Demos</span>
-        </a>
-      </div>
-
-      <!-- Fast Terminal Copy Box (核心主角卡 1：内部淡彩微光 + 同心圆角) -->
-      <div class="prism-glass-card prism-hero-emerald max-w-xl mx-auto mt-6 !p-2.5 text-left">
-        <div class="prism-glass-inner overflow-hidden border" style="background: var(--surface-sheet); border-color: var(--border-subtle);">
-          <div class="px-4 py-2 border-b flex items-center justify-between text-xs" style="border-color: var(--border-subtle);">
-            <div class="flex items-center space-x-2 opacity-75">
-              <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80 inline-block"></span>
-              <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80 inline-block"></span>
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80 inline-block"></span>
-              <span data-i18n="hero.terminal_title" class="text-[11px] font-mono ml-2">One-line local installation via terminal</span>
-            </div>
-            <span class="text-[10px] font-mono text-emerald-600 dark:text-emerald-400">macOS / Linux / WSL</span>
+      <!-- Hero Composer / Terminal Box (rereel.ai console-shell) -->
+      <div class="mt-9 max-w-2xl mx-auto">
+        <div class="console-shell console-rim rounded-3xl xl:rounded-[32px] p-3 sm:p-4 text-left">
+          <div class="flex items-center justify-between px-2 pb-2.5 border-b border-white/[0.075] text-[11px] font-mono text-[#6e6f71]">
+            <span data-i18n="hero.terminal_title">One-line local installation via terminal</span>
+            <span class="text-[#a2a3a5]">macOS / Linux / WSL</span>
           </div>
-          <div class="p-3.5 flex items-center justify-between font-mono text-xs">
-            <div class="flex items-center space-x-2 truncate">
-              <span class="text-emerald-600 dark:text-emerald-400 select-none font-bold">$</span>
-              <span id="install-command-text" class="truncate selectable-body">curl -fsSL https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh | bash</span>
+          <div class="pt-3 px-2 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 font-mono text-xs sm:text-[13px] text-[#f7f7f8] truncate">
+              <span class="text-[#d1fe17] select-none font-bold">$</span>
+              <code id="install-command-text" class="truncate">curl -fsSL https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh | bash</code>
             </div>
-            <button id="heroCopyCmdBtn" onclick="copyInstallCommand(this)" class="pressable px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 transition flex items-center space-x-1 text-[11px] font-semibold flex-shrink-0 ml-2">
+            <button id="heroCopyCmdBtn" onclick="copyInstallCommand(this)" class="console-submit-ready flex-shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition cursor-pointer">
               <i id="copy-install-icon" data-lucide="copy" class="w-3.5 h-3.5"></i>
               <span id="copy-install-label" data-i18n="hero.copy">Copy</span>
             </button>
           </div>
         </div>
+
+        <!-- Quick Action Pills -->
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+          <a href="/app.html" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/[0.025] hover:bg-white/[0.06] border border-white/10 text-xs text-[#a2a3a5] hover:text-white transition">
+            <i data-lucide="layout" class="w-3.5 h-3.5 text-[#d1fe17]"></i>
+            <span data-i18n="hero.cta_open_app">Launch Online Workbench</span>
+          </a>
+          <a href="/directory.html" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/[0.025] hover:bg-white/[0.06] border border-white/10 text-xs text-[#a2a3a5] hover:text-white transition">
+            <i data-lucide="book-open" class="w-3.5 h-3.5 text-[#a2a3a5]"></i>
+            <span>Browse Rules Directory</span>
+          </a>
+          <a href="#demos" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white/[0.025] hover:bg-white/[0.06] border border-white/10 text-xs text-[#a2a3a5] hover:text-white transition">
+            <i data-lucide="play" class="w-3.5 h-3.5 text-[#a2a3a5]"></i>
+            <span data-i18n="nav.demos">Explore Live Demos</span>
+          </a>
+        </div>
       </div>
 
-      <!-- Supported Editor Logos Bar (Interactive Infinite Carousel) -->
-      <div class="pt-8 border-t max-w-4xl mx-auto space-y-3" style="border-color: var(--border-subtle);">
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-1 opacity-80">
-          <p data-i18n="hero.editors_bar_title" class="text-[11px] font-mono uppercase tracking-wider font-semibold">NATIVE SPECIFICATION SUPPORT FOR LEADING AI TOOLS &amp; EDITORS</p>
-          <span data-i18n="hero.editors_hint" class="text-[11px] font-mono">Hover to view prompt • Click to launch &amp; auto-run</span>
+      <!-- Supported Editors Marquee -->
+      <div class="mt-16 pt-8 border-t border-white/[0.075]">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-2 mb-4">
+          <p data-i18n="hero.editors_bar_title" class="text-[10px] font-mono uppercase tracking-widest text-[#6e6f71]">
+            NATIVE SPECIFICATION SUPPORT FOR LEADING AI TOOLS &amp; EDITORS
+          </p>
+          <span data-i18n="hero.editors_hint" class="text-[11px] font-mono text-[#6e6f71]">
+            Hover to inspect prompt • Click to copy &amp; launch
+          </span>
         </div>
-        
-        <div class="relative w-full overflow-hidden py-3 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
-          <div class="animate-marquee flex items-center space-x-4" id="editors-carousel-track"></div>
+        <div class="relative w-full overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+          <div class="animate-marquee flex items-center gap-3.5" id="editors-carousel-track"></div>
         </div>
-      </div>
-
-    </section>
-
-    <!-- SECTION: SHOWCASE & INTERACTIVE DEMOS -->
-    <section id="demos" class="space-y-10 border-t pt-16" style="border-color: var(--border-subtle);">
-      <div class="text-center max-w-2xl mx-auto space-y-3">
-        <span data-i18n="demos.kicker" class="text-[11px] font-mono px-3 py-1 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 font-semibold uppercase border border-sky-500/30">Interactive Previews</span>
-        <h2 data-i18n="demos.title" class="text-2xl sm:text-3xl font-extrabold">See OhMySkills in Action</h2>
-        <p data-i18n="demos.subtitle" class="text-xs sm:text-sm opacity-75">Explore how OhMySkills gives deep multi-editor visibility, slashes token waste by 94%, and unifies cross-editor rule specifications.</p>
-      </div>
-
-      <!-- Demo Interactive Tabs (水滴表面张力分段滑块) -->
-      <div class="max-w-5xl mx-auto space-y-6">
-        <div id="demoSegGroup" class="prism-seg-group flex items-center justify-center max-w-xl mx-auto text-xs font-medium">
-          <div id="demoSegThumb" class="prism-seg-thumb"></div>
-          <button id="tab-btn-analytics" onclick="switchDemoTab('analytics')" class="demo-tab-btn pressable flex-1 px-4 py-2 rounded-xl text-white font-semibold transition flex items-center justify-center space-x-1.5">
-            <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i>
-            <span data-i18n="demos.tab_analytics">Multi-Editor Analytics</span>
-          </button>
-          <button id="tab-btn-tokens" onclick="switchDemoTab('tokens')" class="demo-tab-btn pressable flex-1 px-4 py-2 rounded-xl transition flex items-center justify-center space-x-1.5">
-            <i data-lucide="zap" class="w-3.5 h-3.5"></i>
-            <span data-i18n="demos.tab_tokens">Token Savings &amp; Linting</span>
-          </button>
-          <button id="tab-btn-cross" onclick="switchDemoTab('cross')" class="demo-tab-btn pressable flex-1 px-4 py-2 rounded-xl transition flex items-center justify-center space-x-1.5">
-            <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
-            <span data-i18n="demos.tab_cross">Cross-Editor Compiling</span>
-          </button>
-        </div>
-
-        <!-- TAB CONTENT 1: ANALYTICS MOCKUP (核心主角卡 2) -->
-        <div id="demo-pane-analytics" class="demo-pane-shell prism-glass-card prism-hero-amber p-6 sm:p-8 space-y-6 relative overflow-hidden">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-purple-900/60 pb-5 gap-4">
-            <div>
-              <div class="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/30 text-[11px] font-mono mb-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-pulse"></span>
-                <span>Live Incremental Scanner Preview</span>
-              </div>
-              <h3 data-i18n="demos.analytics_title" class="text-lg font-bold text-white">跨平台多编辑器会话日志扫描与三维度透视分析</h3>
-            </div>
-            <div class="text-right text-xs text-purple-300/70">
-              <span data-i18n-html="demos.analytics_badge">在本地安装运行后生成: <code class="text-purple-300 font-mono bg-cosmos-950 px-2 py-0.5 rounded border border-purple-900">ohmyskills open</code></span>
-            </div>
-          </div>
-
-          <!-- HUD Metrics -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div class="bg-cosmos-950 p-4 rounded-2xl border border-purple-900/60">
-              <span class="text-[11px] text-purple-300/70">累计归集会话调用</span>
-              <p class="text-2xl font-extrabold text-white mt-1">996 <span class="text-xs font-normal text-purple-400">次调用</span></p>
-            </div>
-            <div class="bg-cosmos-950 p-4 rounded-2xl border border-purple-900/60">
-              <span class="text-[11px] text-purple-300/70">覆盖主流编辑器</span>
-              <p class="text-2xl font-extrabold text-cyan-400 mt-1">4 <span class="text-xs font-normal text-purple-300/70">款客户端</span></p>
-            </div>
-            <div class="bg-cosmos-950 p-4 rounded-2xl border border-purple-900/60">
-              <span class="text-[11px] text-purple-300/70">统一纳管领域技能</span>
-              <p class="text-2xl font-extrabold text-emerald-400 mt-1">111 <span class="text-xs font-normal text-purple-300/70">项技能</span></p>
-            </div>
-            <div class="bg-cosmos-950 p-4 rounded-2xl border border-purple-900/60">
-              <span class="text-[11px] text-purple-300/70">增量扫描耗时</span>
-              <p class="text-2xl font-extrabold text-fuchsia-400 mt-1">&lt; 60 <span class="text-xs font-normal text-purple-300/70">ms</span></p>
-            </div>
-          </div>
-
-          <!-- Visual Distribution Bars -->
-          <div class="bg-cosmos-950 p-4 rounded-2xl border border-purple-900/60 space-y-3 text-xs">
-            <div class="flex items-center justify-between text-purple-200 font-medium">
-              <span>各编辑器调用分布占比 (Editor Breakdown)</span>
-              <span class="text-purple-400 font-mono text-[11px]">增量日志只读提取</span>
-            </div>
-            <div class="h-3 w-full bg-cosmos-900 rounded-full flex overflow-hidden">
-              <div style="width: 41%" class="bg-cyan-500" title="Codex: 412 次 (41%)"></div>
-              <div style="width: 36%" class="bg-indigo-500" title="Antigravity: 357 次 (36%)"></div>
-              <div style="width: 22%" class="bg-purple-500" title="Claude Code: 224 次 (22%)"></div>
-              <div style="width: 1%" class="bg-emerald-500" title="Qoder CN: 3 次 (1%)"></div>
-            </div>
-            <div class="flex flex-wrap items-center gap-4 text-[11px] text-purple-300/70 pt-1">
-              <span class="flex items-center space-x-1.5"><span class="w-2.5 h-2.5 rounded-full bg-cyan-500"></span><span>OpenAI Codex: 412 次</span></span>
-              <span class="flex items-center space-x-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span><span>Antigravity: 357 次</span></span>
-              <span class="flex items-center space-x-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span><span>Claude Code: 224 次</span></span>
-              <span class="flex items-center space-x-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span><span>Qoder CN: 3 次</span></span>
-            </div>
-          </div>
-
-          <!-- Simulated Waterfall Calling Stream -->
-          <div class="space-y-2">
-            <p class="text-xs font-semibold text-purple-200">最新会话调用时间轴采样 (精确到秒与原始输入):</p>
-            <div class="space-y-2 font-mono text-xs">
-              <div class="p-3 rounded-xl bg-cosmos-950 border border-purple-900/60 flex items-center justify-between gap-3">
-                <div class="flex items-center space-x-3 truncate">
-                  <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px] uppercase font-bold">antigravity</span>
-                  <span class="text-purple-400/80 text-[11px]">2026-10-26 15:34:26</span>
-                  <span class="text-purple-100 truncate">/ohmyskills 这个技能起码要从三个维度去考虑使用问题...</span>
-                </div>
-                <span class="px-2 py-0.5 rounded bg-cosmos-900 text-purple-300 text-[11px] border border-purple-800 flex-shrink-0">ohmyskills</span>
-              </div>
-              <div class="p-3 rounded-xl bg-cosmos-950 border border-purple-900/60 flex items-center justify-between gap-3">
-                <div class="flex items-center space-x-3 truncate">
-                  <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] uppercase font-bold">codex</span>
-                  <span class="text-purple-400/80 text-[11px]">2026-10-26 14:10:12</span>
-                  <span class="text-purple-100 truncate">对项目进行全量跨端构建自检并校验打包体积...</span>
-                </div>
-                <span class="px-2 py-0.5 rounded bg-cosmos-900 text-purple-300 text-[11px] border border-purple-800 flex-shrink-0">gstack-qa</span>
-              </div>
-              <div class="p-3 rounded-xl bg-cosmos-950 border border-purple-900/60 flex items-center justify-between gap-3">
-                <div class="flex items-center space-x-3 truncate">
-                  <span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] uppercase font-bold">claude</span>
-                  <span class="text-purple-400/80 text-[11px]">2026-10-26 11:25:08</span>
-                  <span class="text-purple-100 truncate">同步日常日程至钉钉日历并自动生成晨会备忘...</span>
-                </div>
-                <span class="px-2 py-0.5 rounded bg-cosmos-900 text-purple-300 text-[11px] border border-purple-800 flex-shrink-0">dingtalk-calendar</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB CONTENT 2: TOKENS BEFORE/AFTER -->
-        <div id="demo-pane-tokens" class="hidden bg-cosmos-900 border border-purple-900/80 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl">
-          <div class="border-b border-purple-900/60 pb-4">
-            <span class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 uppercase">AST Linter &amp; Token Optimization</span>
-            <h3 class="text-lg font-bold text-white mt-1">规则 AST 诊断与每轮对话 Token 消耗暴跌 94%</h3>
-            <p class="text-xs text-purple-200/70 mt-1">杜绝在每一轮对话中静态平铺 50+ 个规则文件，消除上下文挤压与规则互相冲突。</p>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <!-- Before -->
-            <div class="bg-cosmos-950 border-2 border-rose-500/30 rounded-2xl p-6 space-y-4">
-              <div class="flex items-center justify-between">
-                <span class="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-400 text-xs font-mono font-bold">BEFORE (传统静态全量平铺)</span>
-                <span class="text-xs font-bold text-rose-400">健康评级: F</span>
-              </div>
-              <div class="space-y-2">
-                <div class="flex justify-between text-xs text-slate-400">
-                  <span>静态占用上下文:</span>
-                  <span class="text-rose-400 font-mono font-bold">~15,200 Tokens / 每轮</span>
-                </div>
-                <div class="h-2 w-full bg-cosmos-900 rounded-full overflow-hidden">
-                  <div class="h-full bg-rose-500 w-[85%]"></div>
-                </div>
-              </div>
-              <ul class="text-xs text-purple-200/70 space-y-2 list-disc pl-4">
-                <li>所有规则全部注入 System Prompt，吃掉大半上下文窗口</li>
-                <li>触发词重名导致 AI 出现逻辑幻觉与规则打架</li>
-                <li>失效文件链接无人监管，频繁出现误导指令</li>
-              </ul>
-            </div>
-
-            <!-- After -->
-            <div class="bg-cosmos-950 border-2 border-purple-500/40 rounded-2xl p-6 space-y-4">
-              <div class="flex items-center justify-between">
-                <span class="px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-300 text-xs font-mono font-bold">AFTER (OhMySkills 动态元路由)</span>
-                <span class="text-xs font-bold text-purple-400">健康评级: A+</span>
-              </div>
-              <div class="space-y-2">
-                <div class="flex justify-between text-xs text-slate-400">
-                  <span>静态占用上下文:</span>
-                  <span class="text-purple-300 font-mono font-bold">~820 Tokens / 每轮 (节省 94%)</span>
-                </div>
-                <div class="h-2 w-full bg-cosmos-900 rounded-full overflow-hidden">
-                  <div class="h-full bg-purple-500 w-[6%]"></div>
-                </div>
-              </div>
-              <ul class="text-xs text-purple-100 space-y-2 list-disc pl-4">
-                <li>50+ 规则提炼为 1 条极简动态 Meta-Router 调度 Prompt</li>
-                <li>用户大白话意图精准匹配时才按需装配单个技能规则</li>
-                <li>自动消除重名冲突，零上下文膨胀，零规则漂移</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        <!-- TAB CONTENT 3: CROSS EDITOR COMPILATION -->
-        <div id="demo-pane-cross" class="hidden bg-cosmos-900 border border-purple-900/80 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl">
-          <div class="border-b border-purple-900/60 pb-4">
-            <span class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 uppercase">Unified Source of Truth</span>
-            <h3 class="text-lg font-bold text-white mt-1">一处规范维护，全生态多端一键编译同步</h3>
-            <p class="text-xs text-purple-200/70 mt-1">在统一的标准技能冷库中编写 Markdown 规则，一键双向编译导出为各主流编辑器规范。</p>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="p-4 rounded-2xl bg-cosmos-950 border border-purple-900/60 space-y-2">
-              <span class="w-8 h-8 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center font-bold text-xs">C</span>
-              <p class="text-xs font-bold text-white">Cursor Rules</p>
-              <p class="text-[11px] text-purple-300/70">生成标准 <code>.cursor/rules/*.mdc</code>，包含 Frontmatter globs 与按文件激活。</p>
-            </div>
-            <div class="p-4 rounded-2xl bg-cosmos-950 border border-purple-900/60 space-y-2">
-              <span class="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center font-bold text-xs">CL</span>
-              <p class="text-xs font-bold text-white">Claude Code</p>
-              <p class="text-[11px] text-purple-300/70">生成 <code>.claude/skills/*</code> 与 <code>CLAUDE.md</code> 意图自动调度。</p>
-            </div>
-            <div class="p-4 rounded-2xl bg-cosmos-950 border border-purple-900/60 space-y-2">
-              <span class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center font-bold text-xs">A</span>
-              <p class="text-xs font-bold text-white">Google Antigravity</p>
-              <p class="text-[11px] text-purple-300/70">自动同步 <code>AGENTS.md</code> 全局规则矩阵与多端会话日志映射。</p>
-            </div>
-            <div class="p-4 rounded-2xl bg-cosmos-950 border border-purple-900/60 space-y-2">
-              <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-bold text-xs">GH</span>
-              <p class="text-xs font-bold text-white">GitHub Copilot</p>
-              <p class="text-[11px] text-purple-300/70">自动打包并输出 <code>.github/copilot-instructions.md</code> 兼容规范。</p>
-            </div>
-          </div>
-        </div>
-
       </div>
     </section>
 
-    <!-- SECTION: 3 CORE BENTO HIGHLIGHTS -->
-    <section id="features" class="space-y-10 border-t border-purple-900/60 pt-16">
-      <div class="text-center max-w-2xl mx-auto space-y-3">
-        <span data-i18n="features.kicker" class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-300 font-semibold uppercase border border-purple-500/30">Zero-Compromise Engineering</span>
-        <h2 data-i18n="features.title" class="text-2xl sm:text-3xl font-extrabold text-white">Engineered for Context Efficiency &amp; Deterministic Prompts</h2>
-        <p data-i18n="features.subtitle" class="text-xs sm:text-sm text-purple-200/70">Eliminate static token overhead, prevent rule collisions, and maintain a single source of truth across all AI coding assistants.</p>
+    <!-- SECTION: CORE CAPABILITIES (Features) -->
+    <section id="features" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-white/[0.075]">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
+        <div class="space-y-3 max-w-2xl">
+          <div class="text-[11px] font-mono uppercase tracking-widest text-[#6e6f71]" data-i18n="features.kicker">
+            ZERO-COMPROMISE ENGINEERING
+          </div>
+          <h2 class="atlas-display text-3xl sm:text-5xl uppercase text-white">
+            ENGINEERED FOR <span class="text-[#d1fe17]">DETERMINISTIC</span> PROMPTS
+          </h2>
+        </div>
+        <p data-i18n="features.subtitle" class="text-sm text-[#a2a3a5] max-w-md leading-relaxed">
+          Eliminate static token overhead, prevent rule collisions, and maintain a single source of truth across all AI coding assistants.
+        </p>
       </div>
 
-      <!-- Bento 3-Columns Grid -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        
-        <div class="bg-cosmos-900 border border-purple-900/80 hover:border-purple-500/50 rounded-2xl p-6 space-y-4 shadow-sm hover:shadow-lg transition">
-          <div class="w-12 h-12 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
-            <i data-lucide="lock" class="w-6 h-6"></i>
-          </div>
-          <h3 data-i18n="features.card1_title" class="font-bold text-white text-base">100% Client-Side Privacy</h3>
-          <p data-i18n="features.card1_desc" class="text-xs text-purple-200/70 leading-relaxed">
-            Executes entirely in browser memory and local CLI. Even with network disconnected, parsing and AST linting function at full speed. Your internal code standards never touch a remote server.
-          </p>
-          <span data-i18n="features.card1_badge" class="inline-block text-[10px] font-mono font-medium px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/30">
-            Zero Telemetry • Zero Ingress • Local Files
-          </span>
-        </div>
-
-        <div class="bg-cosmos-900 border border-purple-900/80 hover:border-purple-500/50 rounded-2xl p-6 space-y-4 shadow-sm hover:shadow-lg transition">
-          <div class="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
-            <i data-lucide="activity" class="w-6 h-6"></i>
-          </div>
-          <h3 data-i18n="features.card2_title" class="font-bold text-white text-base">Multi-Editor Incremental Log Scanner</h3>
-          <p data-i18n="features.card2_desc" class="text-xs text-purple-200/70 leading-relaxed">
-            Sub-millisecond read-only log parser for Antigravity, Claude Code, Codex, and Cursor. Deduplicates sessions with composite keys and reconstructs invocations, intents, and skills.
-          </p>
-          <span data-i18n="features.card2_badge" class="inline-block text-[10px] font-mono font-medium px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-            Read-Only • Zero Lifecycle Intrusion • Multi-Dimensional Telemetry
-          </span>
-        </div>
-
-        <div class="bg-cosmos-900 border border-purple-900/80 hover:border-purple-500/50 rounded-2xl p-6 space-y-4 shadow-sm hover:shadow-lg transition">
-          <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
-            <i data-lucide="cpu" class="w-6 h-6"></i>
-          </div>
-          <h3 data-i18n="features.card3_title" class="font-bold text-white text-base">Dynamic Meta-Router Compiler</h3>
-          <p data-i18n="features.card3_desc" class="text-xs text-purple-200/70 leading-relaxed">
-            Stops loading dozens of monolithic rule files eagerly. Compiles entire rule trees into a single lightweight on-demand routing table, trimming context load by up to 85%.
-          </p>
-          <span data-i18n="features.card3_badge" class="inline-block text-[10px] font-mono font-medium px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/30">
-            Native exports for Cursor, Claude, Antigravity &amp; Copilot
-          </span>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- SECTION: DETERMINISTIC ARCHITECTURE PIPELINE -->
-    <section id="architecture" class="space-y-10 border-t border-purple-900/60 pt-16 max-w-5xl mx-auto">
-      <div class="text-center space-y-3 max-w-2xl mx-auto">
-        <span data-i18n="story.kicker" class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-300 font-semibold uppercase border border-purple-500/30">Deterministic Pipeline</span>
-        <h2 data-i18n="story.title" class="text-2xl sm:text-3xl font-extrabold text-white">How OhMySkills Governs Your AI Context</h2>
-        <p data-i18n="story.subtitle" class="text-xs sm:text-sm text-purple-200/70">A structured four-stage workflow designed to maintain high prompt accuracy while slashing token overhead.</p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div class="bg-cosmos-900 border border-purple-900/80 rounded-2xl p-6 space-y-3.5">
-          <div class="flex items-center justify-between">
-            <span class="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
-              <i data-lucide="scan-line" class="w-5 h-5"></i>
-            </span>
-            <span data-i18n="story.card1_tag" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-cosmos-950 text-purple-300 border border-purple-900 uppercase">STAGE 1: AST INGESTION</span>
-          </div>
-          <h3 data-i18n="story.card1_title" class="font-bold text-white text-base">Zero-Ingress Local Directory Parsing</h3>
-          <p data-i18n="story.card1_desc" class="text-xs text-purple-200/70 leading-relaxed">
-            Reads rule directories via native file system. Parses YAML frontmatter into structured AST models completely in-memory.
-          </p>
-        </div>
-
-        <div class="bg-cosmos-900 border border-purple-900/80 rounded-2xl p-6 space-y-3.5">
-          <div class="flex items-center justify-between">
-            <span class="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Card 1 -->
+        <article class="atlas-card p-6 flex flex-col justify-between space-y-6">
+          <div class="space-y-4">
+            <div class="w-10 h-10 rounded-xl bg-[#1a1c1e] border border-white/10 flex items-center justify-center text-[#d1fe17]">
               <i data-lucide="shield-check" class="w-5 h-5"></i>
-            </span>
-            <span data-i18n="story.card2_tag" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-cosmos-950 text-purple-300 border border-purple-900 uppercase">STAGE 2: LINT &amp; AUTO-FIX</span>
+            </div>
+            <h3 data-i18n="features.card1_title" class="text-lg font-semibold text-white tracking-tight">
+              100% Client-Side Privacy
+            </h3>
+            <p data-i18n="features.card1_desc" class="text-sm text-[#a2a3a5] leading-relaxed">
+              Executes entirely in browser memory and local CLI. Even offline, AST linting and parsing run at full speed without touching remote servers.
+            </p>
           </div>
-          <h3 data-i18n="story.card2_title" class="font-bold text-white text-base">Token Overhead Quantification &amp; Conflict Resolution</h3>
-          <p data-i18n="story.card2_desc" class="text-xs text-purple-200/70 leading-relaxed">
-            Calculates precise static token weights per turn. Disables eager alwaysApply flags that bloat context, detects conflicting directives.
-          </p>
+          <div class="pt-4 border-t border-white/[0.075] text-[11px] font-mono text-[#6e6f71]" data-i18n="features.card1_badge">
+            Zero Telemetry • Zero Ingress • Local Files
+          </div>
+        </article>
+
+        <!-- Card 2 -->
+        <article class="atlas-card p-6 flex flex-col justify-between space-y-6">
+          <div class="space-y-4">
+            <div class="w-10 h-10 rounded-xl bg-[#1a1c1e] border border-white/10 flex items-center justify-center text-[#d1fe17]">
+              <i data-lucide="activity" class="w-5 h-5"></i>
+            </div>
+            <h3 data-i18n="features.card2_title" class="text-lg font-semibold text-white tracking-tight">
+              Multi-Editor Log Scanner
+            </h3>
+            <p data-i18n="features.card2_desc" class="text-sm text-[#a2a3a5] leading-relaxed">
+              Sub-millisecond read-only parser for Antigravity, Claude Code, Codex, and Cursor. Reconstructs skill invocations and session telemetry.
+            </p>
+          </div>
+          <div class="pt-4 border-t border-white/[0.075] text-[11px] font-mono text-[#6e6f71]" data-i18n="features.card2_badge">
+            Read-Only • Zero Lifecycle Intrusion
+          </div>
+        </article>
+
+        <!-- Card 3 -->
+        <article class="atlas-card p-6 flex flex-col justify-between space-y-6">
+          <div class="space-y-4">
+            <div class="w-10 h-10 rounded-xl bg-[#1a1c1e] border border-white/10 flex items-center justify-center text-[#d1fe17]">
+              <i data-lucide="cpu" class="w-5 h-5"></i>
+            </div>
+            <h3 data-i18n="features.card3_title" class="text-lg font-semibold text-white tracking-tight">
+              Dynamic Meta-Router Compiler
+            </h3>
+            <p data-i18n="features.card3_desc" class="text-sm text-[#a2a3a5] leading-relaxed">
+              Stops loading dozens of monolithic rules eagerly. Compiles rule trees into an on-demand routing table, trimming context load by up to 85%.
+            </p>
+          </div>
+          <div class="pt-4 border-t border-white/[0.075] text-[11px] font-mono text-[#6e6f71]" data-i18n="features.card3_badge">
+            Cursor • Claude • Antigravity • Copilot
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION: INTERACTIVE DEMOS -->
+    <section id="demos" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-white/[0.075]">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+        <div class="space-y-3">
+          <div class="text-[11px] font-mono uppercase tracking-widest text-[#6e6f71]" data-i18n="demos.kicker">
+            INTERACTIVE PREVIEWS
+          </div>
+          <h2 class="atlas-display text-3xl sm:text-5xl uppercase text-white" data-i18n="demos.title">
+            SEE OHMYSKILLS IN ACTION
+          </h2>
+        </div>
+        <p data-i18n="demos.subtitle" class="text-sm text-[#a2a3a5] max-w-md leading-relaxed">
+          Explore multi-editor session visibility, slash token waste by up to 94%, and compile cross-editor rule specs from one source.
+        </p>
+      </div>
+
+      <!-- Filter Pills (rereel.ai active white/dark pill style) -->
+      <div class="flex flex-wrap items-center gap-2 mb-6">
+        <button id="tab-btn-analytics" onclick="switchDemoTab('analytics')" class="demo-tab-btn px-4 py-2 rounded-full text-xs font-semibold bg-white text-black transition cursor-pointer">
+          <span data-i18n="demos.tab_analytics">Multi-Editor Analytics</span>
+        </button>
+        <button id="tab-btn-tokens" onclick="switchDemoTab('tokens')" class="demo-tab-btn px-4 py-2 rounded-full text-xs font-medium bg-[#0c0d0e] border border-white/10 text-[#a2a3a5] hover:text-white transition cursor-pointer">
+          <span data-i18n="demos.tab_tokens">Token Savings &amp; Linting</span>
+        </button>
+        <button id="tab-btn-cross" onclick="switchDemoTab('cross')" class="demo-tab-btn px-4 py-2 rounded-full text-xs font-medium bg-[#0c0d0e] border border-white/10 text-[#a2a3a5] hover:text-white transition cursor-pointer">
+          <span data-i18n="demos.tab_cross">Cross-Editor Compiling</span>
+        </button>
+      </div>
+
+      <!-- Demo Stage -->
+      <div class="atlas-card p-6 sm:p-8">
+        <!-- Pane 1: Analytics -->
+        <div id="demo-pane-analytics" class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-white/[0.075]">
+            <div>
+              <h3 data-i18n="demos.analytics_title" class="text-base font-semibold text-white">
+                Multi-Editor Local Session Log Scanner &amp; Telemetry
+              </h3>
+              <p class="text-xs text-[#a2a3a5] mt-1">Aggregates local invocations across Cursor, Claude Code, Codex, and Antigravity.</p>
+            </div>
+            <code class="px-3 py-1.5 rounded-lg bg-[#1a1c1e] border border-white/10 font-mono text-xs text-[#d1fe17]">ohmyskills open</code>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div class="p-4 rounded-xl bg-[#131517] border border-white/[0.075]">
+              <div class="text-[10px] font-mono uppercase text-[#6e6f71]">Indexed Skills</div>
+              <div class="mt-2 text-2xl font-mono font-bold text-white">128</div>
+              <div class="mt-1 text-[11px] text-[#d1fe17]">Canonical SSOT</div>
+            </div>
+            <div class="p-4 rounded-xl bg-[#131517] border border-white/[0.075]">
+              <div class="text-[10px] font-mono uppercase text-[#6e6f71]">Editors Synced</div>
+              <div class="mt-2 text-2xl font-mono font-bold text-white">6</div>
+              <div class="mt-1 text-[11px] text-[#a2a3a5]">Zero Drift</div>
+            </div>
+            <div class="p-4 rounded-xl bg-[#131517] border border-white/[0.075]">
+              <div class="text-[10px] font-mono uppercase text-[#6e6f71]">Avg Context Saved</div>
+              <div class="mt-2 text-2xl font-mono font-bold text-[#d1fe17]">85.4%</div>
+              <div class="mt-1 text-[11px] text-[#a2a3a5]">On-demand routing</div>
+            </div>
+            <div class="p-4 rounded-xl bg-[#131517] border border-white/[0.075]">
+              <div class="text-[10px] font-mono uppercase text-[#6e6f71]">Scan Latency</div>
+              <div class="mt-2 text-2xl font-mono font-bold text-white">0.8ms</div>
+              <div class="mt-1 text-[11px] text-[#a2a3a5]">Rust Core Engine</div>
+            </div>
+          </div>
         </div>
 
-        <div class="bg-cosmos-900 border border-purple-900/80 rounded-2xl p-6 space-y-3.5">
-          <div class="flex items-center justify-between">
-            <span class="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
-              <i data-lucide="git-merge" class="w-5 h-5"></i>
-            </span>
-            <span data-i18n="story.card3_tag" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-cosmos-950 text-cyan-300 border border-purple-900 uppercase">STAGE 3: META-ROUTING</span>
+        <!-- Pane 2: Tokens -->
+        <div id="demo-pane-tokens" class="hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-white/[0.075]">
+            <div>
+              <h3 class="text-base font-semibold text-white">Context Bloat Reduction (Eager vs. Meta-Router)</h3>
+              <p class="text-xs text-[#a2a3a5] mt-1">Stop injecting 40KB of static rules into every turn. Load only matched skills.</p>
+            </div>
+            <code class="px-3 py-1.5 rounded-lg bg-[#1a1c1e] border border-white/10 font-mono text-xs text-[#d1fe17]">ohmyskills lint --tokens</code>
           </div>
-          <h3 data-i18n="story.card3_title" class="font-bold text-white text-base">Dynamic On-Demand Prompt Compilation</h3>
-          <p data-i18n="story.card3_desc" class="text-xs text-purple-200/70 leading-relaxed">
-            Synthesizes dozens of fragmented rule files into a single high-efficiency meta-router table. AI models activate specific skills strictly when relevant code context or intent triggers match.
-          </p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-5 rounded-xl bg-[#131517] border border-white/[0.075] space-y-2">
+              <div class="text-xs font-mono text-[#6e6f71]">BEFORE • EAGER LOADING</div>
+              <div class="text-2xl font-mono font-bold text-[#ff4d6d]">18,420 tokens / turn</div>
+              <p class="text-xs text-[#a2a3a5]">Every rule file injected unconditionally across sessions, degrading reasoning accuracy.</p>
+            </div>
+            <div class="p-5 rounded-xl bg-[#131517] border border-[#d1fe17]/30 space-y-2">
+              <div class="text-xs font-mono text-[#d1fe17]">AFTER • META-ROUTER</div>
+              <div class="text-2xl font-mono font-bold text-[#d1fe17]">1,120 tokens / turn</div>
+              <p class="text-xs text-[#a2a3a5]">Lightweight semantic index routes directly to the exact SKILL.md needed.</p>
+            </div>
+          </div>
         </div>
 
-        <div class="bg-cosmos-900 border border-purple-900/80 rounded-2xl p-6 space-y-3.5">
-          <div class="flex items-center justify-between">
-            <span class="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
-              <i data-lucide="hard-drive-download" class="w-5 h-5"></i>
-            </span>
-            <span data-i18n="story.card4_tag" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-cosmos-950 text-indigo-300 border border-purple-900 uppercase">STAGE 4: SYNC &amp; EXPORT</span>
+        <!-- Pane 3: Cross-Editor -->
+        <div id="demo-pane-cross" class="hidden space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-white/[0.075]">
+            <div>
+              <h3 class="text-base font-semibold text-white">Single Source of Truth -> Multi-Editor Artifacts</h3>
+              <p class="text-xs text-[#a2a3a5] mt-1">Author once in Markdown, compile to native editor specifications cleanly.</p>
+            </div>
+            <code class="px-3 py-1.5 rounded-lg bg-[#1a1c1e] border border-white/10 font-mono text-xs text-[#d1fe17]">ohmyskills compile --all</code>
           </div>
-          <h3 data-i18n="story.card4_title" class="font-bold text-white text-base">Bidirectional Local Sync &amp; Multi-Platform Bundling</h3>
-          <p data-i18n="story.card4_desc" class="text-xs text-purple-200/70 leading-relaxed">
-            Write optimizations directly back to local disk, or export standardized configuration archives for Cursor, Claude Code, Antigravity, and Copilot.
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
+            <div class="p-4 rounded-xl bg-[#131517] border border-white/[0.075]">
+              <div class="text-[#d1fe17] mb-1">Cursor</div>
+              <div class="text-[#a2a3a5]">.cursor/rules/*.mdc</div>
+            </div>
+            <div class="p-4 rounded-xl bg-[#131517] border border-white/[0.075]">
+              <div class="text-[#d1fe17] mb-1">Claude Code</div>
+              <div class="text-[#a2a3a5]">CLAUDE.md &amp; ~/.claude/skills</div>
+            </div>
+            <div class="p-4 rounded-xl bg-[#131517] border border-white/[0.075]">
+              <div class="text-[#d1fe17] mb-1">Antigravity &amp; Codex</div>
+              <div class="text-[#a2a3a5]">AGENTS.md &amp; SKILL.md</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: HOW IT WORKS (01 / 02 / 03 rereel.ai grid) -->
+    <section id="architecture" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-white/[0.075]">
+      <div class="mb-12 space-y-3">
+        <div class="text-[11px] font-mono uppercase tracking-widest text-[#6e6f71]" data-i18n="story.kicker">
+          WORKFLOW &amp; ARCHITECTURE
+        </div>
+        <h2 class="atlas-display text-3xl sm:text-5xl uppercase text-white">
+          THREE STEPS. <span class="text-[#d1fe17]">NOTHING TO LEARN.</span>
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 border border-white/[0.075] rounded-[18px] overflow-hidden bg-[#0c0d0e]">
+        <div class="p-8 border-b md:border-b-0 md:border-r border-white/[0.075] space-y-4">
+          <div class="font-mono text-sm font-bold text-[#d1fe17]">01</div>
+          <h3 data-i18n="story.card1_title" class="text-lg font-semibold text-white">Scan Local Skill Tree</h3>
+          <p data-i18n="story.card1_desc" class="text-sm text-[#a2a3a5] leading-relaxed">
+            Index your existing skills, prompts, and project rules into a unified local repository with zero cloud upload.
+          </p>
+        </div>
+        <div class="p-8 border-b md:border-b-0 md:border-r border-white/[0.075] space-y-4">
+          <div class="font-mono text-sm font-bold text-[#d1fe17]">02</div>
+          <h3 data-i18n="story.card2_title" class="text-lg font-semibold text-white">Compile &amp; Deduplicate</h3>
+          <p data-i18n="story.card2_desc" class="text-sm text-[#a2a3a5] leading-relaxed">
+            Lint frontmatter, measure token cost, and compile an on-demand meta-router tailored for each AI coding agent.
+          </p>
+        </div>
+        <div class="p-8 space-y-4">
+          <div class="font-mono text-sm font-bold text-[#d1fe17]">03</div>
+          <h3 data-i18n="story.card3_title" class="text-lg font-semibold text-white">Sync Across Editors</h3>
+          <p data-i18n="story.card3_desc" class="text-sm text-[#a2a3a5] leading-relaxed">
+            Distribute canonical specs to Antigravity, Cursor, Claude Code, and Windsurf in one atomic command.
           </p>
         </div>
       </div>
     </section>
 
-    <!-- SECTION: INSTALL CLI MATRIX -->
-    <section id="download" class="space-y-8 border-t border-purple-900/60 pt-16">
-      <div class="text-center max-w-2xl mx-auto space-y-3">
-        <span data-i18n="download.kicker" class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-300 font-semibold uppercase border border-purple-500/30">Developer Tooling</span>
-        <h2 data-i18n="download.title" class="text-2xl sm:text-3xl font-extrabold text-white">Install OhMySkills CLI</h2>
-        <p data-i18n="download.subtitle" class="text-xs sm:text-sm text-purple-200/70">Cross-platform native Rust engine for local session scanning, intelligent intent routing, and native daemon scheduling.</p>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-        <div class="bg-cosmos-900 border border-purple-900/80 rounded-2xl p-6 space-y-4 flex flex-col justify-between">
-          <div class="space-y-3">
-            <div class="w-10 h-10 rounded-xl bg-purple-950/80 flex items-center justify-center text-purple-400">
-              <i data-lucide="terminal" class="w-5 h-5"></i>
-            </div>
-            <h3 data-i18n="download.mac_title" class="font-bold text-white text-base">Universal Script (macOS / Linux)</h3>
-            <p data-i18n="download.mac_desc" class="text-xs text-purple-200/70 leading-relaxed">Zero-dependency installer. Automatically detects Apple Silicon / Intel and builds native binary.</p>
-            <div class="bg-cosmos-950 p-2.5 rounded-lg font-mono text-[11px] text-purple-200 border border-purple-900/80 select-all truncate">
-              curl -fsSL https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh | bash
-            </div>
-          </div>
-          <button onclick="navigator.clipboard.writeText('curl -fsSL https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh | bash'); Toast.success(I18n.t('hero.copied'));" data-i18n="download.mac_btn" class="w-full py-2 text-center text-xs font-semibold rounded-lg bg-purple-600 hover:bg-purple-500 text-white transition shadow">
-            Copy Install Command
-          </button>
+    <!-- SECTION: FAQ (rereel.ai 2-column split) -->
+    <section id="faq" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-white/[0.075]">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+        <div class="lg:col-span-5 space-y-3">
+          <div class="text-[11px] font-mono uppercase tracking-widest text-[#6e6f71]">FAQ</div>
+          <h2 class="atlas-display text-3xl sm:text-5xl uppercase text-white">
+            QUESTIONS, <span class="text-[#d1fe17]">ANSWERED.</span>
+          </h2>
+          <p class="text-sm text-[#a2a3a5] max-w-sm">
+            Everything you need to know about local privacy, editor compatibility, and CLI installation.
+          </p>
         </div>
 
-        <div class="bg-cosmos-900 border border-purple-900/80 rounded-2xl p-6 space-y-4 flex flex-col justify-between">
-          <div class="space-y-3">
-            <div class="w-10 h-10 rounded-xl bg-purple-950/80 flex items-center justify-center text-purple-400">
-              <i data-lucide="github" class="w-5 h-5"></i>
-            </div>
-            <h3 data-i18n="download.linux_title" class="font-bold text-white text-base">Direct Raw Script</h3>
-            <p data-i18n="download.linux_desc" class="text-xs text-purple-200/70 leading-relaxed">Direct installation via official GitHub raw repository endpoint.</p>
-            <div class="bg-cosmos-950 p-2.5 rounded-lg font-mono text-[11px] text-purple-200 border border-purple-900/80 select-all truncate">
-              https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh
+        <div class="lg:col-span-7 divide-y divide-white/[0.075] border-y border-white/[0.075]">
+          <div class="faq-item py-5" data-open="true">
+            <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between text-left gap-4 cursor-pointer">
+              <span class="text-sm sm:text-base font-medium text-white">Does OhMySkills upload my code or prompts to a server?</span>
+              <span class="faq-plus text-xl font-mono text-[#a2a3a5] transition-transform duration-200">+</span>
+            </button>
+            <div class="faq-answer">
+              <div class="overflow-hidden">
+                <p class="pt-3 text-sm text-[#a2a3a5] leading-relaxed">
+                  No. Both the CLI and the online workbench execute 100% locally in your environment or browser memory. Zero telemetry and zero remote data ingress.
+                </p>
+              </div>
             </div>
           </div>
-          <a href="https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh" target="_blank" download="install.sh" data-i18n="download.linux_btn" class="w-full py-2 text-center text-xs font-semibold rounded-lg bg-cosmos-950 hover:bg-cosmos-850 text-purple-200 border border-purple-900/80 transition">
-            Download Script File
-          </a>
-        </div>
 
-        <div class="bg-cosmos-900 border border-purple-900/80 rounded-2xl p-6 space-y-4 flex flex-col justify-between">
-          <div class="space-y-3">
-            <div class="w-10 h-10 rounded-xl bg-purple-950/80 flex items-center justify-center text-purple-400">
-              <i data-lucide="play" class="w-5 h-5"></i>
-            </div>
-            <h3 class="font-bold text-white text-base">CLI 常用命令速查</h3>
-            <p class="text-xs text-purple-200/70 leading-relaxed">安装后可在终端随时运行以下命令驱动本地治理与会话分析：</p>
-            <div class="bg-cosmos-950 p-2.5 rounded-lg font-mono text-[11px] text-purple-200 border border-purple-900/80 space-y-1">
-              <div><span class="text-purple-400">$</span> ohmyskills scan</div>
-              <div><span class="text-purple-400">$</span> ohmyskills open</div>
-              <div><span class="text-purple-400">$</span> ohmyskills daemon install</div>
+          <div class="faq-item py-5" data-open="false">
+            <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between text-left gap-4 cursor-pointer">
+              <span class="text-sm sm:text-base font-medium text-white">Which AI coding editors are supported out of the box?</span>
+              <span class="faq-plus text-xl font-mono text-[#a2a3a5] transition-transform duration-200">+</span>
+            </button>
+            <div class="faq-answer">
+              <div class="overflow-hidden">
+                <p class="pt-3 text-sm text-[#a2a3a5] leading-relaxed">
+                  Google Antigravity, Claude Code, Cursor, VS Code Copilot, Windsurf Cascade, Codex CLI, and Qoder CN.
+                </p>
+              </div>
             </div>
           </div>
-          <a href="https://github.com/aquarkgn/ohmyskills" target="_blank" class="w-full py-2 text-center text-xs font-semibold rounded-lg bg-cosmos-950 hover:bg-cosmos-850 text-purple-200 border border-purple-900/80 transition">
-            查看 GitHub 完整文档
-          </a>
+
+          <div class="faq-item py-5" data-open="false">
+            <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between text-left gap-4 cursor-pointer">
+              <span class="text-sm sm:text-base font-medium text-white">How does the Meta-Router reduce context token bloat?</span>
+              <span class="faq-plus text-xl font-mono text-[#a2a3a5] transition-transform duration-200">+</span>
+            </button>
+            <div class="faq-answer">
+              <div class="overflow-hidden">
+                <p class="pt-3 text-sm text-[#a2a3a5] leading-relaxed">
+                  Instead of loading every rule file into the system prompt on every turn, OhMySkills compiles a compact semantic routing index so the agent only reads the relevant skill when triggered.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item py-5" data-open="false">
+            <button onclick="toggleFaq(this)" class="w-full flex items-center justify-between text-left gap-4 cursor-pointer">
+              <span class="text-sm sm:text-base font-medium text-white">Can I browse curated rule templates before installing?</span>
+              <span class="faq-plus text-xl font-mono text-[#a2a3a5] transition-transform duration-200">+</span>
+            </button>
+            <div class="faq-answer">
+              <div class="overflow-hidden">
+                <p class="pt-3 text-sm text-[#a2a3a5] leading-relaxed">
+                  Yes. Visit the <a href="/directory.html" class="text-[#d1fe17] underline underline-offset-4">Rules Directory</a> to inspect production-ready rule templates across frameworks and languages.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Sponsor Banner -->
-    <div class="p-4 rounded-xl bg-cosmos-900 border border-purple-900/80 flex flex-col sm:flex-row items-center justify-between text-xs gap-3">
-      <div class="flex items-center space-x-3">
-        <span data-i18n="sponsor.tag" class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-mono text-[10px]">SPONSORED</span>
-        <span data-i18n="sponsor.text" class="text-purple-200">Deploy high-performance AI coding test sandboxes on Vultr with $100 free developer credits.</span>
+    <!-- SECTION: INSTALL & DOWNLOAD -->
+    <section id="download" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-white/[0.075]">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+        <div class="space-y-3">
+          <div class="text-[11px] font-mono uppercase tracking-widest text-[#6e6f71]" data-i18n="download.kicker">
+            LOCAL INSTALLATION
+          </div>
+          <h2 class="atlas-display text-3xl sm:text-5xl uppercase text-white" data-i18n="download.title">
+            GET OHMYSKILLS
+          </h2>
+        </div>
+        <p data-i18n="download.subtitle" class="text-sm text-[#a2a3a5] max-w-md">
+          Install the native Rust CLI binary or launch the zero-install browser workbench.
+        </p>
       </div>
-      <a href="https://www.vultr.com/?ref=9825633" target="_blank" rel="sponsored noopener" data-i18n="sponsor.link" class="text-purple-400 hover:underline font-semibold whitespace-nowrap">
-        Claim $100 Credits →
-      </a>
-    </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="atlas-card p-7 flex flex-col justify-between space-y-6">
+          <div class="space-y-2">
+            <div class="text-xs font-mono text-[#d1fe17]">macOS / Apple Silicon &amp; Intel</div>
+            <h3 data-i18n="download.mac_title" class="text-xl font-semibold text-white">Install CLI via Shell</h3>
+            <p data-i18n="download.mac_desc" class="text-sm text-[#a2a3a5]">
+              Single-binary Rust engine with zero runtime dependencies.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button onclick="copyInstallCommand(this)" class="px-4 py-2.5 rounded-xl bg-[#d1fe17] hover:bg-[#dfff56] text-[#1a1a1a] text-xs font-semibold transition cursor-pointer">
+              <span data-i18n="download.mac_btn">Copy Install Command</span>
+            </button>
+            <a href="https://github.com/aquarkgn/ohmyskills/releases" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-xl border border-white/10 hover:border-white/25 text-xs text-[#f7f7f8] transition">
+              GitHub Releases
+            </a>
+          </div>
+        </div>
+
+        <div class="atlas-card p-7 flex flex-col justify-between space-y-6">
+          <div class="space-y-2">
+            <div class="text-xs font-mono text-[#a2a3a5]">Linux / WSL2 &amp; Browser</div>
+            <h3 data-i18n="download.linux_title" class="text-xl font-semibold text-white">Online Workbench &amp; Linux</h3>
+            <p data-i18n="download.linux_desc" class="text-sm text-[#a2a3a5]">
+              Open local rule folders directly in your browser or run on Ubuntu/Debian.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <a href="/app.html" class="px-4 py-2.5 rounded-xl bg-white text-black hover:bg-[#e4e4e7] text-xs font-semibold transition">
+              <span data-i18n="download.linux_btn">Launch Online Workbench</span>
+            </a>
+            <a href="/directory.html" class="px-4 py-2.5 rounded-xl border border-white/10 hover:border-white/25 text-xs text-[#f7f7f8] transition">
+              Rules Directory
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
 
   </main>
 
-  <!-- Footer -->
-  <footer class="border-t border-purple-900/60 bg-cosmos-950/90 py-10 relative z-10 text-xs text-purple-300/70">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-      <div class="flex items-center space-x-2">
-        <img src="/favicon.svg" alt="OhMySkills Logo" class="w-5 h-5">
-        <span class="font-bold text-white">OhMySkills</span>
-        <span>•</span>
-        <span>Open Source AI Agent Skills &amp; Rules Governance Workbench</span>
+  <!-- FOOTER (rereel.ai layout) -->
+  <footer class="relative z-10 border-t border-white/[0.075] bg-black py-14">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-10">
+        <!-- Left Brand -->
+        <div class="md:col-span-5 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-[#d1fe17] text-[#1a1a1a] flex items-center justify-center font-mono font-bold text-sm">O</span>
+            <span class="font-semibold text-base text-white">OhMySkills</span>
+          </div>
+          <p class="text-xs text-[#a2a3a5] max-w-xs leading-relaxed">
+            Canonical AI agent skills &amp; rules governance workbench. 100% local-first, zero context bloat.
+          </p>
+          <div class="pt-1">
+            <a href="/app.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#d1fe17] hover:bg-[#dfff56] text-[#1a1a1a] text-xs font-semibold transition">
+              <span>Launch Workbench</span>
+              <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Links (3 columns) -->
+        <div class="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8 text-xs">
+          <div class="space-y-3">
+            <div class="font-mono text-[10px] uppercase tracking-widest text-[#6e6f71]">PRODUCT</div>
+            <ul class="space-y-2 text-[#a2a3a5]">
+              <li><a href="#features" class="hover:text-white transition">Features</a></li>
+              <li><a href="#demos" class="hover:text-white transition">Live Demos</a></li>
+              <li><a href="/app.html" class="hover:text-white transition">Online Workbench</a></li>
+              <li><a href="#download" class="hover:text-white transition">Install CLI</a></li>
+            </ul>
+          </div>
+          <div class="space-y-3">
+            <div class="font-mono text-[10px] uppercase tracking-widest text-[#6e6f71]">RESOURCES</div>
+            <ul class="space-y-2 text-[#a2a3a5]">
+              <li><a href="/directory.html" class="hover:text-white transition">Rules Directory</a></li>
+              <li><a href="/changelog/" class="hover:text-white transition">Changelog</a></li>
+              <li><a href="#faq" class="hover:text-white transition">FAQ</a></li>
+              <li><a href="/sitemap.xml" class="hover:text-white transition">Sitemap</a></li>
+            </ul>
+          </div>
+          <div class="space-y-3">
+            <div class="font-mono text-[10px] uppercase tracking-widest text-[#6e6f71]">OPEN SOURCE</div>
+            <ul class="space-y-2 text-[#a2a3a5]">
+              <li><a href="https://github.com/aquarkgn/ohmyskills" target="_blank" rel="noopener" class="hover:text-white transition">GitHub</a></li>
+              <li><a href="https://github.com/aquarkgn/ohmyskills/releases" target="_blank" rel="noopener" class="hover:text-white transition">Releases</a></li>
+              <li><a href="https://github.com/aquarkgn/ohmyskills/issues" target="_blank" rel="noopener" class="hover:text-white transition">Issues</a></li>
+            </ul>
+          </div>
+        </div>
       </div>
-      <div class="flex items-center space-x-6">
-        <a href="https://github.com/aquarkgn/ohmyskills" target="_blank" class="hover:text-white transition">GitHub</a>
-        <a href="/changelog/" class="hover:text-white transition">Changelog</a>
-        <a href="https://github.com/aquarkgn/ohmyskills/blob/main/LICENSE" target="_blank" class="hover:text-white transition">BSL 1.1 License</a>
+
+      <div class="mt-12 pt-6 border-t border-white/[0.075] flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-[#6e6f71]">
+        <div>&copy; 2026 OhMySkills. Open Source under BSL 1.1.</div>
+        <div class="flex items-center gap-3 font-mono">
+          <button onclick="I18n.setLanguage('en')" class="hover:text-white transition cursor-pointer">English</button>
+          <span>/</span>
+          <button onclick="I18n.setLanguage('zh')" class="hover:text-white transition cursor-pointer">简体中文</button>
+        </div>
       </div>
     </div>
   </footer>
 
-  <!-- Page Interactivity Scripts -->
   <script>
-    const PRISM_DROPLET = { k: 340, c: 16 };
-    let segX = 0, segW = 0, segV = 0, segTargetX = 0, segTargetW = 0, segRaf = 0, segLast = 0;
-
-    function glideDemoSegThumb(btnEl, immediate = false) {
-      const thumb = document.getElementById('demoSegThumb');
-      const group = document.getElementById('demoSegGroup');
-      if (!thumb || !group || !btnEl) return;
-      const gRect = group.getBoundingClientRect();
-      const bRect = btnEl.getBoundingClientRect();
-      segTargetX = bRect.left - gRect.left - 4;
-      segTargetW = bRect.width;
-      if (immediate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        segX = segTargetX; segW = segTargetW; segV = 0;
-        thumb.style.width = `${segW.toFixed(1)}px`;
-        thumb.style.transform = `translate3d(${segX.toFixed(2)}px, 0, 0)`;
-        return;
-      }
-      if (!segW) { segX = segTargetX; segW = segTargetW; }
-      if (!segRaf) {
-        segLast = performance.now();
-        segRaf = requestAnimationFrame(function step(now) {
-          const dt = Math.min(0.032, (now - segLast) / 1000);
-          segLast = now;
-          const f = -PRISM_DROPLET.k * (segX - segTargetX) - PRISM_DROPLET.c * segV;
-          segV += f * dt;
-          segX += segV * dt;
-          segW += (segTargetW - segW) * Math.min(1, dt * 16);
-          const stretch = 1 + Math.min(0.28, Math.abs(segV) * 0.00045);
-          const squash = 1 / Math.sqrt(stretch);
-          thumb.style.width = `${segW.toFixed(1)}px`;
-          thumb.style.transform = `translate3d(${segX.toFixed(2)}px, 0, 0) scaleX(${stretch.toFixed(3)}) scaleY(${squash.toFixed(3)})`;
-          if (Math.abs(segX - segTargetX) < 0.25 && Math.abs(segV) < 1.2) {
-            segX = segTargetX; segW = segTargetW; segV = 0; segRaf = 0;
-            thumb.style.width = `${segW.toFixed(1)}px`;
-            thumb.style.transform = `translate3d(${segX.toFixed(2)}px, 0, 0) scale(1)`;
-            return;
-          }
-          segRaf = requestAnimationFrame(step);
-        });
-      }
-    }
-
-    function launchDroplet(fromEl, toEl) {
-      if (!fromEl || !toEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const r1 = fromEl.getBoundingClientRect();
-      const r2 = toEl.getBoundingClientRect();
-      const sx = r1.left + r1.width / 2;
-      const sy = r1.top + r1.height / 2;
-      const ex = (r2.width ? r2.left + r2.width / 2 : window.innerWidth - 80);
-      const ey = (r2.height ? r2.top + r2.height / 2 : 56);
-      const drop = document.createElement('div');
-      drop.className = 'prism-flight-drop';
-      drop.style.left = sx + 'px';
-      drop.style.top = sy + 'px';
-      document.body.appendChild(drop);
-      const start = performance.now();
-      const dur = 340;
-      requestAnimationFrame(function frame(now) {
-        const t = Math.min(1, (now - start) / dur);
-        const ease = 1 - Math.pow(1 - t, 3);
-        const arc = -40 * Math.sin(Math.PI * t);
-        const dx = (ex - sx) * ease;
-        const dy = (ey - sy) * ease + arc;
-        drop.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${(1 - 0.3 * t).toFixed(2)})`;
-        drop.style.opacity = t > 0.85 ? String((1 - t) / 0.15) : '1';
-        if (t < 1) requestAnimationFrame(frame);
-        else { drop.remove(); triggerEmeraldSparkle(fromEl); }
-      });
-    }
-
-    function triggerEmeraldSparkle(anchorEl) {
-      if (!anchorEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const rect = anchorEl.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      for (let i = 0; i < 6; i++) {
-        const dot = document.createElement('span');
-        dot.className = 'prism-sparkle-dot';
-        const angle = (Math.PI * 2 * i) / 6 + (Math.random() * 0.3);
-        const dist = 16 + Math.random() * 14;
-        dot.style.left = cx + 'px';
-        dot.style.top = cy + 'px';
-        dot.style.setProperty('--tx', (Math.cos(angle) * dist).toFixed(1) + 'px');
-        dot.style.setProperty('--ty', (Math.sin(angle) * dist).toFixed(1) + 'px');
-        document.body.appendChild(dot);
-        setTimeout(() => dot.remove(), 380);
-      }
-    }
-
     const Toast = {
-      show(message, type = 'info', duration = 3000) {
+      show(message, duration = 2600) {
         const container = document.getElementById('toast-container');
         if (!container) return;
         const toast = document.createElement('div');
-        toast.className = `pointer-events-auto flex items-center space-x-2 px-4 py-2.5 rounded-2xl text-xs font-medium border shadow-xl backdrop-blur-xl transition-all duration-200 transform translate-y-2 opacity-0`;
-        toast.style.background = 'var(--surface-sheet)';
-        toast.style.borderColor = 'var(--glass-rim)';
-        toast.style.color = 'var(--ink-primary)';
-        toast.innerHTML = `<i data-lucide="check" class="w-4 h-4 text-emerald-500 flex-shrink-0"></i><span>${message}</span>`;
+        toast.className = 'pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium bg-[#131517] border border-white/15 text-[#f7f7f8] shadow-2xl transition-all duration-200 translate-y-2 opacity-0';
+        toast.innerHTML = `<i data-lucide="check" class="w-4 h-4 text-[#d1fe17] flex-shrink-0"></i><span>${message}</span>`;
         container.appendChild(toast);
         if (window.lucide) lucide.createIcons();
         requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
         setTimeout(() => {
-          toast.classList.add('opacity-0', 'translate-x-4');
-          setTimeout(() => toast.remove(), 240);
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 220);
         }, duration);
       },
-      success(msg, duration) { this.show(msg, 'success', duration); },
-      info(msg, duration) { this.show(msg, 'info', duration); }
+      success(msg, duration) { this.show(msg, duration); }
     };
 
-    async function copyInstallCommand(btnEl) {
+    async function copyInstallCommand() {
       const text = document.getElementById('install-command-text').textContent;
-      await navigator.clipboard.writeText(text);
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {}
       const icon = document.getElementById('copy-install-icon');
       const label = document.getElementById('copy-install-label');
       if (icon) icon.setAttribute('data-lucide', 'check');
-      if (label) label.textContent = I18n.t('hero.copied');
+      if (label) label.textContent = (window.I18n && I18n.t) ? I18n.t('hero.copied') : 'Copied!';
       if (window.lucide) lucide.createIcons();
-      launchDroplet(btnEl || document.getElementById('heroCopyCmdBtn'), document.getElementById('toast-container'));
-      Toast.success(I18n.t('hero.copied'));
+      Toast.success((window.I18n && I18n.t) ? I18n.t('hero.copied') : 'Copied!');
       setTimeout(() => {
         if (icon) icon.setAttribute('data-lucide', 'copy');
-        if (label) label.textContent = I18n.t('hero.copy');
+        if (label) label.textContent = (window.I18n && I18n.t) ? I18n.t('hero.copy') : 'Copy';
         if (window.lucide) lucide.createIcons();
-      }, 2000);
+      }, 1800);
     }
 
     function switchDemoTab(tab) {
@@ -1020,18 +785,22 @@
       tabs.forEach(t => {
         const btn = document.getElementById(`tab-btn-${t}`);
         const pane = document.getElementById(`demo-pane-${t}`);
-        if (btn && pane) {
-          if (t === tab) {
-            btn.className = "demo-tab-btn pressable flex-1 px-4 py-2 rounded-xl text-white font-semibold transition flex items-center justify-center space-x-1.5";
-            glideDemoSegThumb(btn);
-            pane.classList.remove('hidden');
-          } else {
-            btn.className = "demo-tab-btn pressable flex-1 px-4 py-2 rounded-xl opacity-75 hover:opacity-100 transition flex items-center justify-center space-x-1.5";
-            pane.classList.add('hidden');
-          }
+        if (!btn || !pane) return;
+        if (t === tab) {
+          btn.className = 'demo-tab-btn px-4 py-2 rounded-full text-xs font-semibold bg-white text-black transition cursor-pointer';
+          pane.classList.remove('hidden');
+        } else {
+          btn.className = 'demo-tab-btn px-4 py-2 rounded-full text-xs font-medium bg-[#0c0d0e] border border-white/10 text-[#a2a3a5] hover:text-white transition cursor-pointer';
+          pane.classList.add('hidden');
         }
       });
-      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleFaq(btn) {
+      const item = btn.closest('.faq-item');
+      if (!item) return;
+      const isOpen = item.getAttribute('data-open') === 'true';
+      item.setAttribute('data-open', isOpen ? 'false' : 'true');
     }
 
     const EDITORS_DATA = [
@@ -1088,64 +857,29 @@
     function renderEditorsCarousel() {
       const track = document.getElementById('editors-carousel-track');
       if (!track) return;
-
-      // Duplicate list twice for seamless continuous infinite marquee
       const fullList = [...EDITORS_DATA, ...EDITORS_DATA];
-
-      track.innerHTML = fullList.map((item, idx) => `
+      track.innerHTML = fullList.map((item) => `
         <div class="relative group flex-shrink-0 cursor-pointer" onclick="handleEditorClick('${item.id}', '${item.uriScheme}')">
-          <!-- Main Capsule Card -->
-          <div class="flex items-center space-x-3 px-4 py-2.5 rounded-2xl bg-cosmos-900/90 hover:bg-cosmos-850 border border-purple-900/80 hover:border-purple-500/80 transition-all duration-300 shadow-lg hover:shadow-purple-500/20 hover:-translate-y-0.5">
-            <img src="${item.icon}" alt="${item.name}" class="w-7 h-7 rounded-lg object-contain shadow-sm pointer-events-none" />
+          <div class="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-[#0c0d0e] hover:bg-[#131517] border border-white/[0.075] hover:border-[#d1fe17]/40 transition-all duration-200">
+            <img src="${item.icon}" alt="${item.name}" class="w-6 h-6 rounded-md object-contain pointer-events-none" />
             <div class="text-left font-mono">
-              <div class="text-xs font-bold text-white group-hover:text-purple-200 transition flex items-center space-x-1.5">
+              <div class="text-xs font-semibold text-white group-hover:text-[#d1fe17] transition flex items-center gap-1.5">
                 <span>${item.name}</span>
-                <i data-lucide="external-link" class="w-3 h-3 text-purple-400 opacity-0 group-hover:opacity-100 transition"></i>
               </div>
-              <div class="text-[10px] text-purple-300/60 truncate max-w-[150px]">${item.sub}</div>
+              <div class="text-[10px] text-[#6e6f71] truncate max-w-[150px]">${item.sub}</div>
             </div>
-          </div>
-
-          <!-- Tooltip Popup on Hover -->
-          <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-3.5 hidden group-hover:flex flex-col items-center z-50 pointer-events-none w-72 transition duration-200">
-            <div class="bg-cosmos-950 border border-purple-500/70 rounded-xl p-3 shadow-2xl backdrop-blur-md text-left space-y-2 w-full">
-              <div class="flex items-center justify-between border-b border-purple-900/80 pb-1.5">
-                <span class="text-[11px] font-bold text-purple-200 flex items-center space-x-1.5">
-                  <i data-lucide="terminal" class="w-3.5 h-3.5 text-purple-400"></i>
-                  <span>一键唤起与安装引导</span>
-                </span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-mono">点击立即执行</span>
-              </div>
-              <div class="bg-cosmos-900 p-2 rounded-lg font-mono text-[10px] text-slate-200 break-all border border-purple-900/60 leading-relaxed">
-                ${item.prompt}
-              </div>
-              <div class="text-[10px] text-purple-300/70 flex items-center space-x-1">
-                <i data-lucide="sparkles" class="w-3 h-3 text-amber-400 flex-shrink-0"></i>
-                <span>点击将自动复制安装提示词并唤起客户端</span>
-              </div>
-            </div>
-            <!-- Tooltip pointer arrow -->
-            <div class="w-2.5 h-2.5 bg-cosmos-950 border-r border-b border-purple-500/70 rotate-45 -mt-1.5"></div>
           </div>
         </div>
       `).join('');
-
-      if (window.lucide) lucide.createIcons();
     }
 
     async function handleEditorClick(editorId, uriScheme) {
       const editor = EDITORS_DATA.find(e => e.id === editorId);
       if (!editor) return;
-
-      // 1. Copy guided execution prompt to clipboard
       try {
         await navigator.clipboard.writeText(editor.prompt);
-        Toast.success(`已复制 ${editor.name} 安装引导提示词！正在唤起编辑器...`);
-      } catch (err) {
-        console.warn('Clipboard write failed:', err);
-      }
-
-      // 2. Trigger native URI scheme to launch the editor application
+        Toast.success(`Copied ${editor.name} install prompt`);
+      } catch (err) {}
       try {
         const link = document.createElement('a');
         link.href = uriScheme;
@@ -1153,63 +887,14 @@
         document.body.appendChild(link);
         link.click();
         setTimeout(() => link.remove(), 500);
-      } catch (e) {
-        console.warn('URI Scheme trigger error:', e);
-      }
-    }
-
-    function getStoredTheme() {
-      try {
-        return localStorage.getItem('ohmyskills_theme') || 'light';
-      } catch (e) {
-        return 'light';
-      }
-    }
-
-    function applyTheme(theme) {
-      const root = document.documentElement;
-      const icon = document.getElementById('themeToggleIcon');
-      const text = document.getElementById('themeToggleText');
-      if (theme === 'light') {
-        root.classList.remove('dark');
-        root.classList.add('light');
-        root.setAttribute('data-theme', 'light');
-        if (text) text.textContent = '日光柔光';
-        if (icon) {
-          icon.setAttribute('data-lucide', 'sun');
-          icon.className = 'w-3.5 h-3.5 text-amber-500';
-        }
-      } else {
-        root.classList.remove('light');
-        root.classList.add('dark');
-        root.setAttribute('data-theme', 'dark');
-        if (text) text.textContent = '暗夜 Mica';
-        if (icon) {
-          icon.setAttribute('data-lucide', 'moon');
-          icon.className = 'w-3.5 h-3.5 text-sky-400';
-        }
-      }
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function toggleAppTheme() {
-      const isLight = document.documentElement.classList.contains('light');
-      const target = isLight ? 'dark' : 'light';
-      try {
-        localStorage.setItem('ohmyskills_theme', target);
       } catch (e) {}
-      applyTheme(target);
     }
 
-    document.addEventListener("DOMContentLoaded", () => {
-      I18n.init();
-      applyTheme(getStoredTheme());
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.I18n && I18n.init) I18n.init();
       renderEditorsCarousel();
-      const activeDemoBtn = document.getElementById('tab-btn-analytics');
-      if (activeDemoBtn) glideDemoSegThumb(activeDemoBtn, true);
       if (window.lucide) lucide.createIcons();
     });
   </script>
-
 </body>
 </html>
