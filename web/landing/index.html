@@ -45,9 +45,11 @@
     };
   </script>
 
-  <!-- Lucide Icons, i18n & Native Engine Bridge -->
+  <!-- Lucide Icons, i18n, Editors Registry & Native Engine Bridge -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="i18n.js"></script>
+  <script src="editors.js"></script>
+  <script src="release-fallback.js"></script>
   <script src="bridge.js"></script>
 
   <style>
@@ -168,12 +170,22 @@
       0% { transform: translateX(0); }
       100% { transform: translateX(-50%); }
     }
+    @keyframes marquee-reverse {
+      0% { transform: translateX(-50%); }
+      100% { transform: translateX(0); }
+    }
     .animate-marquee {
       display: flex;
       width: max-content;
-      animation: marquee 32s linear infinite;
+      animation: marquee 52s linear infinite;
     }
-    .animate-marquee:hover {
+    .animate-marquee-reverse {
+      display: flex;
+      width: max-content;
+      animation: marquee-reverse 56s linear infinite;
+    }
+    .animate-marquee:hover,
+    .animate-marquee-reverse:hover {
       animation-play-state: paused;
     }
 
@@ -239,7 +251,7 @@
         </div>
 
         <a href="https://github.com/aquarkgn/ohmyskills" target="_blank" rel="noopener" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xl border border-white/10 text-[#a2a3a5] hover:text-white hover:border-white/25 transition">
-          <i data-lucide="github" class="w-3.5 h-3.5"></i>
+          <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-current flex-shrink-0" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
           <span>GitHub</span>
         </a>
 
@@ -277,26 +289,43 @@
       </p>
 
       <!-- Hero Primary Download Button -->
-      <div class="mt-9 flex justify-center">
-        <a id="hero-primary-download-btn" href="#download" target="_blank" rel="noopener" class="console-submit-ready inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full text-sm font-semibold transition cursor-pointer">
-          <i data-lucide="download" class="w-4 h-4"></i>
+      <div class="mt-9 flex flex-col items-center gap-3">
+        <a id="hero-primary-download-btn" href="#download" class="console-submit-ready inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full text-sm font-semibold transition cursor-pointer shadow-lg">
+          <span id="hero-os-icon" class="inline-flex items-center justify-center w-4 h-4 flex-shrink-0"></span>
           <span id="hero-primary-download-label" data-i18n="hero.btn_download_os">Download Desktop App</span>
+          <i data-lucide="download" class="w-4 h-4 flex-shrink-0"></i>
+        </a>
+        <a href="#download" id="hero-detected-meta" class="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#a2a3a5] hover:text-[#d1fe17] transition">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#d1fe17]"></span>
+          <span id="hero-detected-meta-text">Auto-detected platform • View all installers</span>
+          <i data-lucide="arrow-down" class="w-3 h-3"></i>
         </a>
       </div>
 
-      <!-- Supported Editors Marquee -->
-      <div class="mt-16 pt-8 border-t border-white/[0.075]">
+      <!-- Supported Editors Dual-Row Marquee (All 32 Vendors / 44 Assistants) -->
+      <div class="mt-14 pt-8 border-t border-white/[0.075]">
         <div class="flex flex-col sm:flex-row items-center justify-between gap-2 mb-4">
           <p data-i18n="hero.editors_bar_title" class="text-[10px] font-mono uppercase tracking-widest text-[#6e6f71]">
             AUTO-DETECTS 32 VENDORS &amp; 44 AI ASSISTANTS OUT OF THE BOX
           </p>
-          <span data-i18n="hero.editors_hint" class="text-[11px] font-mono text-[#6e6f71]">
-            Auto-synced by desktop client • Click to jump to download
-          </span>
+          <div class="flex items-center gap-3">
+            <span data-i18n="hero.editors_hint" class="text-[11px] font-mono text-[#6e6f71] hidden sm:inline">
+              Auto-synced by desktop client • Click to jump to download
+            </span>
+            <button type="button" onclick="toggleAllEditorsWall()" id="toggle-editors-wall-btn" class="px-2.5 py-1 rounded-lg border border-white/10 hover:border-[#d1fe17]/40 text-[11px] font-mono text-[#a2a3a5] hover:text-white transition cursor-pointer">
+              查看全部 44 款
+            </button>
+          </div>
         </div>
-        <div class="relative w-full overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
-          <div class="animate-marquee flex items-center gap-3.5" id="editors-carousel-track"></div>
+        <div id="editors-marquee-container" class="space-y-3">
+          <div class="relative w-full overflow-hidden py-1 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+            <div class="animate-marquee flex items-center gap-3.5" id="editors-carousel-track"></div>
+          </div>
+          <div class="relative w-full overflow-hidden py-1 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+            <div class="animate-marquee-reverse flex items-center gap-3.5" id="editors-carousel-track-2"></div>
+          </div>
         </div>
+        <div id="editors-full-wall" class="hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 pt-2 text-left"></div>
       </div>
     </section>
 
@@ -542,7 +571,7 @@
               ALL ARCHITECTURES • DESKTOP &amp; CLI
             </span>
             <span id="release-version-badge" class="px-2 py-0.5 text-[10px] font-mono rounded-full bg-[#d1fe17]/15 text-[#d1fe17] border border-[#d1fe17]/30">
-              v0.2.0
+              v0.3.2
             </span>
           </div>
           <h2 class="atlas-display text-3xl sm:text-5xl uppercase text-white" data-i18n="download.title">
@@ -554,20 +583,45 @@
         </p>
       </div>
 
-      <!-- Platform Tabs -->
+      <!-- Auto-Detected Recommended Download Card (图3 智能识别推荐) -->
+      <div id="auto-detect-download-banner" class="mb-7 p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-[#d1fe17]/[0.09] via-[#131517] to-[#0c0d0e] border border-[#d1fe17]/35 flex flex-col lg:flex-row lg:items-center justify-between gap-5 shadow-xl">
+        <div class="flex items-start sm:items-center gap-4 min-w-0">
+          <div id="auto-detect-os-icon" class="w-12 h-12 rounded-2xl bg-[#d1fe17]/15 border border-[#d1fe17]/40 text-[#d1fe17] flex items-center justify-center flex-shrink-0"></div>
+          <div class="space-y-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-[#d1fe17] text-[#1a1a1a]" data-i18n="download.auto_badge">AUTO-DETECTED DEVICE • RECOMMENDED</span>
+              <span id="auto-detect-pkg-meta" class="text-[11px] font-mono text-[#a2a3a5] truncate">v0.3.1</span>
+            </div>
+            <h3 id="auto-detect-pkg-title" class="text-base sm:text-lg font-semibold text-white">macOS Universal (.dmg)</h3>
+            <p id="auto-detect-help-text" class="text-xs text-[#a2a3a5] leading-relaxed">Unsure which package to pick? Click on the right to download the best match for your device.</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5 flex-shrink-0">
+          <a id="auto-detect-download-btn" href="https://github.com/aquarkgn/ohmyskills/releases/latest" target="_blank" rel="noopener" class="console-submit-ready inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold transition shadow-md">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span data-i18n="download.auto_btn">One-Click Download</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Platform Tabs (with System Icons) -->
       <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div class="flex flex-wrap items-center gap-2">
-          <button id="dl-tab-macos" onclick="switchDownloadPlatform('macos')" class="dl-tab-btn px-4 py-2 rounded-full text-xs font-semibold bg-white text-black transition cursor-pointer">
-            macOS (Universal / arm64 / x64)
+          <button id="dl-tab-macos" onclick="switchDownloadPlatform('macos')" class="dl-tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-white text-black transition cursor-pointer">
+            <span class="dl-tab-icon w-4 h-4 inline-flex items-center justify-center"></span>
+            <span>macOS (Universal / arm64 / x64)</span>
           </button>
-          <button id="dl-tab-windows" onclick="switchDownloadPlatform('windows')" class="dl-tab-btn px-4 py-2 rounded-full text-xs font-medium bg-[#0c0d0e] border border-white/10 text-[#a2a3a5] hover:text-white transition cursor-pointer">
-            Windows (x64 / ARM64)
+          <button id="dl-tab-windows" onclick="switchDownloadPlatform('windows')" class="dl-tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium bg-[#0c0d0e] border border-white/10 text-[#a2a3a5] hover:text-white transition cursor-pointer">
+            <span class="dl-tab-icon w-4 h-4 inline-flex items-center justify-center"></span>
+            <span>Windows (x64 / ARM64)</span>
           </button>
-          <button id="dl-tab-linux" onclick="switchDownloadPlatform('linux')" class="dl-tab-btn px-4 py-2 rounded-full text-xs font-medium bg-[#0c0d0e] border border-white/10 text-[#a2a3a5] hover:text-white transition cursor-pointer">
-            Linux (AppImage / deb / rpm)
+          <button id="dl-tab-linux" onclick="switchDownloadPlatform('linux')" class="dl-tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium bg-[#0c0d0e] border border-white/10 text-[#a2a3a5] hover:text-white transition cursor-pointer">
+            <span class="dl-tab-icon w-4 h-4 inline-flex items-center justify-center"></span>
+            <span>Linux (AppImage / deb / rpm)</span>
           </button>
-          <button id="dl-tab-cli" onclick="switchDownloadPlatform('cli')" class="dl-tab-btn px-4 py-2 rounded-full text-xs font-medium bg-[#0c0d0e] border border-white/10 text-[#a2a3a5] hover:text-white transition cursor-pointer">
-            CLI Binaries
+          <button id="dl-tab-cli" onclick="switchDownloadPlatform('cli')" class="dl-tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium bg-[#0c0d0e] border border-white/10 text-[#a2a3a5] hover:text-white transition cursor-pointer">
+            <span class="dl-tab-icon w-4 h-4 inline-flex items-center justify-center"></span>
+            <span data-i18n="download.tab_cli">CLI Binaries</span>
           </button>
         </div>
         <div class="flex items-center gap-2.5 text-xs">
@@ -605,21 +659,7 @@
         </div>
       </div>
 
-      <div id="landing-changelog-list" class="space-y-4">
-        <article class="atlas-card p-6 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.075] pb-3">
-            <div class="flex items-center gap-2.5">
-              <span class="px-2.5 py-0.5 text-xs font-mono font-semibold rounded-full bg-[#d1fe17] text-[#1a1a1a]">v0.2.0</span>
-              <span class="text-sm font-semibold text-white">Unified Rust CLI, Core Engine &amp; Tauri 2 Desktop</span>
-            </div>
-            <span class="text-xs font-mono text-[#6e6f71]">2026-11-09</span>
-          </div>
-          <ul class="text-xs text-[#a2a3a5] space-y-1.5 list-disc list-inside">
-            <li>Initial unified Rust CLI (<code class="text-[#f7f7f8]">ohmyskills</code>), Core engine (<code class="text-[#f7f7f8]">ohmyskills-core</code>), and Tauri 2 desktop workbench (<code class="text-[#f7f7f8]">OhMySkills.app</code>).</li>
-            <li>Cross-architecture release pipeline covering macOS (Universal/arm64/x64), Windows (x64/ARM64), and Linux (AppImage/deb/rpm/CLI).</li>
-          </ul>
-        </article>
-      </div>
+      <div id="landing-changelog-list" class="space-y-4"></div>
     </section>
 
   </main>
@@ -757,73 +797,373 @@
       if (winCap) winCap.textContent = t(cfg.capKey, cfg.capFallback);
     }
 
-    function updateHeroDownloadCard() {
-      const platform = ['macos', 'windows', 'linux'].includes(currentDownloadPlatform) ? currentDownloadPlatform : 'macos';
-      const primaryItem = (DOWNLOAD_CATALOG[platform] && DOWNLOAD_CATALOG[platform][0]) || DOWNLOAD_CATALOG.macos[0];
+    const REPO_SLUG = 'aquarkgn/ohmyskills';
+    const FALLBACK_META = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK) || { version: '0.3.2', tag: 'v0.3.2', releases: [] };
+    let detectedEnv = { os: 'macos', arch: 'universal', deviceLabel: 'macOS (Universal)' };
+    let currentDownloadPlatform = 'macos';
+    let showAllEditorsWall = false;
+    let latestReleaseInfo = {
+      version: FALLBACK_META.version || '0.3.2',
+      tag: FALLBACK_META.tag || 'v0.3.2',
+      publishedVersion: '',
+      htmlUrl: `https://github.com/${REPO_SLUG}/releases/latest`,
+      assets: []
+    };
+
+    function getLandingLang() {
+      return (typeof I18n !== 'undefined' && I18n.getLang) ? I18n.getLang() : 'en';
+    }
+
+    function getOsIconSvg(osKey, cls = 'w-4 h-4') {
+      if (osKey === 'windows') {
+        return `<svg viewBox="0 0 24 24" fill="currentColor" class="${cls}" aria-hidden="true"><path d="M3 4.8L11.2 3.7V11.4H3V4.8ZM12.3 3.5L21 2.2V11.4H12.3V3.5ZM3 12.6H11.2V20.3L3 19.2V12.6ZM12.3 12.6H21V21.8L12.3 20.5V12.6Z"/></svg>`;
+      }
+      if (osKey === 'linux') {
+        return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="${cls}" aria-hidden="true"><path d="M12 3c-2.5 0-4 2.1-4 4.8 0 1.4.4 2.5.4 3.4 0 1.4-2.1 3.1-2.1 5.3 0 2.1 1.6 3.5 5.7 3.5s5.7-1.4 5.7-3.5c0-2.2-2.1-3.9-2.1-5.3 0-.9.4-2 .4-3.4C16 5.1 14.5 3 12 3Z"/><circle cx="10.3" cy="7.5" r=".7" fill="currentColor"/><circle cx="13.7" cy="7.5" r=".7" fill="currentColor"/><path d="M10.2 9.8c1 .7 2.6.7 3.6 0"/><path d="M8.5 19.8c-1.2.3-2.3.2-2.5-.5-.2-.8.9-1.5 2.2-1.6"/><path d="M15.5 19.8c1.2.3 2.3.2 2.5-.5.2-.8-.9-1.5-2.2-1.6"/></svg>`;
+      }
+      if (osKey === 'cli') {
+        return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${cls}" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`;
+      }
+      // macOS Apple Silhouette
+      return `<svg viewBox="0 0 24 24" fill="currentColor" class="${cls}" aria-hidden="true"><path d="M16.365 13.14c-.022-2.256 1.84-3.344 1.924-3.397-1.048-1.532-2.679-1.742-3.258-1.766-1.387-.14-2.707.817-3.41.817-.704 0-1.792-.797-2.946-.776-1.515.022-2.912.881-3.693 2.238-1.576 2.735-.403 6.787 1.132 9.006.75 1.084 1.644 2.303 2.818 2.259 1.132-.045 1.56-.732 2.928-.732 1.368 0 1.753.732 2.948.709 1.217-.022 1.988-1.105 2.732-2.192.861-1.258 1.216-2.476 1.237-2.539-.027-.012-2.376-.912-2.412-3.627ZM14.12 6.53c.624-.756 1.045-1.807.93-2.855-.899.036-1.987.599-2.632 1.354-.578.669-1.084 1.739-.948 2.765 1.002.078 2.026-.508 2.65-1.264Z"/></svg>`;
+    }
+
+    function detectClientEnvironmentSync() {
+      const ua = (navigator.userAgent || '').toLowerCase();
+      const plat = (navigator.platform || '').toLowerCase();
+      let os = 'macos';
+      if (ua.includes('win') || plat.includes('win')) os = 'windows';
+      else if ((ua.includes('linux') || plat.includes('linux')) && !ua.includes('android')) os = 'linux';
+      else if (ua.includes('mac') || plat.includes('mac')) os = 'macos';
+
+      let arch = os === 'macos' ? 'universal' : 'x64';
+      if (ua.includes('arm64') || ua.includes('aarch64') || plat.includes('arm') || plat.includes('aarch')) {
+        arch = 'arm64';
+      } else if (os === 'macos') {
+        try {
+          const c = document.createElement('canvas');
+          const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+          const dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
+          const renderer = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : '';
+          if (/apple\s*(m\d|gpu)/i.test(renderer)) arch = 'arm64';
+          else if (/intel/i.test(renderer)) arch = 'x64';
+        } catch (_) {}
+      }
+
+      const labelMap = {
+        macos: {
+          arm64: { zh: 'macOS Apple Silicon (M1–M4)', en: 'macOS Apple Silicon (M1–M4)' },
+          x64: { zh: 'macOS Intel (x86_64)', en: 'macOS Intel (x86_64)' },
+          universal: { zh: 'macOS 通用架构 (Apple Silicon & Intel)', en: 'macOS Universal (Apple Silicon & Intel)' }
+        },
+        windows: {
+          arm64: { zh: 'Windows ARM64 (64 位)', en: 'Windows ARM64' },
+          x64: { zh: 'Windows x64 (64 位)', en: 'Windows x64 (64-bit)' },
+          universal: { zh: 'Windows x64 (64 位)', en: 'Windows x64 (64-bit)' }
+        },
+        linux: {
+          arm64: { zh: 'Linux ARM64 (aarch64)', en: 'Linux ARM64 (aarch64)' },
+          x64: { zh: 'Linux x86_64 (amd64)', en: 'Linux x86_64 (amd64)' },
+          universal: { zh: 'Linux x86_64 (amd64)', en: 'Linux x86_64 (amd64)' }
+        }
+      };
+
+      const lang = getLandingLang();
+      const deviceLabel = (labelMap[os] && labelMap[os][arch] && labelMap[os][arch][lang]) || `${os} ${arch}`;
+      return { os, arch, deviceLabel };
+    }
+
+    async function refineClientEnvironmentAsync() {
+      try {
+        if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === 'function') {
+          const hints = await navigator.userAgentData.getHighEntropyValues(['architecture', 'platform']);
+          const p = String(hints.platform || '').toLowerCase();
+          const a = String(hints.architecture || '').toLowerCase();
+          let os = detectedEnv.os;
+          if (p.includes('win')) os = 'windows';
+          else if (p.includes('linux')) os = 'linux';
+          else if (p.includes('mac')) os = 'macos';
+          let arch = detectedEnv.arch;
+          if (a.includes('arm')) arch = 'arm64';
+          else if (a.includes('x86')) arch = 'x64';
+          detectedEnv = { ...detectedEnv, os, arch };
+          const refreshed = detectClientEnvironmentSync();
+          detectedEnv.deviceLabel = refreshed.deviceLabel;
+          currentDownloadPlatform = os;
+          switchDownloadPlatform(os);
+          updateHeroDownloadCard();
+        }
+      } catch (_) {}
+    }
+
+    const DOWNLOAD_CATALOG = {
+      macos: [
+        {
+          os: 'macos',
+          archKey: 'universal',
+          title: { en: 'macOS Universal (.dmg)', zh: 'macOS 通用安装包 (.dmg)' },
+          arch: 'arm64 + x86_64',
+          desc: { en: 'Recommended for all Macs (Apple Silicon & Intel).', zh: '兼容全部 Mac 机型（M 系列芯片与 Intel 均适用）。' },
+          match: /_universal\.dmg$/i,
+          fallback: (v) => `OhMySkills_${v}_universal.dmg`,
+          primary: true
+        },
+        {
+          os: 'macos',
+          archKey: 'arm64',
+          title: { en: 'macOS Apple Silicon (.dmg)', zh: 'macOS Apple Silicon 版 (.dmg)' },
+          arch: 'aarch64 (M1/M2/M3/M4)',
+          desc: { en: 'Native ARM64 disk image installer.', zh: '专为 M1 / M2 / M3 / M4 芯片原生优化，体积更小。' },
+          match: /_aarch64\.dmg$/i,
+          fallback: (v) => `OhMySkills_${v}_aarch64.dmg`
+        },
+        {
+          os: 'macos',
+          archKey: 'x64',
+          title: { en: 'macOS Intel (.dmg)', zh: 'macOS Intel 版 (.dmg)' },
+          arch: 'x64 (x86_64)',
+          desc: { en: 'Native Intel Mac disk image installer.', zh: '适用于 Intel 处理器旧款 Mac 机型。' },
+          match: /_x64\.dmg$/i,
+          fallback: (v) => `OhMySkills_${v}_x64.dmg`
+        },
+        {
+          os: 'macos',
+          archKey: 'archive',
+          title: { en: 'macOS App Archive (.app.tar.gz)', zh: 'macOS 应用归档包 (.app.tar.gz)' },
+          arch: 'universal / aarch64 / x64',
+          desc: { en: 'Signed updater archive for automated deployment.', zh: '签名自动更新归档包，适合脚本或自动化部署。' },
+          match: /_universal\.app\.tar\.gz$/i,
+          fallback: () => `OhMySkills_universal.app.tar.gz`
+        }
+      ],
+      windows: [
+        {
+          os: 'windows',
+          archKey: 'x64',
+          title: { en: 'Windows x64 Installer (.exe)', zh: 'Windows 64 位安装程序 (.exe)' },
+          arch: 'x86_64 NSIS',
+          desc: { en: 'Recommended standard installer for 64-bit Windows.', zh: '标准安装向导，绝大多数 Windows 10/11 电脑首选。' },
+          match: /_x64-setup\.exe$/i,
+          fallback: (v) => `OhMySkills_${v}_x64-setup.exe`,
+          primary: true
+        },
+        {
+          os: 'windows',
+          archKey: 'arm64',
+          title: { en: 'Windows ARM64 Installer (.exe)', zh: 'Windows ARM64 安装程序 (.exe)' },
+          arch: 'aarch64 NSIS',
+          desc: { en: 'Native installer for Windows on ARM devices.', zh: '专为 Snapdragon X 等 ARM 架构 Windows 设备构建。' },
+          match: /_arm64-setup\.exe$/i,
+          fallback: (v) => `OhMySkills_${v}_arm64-setup.exe`
+        },
+        {
+          os: 'windows',
+          archKey: 'msi',
+          title: { en: 'Windows x64 MSI (.msi)', zh: 'Windows x64 企业版 (.msi)' },
+          arch: 'x86_64 Enterprise',
+          desc: { en: 'Microsoft Installer package for enterprise deployment.', zh: '标准 MSI 安装包，适合企业批量静默分发。' },
+          match: /_x64_.*\.msi$/i,
+          fallback: (v) => `OhMySkills_${v}_x64_en-US.msi`
+        },
+        {
+          os: 'windows',
+          archKey: 'portable',
+          title: { en: 'Windows x64 Portable (.zip)', zh: 'Windows x64 绿色便携版 (.zip)' },
+          arch: 'x86_64 Portable',
+          desc: { en: 'Zero-install standalone portable executable.', zh: '免安装解压即用，不写入系统安装列表。' },
+          match: /_x64-portable\.zip$/i,
+          fallback: (v) => `OhMySkills_${v}_x64-portable.zip`
+        }
+      ],
+      linux: [
+        {
+          os: 'linux',
+          archKey: 'x64',
+          title: { en: 'Linux x86_64 AppImage', zh: 'Linux x86_64 通用便携包 (AppImage)' },
+          arch: 'amd64 / x86_64',
+          desc: { en: 'Universal portable Linux desktop bundle.', zh: '跨发行版通用单文件运行，赋予执行权限即可启动。' },
+          match: /_(amd64|x86_64)\.AppImage$/i,
+          fallback: (v) => `OhMySkills_${v}_amd64.AppImage`,
+          primary: true
+        },
+        {
+          os: 'linux',
+          archKey: 'arm64',
+          title: { en: 'Linux ARM64 AppImage', zh: 'Linux ARM64 便携包 (AppImage)' },
+          arch: 'aarch64',
+          desc: { en: 'Portable AppImage for ARM64 Linux workstations.', zh: '适用于 ARM64 架构 Linux 工作站或开发板。' },
+          match: /_(aarch64|arm64)\.AppImage$/i,
+          fallback: (v) => `OhMySkills_${v}_aarch64.AppImage`
+        },
+        {
+          os: 'linux',
+          archKey: 'deb_x64',
+          title: { en: 'Debian / Ubuntu (.deb)', zh: 'Debian / Ubuntu 安装包 (.deb)' },
+          arch: 'amd64',
+          desc: { en: 'APT native package for Debian/Ubuntu.', zh: '适用于 Ubuntu、Debian、Linux Mint 等 APT 系发行版。' },
+          match: /_amd64\.deb$/i,
+          fallback: (v) => `OhMySkills_${v}_amd64.deb`
+        },
+        {
+          os: 'linux',
+          archKey: 'deb_arm64',
+          title: { en: 'Debian / Ubuntu ARM64 (.deb)', zh: 'Debian / Ubuntu ARM64 (.deb)' },
+          arch: 'arm64',
+          desc: { en: 'APT native package for ARM64 Debian/Ubuntu.', zh: '适用于 ARM64 架构 Ubuntu / Debian 系统。' },
+          match: /_arm64\.deb$/i,
+          fallback: (v) => `OhMySkills_${v}_arm64.deb`
+        },
+        {
+          os: 'linux',
+          archKey: 'rpm_x64',
+          title: { en: 'Fedora / RHEL (.rpm)', zh: 'Fedora / RHEL 安装包 (.rpm)' },
+          arch: 'x86_64',
+          desc: { en: 'RPM package for Fedora, RHEL, and openSUSE.', zh: '适用于 Fedora、RHEL、CentOS 与 openSUSE。' },
+          match: /\.x86_64\.rpm$/i,
+          fallback: (v) => `OhMySkills-${v}-1.x86_64.rpm`
+        },
+        {
+          os: 'linux',
+          archKey: 'rpm_arm64',
+          title: { en: 'Fedora / RHEL ARM64 (.rpm)', zh: 'Fedora / RHEL ARM64 (.rpm)' },
+          arch: 'aarch64',
+          desc: { en: 'RPM package for ARM64 RHEL/Fedora.', zh: '适用于 ARM64 架构 RHEL / Fedora 系统。' },
+          match: /\.aarch64\.rpm$/i,
+          fallback: (v) => `OhMySkills-${v}-1.aarch64.rpm`
+        }
+      ],
+      cli: [
+        {
+          os: 'linux',
+          archKey: 'cli_linux_x64',
+          title: { en: 'Linux x86_64 CLI', zh: 'Linux x86_64 命令行工具' },
+          arch: 'x86_64-unknown-linux-gnu',
+          desc: { en: 'Static Rust CLI archive (.tar.gz).', zh: '零依赖静态编译 Rust CLI 二进制压缩包。' },
+          match: /cli_.*_linux_x86_64\.tar\.gz$/i,
+          fallback: (v) => `ohmyskills-cli_${v}_linux_x86_64.tar.gz`,
+          primary: true
+        },
+        {
+          os: 'linux',
+          archKey: 'cli_linux_arm64',
+          title: { en: 'Linux ARM64 CLI', zh: 'Linux ARM64 命令行工具' },
+          arch: 'aarch64-unknown-linux-gnu',
+          desc: { en: 'Static Rust CLI archive (.tar.gz).', zh: '适用于 ARM64 Linux 服务器的静态 Rust CLI。' },
+          match: /cli_.*_linux_aarch64\.tar\.gz$/i,
+          fallback: (v) => `ohmyskills-cli_${v}_linux_aarch64.tar.gz`
+        },
+        {
+          os: 'macos',
+          archKey: 'cli_mac_arm64',
+          title: { en: 'macOS Apple Silicon CLI', zh: 'macOS Apple Silicon 命令行' },
+          arch: 'aarch64-apple-darwin',
+          desc: { en: 'Static Rust CLI archive (.tar.gz).', zh: '适用于 M1–M4 Mac 的原生 CLI 二进制。' },
+          match: /cli_.*_darwin_aarch64\.tar\.gz$/i,
+          fallback: (v) => `ohmyskills-cli_${v}_darwin_aarch64.tar.gz`
+        },
+        {
+          os: 'macos',
+          archKey: 'cli_mac_x64',
+          title: { en: 'macOS Intel CLI', zh: 'macOS Intel 命令行' },
+          arch: 'x86_64-apple-darwin',
+          desc: { en: 'Static Rust CLI archive (.tar.gz).', zh: '适用于 Intel Mac 的 CLI 二进制。' },
+          match: /cli_.*_darwin_x86_64\.tar\.gz$/i,
+          fallback: (v) => `ohmyskills-cli_${v}_darwin_x86_64.tar.gz`
+        },
+        {
+          os: 'windows',
+          archKey: 'cli_win_x64',
+          title: { en: 'Windows x64 CLI', zh: 'Windows x64 命令行' },
+          arch: 'x86_64-pc-windows-msvc',
+          desc: { en: 'Standalone Windows CLI archive (.zip).', zh: '适用于 64 位 Windows 的独立 CLI 压缩包。' },
+          match: /cli_.*_windows_x86_64\.zip$/i,
+          fallback: (v) => `ohmyskills-cli_${v}_windows_x86_64.zip`
+        },
+        {
+          os: 'windows',
+          archKey: 'cli_win_arm64',
+          title: { en: 'Windows ARM64 CLI', zh: 'Windows ARM64 命令行' },
+          arch: 'aarch64-pc-windows-msvc',
+          desc: { en: 'Standalone Windows ARM64 CLI archive (.zip).', zh: '适用于 ARM64 Windows 的独立 CLI 压缩包。' },
+          match: /cli_.*_windows_aarch64\.zip$/i,
+          fallback: (v) => `ohmyskills-cli_${v}_windows_aarch64.zip`
+        }
+      ]
+    };
+
+    function resolvePackageForEnv(env = detectedEnv) {
+      const os = ['macos', 'windows', 'linux'].includes(env.os) ? env.os : 'macos';
+      const list = DOWNLOAD_CATALOG[os] || DOWNLOAD_CATALOG.macos;
+      const archItem = list.find((it) => it.archKey === env.arch);
+      const item = archItem || list.find((it) => it.primary) || list[0];
       const assets = latestReleaseInfo.assets || [];
-      const matched = assets.find((a) => primaryItem.match.test(a.name));
-      const href = matched ? matched.browser_download_url : latestReleaseInfo.htmlUrl;
-      const fileName = matched ? matched.name : primaryItem.fallback(latestReleaseInfo.version);
-      const sizeStr = matched && matched.size ? ` • ${(matched.size / (1024 * 1024)).toFixed(1)} MB` : '';
+      const matched = assets.find((a) => item.match.test(a.name));
+      const verForDownload = latestReleaseInfo.publishedVersion || latestReleaseInfo.version;
+      const fileName = matched ? matched.name : item.fallback(verForDownload);
+      const directFallbackUrl = latestReleaseInfo.publishedVersion
+        ? `https://github.com/${REPO_SLUG}/releases/download/v${latestReleaseInfo.publishedVersion}/${fileName}`
+        : `https://github.com/${REPO_SLUG}/releases/latest`;
+      const href = matched ? matched.browser_download_url : directFallbackUrl;
+      const sizeStr = matched && matched.size ? `${(matched.size / (1024 * 1024)).toFixed(1)} MB` : '';
+      return { os, item, matched, href, fileName, sizeStr };
+    }
 
-      const titleEl = document.getElementById('hero-primary-pkg-title');
-      const metaEl = document.getElementById('hero-primary-pkg-meta');
+    function updateHeroDownloadCard() {
+      const lang = getLandingLang();
+      const env = detectClientEnvironmentSync();
+      detectedEnv = env;
+      const resolved = resolvePackageForEnv(env);
       const btnEl = document.getElementById('hero-primary-download-btn');
-      const verEl = document.getElementById('hero-version-label');
+      const osIconEl = document.getElementById('hero-os-icon');
       const labelEl = document.getElementById('hero-primary-download-label');
+      const metaTextEl = document.getElementById('hero-detected-meta-text');
 
-      if (titleEl) titleEl.textContent = primaryItem.title;
-      if (metaEl) metaEl.textContent = `${fileName} (${primaryItem.arch}${sizeStr})`;
-      if (btnEl) btnEl.href = href;
-      if (verEl) verEl.textContent = latestReleaseInfo.tag || 'v0.2.0';
+      if (btnEl) btnEl.href = resolved.href;
+      if (osIconEl) osIconEl.innerHTML = getOsIconSvg(resolved.os, 'w-4 h-4');
       if (labelEl) {
-        const osName = platform === 'windows' ? 'Windows' : (platform === 'linux' ? 'Linux' : 'macOS');
+        const osName = resolved.os === 'windows' ? 'Windows' : (resolved.os === 'linux' ? 'Linux' : 'macOS');
         const tpl = (typeof I18n !== 'undefined' && I18n.t && I18n.t('hero.btn_download_os') !== 'hero.btn_download_os')
           ? I18n.t('hero.btn_download_os', { os: osName })
           : `Download for ${osName}`;
         labelEl.textContent = tpl.replace('{os}', osName);
       }
+      if (metaTextEl) {
+        const verTag = latestReleaseInfo.publishedVersion ? `v${latestReleaseInfo.publishedVersion}` : (latestReleaseInfo.tag || 'v0.3.2');
+        const sizeBadge = resolved.sizeStr ? ` · ${resolved.sizeStr}` : '';
+        const tpl = (typeof I18n !== 'undefined' && I18n.t && I18n.t('hero.detected_hint') !== 'hero.detected_hint')
+          ? I18n.t('hero.detected_hint', { device: env.deviceLabel, version: `${verTag}${sizeBadge}` })
+          : `Detected: ${env.deviceLabel} • ${verTag}${sizeBadge}`;
+        metaTextEl.textContent = tpl;
+      }
+
+      // Sync Auto-Detect Banner inside #download (图3)
+      const autoIcon = document.getElementById('auto-detect-os-icon');
+      const autoTitle = document.getElementById('auto-detect-pkg-title');
+      const autoMeta = document.getElementById('auto-detect-pkg-meta');
+      const autoHelp = document.getElementById('auto-detect-help-text');
+      const autoBtn = document.getElementById('auto-detect-download-btn');
+      if (autoIcon) autoIcon.innerHTML = getOsIconSvg(resolved.os, 'w-6 h-6');
+      if (autoTitle) autoTitle.textContent = resolved.item.title[lang] || resolved.item.title.en;
+      if (autoMeta) {
+        const verStr = latestReleaseInfo.publishedVersion ? `v${latestReleaseInfo.publishedVersion}` : (latestReleaseInfo.tag || 'v0.3.2');
+        autoMeta.textContent = `${resolved.fileName} · ${resolved.item.arch}${resolved.sizeStr ? ` · ${resolved.sizeStr}` : ''} · ${verStr}`;
+      }
+      if (autoHelp) {
+        const helpTpl = (typeof I18n !== 'undefined' && I18n.t && I18n.t('download.auto_help') !== 'download.auto_help')
+          ? I18n.t('download.auto_help', { device: env.deviceLabel })
+          : `We detected ${env.deviceLabel}. Click below to download the best match directly.`;
+        autoHelp.textContent = helpTpl;
+      }
+      if (autoBtn) autoBtn.href = resolved.href;
     }
 
-    const REPO_SLUG = 'aquarkgn/ohmyskills';
-    let currentDownloadPlatform = 'macos';
-    let latestReleaseInfo = {
-      version: '0.2.0',
-      tag: 'v0.2.0',
-      htmlUrl: `https://github.com/${REPO_SLUG}/releases`,
-      assets: []
-    };
-
-    const DOWNLOAD_CATALOG = {
-      macos: [
-        { title: 'macOS Universal (.dmg)', arch: 'arm64 + x86_64', desc: 'Recommended for all Macs (Apple Silicon & Intel).', match: /_universal\.dmg$/i, fallback: (v) => `OhMySkills_${v}_universal.dmg`, primary: true },
-        { title: 'macOS Apple Silicon (.dmg)', arch: 'aarch64 (M1/M2/M3/M4)', desc: 'Native ARM64 disk image installer.', match: /_aarch64\.dmg$/i, fallback: (v) => `OhMySkills_${v}_aarch64.dmg` },
-        { title: 'macOS Intel (.dmg)', arch: 'x64 (x86_64)', desc: 'Native Intel Mac disk image installer.', match: /_x64\.dmg$/i, fallback: (v) => `OhMySkills_${v}_x64.dmg` },
-        { title: 'macOS App Archive (.app.tar.gz)', arch: 'universal / aarch64 / x64', desc: 'Signed updater archive for automated deployment.', match: /_universal\.app\.tar\.gz$/i, fallback: () => `OhMySkills_universal.app.tar.gz` }
-      ],
-      windows: [
-        { title: 'Windows x64 Installer (.exe)', arch: 'x86_64 NSIS', desc: 'Recommended standard installer for 64-bit Windows.', match: /_x64-setup\.exe$/i, fallback: (v) => `OhMySkills_${v}_x64-setup.exe`, primary: true },
-        { title: 'Windows ARM64 Installer (.exe)', arch: 'aarch64 NSIS', desc: 'Native installer for Windows on ARM devices.', match: /_arm64-setup\.exe$/i, fallback: (v) => `OhMySkills_${v}_arm64-setup.exe` },
-        { title: 'Windows x64 MSI (.msi)', arch: 'x86_64 Enterprise', desc: 'Microsoft Installer package for enterprise deployment.', match: /_x64_.*\.msi$/i, fallback: (v) => `OhMySkills_${v}_x64_en-US.msi` },
-        { title: 'Windows x64 Portable (.zip)', arch: 'x86_64 Portable', desc: 'Zero-install standalone portable executable.', match: /_x64-portable\.zip$/i, fallback: (v) => `OhMySkills_${v}_x64-portable.zip` }
-      ],
-      linux: [
-        { title: 'Linux x86_64 AppImage', arch: 'amd64 / x86_64', desc: 'Universal portable Linux desktop bundle.', match: /_(amd64|x86_64)\.AppImage$/i, fallback: (v) => `OhMySkills_${v}_amd64.AppImage`, primary: true },
-        { title: 'Linux ARM64 AppImage', arch: 'aarch64', desc: 'Portable AppImage for ARM64 Linux workstations.', match: /_(aarch64|arm64)\.AppImage$/i, fallback: (v) => `OhMySkills_${v}_aarch64.AppImage` },
-        { title: 'Debian / Ubuntu (.deb)', arch: 'amd64 & arm64', desc: 'APT native package for Debian/Ubuntu.', match: /_amd64\.deb$/i, fallback: (v) => `OhMySkills_${v}_amd64.deb` },
-        { title: 'Debian / Ubuntu ARM64 (.deb)', arch: 'arm64', desc: 'APT native package for ARM64 Debian/Ubuntu.', match: /_arm64\.deb$/i, fallback: (v) => `OhMySkills_${v}_arm64.deb` },
-        { title: 'Fedora / RHEL (.rpm)', arch: 'x86_64', desc: 'RPM package for Fedora, RHEL, and openSUSE.', match: /\.x86_64\.rpm$/i, fallback: (v) => `OhMySkills-${v}-1.x86_64.rpm` },
-        { title: 'Fedora / RHEL ARM64 (.rpm)', arch: 'aarch64', desc: 'RPM package for ARM64 RHEL/Fedora.', match: /\.aarch64\.rpm$/i, fallback: (v) => `OhMySkills-${v}-1.aarch64.rpm` }
-      ],
-      cli: [
-        { title: 'Linux x86_64 CLI', arch: 'x86_64-unknown-linux-gnu', desc: 'Static Rust CLI archive (.tar.gz).', match: /cli_.*_linux_x86_64\.tar\.gz$/i, fallback: (v) => `ohmyskills-cli_${v}_linux_x86_64.tar.gz`, primary: true },
-        { title: 'Linux ARM64 CLI', arch: 'aarch64-unknown-linux-gnu', desc: 'Static Rust CLI archive (.tar.gz).', match: /cli_.*_linux_aarch64\.tar\.gz$/i, fallback: (v) => `ohmyskills-cli_${v}_linux_aarch64.tar.gz` },
-        { title: 'macOS Apple Silicon CLI', arch: 'aarch64-apple-darwin', desc: 'Static Rust CLI archive (.tar.gz).', match: /cli_.*_darwin_aarch64\.tar\.gz$/i, fallback: (v) => `ohmyskills-cli_${v}_darwin_aarch64.tar.gz` },
-        { title: 'macOS Intel CLI', arch: 'x86_64-apple-darwin', desc: 'Static Rust CLI archive (.tar.gz).', match: /cli_.*_darwin_x86_64\.tar\.gz$/i, fallback: (v) => `ohmyskills-cli_${v}_darwin_x86_64.tar.gz` },
-        { title: 'Windows x64 CLI', arch: 'x86_64-pc-windows-msvc', desc: 'Standalone Windows CLI archive (.zip).', match: /cli_.*_windows_x86_64\.zip$/i, fallback: (v) => `ohmyskills-cli_${v}_windows_x86_64.zip` },
-        { title: 'Windows ARM64 CLI', arch: 'aarch64-pc-windows-msvc', desc: 'Standalone Windows ARM64 CLI archive (.zip).', match: /cli_.*_windows_aarch64\.zip$/i, fallback: (v) => `ohmyskills-cli_${v}_windows_aarch64.zip` }
-      ]
-    };
+    function initPlatformTabIcons() {
+      ['macos', 'windows', 'linux', 'cli'].forEach((p) => {
+        const btn = document.getElementById(`dl-tab-${p}`);
+        const iconHolder = btn ? btn.querySelector('.dl-tab-icon') : null;
+        if (iconHolder) iconHolder.innerHTML = getOsIconSvg(p, 'w-4 h-4');
+      });
+    }
 
     function switchDownloadPlatform(platform) {
       if (!DOWNLOAD_CATALOG[platform]) return;
@@ -832,8 +1172,8 @@
         const btn = document.getElementById(`dl-tab-${p}`);
         if (!btn) return;
         btn.className = p === platform
-          ? 'dl-tab-btn px-4 py-2 rounded-full text-xs font-semibold bg-white text-black transition cursor-pointer'
-          : 'dl-tab-btn px-4 py-2 rounded-full text-xs font-medium bg-[#0c0d0e] border border-white/10 text-[#a2a3a5] hover:text-white transition cursor-pointer';
+          ? 'dl-tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold bg-white text-black transition cursor-pointer'
+          : 'dl-tab-btn inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium bg-[#0c0d0e] border border-white/10 text-[#a2a3a5] hover:text-white transition cursor-pointer';
       });
       renderDownloadMatrix();
     }
@@ -841,28 +1181,55 @@
     function renderDownloadMatrix() {
       const grid = document.getElementById('download-matrix-grid');
       if (!grid) return;
+      const lang = getLandingLang();
       const items = DOWNLOAD_CATALOG[currentDownloadPlatform] || [];
       const assets = latestReleaseInfo.assets || [];
+      const dlBtnLabel = (typeof I18n !== 'undefined' && I18n.t && I18n.t('download.btn_download') !== 'download.btn_download')
+        ? I18n.t('download.btn_download')
+        : 'Download';
+      const relLabel = (typeof I18n !== 'undefined' && I18n.t && I18n.t('download.btn_releases') !== 'download.btn_releases')
+        ? I18n.t('download.btn_releases')
+        : 'Releases';
+      const recBadgeText = lang === 'zh' ? '推荐' : 'Recommended';
+
       grid.innerHTML = items.map((item) => {
         const matched = assets.find((a) => item.match.test(a.name));
-        const href = matched ? matched.browser_download_url : latestReleaseInfo.htmlUrl;
-        const fileName = matched ? matched.name : item.fallback(latestReleaseInfo.version);
-        const sizeLabel = matched && matched.size ? `${(matched.size / (1024 * 1024)).toFixed(1)} MB` : (matched ? '' : 'Release Asset');
+        const verForDownload = latestReleaseInfo.publishedVersion || latestReleaseInfo.version;
+        const fileName = matched ? matched.name : item.fallback(verForDownload);
+        const directUrl = latestReleaseInfo.publishedVersion
+          ? `https://github.com/${REPO_SLUG}/releases/download/v${latestReleaseInfo.publishedVersion}/${fileName}`
+          : latestReleaseInfo.htmlUrl;
+        const href = matched ? matched.browser_download_url : directUrl;
+        const hasDirect = Boolean(matched || latestReleaseInfo.publishedVersion);
+        const sizeLabel = matched && matched.size ? `${(matched.size / (1024 * 1024)).toFixed(1)} MB` : '';
+        const isDeviceMatch = currentDownloadPlatform === detectedEnv.os && (item.archKey === detectedEnv.arch || (!items.some(x => x.archKey === detectedEnv.arch) && item.primary));
+        const titleText = (item.title && (item.title[lang] || item.title.en)) || item.title;
+        const descText = (item.desc && (item.desc[lang] || item.desc.en)) || item.desc;
+        const osIcon = getOsIconSvg(item.os || currentDownloadPlatform, 'w-4 h-4');
+
         return `
-          <div class="atlas-card p-5 flex flex-col justify-between gap-4 ${item.primary ? 'border-[#d1fe17]/30' : ''}">
-            <div class="space-y-1.5">
+          <div class="atlas-card p-5 flex flex-col justify-between gap-4 ${isDeviceMatch || item.primary ? 'border-[#d1fe17]/35' : ''}">
+            <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-mono ${item.primary ? 'text-[#d1fe17]' : 'text-[#6e6f71]'}">${item.arch}</span>
-                ${sizeLabel ? `<span class="text-[10px] font-mono text-[#6e6f71]">${sizeLabel}</span>` : ''}
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-7 h-7 rounded-lg bg-white/[0.06] border border-white/10 flex items-center justify-center text-${isDeviceMatch || item.primary ? '[#d1fe17]' : '[#a2a3a5]'} flex-shrink-0">
+                    ${osIcon}
+                  </span>
+                  <span class="text-[11px] font-mono ${isDeviceMatch || item.primary ? 'text-[#d1fe17]' : 'text-[#6e6f71]'} truncate">${item.arch}</span>
+                </div>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                  ${isDeviceMatch ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-[#d1fe17]/15 text-[#d1fe17] border border-[#d1fe17]/30">${recBadgeText}</span>` : ''}
+                  ${sizeLabel ? `<span class="text-[10px] font-mono text-[#6e6f71]">${sizeLabel}</span>` : ''}
+                </div>
               </div>
-              <h3 class="text-sm font-semibold text-white">${item.title}</h3>
-              <p class="text-xs text-[#a2a3a5] leading-relaxed">${item.desc}</p>
+              <h3 class="text-sm font-semibold text-white">${titleText}</h3>
+              <p class="text-xs text-[#a2a3a5] leading-relaxed">${descText}</p>
             </div>
             <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
               <code class="text-[10px] font-mono text-[#6e6f71] truncate">${fileName}</code>
-              <a href="${href}" target="_blank" rel="noopener" class="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${item.primary ? 'bg-[#d1fe17] hover:bg-[#dfff56] text-[#1a1a1a] font-semibold' : 'bg-white/[0.06] hover:bg-white/[0.12] text-white'} text-xs transition">
+              <a href="${href}" target="_blank" rel="noopener" class="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${isDeviceMatch || item.primary ? 'bg-[#d1fe17] hover:bg-[#dfff56] text-[#1a1a1a] font-semibold' : 'bg-white/[0.06] hover:bg-white/[0.12] text-white'} text-xs transition">
                 <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                <span>${matched ? 'Download' : 'Releases'}</span>
+                <span>${hasDirect ? dlBtnLabel : relLabel}</span>
               </a>
             </div>
           </div>
@@ -871,58 +1238,107 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    function renderLandingChangelog(releases) {
+      const listEl = document.getElementById('landing-changelog-list');
+      if (!listEl || !Array.isArray(releases) || releases.length === 0) return;
+      listEl.innerHTML = releases.slice(0, 4).map((rel, idx) => {
+        const relTag = String(rel.tag_name || rel.name || 'v0.3.2');
+        const dateStr = rel.published_at ? String(rel.published_at).slice(0, 10) : '';
+        const bodyText = String(rel.body || '').trim() || 'Multi-architecture CLI & Desktop release.';
+        const formatMdLine = (rawLine) => {
+          let s = rawLine.replace(/^\s*(?:[-*+]|#{1,4})\s+/, '').trim();
+          if (!s) return '';
+          s = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          s = s.replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-white/[0.06] text-white/90 font-mono text-[11px]">$1</code>');
+          s = s.replace(/\*\*([^*]+)\*\*/g, '<strong class="text-white font-semibold">$1</strong>');
+          s = s.replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener" class="text-[#d1fe17] hover:underline break-all">$1</a>');
+          s = s.replace(/(^|[\s:：(（])(https:\/\/[^\s<)"']+)/g, '$1<a href="$2" target="_blank" rel="noopener" class="text-[#d1fe17] hover:underline break-all">$2</a>');
+          return s;
+        };
+        const lines = bodyText.split('\n').map(formatMdLine).filter(Boolean).slice(0, 5);
+        const relUrl = rel.html_url || `https://github.com/${REPO_SLUG}/releases`;
+        return `
+          <article class="atlas-card p-6 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.075] pb-3">
+              <div class="flex items-center gap-2.5">
+                <span class="px-2.5 py-0.5 text-xs font-mono font-semibold rounded-full ${idx === 0 ? 'bg-[#d1fe17] text-[#1a1a1a]' : 'bg-white/10 text-white'}">${relTag}</span>
+                <a href="${relUrl}" target="_blank" rel="noopener" class="text-sm font-semibold text-white hover:text-[#d1fe17] transition">${rel.name || relTag}</a>
+              </div>
+              <span class="text-xs font-mono text-[#6e6f71]">${dateStr}</span>
+            </div>
+            <ul class="text-xs text-[#a2a3a5] space-y-1.5 list-disc list-inside break-words">
+              ${lines.map((line) => `<li class="break-words">${line}</li>`).join('')}
+            </ul>
+          </article>
+        `;
+      }).join('');
+    }
+
     async function hydrateReleaseInfo() {
+      // Immediately render bundled fallback timeline so it never shows stale v0.2.0
+      if (Array.isArray(FALLBACK_META.releases) && FALLBACK_META.releases.length > 0) {
+        renderLandingChangelog(FALLBACK_META.releases);
+      }
+
+      let gotApiReleases = false;
       try {
         const resp = await fetch(`https://api.github.com/repos/${REPO_SLUG}/releases?per_page=4`, {
           headers: { Accept: 'application/vnd.github+json' }
         });
-        if (!resp.ok) return;
-        const releases = await resp.json();
-        if (!Array.isArray(releases) || releases.length === 0) return;
-
-        const latest = releases[0];
-        const tag = String(latest.tag_name || 'v0.2.0');
-        latestReleaseInfo = {
-          version: tag.replace(/^v/, ''),
-          tag,
-          htmlUrl: latest.html_url || `https://github.com/${REPO_SLUG}/releases/tag/${tag}`,
-          assets: Array.isArray(latest.assets) ? latest.assets : []
-        };
-
-        const badge = document.getElementById('release-version-badge');
-        if (badge) badge.textContent = tag;
-
-        const shaAsset = latestReleaseInfo.assets.find((a) => /^SHA256SUMS\.txt$/i.test(a.name));
-        const shaLink = document.getElementById('release-sha256-link');
-        if (shaLink && shaAsset) shaLink.href = shaAsset.browser_download_url;
-
-        renderDownloadMatrix();
-        updateHeroDownloadCard();
-
-        const listEl = document.getElementById('landing-changelog-list');
-        if (listEl) {
-          listEl.innerHTML = releases.map((rel, idx) => {
-            const relTag = String(rel.tag_name || rel.name || 'v0.2.0');
-            const dateStr = rel.published_at ? String(rel.published_at).slice(0, 10) : '';
-            const bodyText = String(rel.body || '').trim() || 'Multi-architecture CLI & Desktop release.';
-            const lines = bodyText.split('\n').map((l) => l.replace(/^[-*]\s*/, '').trim()).filter(Boolean).slice(0, 4);
-            return `
-              <article class="atlas-card p-6 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.075] pb-3">
-                  <div class="flex items-center gap-2.5">
-                    <span class="px-2.5 py-0.5 text-xs font-mono font-semibold rounded-full ${idx === 0 ? 'bg-[#d1fe17] text-[#1a1a1a]' : 'bg-white/10 text-white'}">${relTag}</span>
-                    <a href="${rel.html_url}" target="_blank" rel="noopener" class="text-sm font-semibold text-white hover:text-[#d1fe17] transition">${rel.name || relTag}</a>
-                  </div>
-                  <span class="text-xs font-mono text-[#6e6f71]">${dateStr}</span>
-                </div>
-                <ul class="text-xs text-[#a2a3a5] space-y-1.5 list-disc list-inside">
-                  ${lines.map((line) => `<li>${line.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</li>`).join('')}
-                </ul>
-              </article>
-            `;
-          }).join('');
+        if (resp.ok) {
+          const releases = await resp.json();
+          if (Array.isArray(releases) && releases.length > 0) {
+            gotApiReleases = true;
+            const latest = releases[0];
+            const tag = String(latest.tag_name || 'v0.3.1');
+            const ver = tag.replace(/^v/, '');
+            latestReleaseInfo = {
+              version: ver,
+              tag,
+              publishedVersion: ver,
+              htmlUrl: latest.html_url || `https://github.com/${REPO_SLUG}/releases/tag/${tag}`,
+              assets: Array.isArray(latest.assets) ? latest.assets : []
+            };
+            const badge = document.getElementById('release-version-badge');
+            if (badge) badge.textContent = tag;
+            const shaAsset = latestReleaseInfo.assets.find((a) => /^SHA256SUMS\.txt$/i.test(a.name));
+            const shaLink = document.getElementById('release-sha256-link');
+            if (shaLink && shaAsset) shaLink.href = shaAsset.browser_download_url;
+            renderLandingChangelog(releases);
+          }
         }
-      } catch (e) {}
+      } catch (_) {}
+
+      // Fallback when api.github.com hits 403 rate limit: read GitHub CDN latest.json + EngineBridge history
+      if (!gotApiReleases) {
+        try {
+          const cdnResp = await fetch(`https://github.com/${REPO_SLUG}/releases/latest/download/latest.json`);
+          if (cdnResp.ok) {
+            const meta = await cdnResp.json();
+            const pubVer = String(meta.version || '').replace(/^v/, '').trim();
+            if (pubVer) {
+              latestReleaseInfo.publishedVersion = pubVer;
+              latestReleaseInfo.version = pubVer;
+              latestReleaseInfo.tag = `v${pubVer}`;
+              latestReleaseInfo.htmlUrl = `https://github.com/${REPO_SLUG}/releases/tag/v${pubVer}`;
+              const badge = document.getElementById('release-version-badge');
+              if (badge) badge.textContent = `v${pubVer}`;
+              const shaLink = document.getElementById('release-sha256-link');
+              if (shaLink) shaLink.href = `https://github.com/${REPO_SLUG}/releases/download/v${pubVer}/SHA256SUMS.txt`;
+            }
+          }
+        } catch (_) {}
+
+        if (typeof EngineBridge !== 'undefined' && typeof EngineBridge.fetchReleaseHistory === 'function') {
+          try {
+            const hist = await EngineBridge.fetchReleaseHistory(REPO_SLUG, 4);
+            if (Array.isArray(hist) && hist.length > 0) renderLandingChangelog(hist);
+          } catch (_) {}
+        }
+      }
+
+      renderDownloadMatrix();
+      updateHeroDownloadCard();
     }
 
     function toggleFaq(btn) {
@@ -932,78 +1348,98 @@
       item.setAttribute('data-open', isOpen ? 'false' : 'true');
     }
 
-    const EDITORS_DATA = [
-      {
-        id: 'antigravity',
-        name: 'Google Antigravity',
-        sub: 'AGENTS.md • ~/.gemini/antigravity',
-        icon: '/assets/editors/antigravity.png'
-      },
-      {
-        id: 'claude',
-        name: 'Claude Code',
-        sub: 'CLAUDE.md • ~/.claude/skills',
-        icon: '/assets/editors/claude.png'
-      },
-      {
-        id: 'cursor',
-        name: 'Cursor',
-        sub: '.cursor/rules/*.mdc • ~/.cursor',
-        icon: '/assets/editors/cursor.svg'
-      },
-      {
-        id: 'codex',
-        name: 'OpenAI Codex',
-        sub: 'AGENTS.md • ~/.codex/skills',
-        icon: '/assets/editors/codex.svg'
-      },
-      {
-        id: 'vscode',
-        name: 'VS Code & Copilot',
-        sub: 'copilot-instructions.md',
-        icon: '/assets/editors/vscode.svg'
-      },
-      {
-        id: 'windsurf',
-        name: 'Windsurf Cascade',
-        sub: '.windsurfrules • ~/.codeium',
-        icon: '/assets/editors/windsurf.svg'
-      },
-      {
-        id: 'trae',
-        name: 'ByteDance Trae',
-        sub: 'Global & CN Desktop Sync',
-        icon: '/assets/editors/trae.svg'
-      },
-      {
-        id: 'qoder',
-        name: 'Qoder CN',
-        sub: '~/.qoder/skills Auto-Sync',
-        icon: '/assets/editors/qoder.png'
-      }
-    ];
+    function getShowcaseEditors() {
+      const map = (typeof EDITORS_BILINGUAL_MAP !== 'undefined' && EDITORS_BILINGUAL_MAP) || {};
+      const lang = getLandingLang();
+      return Object.keys(map).map((id) => {
+        const meta = map[id] || {};
+        const reg = (typeof findEditorRecord === 'function') ? findEditorRecord(id) : null;
+        const name = lang === 'en' ? (meta.en || meta.zh || id) : (meta.zh || meta.en || id);
+        const pathHint = (reg && Array.isArray(reg.configPaths) && reg.configPaths[0]) || '';
+        const sub = meta.vendor ? `${meta.vendor}${pathHint ? ` • ${pathHint}` : ''}` : (pathHint || id);
+        return { id, name, sub, vendor: meta.vendor || '', region: meta.region || 'global' };
+      });
+    }
 
-    function renderEditorsCarousel() {
-      const track = document.getElementById('editors-carousel-track');
-      if (!track) return;
-      const fullList = [...EDITORS_DATA, ...EDITORS_DATA];
-      track.innerHTML = fullList.map((item) => `
+    function renderEditorPillHtml(item) {
+      const iconHtml = (typeof getEditorLogoSvg === 'function')
+        ? getEditorLogoSvg(item.id, 'w-9 h-9')
+        : `<span class="w-9 h-9 rounded-xl bg-white/10 inline-block"></span>`;
+      const cnBadge = item.region === 'cn'
+        ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-rose-500/15 text-rose-400 border border-rose-500/25 flex-shrink-0">CN</span>`
+        : '';
+      return `
         <div class="relative group flex-shrink-0 cursor-pointer" onclick="handleEditorClick('${item.id}')">
-          <div class="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-[#0c0d0e] hover:bg-[#131517] border border-white/[0.075] hover:border-[#d1fe17]/40 transition-all duration-200">
-            <img src="${item.icon}" alt="${item.name}" class="w-6 h-6 rounded-md object-contain pointer-events-none" />
-            <div class="text-left font-mono">
-              <div class="text-xs font-semibold text-white group-hover:text-[#d1fe17] transition flex items-center gap-1.5">
-                <span>${item.name}</span>
+          <div class="flex items-center gap-3.5 px-4 py-2.5 rounded-2xl bg-[#0c0d0e] hover:bg-[#131517] border border-white/[0.08] hover:border-[#d1fe17]/45 transition-all duration-200">
+            <div class="w-11 h-11 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center flex-shrink-0 overflow-hidden">
+              ${iconHtml}
+            </div>
+            <div class="text-left font-mono min-w-0">
+              <div class="text-xs font-semibold text-white group-hover:text-[#d1fe17] transition flex items-center gap-1.5 truncate">
+                <span class="truncate">${item.name}</span>
+                ${cnBadge}
               </div>
-              <div class="text-[10px] text-[#6e6f71] truncate max-w-[165px]">${item.sub}</div>
+              <div class="text-[10px] text-[#6e6f71] truncate max-w-[180px]">${item.sub}</div>
             </div>
           </div>
         </div>
-      `).join('');
+      `;
+    }
+
+    function renderEditorsCarousel() {
+      const all = getShowcaseEditors();
+      const row1 = all.filter((e) => e.region !== 'cn');
+      const row2 = all.filter((e) => e.region === 'cn');
+      // Balance rows if needed
+      const r1Data = row1.length ? row1 : all.slice(0, Math.ceil(all.length / 2));
+      const r2Data = row2.length ? row2 : all.slice(Math.ceil(all.length / 2));
+
+      const track1 = document.getElementById('editors-carousel-track');
+      const track2 = document.getElementById('editors-carousel-track-2');
+      if (track1) track1.innerHTML = [...r1Data, ...r1Data].map(renderEditorPillHtml).join('');
+      if (track2) track2.innerHTML = [...r2Data, ...r2Data].map(renderEditorPillHtml).join('');
+
+      const wall = document.getElementById('editors-full-wall');
+      if (wall) {
+        wall.innerHTML = all.map((item) => {
+          const iconHtml = (typeof getEditorLogoSvg === 'function') ? getEditorLogoSvg(item.id, 'w-8 h-8') : '';
+          const cnBadge = item.region === 'cn'
+            ? `<span class="px-1 py-0.2 rounded text-[9px] font-mono bg-rose-500/15 text-rose-400 border border-rose-500/25">CN</span>`
+            : '';
+          return `
+            <button type="button" onclick="handleEditorClick('${item.id}')" class="flex items-center gap-3 p-3 rounded-xl bg-[#0c0d0e] hover:bg-[#131517] border border-white/[0.08] hover:border-[#d1fe17]/40 transition text-left cursor-pointer">
+              <div class="w-10 h-10 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center flex-shrink-0">${iconHtml}</div>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold text-white truncate flex items-center gap-1.5">
+                  <span class="truncate">${item.name}</span>${cnBadge}
+                </div>
+                <div class="text-[10px] font-mono text-[#6e6f71] truncate">${item.sub}</div>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+      const wallBtn = document.getElementById('toggle-editors-wall-btn');
+      if (wallBtn) {
+        const lang = getLandingLang();
+        wallBtn.textContent = showAllEditorsWall
+          ? (lang === 'zh' ? '收起网格' : 'Collapse Grid')
+          : (lang === 'zh' ? `查看全部 ${all.length} 款` : `View All ${all.length}`);
+      }
+    }
+
+    function toggleAllEditorsWall() {
+      showAllEditorsWall = !showAllEditorsWall;
+      const marquee = document.getElementById('editors-marquee-container');
+      const wall = document.getElementById('editors-full-wall');
+      if (marquee) marquee.classList.toggle('hidden', showAllEditorsWall);
+      if (wall) wall.classList.toggle('hidden', !showAllEditorsWall);
+      renderEditorsCarousel();
     }
 
     function handleEditorClick(editorId) {
-      const editor = EDITORS_DATA.find(e => e.id === editorId);
+      const all = getShowcaseEditors();
+      const editor = all.find(e => e.id === editorId);
       if (!editor) return;
       const msg = (typeof I18n !== 'undefined' && I18n.t && I18n.t('toast.editor_sync_hint') !== 'toast.editor_sync_hint')
         ? I18n.t('toast.editor_sync_hint', { name: editor.name })
@@ -1016,20 +1452,22 @@
     function setLandingLanguage(lang) {
       if (typeof I18n !== 'undefined' && I18n.setLanguage) I18n.setLanguage(lang);
       updateHeroDownloadCard();
+      renderDownloadMatrix();
+      renderEditorsCarousel();
       switchShowcaseTab(currentShowcaseTab);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
       if (typeof I18n !== 'undefined' && I18n.init) I18n.init();
-      const ua = (navigator.userAgent || '').toLowerCase();
-      if (ua.includes('win')) currentDownloadPlatform = 'windows';
-      else if (ua.includes('linux')) currentDownloadPlatform = 'linux';
-      else currentDownloadPlatform = 'macos';
+      initPlatformTabIcons();
+      detectedEnv = detectClientEnvironmentSync();
+      currentDownloadPlatform = detectedEnv.os;
       switchDownloadPlatform(currentDownloadPlatform);
       updateHeroDownloadCard();
       switchShowcaseTab('dashboard');
       hydrateReleaseInfo();
       renderEditorsCarousel();
+      refineClientEnvironmentAsync();
       if (window.lucide) lucide.createIcons();
     });
   </script>

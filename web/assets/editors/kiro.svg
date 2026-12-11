@@ -1,6 +1,9 @@
 <svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="256" height="256" rx="60" fill="#17112B"/>
-  <path d="M128 48C86 48 64 78 64 118V192L92 174L116 192L140 174L164 192L192 174V118C192 78 170 48 128 48Z" fill="#7C3AED" fill-opacity="0.24" stroke="#A78BFA" stroke-width="12" stroke-linejoin="round"/>
-  <circle cx="106" cy="116" r="12" fill="#EDE9FE"/>
-  <circle cx="150" cy="116" r="12" fill="#EDE9FE"/>
+  <rect width="256" height="256" rx="56" fill="#170E2E"/>
+  <rect x="4" y="4" width="248" height="248" rx="52" stroke="#9046FF" stroke-opacity="0.4" stroke-width="4"/>
+  <!-- Kiro Ghost Mark -->
+  <path d="M128 46C84 46 60 76 60 120V196L92 176L116 198L140 176L164 198L196 176V120C196 76 172 46 128 46Z" fill="#9046FF"/>
+  <path d="M128 56C92 56 70 82 70 120V178L92 164L116 184L140 164L164 184L186 164V120C186 82 164 56 128 56Z" fill="#A855F7" fill-opacity="0.35"/>
+  <rect x="96" y="102" width="18" height="30" rx="9" fill="#FFFFFF"/>
+  <rect x="142" y="102" width="18" height="30" rx="9" fill="#FFFFFF"/>
 </svg>

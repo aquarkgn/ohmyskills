@@ -29,6 +29,7 @@ for (const e of raw.editors || []) {
 }
 console.log("validated data/editors.json:", ids.size, "editors");
 '
+node scripts/gen-release-fallback.js
 
 build_site() {
   rm -rf dist-site
@@ -36,7 +37,9 @@ build_site() {
   # Copy landing page & its direct scripts/icons into dist-site/
   cp web/landing/index.html dist-site/index.html
   cp web/shared/i18n.js dist-site/i18n.js
+  cp web/shared/editors.js dist-site/editors.js
   cp web/shared/bridge.js dist-site/bridge.js
+  cp web/shared/release-fallback.js dist-site/release-fallback.js
   cp web/assets/favicon.svg dist-site/favicon.svg
   cp web/assets/favicon.ico dist-site/favicon.ico
   cp web/assets/apple-touch-icon.png dist-site/apple-touch-icon.png
@@ -59,6 +62,7 @@ build_app() {
   cp web/shared/i18n.js dist-app/i18n.js
   cp web/shared/editors.js dist-app/editors.js
   cp web/shared/bridge.js dist-app/bridge.js
+  cp web/shared/release-fallback.js dist-app/release-fallback.js
   cp web/shared/analytics.js dist-app/analytics.js
   cp -R web/assets/. dist-app/assets/
   cp web/assets/favicon.svg dist-app/favicon.svg

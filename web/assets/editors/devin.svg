@@ -1,5 +1,7 @@
 <svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="256" height="256" rx="60" fill="#0C192C"/>
-  <path d="M68 64H132C170 64 196 90 196 128C196 166 170 192 132 192H68V64Z" fill="#0EA5E9" fill-opacity="0.18" stroke="#38BDF8" stroke-width="16" stroke-linejoin="round"/>
-  <circle cx="126" cy="128" r="22" fill="#38BDF8"/>
+  <rect width="256" height="256" rx="56" fill="#0B1324"/>
+  <rect x="4" y="4" width="248" height="248" rx="52" stroke="#10B981" stroke-opacity="0.35" stroke-width="4"/>
+  <!-- Cognition Devin Glowing Loop Mark -->
+  <path d="M74 128C74 96 98 72 130 72C162 72 186 96 186 128C186 160 162 184 130 184H74V128Z" stroke="#2DD4BF" stroke-width="20" stroke-linejoin="round"/>
+  <circle cx="130" cy="128" r="22" fill="#38BDF8"/>
 </svg>

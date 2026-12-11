@@ -1,6 +1,8 @@
 <svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="256" height="256" rx="60" fill="#0F172A"/>
-  <rect x="44" y="44" width="168" height="168" rx="34" fill="#18181B" stroke="#3F3F46" stroke-width="8"/>
-  <path d="M78 82H178L78 174H178" stroke="#F8FAFC" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="178" cy="82" r="10" fill="#38BDF8"/>
+  <rect width="256" height="256" rx="56" fill="#084CCF"/>
+  <rect x="4" y="4" width="248" height="248" rx="52" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="4"/>
+  <!-- Zed Authentic Stepped Diagonal Z Mark -->
+  <path d="M54 54H202V94H174V78H82V178H102V202H54V54Z" fill="#FFFFFF" fill-opacity="0.28"/>
+  <path d="M74 78H182L74 178H182" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="182" cy="78" r="12" fill="#93C5FD"/>
 </svg>

@@ -94,6 +94,9 @@ const AnalyticsEngine = (() => {
 
   // Tab 3 (Sessions) States
   let sessionEditor = "all";
+  let sessionDropdownOpen = false;
+  let sessionDropdownQuery = "";
+  let sessionDropdownTab = "all";
   let sessionSkill = "all";
   let sessionSearch = "";
   let sessionViewMode = "tree"; // "tree" | "cards"
@@ -125,9 +128,9 @@ const AnalyticsEngine = (() => {
     const startItem = (safePage - 1) * pageSize + 1;
     const endItem = Math.min(totalItems, safePage * pageSize);
 
-    // Build compact page number list (max 7 buttons)
+    // Build compact page number list (max 5 visible buttons for sticky header)
     const pages = [];
-    if (totalPages <= 7) {
+    if (totalPages <= 5) {
       for (let i = 1; i <= totalPages; i++) pages.push(i);
     } else {
       pages.push(1);
@@ -144,23 +147,19 @@ const AnalyticsEngine = (() => {
 
     const pageBtns = pages.map(p => {
       if (p === '...') {
-        return `<span class="px-2 py-1 text-xs text-slate-500 font-mono">...</span>`;
+        return `<span class="px-1 text-[11px] opacity-55 font-mono select-none">…</span>`;
       }
       const isCur = p === safePage;
       const act = isCur ? '' : registerAction('setPage', { target: targetTab, page: p });
-      return `<button ${act ? `data-oms-action="${act}"` : 'disabled'} class="px-2.5 py-1 rounded-lg text-xs font-mono transition ${isCur ? 'bg-brand-600 text-white font-bold shadow-sm' : 'bg-dark-900 hover:bg-dark-800 text-slate-300 border border-dark-700'}">${p}</button>`;
+      return `<button type="button" ${act ? `data-oms-action="${act}"` : 'disabled'} class="min-w-[24px] h-6 px-1.5 rounded-lg text-[11px] font-mono transition ${isCur ? 'bg-brand-600 text-white font-bold shadow-sm' : 'border hover:border-emerald-500/45'}" style="${isCur ? '' : 'background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);'}">${p}</button>`;
     }).join("");
 
     el.innerHTML = `
-      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#0e1626] border border-slate-800 text-xs">
-        <div class="text-slate-400 font-mono">
-          显示第 <b class="text-slate-200">${startItem}-${endItem}</b> 项，共 <b class="text-emerald-400">${totalItems}</b> 项（第 ${safePage} / ${totalPages} 页）
-        </div>
-        <div class="flex items-center space-x-1.5">
-          <button ${prevAct ? `data-oms-action="${prevAct}"` : 'disabled'} class="px-2.5 py-1 rounded-lg text-xs font-mono transition border ${prevAct ? 'bg-dark-900 hover:bg-dark-800 text-slate-200 border-dark-700' : 'bg-dark-950 text-slate-600 border-dark-800 cursor-not-allowed'}">上一页</button>
-          ${pageBtns}
-          <button ${nextAct ? `data-oms-action="${nextAct}"` : 'disabled'} class="px-2.5 py-1 rounded-lg text-xs font-mono transition border ${nextAct ? 'bg-dark-900 hover:bg-dark-800 text-slate-200 border-dark-700' : 'bg-dark-950 text-slate-600 border-dark-800 cursor-not-allowed'}">下一页</button>
-        </div>
+      <div class="inline-flex flex-wrap items-center gap-1.5 px-2 py-1 rounded-xl border text-[11px] font-mono" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">
+        <span class="px-1 hidden sm:inline" title="当前页显示 ${startItem}-${endItem}，共 ${totalItems} 项">${startItem}-${endItem}/${totalItems}</span>
+        <button type="button" ${prevAct ? `data-oms-action="${prevAct}"` : 'disabled'} title="上一页" class="h-6 px-2 rounded-lg border transition ${prevAct ? 'hover:border-emerald-500/45 cursor-pointer' : 'opacity-40 cursor-not-allowed'}" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">‹</button>
+        <div class="inline-flex items-center gap-1">${pageBtns}</div>
+        <button type="button" ${nextAct ? `data-oms-action="${nextAct}"` : 'disabled'} title="下一页" class="h-6 px-2 rounded-lg border transition ${nextAct ? 'hover:border-emerald-500/45 cursor-pointer' : 'opacity-40 cursor-not-allowed'}" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">›</button>
       </div>
     `;
   }
@@ -210,14 +209,19 @@ const AnalyticsEngine = (() => {
         } else if (payload.target === 'sessions') {
           sessionsPage = payload.page;
           renderSessionsView();
+        } else if (payload.target === 'scans') {
+          window._scansPage = payload.page;
+          if (typeof window.renderScanHistoryView === 'function') window.renderScanHistoryView();
         }
         scrollWorkspaceTop();
       } else if (type === 'selectSkillEditor') {
+        e.__omsDropdownHandled = true;
         skillEditorFilter = payload.editor || "all";
         aiDropdownOpen = false;
         skillsPage = 1;
         renderSkillsFusedCards();
       } else if (type === 'toggleAiDropdown') {
+        e.__omsDropdownHandled = true;
         aiDropdownOpen = !aiDropdownOpen;
         renderSkillEditorFilterBar();
         if (aiDropdownOpen) {
@@ -227,8 +231,29 @@ const AnalyticsEngine = (() => {
           }, 20);
         }
       } else if (type === 'setAiDropdownTab') {
+        e.__omsDropdownHandled = true;
         aiDropdownTab = payload.tab || "all";
         renderAiDropdownList();
+      } else if (type === 'selectSessionEditor') {
+        e.__omsDropdownHandled = true;
+        sessionEditor = payload.editor || "all";
+        sessionDropdownOpen = false;
+        sessionsPage = 1;
+        renderSessionsView();
+      } else if (type === 'toggleSessionDropdown') {
+        e.__omsDropdownHandled = true;
+        sessionDropdownOpen = !sessionDropdownOpen;
+        renderSessionEditorFilterBar();
+        if (sessionDropdownOpen) {
+          setTimeout(() => {
+            const inp = document.getElementById("sessionAssistantSearchInput");
+            if (inp) inp.focus();
+          }, 20);
+        }
+      } else if (type === 'setSessionDropdownTab') {
+        e.__omsDropdownHandled = true;
+        sessionDropdownTab = payload.tab || "all";
+        renderSessionDropdownList();
       } else if (type === 'toggleMoreSkillEditors') {
         showMoreSkillEditors = !showMoreSkillEditors;
         renderSkillEditorFilterBar();
@@ -1010,10 +1035,10 @@ const AnalyticsEngine = (() => {
 
     if (hudLogos && typeof getEditorLogoSvg === 'function') {
       hudLogos.innerHTML = `
-        <div class="w-6 h-6 rounded bg-dark-900 border border-dark-800 flex items-center justify-center hover:border-indigo-500/40 transition" title="Google Antigravity">${getEditorLogoSvg('antigravity', 'w-3.5 h-3.5')}</div>
-        <div class="w-6 h-6 rounded bg-dark-900 border border-dark-800 flex items-center justify-center hover:border-purple-500/40 transition" title="Claude Code">${getEditorLogoSvg('claude', 'w-3.5 h-3.5')}</div>
-        <div class="w-6 h-6 rounded bg-dark-900 border border-dark-800 flex items-center justify-center hover:border-cyan-500/40 transition" title="OpenAI Codex">${getEditorLogoSvg('codex', 'w-3.5 h-3.5')}</div>
-        <div class="w-6 h-6 rounded bg-dark-900 border border-dark-800 flex items-center justify-center hover:border-emerald-500/40 transition" title="Qoder CN">${getEditorLogoSvg('qoder', 'w-3.5 h-3.5')}</div>
+        <div class="w-8 h-8 rounded-lg border flex items-center justify-center hover:border-indigo-500/40 transition" style="background: var(--surface-input); border-color: var(--border-subtle);" title="Google Antigravity">${getEditorLogoSvg('antigravity', 'w-6 h-6')}</div>
+        <div class="w-8 h-8 rounded-lg border flex items-center justify-center hover:border-purple-500/40 transition" style="background: var(--surface-input); border-color: var(--border-subtle);" title="Claude Code">${getEditorLogoSvg('claude', 'w-6 h-6')}</div>
+        <div class="w-8 h-8 rounded-lg border flex items-center justify-center hover:border-cyan-500/40 transition" style="background: var(--surface-input); border-color: var(--border-subtle);" title="OpenAI Codex">${getEditorLogoSvg('codex', 'w-6 h-6')}</div>
+        <div class="w-8 h-8 rounded-lg border flex items-center justify-center hover:border-emerald-500/40 transition" style="background: var(--surface-input); border-color: var(--border-subtle);" title="Qoder CN">${getEditorLogoSvg('qoder', 'w-6 h-6')}</div>
       `;
     }
   }
@@ -1030,7 +1055,7 @@ const AnalyticsEngine = (() => {
         .slice(0, 8);
 
       if (sorted.length === 0) {
-        topSkillsEl.innerHTML = `<div class="p-6 text-center text-xs opacity-60">暂无调用记录，请点击右上角「立即扫描」或前往技能库浏览。</div>`;
+        topSkillsEl.innerHTML = `<div class="p-6 text-center text-xs opacity-60">暂无调用记录，请点击左侧栏「立即扫描」或前往技能库浏览。</div>`;
       } else {
         const maxCalls = sorted[0].total_count || 1;
         topSkillsEl.innerHTML = sorted.map((s, idx) => {
@@ -1066,13 +1091,13 @@ const AnalyticsEngine = (() => {
       } else {
         editorBreakdownEl.innerHTML = entries.slice(0, 5).map(([ed, count]) => {
           const pct = Math.round(((count || 0) / total) * 100);
-          const logo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(ed, 'w-3.5 h-3.5') : '';
+          const logo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(ed, 'w-6 h-6') : '';
           return `
-            <div class="space-y-1">
+            <div class="space-y-1.5">
               <div class="flex items-center justify-between text-xs">
-                <div class="flex items-center space-x-2 font-medium">
+                <div class="flex items-center space-x-2.5 font-medium">
                   ${logo}
-                  <span>${escapeHtml(getEditorDisplayName(ed))}</span>
+                  <span class="font-semibold">${escapeHtml(getEditorDisplayName(ed))}</span>
                 </div>
                 <span class="font-mono text-[11px] opacity-75 tabular-nums">${count} 次 (${pct}%)</span>
               </div>
@@ -1095,10 +1120,14 @@ const AnalyticsEngine = (() => {
           const actId = registerAction('openSession', { sessionId: g.session_id });
           const rawFirst = sanitizePromptText((g.messages && g.messages[0] && g.messages[0].user_prompt) || '');
           const preview = rawFirst.replace(/\s+/g, ' ').slice(0, 48) || '(系统会话)';
+          const logo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(g.editor, 'w-5 h-5') : '';
           return `
-            <div data-oms-action="${actId}" class="p-2.5 rounded-xl border border-white/10 hover:border-purple-500/40 cursor-pointer transition space-y-1" style="background: var(--surface-subtle);">
+            <div data-oms-action="${actId}" class="p-2.5 rounded-xl border border-white/10 hover:border-purple-500/40 cursor-pointer transition space-y-1.5" style="background: var(--surface-subtle);">
               <div class="flex items-center justify-between text-[11px] font-mono">
-                <span class="font-bold text-purple-500">${escapeHtml(getEditorDisplayName(g.editor))}</span>
+                <span class="flex items-center space-x-2 font-bold text-indigo-600 dark:text-purple-400">
+                  ${logo}
+                  <span>${escapeHtml(getEditorDisplayName(g.editor))}</span>
+                </span>
                 <span class="opacity-65">${escapeHtml(g.formatted_last_time || '')} · ${g.message_count || 0} 轮</span>
               </div>
               <p class="text-xs truncate opacity-85">${escapeHtml(preview)}</p>
@@ -1340,7 +1369,7 @@ const AnalyticsEngine = (() => {
 
       // Type Badge HTML (Readable 11px font)
       const editorBadge = isBuiltin && s.editor
-        ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30 font-mono font-medium flex items-center space-x-1" title="所属编辑器">${typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(s.editor, "w-3 h-3") : ''}<span>${escapeHtml(typeof getEditorDisplayName === 'function' ? getEditorDisplayName(s.editor) : s.editor)}</span></span>`
+        ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30 font-mono font-medium flex items-center space-x-1.5" title="所属编辑器">${typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(s.editor, "w-4 h-4") : ''}<span>${escapeHtml(typeof getEditorDisplayName === 'function' ? getEditorDisplayName(s.editor) : s.editor)}</span></span>`
         : '';
       const typeBadge = isBuiltin
         ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40 font-mono font-medium flex items-center space-x-1" title="编辑器官方原生内置技能"><span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span><span>内置技能</span></span>${editorBadge}`
@@ -1457,14 +1486,27 @@ const AnalyticsEngine = (() => {
     }).sort((a, b) => (Number(b.detected) - Number(a.detected)) || (b.calls - a.calls) || a.en.localeCompare(b.en));
   }
 
-  function renderAiDropdownList() {
-    const listEl = document.getElementById("aiAssistantDropdownList");
-    const tabsEl = document.getElementById("aiAssistantDropdownTabs");
+  /**
+   * 共享渲染函数：AI 助手下拉菜单候选列表（供技能图谱与提示词历史复用）
+   */
+  function renderEditorDropdownList(opts) {
+    const {
+      listId,
+      tabsId,
+      activeTab,
+      query,
+      activeFilter,
+      tabAction,
+      selectAction,
+      allSubLabel,
+      totalCount
+    } = opts;
+    const listEl = document.getElementById(listId);
+    const tabsEl = document.getElementById(tabsId);
     if (!listEl) return;
 
     const items = getAiAssistantCatalogItems();
-    const totalCount = rawAnalytics.total_invocations || Object.keys(fusedSkillsMap).length;
-    const q = (aiDropdownQuery || "").trim().toLowerCase();
+    const q = (query || "").trim().toLowerCase();
 
     if (tabsEl) {
       const tabDefs = [
@@ -1474,16 +1516,16 @@ const AnalyticsEngine = (() => {
         { id: "cn", label: `国产 (${items.filter(i => i.region === "cn").length})` }
       ];
       tabsEl.innerHTML = tabDefs.map(t => {
-        const active = aiDropdownTab === t.id;
-        const act = registerAction('setAiDropdownTab', { tab: t.id });
+        const active = activeTab === t.id;
+        const act = registerAction(tabAction, { tab: t.id });
         return `<button type="button" data-oms-action="${act}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${active ? 'bg-emerald-500 text-white font-bold shadow-sm' : 'opacity-75 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10'}">${escapeHtml(t.label)}</button>`;
       }).join("");
     }
 
     const filtered = items.filter(item => {
-      if (aiDropdownTab === "detected" && !item.detected) return false;
-      if (aiDropdownTab === "global" && item.region === "cn") return false;
-      if (aiDropdownTab === "cn" && item.region !== "cn") return false;
+      if (activeTab === "detected" && !item.detected) return false;
+      if (activeTab === "global" && item.region === "cn") return false;
+      if (activeTab === "cn" && item.region !== "cn") return false;
       if (!q) return true;
       return item.id.toLowerCase().includes(q) ||
         item.zh.toLowerCase().includes(q) ||
@@ -1491,19 +1533,19 @@ const AnalyticsEngine = (() => {
         item.vendor.toLowerCase().includes(q);
     });
 
-    const allAct = registerAction('selectSkillEditor', { editor: "all" });
-    const allActive = skillEditorFilter === "all";
+    const allAct = registerAction(selectAction, { editor: "all" });
+    const allActive = activeFilter === "all";
     let html = "";
-    if (!q && aiDropdownTab === "all") {
+    if (!q && activeTab === "all") {
       html += `
         <button type="button" data-oms-action="${allAct}" class="col-span-1 sm:col-span-2 w-full px-3 py-2 rounded-xl text-left transition flex items-center justify-between border ${allActive ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-300 font-bold' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/10'}">
           <div class="flex items-center space-x-2.5 min-w-0">
-            <span class="w-6 h-6 rounded-lg bg-emerald-500/15 flex items-center justify-center flex-shrink-0">
-              <i data-lucide="layers" class="w-3.5 h-3.5 text-emerald-500"></i>
+            <span class="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center flex-shrink-0">
+              <i data-lucide="layers" class="w-5 h-5 text-emerald-500"></i>
             </span>
             <div class="min-w-0">
               <div class="text-xs font-semibold truncate">全部 AI 助手应用</div>
-              <div class="text-[10px] opacity-60 truncate">All AI Assistant Platforms</div>
+              <div class="text-[10px] opacity-60 truncate">${escapeHtml(allSubLabel)}</div>
             </div>
           </div>
           <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">${totalCount}</span>
@@ -1515,8 +1557,8 @@ const AnalyticsEngine = (() => {
       html += `<div class="col-span-1 sm:col-span-2 py-6 text-center text-xs opacity-60">未找到匹配的 AI 助手应用</div>`;
     } else {
       html += filtered.map(item => {
-        const active = skillEditorFilter === item.id;
-        const iconSvg = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(item.id, "w-5 h-5") : "";
+        const active = activeFilter === item.id;
+        const iconSvg = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(item.id, "w-7 h-7") : "";
         const sub = item.zh !== item.en ? item.en : (item.vendor || item.id);
         const dot = item.detected
           ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" title="已探测到本机环境"></span>`
@@ -1524,11 +1566,11 @@ const AnalyticsEngine = (() => {
         const cnTag = item.region === "cn"
           ? `<span class="px-1 py-0.2 rounded text-[9px] font-mono bg-rose-500/10 text-rose-500 border border-rose-500/20 flex-shrink-0">CN</span>`
           : "";
-        const act = registerAction('selectSkillEditor', { editor: item.id });
+        const act = registerAction(selectAction, { editor: item.id });
         return `
           <button type="button" data-oms-action="${act}" class="w-full px-2.5 py-2 rounded-xl text-left transition flex items-center justify-between gap-2 border ${active ? 'bg-emerald-500/15 border-emerald-500/45 shadow-sm' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/10'}">
-            <div class="flex items-center space-x-2 min-w-0">
-              <span class="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 border" style="border-color: var(--border-subtle); background: var(--surface-card);">${iconSvg}</span>
+            <div class="flex items-center space-x-2.5 min-w-0">
+              <span class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 border" style="border-color: var(--border-subtle); background: var(--surface-card);">${iconSvg}</span>
               <div class="min-w-0">
                 <div class="flex items-center space-x-1 min-w-0">
                   <span class="text-xs font-semibold truncate">${escapeHtml(item.zh)}</span>
@@ -1548,83 +1590,191 @@ const AnalyticsEngine = (() => {
     refreshIcons(listEl);
   }
 
+  function renderAiDropdownList() {
+    renderEditorDropdownList({
+      listId: "aiAssistantDropdownList",
+      tabsId: "aiAssistantDropdownTabs",
+      activeTab: aiDropdownTab,
+      query: aiDropdownQuery,
+      activeFilter: skillEditorFilter,
+      tabAction: "setAiDropdownTab",
+      selectAction: "selectSkillEditor",
+      allSubLabel: "All AI Assistant Platforms",
+      totalCount: rawAnalytics.total_invocations || Object.keys(fusedSkillsMap).length
+    });
+  }
+
+  function renderSessionDropdownList() {
+    const sessStats = rawAnalytics.editor_stats || {};
+    const totalSess = Object.values(sessStats).reduce((acc, st) => acc + (st.sessions_count || 0), 0) || (rawAnalytics.sessions_tree || []).length;
+    renderEditorDropdownList({
+      listId: "sessionAssistantDropdownList",
+      tabsId: "sessionAssistantDropdownTabs",
+      activeTab: sessionDropdownTab,
+      query: sessionDropdownQuery,
+      activeFilter: sessionEditor,
+      tabAction: "setSessionDropdownTab",
+      selectAction: "selectSessionEditor",
+      allSubLabel: "全部来源对话记录",
+      totalCount: totalSess
+    });
+  }
+
   /**
-   * Render styled AI助手应用 Dropdown inside Skills Catalog
+   * 共享渲染函数：AI 助手触发按钮与浮动面板
    */
-  function renderSkillEditorFilterBar() {
-    const bar = document.getElementById("skillEditorFilterBar");
+  function renderEditorFilterBar(opts) {
+    const {
+      barId,
+      triggerId,
+      panelId,
+      searchInputId,
+      tabsId,
+      listId,
+      labelPrefix,
+      activeFilter,
+      isOpen,
+      query,
+      toggleAction,
+      clearAction,
+      onQueryChange,
+      renderListFn,
+      totalCount
+    } = opts;
+    const bar = document.getElementById(barId);
     if (!bar) return;
 
-    const totalCount = rawAnalytics.total_invocations || Object.keys(fusedSkillsMap).length;
-    const isAll = !skillEditorFilter || skillEditorFilter === "all";
-    const activeMeta = !isAll && typeof getEditorMeta === 'function' ? getEditorMeta(skillEditorFilter) : null;
+    const isAll = !activeFilter || activeFilter === "all";
+    const activeMeta = !isAll && typeof getEditorMeta === 'function' ? getEditorMeta(activeFilter) : null;
     const activeLabel = isAll
       ? "全部 AI 助手"
-      : (activeMeta ? (activeMeta.zh !== activeMeta.en ? `${activeMeta.zh} · ${activeMeta.en}` : activeMeta.zh) : getEditorDisplayName(skillEditorFilter));
+      : (activeMeta ? (activeMeta.zh !== activeMeta.en ? `${activeMeta.zh} · ${activeMeta.en}` : activeMeta.zh) : getEditorDisplayName(activeFilter));
     const activeCount = isAll
       ? totalCount
-      : ((rawAnalytics.editor_stats && rawAnalytics.editor_stats[skillEditorFilter]?.total_calls) || 0);
+      : ((rawAnalytics.editor_stats && rawAnalytics.editor_stats[activeFilter]?.total_calls) || 0);
     const activeIcon = isAll
-      ? `<i data-lucide="cpu" class="w-4 h-4 text-sky-500 flex-shrink-0"></i>`
-      : (typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(skillEditorFilter, "w-4 h-4") : "");
+      ? `<i data-lucide="cpu" class="w-5 h-5 text-sky-500 flex-shrink-0"></i>`
+      : (typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(activeFilter, "w-5 h-5") : "");
 
-    const toggleAct = registerAction('toggleAiDropdown', {});
-    const clearAct = registerAction('selectSkillEditor', { editor: "all" });
+    const toggleAct = registerAction(toggleAction, {});
+    const clearAct = registerAction(clearAction, { editor: "all" });
 
     bar.innerHTML = `
       <div class="relative inline-flex items-center">
-        <button type="button" id="aiAssistantDropdownTrigger" data-oms-action="${toggleAct}" class="prism-glass-inner rounded-xl px-3 py-2 text-xs font-medium border transition flex items-center space-x-2 max-w-[260px] ${!isAll ? 'border-emerald-500/45 ring-1 ring-emerald-500/25' : 'border-white/20 dark:border-slate-700/70 hover:border-sky-500/40'}" style="background: var(--surface-subtle); color: var(--ink-primary);">
-          <span class="text-[11px] opacity-60 flex-shrink-0">AI助手应用:</span>
+        <button type="button" id="${triggerId}" data-oms-action="${toggleAct}" class="prism-glass-inner rounded-xl px-3 py-2 text-xs font-medium border transition flex items-center space-x-2 max-w-[280px] ${!isAll ? 'border-emerald-500/45 ring-1 ring-emerald-500/25' : 'border-white/20 dark:border-slate-700/70 hover:border-sky-500/40'}" style="background: var(--surface-subtle); color: var(--ink-primary);">
+          <span class="text-[11px] opacity-60 flex-shrink-0">${escapeHtml(labelPrefix)}:</span>
           ${activeIcon}
           <span class="truncate font-semibold">${escapeHtml(activeLabel)}</span>
           <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-black/10 dark:bg-white/10 opacity-80 flex-shrink-0">${activeCount}</span>
-          <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-60 flex-shrink-0 transition-transform ${aiDropdownOpen ? 'rotate-180' : ''}"></i>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-60 flex-shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}"></i>
         </button>
         ${!isAll ? `<button type="button" data-oms-action="${clearAct}" title="清除 AI 助手筛选" class="ml-1 p-1.5 rounded-lg opacity-65 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
       </div>
-      ${aiDropdownOpen ? `
-        <div id="aiAssistantDropdownPanel" class="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 w-[340px] sm:w-[460px] z-50 rounded-2xl border shadow-2xl backdrop-blur-2xl overflow-hidden" style="background: var(--surface-card); border-color: var(--border-subtle); color: var(--ink-primary);">
+      ${isOpen ? `
+        <div id="${panelId}" class="absolute left-0 top-full mt-2 w-[340px] sm:w-[480px] z-50 rounded-2xl border shadow-2xl backdrop-blur-2xl overflow-hidden" style="background: var(--surface-card); border-color: var(--border-subtle); color: var(--ink-primary);">
           <div class="p-2.5 border-b space-y-2" style="border-color: var(--border-subtle);">
             <div class="relative">
               <i data-lucide="search" class="w-3.5 h-3.5 opacity-50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-              <input type="text" id="aiAssistantSearchInput" value="${escapeHtml(aiDropdownQuery)}" placeholder="搜索 AI 助手应用 / 厂商 / English..." class="w-full rounded-xl pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" />
+              <input type="text" id="${searchInputId}" value="${escapeHtml(query)}" placeholder="搜索 AI 助手应用 / 厂商 / English..." class="w-full rounded-xl pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" />
             </div>
-            <div id="aiAssistantDropdownTabs" class="flex items-center flex-wrap gap-1"></div>
+            <div id="${tabsId}" class="flex items-center flex-wrap gap-1"></div>
           </div>
-          <div id="aiAssistantDropdownList" class="max-h-[320px] overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1 p-2"></div>
+          <div id="${listId}" class="max-h-[340px] overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-2"></div>
         </div>
       ` : ''}
     `;
 
     refreshIcons(bar);
 
-    if (aiDropdownOpen) {
-      renderAiDropdownList();
-      const searchInp = document.getElementById("aiAssistantSearchInput");
+    if (isOpen) {
+      renderListFn();
+      const searchInp = document.getElementById(searchInputId);
       if (searchInp) {
         searchInp.addEventListener("input", (ev) => {
-          aiDropdownQuery = ev.target.value || "";
-          renderAiDropdownList();
+          onQueryChange(ev.target.value || "");
+          renderListFn();
         });
       }
     }
   }
 
-  // Close AI助手应用 dropdown when clicking outside or pressing Escape
+  /**
+   * Render styled AI助手应用 Dropdown inside Skills Catalog
+   */
+  function renderSkillEditorFilterBar() {
+    renderEditorFilterBar({
+      barId: "skillEditorFilterBar",
+      triggerId: "aiAssistantDropdownTrigger",
+      panelId: "aiAssistantDropdownPanel",
+      searchInputId: "aiAssistantSearchInput",
+      tabsId: "aiAssistantDropdownTabs",
+      listId: "aiAssistantDropdownList",
+      labelPrefix: "AI助手应用",
+      activeFilter: skillEditorFilter,
+      isOpen: aiDropdownOpen,
+      query: aiDropdownQuery,
+      toggleAction: "toggleAiDropdown",
+      clearAction: "selectSkillEditor",
+      onQueryChange: (v) => { aiDropdownQuery = v; },
+      renderListFn: renderAiDropdownList,
+      totalCount: rawAnalytics.total_invocations || Object.keys(fusedSkillsMap).length
+    });
+  }
+
+  /**
+   * Render styled AI助手应用 Dropdown inside Sessions Workbench
+   */
+  function renderSessionEditorFilterBar() {
+    const totalCalls = rawAnalytics.total_invocations || (rawAnalytics.recent_invocations || []).length;
+    renderEditorFilterBar({
+      barId: "sessionEditorFilterBar",
+      triggerId: "sessionAssistantDropdownTrigger",
+      panelId: "sessionAssistantDropdownPanel",
+      searchInputId: "sessionAssistantSearchInput",
+      tabsId: "sessionAssistantDropdownTabs",
+      listId: "sessionAssistantDropdownList",
+      labelPrefix: "来源AI助手",
+      activeFilter: sessionEditor,
+      isOpen: sessionDropdownOpen,
+      query: sessionDropdownQuery,
+      toggleAction: "toggleSessionDropdown",
+      clearAction: "selectSessionEditor",
+      onQueryChange: (v) => { sessionDropdownQuery = v; },
+      renderListFn: renderSessionDropdownList,
+      totalCount: totalCalls
+    });
+  }
+
+  // Close AI助手应用 dropdowns when clicking outside or pressing Escape
   if (typeof document !== 'undefined' && !window.__omsAiDropdownListenersBound) {
     window.__omsAiDropdownListenersBound = true;
     document.addEventListener("click", (e) => {
-      if (!aiDropdownOpen) return;
-      const bar = document.getElementById("skillEditorFilterBar");
-      if (bar && !bar.contains(e.target)) {
-        aiDropdownOpen = false;
-        renderSkillEditorFilterBar();
+      if (e.__omsDropdownHandled) return;
+      if (aiDropdownOpen) {
+        const bar = document.getElementById("skillEditorFilterBar");
+        if (bar && !bar.contains(e.target)) {
+          aiDropdownOpen = false;
+          renderSkillEditorFilterBar();
+        }
+      }
+      if (sessionDropdownOpen) {
+        const sBar = document.getElementById("sessionEditorFilterBar");
+        if (sBar && !sBar.contains(e.target)) {
+          sessionDropdownOpen = false;
+          renderSessionEditorFilterBar();
+        }
       }
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && aiDropdownOpen) {
-        aiDropdownOpen = false;
-        renderSkillEditorFilterBar();
+      if (e.key === "Escape") {
+        if (aiDropdownOpen) {
+          aiDropdownOpen = false;
+          renderSkillEditorFilterBar();
+        }
+        if (sessionDropdownOpen) {
+          sessionDropdownOpen = false;
+          renderSessionEditorFilterBar();
+        }
       }
     });
   }
@@ -1653,13 +1803,13 @@ const AnalyticsEngine = (() => {
     };
     const stats = (rawAnalytics.editor_stats && rawAnalytics.editor_stats[skillEditorFilter]) || { total_calls: 0, sessions_count: 0 };
     const builtinCount = (typeof EDITORS_BUILTIN_SKILLS !== 'undefined' && EDITORS_BUILTIN_SKILLS[skillEditorFilter]) ? EDITORS_BUILTIN_SKILLS[skillEditorFilter].length : 0;
-    const officialLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(skillEditorFilter, "w-5 h-5") : `<i data-lucide="cpu" class="w-5 h-5 text-sky-400"></i>`;
+    const officialLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(skillEditorFilter, "w-7 h-7") : `<i data-lucide="cpu" class="w-6 h-6 text-sky-400"></i>`;
 
     strip.classList.remove("hidden");
     strip.innerHTML = `
       <div class="prism-glass-inner rounded-xl px-3.5 py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2.5 border" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
-        <div class="flex items-center space-x-2.5 min-w-0">
-          <div class="w-8 h-8 rounded-lg flex items-center justify-center border flex-shrink-0" style="border-color: var(--border-subtle); background: var(--surface-card);">
+        <div class="flex items-center space-x-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center border flex-shrink-0" style="border-color: var(--border-subtle); background: var(--surface-card);">
             ${officialLogo}
           </div>
           <div class="min-w-0">
@@ -1693,6 +1843,8 @@ const AnalyticsEngine = (() => {
    * Dual View: [Prompt Fast Cards] vs [Session History Tree]
    */
   function renderSessionsView() {
+    renderSessionEditorFilterBar();
+
     const cardsContainer = document.getElementById("sessionsCardsContainer");
     const treeContainer = document.getElementById("sessionsTreeContainer");
     const countEl = document.getElementById("sessions-match-count");
@@ -1703,10 +1855,10 @@ const AnalyticsEngine = (() => {
     if (treeBtn && cardsBtn) {
       if (sessionViewMode === "tree") {
         treeBtn.className = "session-view-btn active px-3 py-1.5 rounded-lg text-white bg-brand-600 shadow-sm transition flex items-center space-x-1.5 font-bold";
-        cardsBtn.className = "session-view-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-dark-850 transition flex items-center space-x-1.5 font-medium";
+        cardsBtn.className = "session-view-btn px-3 py-1.5 rounded-lg opacity-75 hover:opacity-100 transition flex items-center space-x-1.5 font-medium";
       } else {
         cardsBtn.className = "session-view-btn active px-3 py-1.5 rounded-lg text-white bg-brand-600 shadow-sm transition flex items-center space-x-1.5 font-bold";
-        treeBtn.className = "session-view-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-dark-850 transition flex items-center space-x-1.5 font-medium";
+        treeBtn.className = "session-view-btn px-3 py-1.5 rounded-lg opacity-75 hover:opacity-100 transition flex items-center space-x-1.5 font-medium";
       }
     }
 
@@ -1783,7 +1935,7 @@ const AnalyticsEngine = (() => {
     const cardsHtml = pagedItems.map(it => {
       const badgeColor = getEditorBadgeColor(it.editor);
       const editorLabel = getEditorDisplayName(it.editor);
-      const editorLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(it.editor, "w-3.5 h-3.5") : '';
+      const editorLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(it.editor, "w-5 h-5") : '';
       const hasSkill = Boolean(it.matched_skill && it.matched_skill.trim().length > 0);
 
       const skillBadgeHtml = hasSkill
@@ -1932,7 +2084,7 @@ const AnalyticsEngine = (() => {
     const pagedGroups = groups.slice((sessionsPage - 1) * sessionsPageSize, sessionsPage * sessionsPageSize);
 
     const headerBarHtml = `
-      <div class="flex items-center justify-between text-xs text-slate-400 bg-dark-900/60 p-2.5 rounded-xl border border-dark-800">
+      <div class="flex items-center justify-between text-xs prism-glass-inner p-2.5 rounded-xl border" style="color: var(--ink-secondary); border-color: var(--border-subtle); background: var(--surface-subtle);">
         <div class="flex items-center space-x-2 font-mono text-[11px]">
           <span class="w-2 h-2 rounded-full bg-purple-400"></span>
           <span>按最近活动时间倒序排列 · 点击会话行在主工作区查看完整多轮对答</span>
@@ -1943,7 +2095,7 @@ const AnalyticsEngine = (() => {
     const groupsHtml = pagedGroups.map(g => {
       const badgeColor = getEditorBadgeColor(g.editor);
       const editorLabel = getEditorDisplayName(g.editor);
-      const editorLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(g.editor, "w-3.5 h-3.5") : '';
+      const editorLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(g.editor, "w-5 h-5") : '';
       const hasSkills = Boolean(g.skills_used && g.skills_used.length > 0);
 
       const visibleSkills = hasSkills ? g.skills_used.slice(0, 3) : [];
@@ -2221,7 +2373,7 @@ const AnalyticsEngine = (() => {
       if (btn.id === `session-view-${sessionViewMode}-btn`) {
         btn.className = "session-view-btn active px-3 py-1.5 rounded-lg text-white bg-brand-600 shadow-sm transition flex items-center space-x-1.5 font-bold";
       } else {
-        btn.className = "session-view-btn px-3 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-dark-850 transition flex items-center space-x-1.5 font-medium";
+        btn.className = "session-view-btn px-3 py-1.5 rounded-lg opacity-75 hover:opacity-100 transition flex items-center space-x-1.5 font-medium";
       }
     });
     renderSessionsView();
@@ -2328,13 +2480,13 @@ const AnalyticsEngine = (() => {
 
     const badgeColor = getEditorBadgeColor(g.editor);
     const editorLabel = getEditorDisplayName(g.editor);
-    const editorLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(g.editor, "w-3.5 h-3.5") : '';
+    const editorLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(g.editor, "w-5 h-5") : '';
     const skillsBadges = (g.skills_used && g.skills_used.length > 0)
       ? g.skills_used.map(s => `<span class="px-1.5 py-0.5 rounded bg-brand-500/15 text-brand-300 font-mono text-[10px] font-semibold border border-brand-500/25">${escapeHtml(s)}</span>`).join("")
       : ``;
 
     detailContainer.innerHTML = `
-      <div class="bg-[#0e1626] border border-slate-800 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="prism-surface-card rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2 min-w-0">
           <button onclick="AnalyticsEngine.closeSessionPage()" class="px-2.5 py-1 rounded-lg bg-dark-900 hover:bg-dark-800 text-slate-200 border border-dark-700 text-xs font-mono transition flex items-center space-x-1">
             <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
@@ -2489,6 +2641,7 @@ const AnalyticsEngine = (() => {
     escapeQuotes,
     registerAction,
     refreshViaScan,
+    renderPaginationBar,
     getScanHistory: () => scanHistory,
     setScanHistory: (items) => { scanHistory = Array.isArray(items) ? items : []; },
     getAutoScanConfig: () => autoScanConfig,
@@ -2909,16 +3062,16 @@ function openRegistriesModal() {
 
   if (container) {
     container.innerHTML = GLOBAL_PLATFORMS.map(p => `
-      <div class="p-4 rounded-xl bg-dark-950 border border-slate-800 hover:border-emerald-500/50 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 group">
+      <div class="prism-surface-card p-4 rounded-xl hover:border-emerald-500/50 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 group">
         <div class="space-y-1">
           <div class="flex items-center space-x-2">
-            <span class="font-mono font-bold text-white text-sm">${p.name}</span>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">${p.tag}</span>
-            <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-dark-800 text-slate-400">${p.badge}</span>
+            <span class="font-mono font-bold text-sm" style="color: var(--ink-primary);">${p.name}</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">${p.tag}</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.2 rounded opacity-75" style="background: var(--surface-subtle);">${p.badge}</span>
           </div>
-          <p class="text-xs text-slate-300 leading-relaxed font-sans">${p.desc}</p>
+          <p class="text-xs leading-relaxed font-sans" style="color: var(--ink-secondary);">${p.desc}</p>
         </div>
-        <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500 text-emerald-300 hover:text-white border border-emerald-500/30 text-xs font-mono font-semibold transition flex items-center space-x-1.5 flex-shrink-0 self-start sm:self-auto shadow-sm">
+        <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 text-emerald-600 dark:text-emerald-300 hover:text-white border border-emerald-500/30 text-xs font-mono font-semibold transition flex items-center space-x-1.5 flex-shrink-0 self-start sm:self-auto shadow-sm">
           <span>访问站点</span>
           <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
         </a>
@@ -2951,9 +3104,13 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     }
   });
 
+  const escHtml = (typeof AnalyticsEngine !== 'undefined' && typeof AnalyticsEngine.escapeHtml === 'function')
+    ? AnalyticsEngine.escapeHtml
+    : (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+
   const UPDATE_CHECK_COOLDOWN_SEC = 4 * 60 * 60;
   let updateRuntimeState = {
-    currentVersion: '0.2.0',
+    currentVersion: '0.3.2',
     repo: 'aquarkgn/ohmyskills',
     skippedVersion: null,
     lastCheckedAt: null,
@@ -3007,10 +3164,11 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     let inList = false;
 
     const inlineFormat = (line) => {
-      let s = escapeHtml(line);
+      let s = escHtml(line);
       s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
       s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
       s = s.replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+      s = s.replace(/(^|[\s:：(（])(https:\/\/[^\s<)"']+)/g, '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>');
       return s;
     };
 
@@ -3105,7 +3263,8 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   async function runUpdateCheck(manual = false, bypassCooldown = false) {
     if (typeof EngineBridge === 'undefined' || typeof EngineBridge.getUpdateState !== 'function') return null;
     const state = await EngineBridge.getUpdateState();
-    updateRuntimeState.currentVersion = EngineBridge.normalizeVersion(state.current_version || '0.2.0');
+    const bundledVer = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.3.2';
+    updateRuntimeState.currentVersion = EngineBridge.normalizeVersion(state.current_version || bundledVer);
     updateRuntimeState.repo = state.repo || 'aquarkgn/ohmyskills';
     updateRuntimeState.skippedVersion = state.skipped_version ? EngineBridge.normalizeVersion(state.skipped_version) : null;
     updateRuntimeState.lastCheckedAt = state.last_checked_at || null;
@@ -3177,11 +3336,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   }
 
   function handleSidebarUpdateClick() {
-    if (updateRuntimeState.hasAvailableUpdate && updateRuntimeState.latestRelease) {
-      openUpdatePromptModal(updateRuntimeState.latestRelease);
-    } else {
-      openAboutUpdatesModal();
-    }
+    openAboutUpdatesModal();
   }
 
   function openUpdatePromptModal(release) {
@@ -3257,25 +3412,37 @@ if (typeof window !== 'undefined' && window.addEventListener) {
       if (!releases || releases.length === 0) {
         listEl.innerHTML = `
           <div class="p-6 rounded-2xl text-center space-y-2.5" style="background: var(--surface-subtle); border: 1px solid var(--border-subtle);">
-            <div class="opacity-80">未能获取远端 Release 记录（当前运行版本 v${escapeHtml(updateRuntimeState.currentVersion)}）</div>
+            <div class="opacity-80">未能获取远端 Release 记录（当前运行版本 v${escHtml(updateRuntimeState.currentVersion)}）</div>
             <button type="button" onclick="loadReleaseHistoryIntoAboutModal(true)" class="px-3 py-1 rounded-lg text-xs font-semibold border transition hover:border-emerald-500/40" style="background: var(--glass-neutral-bg); border-color: var(--border-subtle);">重试加载</button>
           </div>
         `;
         return;
       }
 
+      const sourceNote = (releases._source === 'raw_changelog')
+        ? `<div class="px-4 py-2.5 rounded-xl border text-[11px] flex items-center justify-between gap-2" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">
+             <span>当前已通过 GitHub 仓库原生 CHANGELOG 自动同步展示（GitHub Releases API 暂受限）。</span>
+             <a href="https://github.com/aquarkgn/ohmyskills/releases" target="_blank" rel="noopener noreferrer" class="font-semibold text-sky-600 dark:text-sky-400 hover:underline flex-shrink-0">前往 GitHub Releases</a>
+           </div>`
+        : (releases._source === 'bundled_changelog')
+          ? `<div class="px-4 py-2.5 rounded-xl border text-[11px] flex items-center justify-between gap-2" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">
+               <span>当前展示内置版本更新说明（远端网络受限，点击右上角可手动刷新）。</span>
+               <a href="https://github.com/aquarkgn/ohmyskills/releases" target="_blank" rel="noopener noreferrer" class="font-semibold text-sky-600 dark:text-sky-400 hover:underline flex-shrink-0">前往 GitHub Releases</a>
+             </div>`
+          : '';
+
       updateRuntimeState.releaseHistoryLoaded = true;
-      listEl.innerHTML = releases.map((r) => {
+      listEl.innerHTML = sourceNote + releases.map((r) => {
         const dateLabel = formatReleaseDate(r.published_at);
         const renderedBody = renderReleaseMarkdown(r.body || '常规维护更新');
         return `
           <div class="oms-grouped-card p-5 space-y-2.5">
             <div class="flex items-center justify-between border-b pb-2.5" style="border-color: var(--border-subtle);">
               <div class="flex items-center space-x-2">
-                <a href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener noreferrer" class="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400 hover:underline">${escapeHtml(r.tag_name || r.name)}</a>
+                <a href="${escHtml(r.html_url)}" target="_blank" rel="noopener noreferrer" class="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400 hover:underline">${escHtml(r.tag_name || r.name)}</a>
                 ${r.version === updateRuntimeState.currentVersion ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-400">当前版本</span>' : ''}
               </div>
-              <span class="text-[11px] font-mono opacity-65">${escapeHtml(dateLabel)}</span>
+              <span class="text-[11px] font-mono opacity-65">${escHtml(dateLabel)}</span>
             </div>
             <div class="oms-markdown-body">${renderedBody}</div>
           </div>
@@ -3367,9 +3534,9 @@ if (typeof window !== 'undefined' && window.addEventListener) {
 
   async function refreshCustomScanDirsBadge() {
     const badge = document.getElementById("customScanDirsBadge");
-    if (!badge || typeof Bridge === 'undefined' || typeof Bridge.getCustomScanDirs !== 'function') return;
+    if (!badge || typeof EngineBridge === 'undefined' || typeof EngineBridge.getCustomScanDirs !== 'function') return;
     try {
-      const dirs = await Bridge.getCustomScanDirs();
+      const dirs = await EngineBridge.getCustomScanDirs();
       const enabledCount = Array.isArray(dirs) ? dirs.filter(d => d && d.enabled !== false).length : 0;
       if (enabledCount > 0) {
         badge.textContent = String(enabledCount);
@@ -3391,7 +3558,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
       <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
         <label class="flex items-center space-x-2.5 min-w-0 flex-1 cursor-pointer">
           <input type="checkbox" ${item.enabled !== false ? 'checked' : ''} onchange="toggleCustomScanDir(${idx}, this.checked)" class="rounded border-slate-400 text-emerald-600 focus:ring-emerald-500 flex-shrink-0">
-          <span class="text-xs font-mono truncate ${item.enabled === false ? 'opacity-50 line-through' : ''}" title="${escapeHtml(item.path)}">${escapeHtml(item.path)}</span>
+          <span class="text-xs font-mono truncate ${item.enabled === false ? 'opacity-50 line-through' : ''}" title="${escHtml(item.path)}">${escHtml(item.path)}</span>
         </label>
         <button type="button" onclick="removeCustomScanDir(${idx})" title="移除此目录" class="p-1 rounded-lg text-rose-500/80 hover:text-rose-500 hover:bg-rose-500/10 transition flex-shrink-0">
           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -3404,9 +3571,9 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   async function openCustomScanDirsModal() {
     const modal = document.getElementById("customScanDirsModal");
     if (!modal) return;
-    if (typeof Bridge !== 'undefined' && typeof Bridge.getCustomScanDirs === 'function') {
+    if (typeof EngineBridge !== 'undefined' && typeof EngineBridge.getCustomScanDirs === 'function') {
       try {
-        const dirs = await Bridge.getCustomScanDirs();
+        const dirs = await EngineBridge.getCustomScanDirs();
         customScanDirsDraft = Array.isArray(dirs) ? dirs.map(d => ({ ...d })) : [];
       } catch {
         customScanDirsDraft = [];
@@ -3438,8 +3605,8 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   }
 
   async function browseCustomScanDir() {
-    if (typeof Bridge === 'undefined' || typeof Bridge.pickScanDirectory !== 'function') return;
-    const picked = await Bridge.pickScanDirectory();
+    if (typeof EngineBridge === 'undefined' || typeof EngineBridge.pickScanDirectory !== 'function') return;
+    const picked = await EngineBridge.pickScanDirectory();
     if (picked) {
       const inp = document.getElementById("customScanDirInput");
       if (inp) inp.value = picked;
@@ -3463,19 +3630,19 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     const btn = document.getElementById("saveCustomScanDirsBtn");
     if (btn) btn.disabled = true;
     try {
-      if (typeof Bridge !== 'undefined' && typeof Bridge.setCustomScanDirs === 'function') {
-        await Bridge.setCustomScanDirs(customScanDirsDraft);
+      if (typeof EngineBridge !== 'undefined' && typeof EngineBridge.setCustomScanDirs === 'function') {
+        await EngineBridge.setCustomScanDirs(customScanDirsDraft);
       }
       await refreshCustomScanDirsBadge();
       closeCustomScanDirsModal();
       if (typeof Toast !== 'undefined' && Toast.show) {
         Toast.show('已保存自定义扫描目录，正在重新扫描...');
       }
-      if (typeof Bridge !== 'undefined' && typeof Bridge.runFullScan === 'function' && Bridge.isNative && Bridge.isNative()) {
-        await Bridge.runFullScan();
-        await init();
-      } else if (typeof triggerPrismRefresh === 'function') {
-        triggerPrismRefresh(document.getElementById('topRefreshBtn'));
+      if (typeof EngineBridge !== 'undefined' && typeof EngineBridge.runFullScan === 'function' && EngineBridge.isNative && EngineBridge.isNative()) {
+        await EngineBridge.runFullScan('manual');
+        await AnalyticsEngine.init();
+      } else if (typeof triggerSidebarScan === 'function') {
+        triggerSidebarScan(document.getElementById('sidebarScanBtn'));
       }
     } catch (err) {
       console.error('[CustomScanDirs] save failed:', err);
@@ -3639,18 +3806,28 @@ async function renderScanHistoryView() {
 
   if (countEl) countEl.textContent = `共 ${filtered.length} 条记录`;
 
+  const SCANS_PAGE_SIZE = 15;
+  window._scansPage = Math.max(1, Number(window._scansPage || 1));
+
   if (filtered.length === 0) {
     listEl.innerHTML = `
       <div class="prism-surface-card rounded-2xl p-8 text-center space-y-2">
         <div class="text-sm font-semibold" style="color: var(--ink-primary);">暂无符合条件的扫描记录</div>
-        <div class="text-xs" style="color: var(--ink-secondary);">点击右上角「立即执行扫描」或开启自动扫描后，每次扫描的时间、耗时与资产变化都会记录在此处。</div>
+        <div class="text-xs" style="color: var(--ink-secondary);">点击上方「立即执行扫描」或左侧栏「立即扫描」，每次扫描的时间、耗时与资产变化都会记录在此处。</div>
       </div>
     `;
+    if (typeof AnalyticsEngine !== 'undefined' && typeof AnalyticsEngine.renderPaginationBar === 'function') {
+      AnalyticsEngine.renderPaginationBar('scansPagination', 0, 1, SCANS_PAGE_SIZE, 'scans');
+    }
     return;
   }
 
+  const totalScanPages = Math.max(1, Math.ceil(filtered.length / SCANS_PAGE_SIZE));
+  if (window._scansPage > totalScanPages) window._scansPage = totalScanPages;
+  const pagedRecords = filtered.slice((window._scansPage - 1) * SCANS_PAGE_SIZE, window._scansPage * SCANS_PAGE_SIZE);
+
   const esc = AnalyticsEngine.escapeHtml;
-  listEl.innerHTML = filtered.map((rec) => {
+  listEl.innerHTML = pagedRecords.map((rec) => {
     const trig = formatScanTriggerBadge(rec.trigger);
     const st = formatScanStatusBadge(rec.status);
     const addedCount = Array.isArray(rec.skills_added) ? rec.skills_added.length : 0;
@@ -3679,6 +3856,10 @@ async function renderScanHistoryView() {
       </div>
     `;
   }).join('');
+
+  if (typeof AnalyticsEngine !== 'undefined' && typeof AnalyticsEngine.renderPaginationBar === 'function') {
+    AnalyticsEngine.renderPaginationBar('scansPagination', filtered.length, window._scansPage, SCANS_PAGE_SIZE, 'scans');
+  }
 }
 
 async function saveAutoScanSettingsFromUI() {
@@ -3756,15 +3937,24 @@ function openScanDetailModal(recordId) {
     : `<span class="text-[11px]" style="color: var(--ink-secondary);">无移除技能</span>`;
 
   const editorRows = (rec.editor_details && rec.editor_details.length > 0)
-    ? rec.editor_details.map((ed) => `
+    ? rec.editor_details.map((ed) => {
+      const logo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(ed.editor, 'w-5 h-5') : '';
+      const name = typeof getEditorDisplayName === 'function' ? getEditorDisplayName(ed.editor) : ed.editor;
+      return `
       <tr class="border-t" style="border-color: var(--border-subtle);">
-        <td class="py-2 px-2.5 font-mono font-semibold" style="color: var(--ink-primary);">${esc(ed.editor)}</td>
+        <td class="py-2 px-2.5 font-mono font-semibold" style="color: var(--ink-primary);">
+          <div class="flex items-center space-x-2">
+            ${logo}
+            <span>${esc(name)}</span>
+          </div>
+        </td>
         <td class="py-2 px-2.5 font-mono">${Number(ed.sessions_count || 0)}</td>
         <td class="py-2 px-2.5 font-mono">${Number(ed.invocations_count || 0)}</td>
         <td class="py-2 px-2.5 font-mono">${Number(ed.duration_ms || 0)} ms</td>
         <td class="py-2 px-2.5 text-[11px]" style="color: var(--ink-secondary);">${esc(ed.note || ed.status)}</td>
       </tr>
-    `).join('')
+    `;
+    }).join('')
     : `<tr><td colspan="5" class="py-3 text-center opacity-60">无分编辑器扫描明细</td></tr>`;
 
   const customDirHtml = (rec.custom_dir_details && rec.custom_dir_details.length > 0)

@@ -1,16 +1,17 @@
 <svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="256" height="256" rx="60" fill="#0C1527"/>
-  <path d="M60 160C85 130 115 110 145 110C175 110 185 135 200 135C210 135 218 128 220 120C215 155 185 175 155 175C120 175 105 145 90 145C80 145 70 152 60 160Z" fill="url(#surf-grad1)"/>
-  <path d="M40 185C68 150 102 125 138 125C170 125 182 152 202 152C212 152 222 145 228 135C222 175 188 200 150 200C110 200 92 168 76 168C65 168 52 176 40 185Z" fill="url(#surf-grad2)"/>
-  <circle cx="170" cy="85" r="22" fill="#09D3AC"/>
+  <rect width="256" height="256" rx="56" fill="#0B1324"/>
+  <rect x="4" y="4" width="248" height="248" rx="52" stroke="#09B6A2" stroke-opacity="0.3" stroke-width="4"/>
   <defs>
-    <linearGradient id="surf-grad1" x1="60" y1="110" x2="220" y2="175" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#00F2FE"/>
-      <stop offset="1" stop-color="#4FACFE"/>
+    <linearGradient id="ws-g1" x1="48" y1="70" x2="210" y2="140" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#00F5D4"/>
+      <stop offset="1" stop-color="#00BBF9"/>
     </linearGradient>
-    <linearGradient id="surf-grad2" x1="40" y1="125" x2="228" y2="200" gradientUnits="userSpaceOnUse">
+    <linearGradient id="ws-g2" x1="42" y1="125" x2="216" y2="195" gradientUnits="userSpaceOnUse">
       <stop stop-color="#09D3AC"/>
-      <stop offset="1" stop-color="#0072FF"/>
+      <stop offset="1" stop-color="#2563EB"/>
     </linearGradient>
   </defs>
+  <path d="M56 112C82 80 116 66 154 66C186 66 202 82 212 96C192 104 172 104 150 96C124 88 94 98 56 128V112Z" fill="url(#ws-g1)"/>
+  <path d="M44 152C76 116 114 102 154 106C184 109 202 124 214 138C190 148 168 144 146 134C116 122 82 136 44 170V152Z" fill="#00E5FF" fill-opacity="0.88"/>
+  <path d="M52 188C84 156 118 144 156 148C184 151 198 164 210 176C184 188 158 186 134 176C106 164 78 176 52 200V188Z" fill="url(#ws-g2)"/>
 </svg>

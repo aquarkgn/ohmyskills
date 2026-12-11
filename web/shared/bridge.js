@@ -200,11 +200,11 @@
      */
     async renderSponsorBanner() {
       if (typeof document === 'undefined') return;
+      const banner = document.getElementById('sponsor-top-banner');
+      if (!banner) return;
       try {
         const data = await this.getSponsorInfo();
         if (!data || !data.sponsor || !data.sponsor.enabled) return;
-        const banner = document.getElementById('sponsor-top-banner');
-        if (!banner) return;
 
         banner.classList.remove('hidden');
         banner.classList.add('flex');
@@ -266,8 +266,9 @@
     },
 
     _readLocalUpdateState() {
+      const bundledVer = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.3.2';
       const defaults = {
-        current_version: '0.2.0',
+        current_version: bundledVer,
         repo: 'aquarkgn/ohmyskills',
         skipped_version: null,
         last_checked_at: null,
@@ -435,59 +436,129 @@
       return config;
     },
 
+    parseChangelogMarkdown(mdText, repo = 'aquarkgn/ohmyskills') {
+      const lines = String(mdText || '').split(/\r?\n/);
+      const releases = [];
+      let current = null;
+      for (const raw of lines) {
+        const headingMatch = raw.match(/^##\s+\[?v?(\d+\.\d+\.\d+(?:[-+][^\s\]]+)?)\]?(?:\s*-\s*(\d{4}-\d{2}-\d{2}))?(.*)$/i);
+        if (headingMatch) {
+          if (current) {
+            current.body = current._lines.join('\n').trim();
+            delete current._lines;
+            releases.push(current);
+          }
+          const version = this.normalizeVersion(headingMatch[1]);
+          const dateStr = headingMatch[2] || '';
+          const extra = (headingMatch[3] || '').trim().replace(/^[-–—·]\s*/, '');
+          const tag = `v${version}`;
+          current = {
+            version,
+            tag_name: tag,
+            name: extra ? `${tag} — ${extra}` : tag,
+            body: '',
+            published_at: dateStr,
+            html_url: `https://github.com/${repo}/releases/tag/${tag}`,
+            source: 'raw_changelog',
+            _lines: []
+          };
+          continue;
+        }
+        if (current) current._lines.push(raw);
+      }
+      if (current) {
+        current.body = current._lines.join('\n').trim();
+        delete current._lines;
+        releases.push(current);
+      }
+      return releases;
+    },
+
+    getBundledReleaseFallback() {
+      const fb = (typeof global !== 'undefined' && global.OMS_RELEASE_FALLBACK) ||
+        (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK) ||
+        null;
+      return fb && Array.isArray(fb.releases) ? fb : null;
+    },
+
     async fetchLatestRelease(repo = 'aquarkgn/ohmyskills', timeoutMs = 8000) {
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
       const signal = controller ? controller.signal : undefined;
       try {
-        const resp = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
-          headers: { Accept: 'application/vnd.github+json' },
-          signal
-        });
-        if (resp.ok) {
-          const data = await resp.json();
-          const version = this.normalizeVersion(data.tag_name || data.name || '');
-          if (version) {
-            const assets = Array.isArray(data.assets) ? data.assets : [];
-            const safeReleaseUrl = this.isSafeReleaseUrl(data.html_url)
-              ? data.html_url
-              : `https://github.com/${repo}/releases/latest`;
-            return {
-              version,
-              tag_name: data.tag_name || `v${version}`,
-              name: data.name || `v${version}`,
-              body: data.body || '',
-              published_at: data.published_at || '',
-              html_url: safeReleaseUrl,
-              assets: assets
-                .filter((a) => a && this.isSafeReleaseUrl(a.browser_download_url))
-                .map((a) => ({
-                  name: String(a.name || ''),
-                  size: Number(a.size || 0),
-                  download_url: a.browser_download_url
-                })),
-              source: 'github_release'
-            };
+        let lastStatus = 0;
+        try {
+          const resp = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+            headers: { Accept: 'application/vnd.github+json' },
+            signal
+          });
+          lastStatus = resp.status;
+          if (resp.ok) {
+            const data = await resp.json();
+            const version = this.normalizeVersion(data.tag_name || data.name || '');
+            if (version) {
+              const assets = Array.isArray(data.assets) ? data.assets : [];
+              const safeReleaseUrl = this.isSafeReleaseUrl(data.html_url)
+                ? data.html_url
+                : `https://github.com/${repo}/releases/latest`;
+              return {
+                version,
+                tag_name: data.tag_name || `v${version}`,
+                name: data.name || `v${version}`,
+                body: data.body || '',
+                published_at: data.published_at || '',
+                html_url: safeReleaseUrl,
+                assets: assets
+                  .filter((a) => a && this.isSafeReleaseUrl(a.browser_download_url))
+                  .map((a) => ({
+                    name: String(a.name || ''),
+                    size: Number(a.size || 0),
+                    download_url: a.browser_download_url
+                  })),
+                source: 'github_release'
+              };
+            }
           }
+        } catch (_) {
+          // Fall through to raw GitHub / bundled fallback
         }
-        // Fallback: read raw VERSION file when no GitHub Release exists yet
-        const rawResp = await fetch(`https://raw.githubusercontent.com/${repo}/main/VERSION`, { signal });
-        if (rawResp.ok) {
-          const ver = this.normalizeVersion(await rawResp.text());
-          if (ver) {
-            return {
-              version: ver,
-              tag_name: `v${ver}`,
-              name: `v${ver}`,
-              body: '当前仓库尚未发布 GitHub Release 附件，可通过下方 CLI 一键安装脚本或源码同步更新。',
-              published_at: '',
-              html_url: `https://github.com/${repo}/releases`,
-              assets: [],
-              source: 'raw_version'
-            };
+
+        try {
+          const rawResp = await fetch(`https://raw.githubusercontent.com/${repo}/main/VERSION`, { signal });
+          if (rawResp.ok) {
+            const ver = this.normalizeVersion(await rawResp.text());
+            if (ver) {
+              return {
+                version: ver,
+                tag_name: `v${ver}`,
+                name: `v${ver}`,
+                body: '当前通过版本清单校验远端版本；如需下载安装包请前往 GitHub Releases 页面。',
+                published_at: '',
+                html_url: `https://github.com/${repo}/releases`,
+                assets: [],
+                source: 'raw_version'
+              };
+            }
           }
+        } catch (_) {
+          // Fall through to bundled fallback
         }
-        throw new Error(`HTTP ${resp.status}`);
+
+        const fb = this.getBundledReleaseFallback();
+        if (fb && fb.releases.length > 0) {
+          const latest = fb.releases[0];
+          return {
+            version: latest.version,
+            tag_name: latest.tag_name,
+            name: latest.name,
+            body: latest.body || '',
+            published_at: latest.published_at || '',
+            html_url: latest.html_url || `https://github.com/${repo}/releases`,
+            assets: [],
+            source: 'bundled_changelog'
+          };
+        }
+        throw new Error(lastStatus ? `HTTP ${lastStatus}` : 'Network error');
       } finally {
         if (timer) clearTimeout(timer);
       }
@@ -497,25 +568,71 @@
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
       const signal = controller ? controller.signal : undefined;
+      let rateLimited = false;
       try {
-        const resp = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=${limit}`, {
-          headers: { Accept: 'application/vnd.github+json' },
-          signal
-        });
-        if (!resp.ok) return [];
-        const list = await resp.json();
-        if (!Array.isArray(list)) return [];
-        return list.map((item) => ({
-          version: this.normalizeVersion(item.tag_name || item.name || ''),
-          tag_name: String(item.tag_name || ''),
-          name: String(item.name || item.tag_name || ''),
-          body: String(item.body || ''),
-          published_at: String(item.published_at || ''),
-          html_url: this.isSafeReleaseUrl(item.html_url)
-            ? item.html_url
-            : `https://github.com/${repo}/releases`
-        }));
+        try {
+          const resp = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=${limit}`, {
+            headers: { Accept: 'application/vnd.github+json' },
+            signal
+          });
+          if (resp.status === 403) rateLimited = true;
+          if (resp.ok) {
+            const list = await resp.json();
+            if (Array.isArray(list) && list.length > 0) {
+              const mapped = list.map((item) => ({
+                version: this.normalizeVersion(item.tag_name || item.name || ''),
+                tag_name: String(item.tag_name || ''),
+                name: String(item.name || item.tag_name || ''),
+                body: String(item.body || ''),
+                published_at: String(item.published_at || ''),
+                html_url: this.isSafeReleaseUrl(item.html_url)
+                  ? item.html_url
+                  : `https://github.com/${repo}/releases`,
+                source: 'github_release'
+              }));
+              mapped._source = 'github_release';
+              mapped._rateLimited = false;
+              return mapped;
+            }
+          }
+        } catch (_) {
+          // Fallback to raw CHANGELOG.md
+        }
+
+        try {
+          const rawMdResp = await fetch(`https://raw.githubusercontent.com/${repo}/main/CHANGELOG.md`, { signal });
+          if (rawMdResp.ok) {
+            const mdText = await rawMdResp.text();
+            const parsed = this.parseChangelogMarkdown(mdText, repo).slice(0, limit);
+            if (parsed.length > 0) {
+              parsed._source = 'raw_changelog';
+              parsed._rateLimited = rateLimited;
+              return parsed;
+            }
+          }
+        } catch (_) {
+          // Fallback to bundled CHANGELOG
+        }
+
+        const fb = this.getBundledReleaseFallback();
+        if (fb && fb.releases.length > 0) {
+          const slice = fb.releases.slice(0, limit).map((item) => ({
+            ...item,
+            source: 'bundled_changelog'
+          }));
+          slice._source = 'bundled_changelog';
+          slice._rateLimited = rateLimited;
+          return slice;
+        }
+        return [];
       } catch (e) {
+        const fb = this.getBundledReleaseFallback();
+        if (fb && fb.releases.length > 0) {
+          const slice = fb.releases.slice(0, limit).map((item) => ({ ...item, source: 'bundled_changelog' }));
+          slice._source = 'bundled_changelog';
+          slice._rateLimited = rateLimited;
+          return slice;
+        }
         return [];
       } finally {
         if (timer) clearTimeout(timer);

@@ -11,6 +11,9 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <script src="/assets/tailwind.cdn.js"></script>
   <script src="/assets/lucide.min.js"></script>
+  <script src="/i18n.js"></script>
+  <script src="/release-fallback.js"></script>
+  <script src="/bridge.js"></script>
 </head>
 <body class="bg-black text-[#f7f7f8] min-h-screen flex flex-col antialiased selection:bg-[#d1fe17] selection:text-[#1a1a1a]">
   <header class="sticky top-0 z-40 h-[58px] bg-black/80 backdrop-blur-xl border-b border-white/[0.075]">
@@ -20,7 +23,11 @@
         <span class="font-semibold tracking-tight text-[15px] text-white group-hover:text-[#d1fe17] transition-colors">OhMySkills</span>
       </a>
       <div class="flex items-center gap-2.5 text-xs">
-        <a href="/#download" class="px-3.5 py-1.5 rounded-xl bg-[#d1fe17] hover:bg-[#dfff56] text-[#1a1a1a] font-semibold transition">下载中心</a>
+        <div class="flex items-center rounded-lg p-0.5 text-[11px] font-mono border border-white/10 bg-[#0c0d0e]">
+          <button id="lang-toggle-en" onclick="setChangelogLanguage('en')" class="px-2 py-1 rounded-md text-[#a2a3a5] hover:text-white transition">EN</button>
+          <button id="lang-toggle-zh" onclick="setChangelogLanguage('zh')" class="px-2 py-1 rounded-md text-[#1a1a1a] bg-[#d1fe17] font-bold transition">中文</button>
+        </div>
+        <a href="/#download" data-i18n="changelog_page.download_center" class="px-3.5 py-1.5 rounded-xl bg-[#d1fe17] hover:bg-[#dfff56] text-[#1a1a1a] font-semibold transition">下载中心</a>
         <a href="https://github.com/aquarkgn/ohmyskills/releases" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl border border-white/10 text-[#a2a3a5] hover:text-white transition">GitHub Releases</a>
       </div>
     </div>
@@ -32,75 +39,82 @@
         <i data-lucide="history" class="w-3.5 h-3.5"></i>
         <span>RELEASE EVOLUTION</span>
       </div>
-      <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight text-white">OhMySkills 版本演进</h1>
-      <p class="text-sm text-[#a2a3a5]">追踪跨平台 CLI、Rust 核心引擎与 Tauri 2 桌面端全架构发版记录。</p>
+      <h1 data-i18n="changelog_page.title" class="text-3xl sm:text-4xl font-semibold tracking-tight text-white">OhMySkills 版本演进</h1>
+      <p data-i18n="changelog_page.subtitle" class="text-sm text-[#a2a3a5]">追踪跨平台 CLI、Rust 核心引擎与 Tauri 2 桌面端全架构发版记录。</p>
     </section>
 
-    <section id="changelog-timeline" class="space-y-5">
-      <article class="rounded-2xl bg-[#0c0d0e] border border-white/[0.08] p-6 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.075] pb-4">
-          <div class="flex items-center gap-2.5">
-            <span class="px-2.5 py-0.5 text-xs font-mono font-semibold rounded-full bg-[#d1fe17] text-[#1a1a1a]">v0.2.0</span>
-            <h2 class="text-base font-semibold text-white">Unified Rust CLI, Core Engine &amp; Tauri 2 Desktop</h2>
-          </div>
-          <span class="text-xs font-mono text-[#6e6f71]">2026-11-09</span>
-        </div>
-        <ul class="space-y-2 text-xs text-[#a2a3a5] list-disc list-inside leading-relaxed">
-          <li>发布统一 Rust CLI (<code class="text-[#f7f7f8]">ohmyskills</code>)、核心引擎 (<code class="text-[#f7f7f8]">ohmyskills-core</code>) 与 Tauri 2 桌面端 (<code class="text-[#f7f7f8]">OhMySkills</code>)。</li>
-          <li>建立全架构自动化 Release 发布矩阵：支持 macOS (Universal / arm64 / x64)、Windows (x64 / ARM64 NSIS, MSI, Portable)、Linux (x86_64 / aarch64 AppImage, deb, rpm) 及 CLI 二进制归档。</li>
-          <li>内置 <code class="text-[#f7f7f8]">SHA256SUMS.txt</code> 校验与更新清单，支持桌面端自动检测新版与跳过版本提示。</li>
-        </ul>
-      </article>
-    </section>
+    <section id="changelog-timeline" class="space-y-5"></section>
   </main>
 
   <footer class="border-t border-white/[0.075] py-8 text-center text-xs text-[#6e6f71]">
     <div class="max-w-4xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-      <span>&copy; 2026 OhMySkills. Open Source under BSL 1.1.</span>
-      <a href="/" class="text-[#a2a3a5] hover:text-white transition">返回首页</a>
+      <span data-i18n="footer.copyright">&copy; 2026 OhMySkills. Open Source under BSL 1.1.</span>
+      <a href="/" data-i18n="changelog_page.back_home" class="text-[#a2a3a5] hover:text-white transition">返回首页</a>
     </div>
   </footer>
 
   <script>
-    async function loadChangelogReleases() {
+    function renderChangelogTimeline(releases) {
       const container = document.getElementById('changelog-timeline');
-      if (!container) return;
-      try {
-        const resp = await fetch('https://api.github.com/repos/aquarkgn/ohmyskills/releases?per_page=10', {
-          headers: { Accept: 'application/vnd.github+json' }
-        });
-        if (!resp.ok) return;
-        const releases = await resp.json();
-        if (!Array.isArray(releases) || releases.length === 0) return;
-
-        container.innerHTML = releases.map((rel, idx) => {
-          const tag = String(rel.tag_name || rel.name || 'v0.2.0');
-          const dateStr = rel.published_at ? String(rel.published_at).slice(0, 10) : '';
-          const body = String(rel.body || '').trim() || 'Multi-architecture CLI & Desktop release.';
-          const items = body.split('\n').map((l) => l.replace(/^[-*]\s*/, '').trim()).filter(Boolean);
-          const assetCount = Array.isArray(rel.assets) ? rel.assets.length : 0;
-          return `
-            <article class="rounded-2xl bg-[#0c0d0e] border border-white/[0.08] p-6 space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.075] pb-4">
-                <div class="flex items-center gap-2.5">
-                  <span class="px-2.5 py-0.5 text-xs font-mono font-semibold rounded-full ${idx === 0 ? 'bg-[#d1fe17] text-[#1a1a1a]' : 'bg-white/10 text-white'}">${tag}</span>
-                  <a href="${rel.html_url}" target="_blank" rel="noopener" class="text-base font-semibold text-white hover:text-[#d1fe17] transition">${rel.name || tag}</a>
-                </div>
-                <div class="flex items-center gap-3 text-xs font-mono text-[#6e6f71]">
-                  ${assetCount ? `<span>${assetCount} assets</span>` : ''}
-                  <span>${dateStr}</span>
-                </div>
+      if (!container || !Array.isArray(releases) || releases.length === 0) return;
+      container.innerHTML = releases.map((rel, idx) => {
+        const tag = String(rel.tag_name || rel.name || 'v0.3.2');
+        const dateStr = rel.published_at ? String(rel.published_at).slice(0, 10) : '';
+        const body = String(rel.body || '').trim() || 'Multi-architecture CLI & Desktop release.';
+        const formatMdLine = (rawLine) => {
+          let s = rawLine.replace(/^\s*(?:[-*+]|#{1,4})\s+/, '').trim();
+          if (!s) return '';
+          s = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          s = s.replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-white/[0.06] text-white/90 font-mono text-[11px]">$1</code>');
+          s = s.replace(/\*\*([^*]+)\*\*/g, '<strong class="text-white font-semibold">$1</strong>');
+          s = s.replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener" class="text-[#d1fe17] hover:underline break-all">$1</a>');
+          s = s.replace(/(^|[\s:：(（])(https:\/\/[^\s<)"']+)/g, '$1<a href="$2" target="_blank" rel="noopener" class="text-[#d1fe17] hover:underline break-all">$2</a>');
+          return s;
+        };
+        const items = body.split('\n').map(formatMdLine).filter(Boolean);
+        const assetCount = Array.isArray(rel.assets) ? rel.assets.length : 0;
+        const href = rel.html_url || `https://github.com/aquarkgn/ohmyskills/releases/tag/${tag}`;
+        return `
+          <article class="rounded-2xl bg-[#0c0d0e] border border-white/[0.08] p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.075] pb-4">
+              <div class="flex items-center gap-2.5">
+                <span class="px-2.5 py-0.5 text-xs font-mono font-semibold rounded-full ${idx === 0 ? 'bg-[#d1fe17] text-[#1a1a1a]' : 'bg-white/10 text-white'}">${tag}</span>
+                <a href="${href}" target="_blank" rel="noopener" class="text-base font-semibold text-white hover:text-[#d1fe17] transition">${rel.name || tag}</a>
               </div>
-              <ul class="space-y-2 text-xs text-[#a2a3a5] list-disc list-inside leading-relaxed">
-                ${items.map((line) => `<li>${line.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</li>`).join('')}
-              </ul>
-            </article>
-          `;
-        }).join('');
-      } catch (e) {}
+              <div class="flex items-center gap-3 text-xs font-mono text-[#6e6f71]">
+                ${assetCount ? `<span>${assetCount} assets</span>` : ''}
+                <span>${dateStr}</span>
+              </div>
+            </div>
+            <ul class="space-y-2 text-xs text-[#a2a3a5] list-disc list-inside leading-relaxed break-words">
+              ${items.map((line) => `<li class="break-words">${line}</li>`).join('')}
+            </ul>
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function loadChangelogReleases() {
+      const fb = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK) || null;
+      if (fb && Array.isArray(fb.releases)) {
+        renderChangelogTimeline(fb.releases);
+      }
+      if (typeof EngineBridge !== 'undefined' && typeof EngineBridge.fetchReleaseHistory === 'function') {
+        try {
+          const releases = await EngineBridge.fetchReleaseHistory('aquarkgn/ohmyskills', 12);
+          if (Array.isArray(releases) && releases.length > 0) {
+            renderChangelogTimeline(releases);
+          }
+        } catch (_) {}
+      }
+    }
+
+    function setChangelogLanguage(lang) {
+      if (typeof I18n !== 'undefined' && I18n.setLanguage) I18n.setLanguage(lang);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      if (typeof I18n !== 'undefined' && I18n.init) I18n.init();
       if (window.lucide) lucide.createIcons();
       loadChangelogReleases();
     });
