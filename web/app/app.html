@@ -1288,12 +1288,12 @@
 
       <!-- SECTION: UNIFIED SEARCH & MULTI-DIMENSION FILTER WORKBENCH -->
       <section class="space-y-4">
-        <div class="prism-glass-card p-4 space-y-3.5">
-          <!-- Row 1: Primary Search Bar + Sort + Count + Reset -->
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="prism-glass-card p-3.5 sm:p-4 space-y-3 relative z-20">
+          <!-- Row 1: Primary Search Bar + AI助手应用 Dropdown + Sort + Custom Scan Dirs + Reset -->
+          <div class="flex flex-col xl:flex-row xl:items-center gap-2.5">
             <div class="relative flex-1 min-w-0">
               <i data-lucide="search" class="w-4 h-4 opacity-50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-              <input type="text" id="skillSearchInput" oninput="handleSkillSearch(this.value)" placeholder="搜索技能名称、触发词、描述、提示词或所属编辑器..." class="w-full prism-glass-inner rounded-xl pl-10 pr-20 py-2.5 text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border border-white/20 dark:border-slate-700/70" style="background: var(--surface-subtle); color: var(--ink-primary);">
+              <input type="text" id="skillSearchInput" oninput="handleSkillSearch(this.value)" placeholder="搜索技能名称、触发词、描述、提示词或 AI 助手应用..." class="w-full prism-glass-inner rounded-xl pl-10 pr-20 py-2 text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border border-white/20 dark:border-slate-700/70" style="background: var(--surface-subtle); color: var(--ink-primary);">
               <div class="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center space-x-1.5">
                 <button id="skillSearchClearBtn" onclick="clearSkillSearch()" title="清空搜索" class="hidden p-1 rounded-md opacity-60 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition">
                   <i data-lucide="x" class="w-3.5 h-3.5"></i>
@@ -1303,10 +1303,8 @@
             </div>
 
             <div class="flex items-center flex-wrap gap-2 flex-shrink-0">
-              <div class="flex items-center space-x-2">
-                <span class="text-xs font-semibold opacity-75">已纳管</span>
-                <span id="filtered-skills-count" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">共 0 项</span>
-              </div>
+              <!-- AI助手应用 Dropdown Container (populated by AnalyticsEngine.renderSkillEditorFilterBar) -->
+              <div id="skillEditorFilterBar" class="relative"></div>
 
               <select id="skillSortSelect" onchange="handleSkillSort(this.value)" class="prism-glass-inner rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border border-white/20 dark:border-slate-700/70" style="background: var(--surface-subtle); color: var(--ink-primary);">
                 <option value="calls_desc">调用次数降序</option>
@@ -1314,32 +1312,26 @@
                 <option value="name_asc">技能名称 (A-Z)</option>
               </select>
 
+              <button id="customScanDirsBtn" onclick="openCustomScanDirsModal()" title="配置自定义技能扫描目录" class="prism-glass-inner px-3 py-2 rounded-xl text-xs font-medium border border-white/20 dark:border-slate-700/70 hover:border-emerald-500/40 transition flex items-center space-x-1.5" style="background: var(--surface-subtle); color: var(--ink-primary);">
+                <i data-lucide="folder-plus" class="w-3.5 h-3.5 text-emerald-500"></i>
+                <span>扫描目录</span>
+                <span id="customScanDirsBadge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">0</span>
+              </button>
+
               <button id="skillFilterResetBtn" onclick="resetSkillFilters()" class="hidden px-2.5 py-2 rounded-xl text-xs font-medium border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300 hover:bg-amber-500/20 transition flex items-center space-x-1">
                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                <span>重置条件</span>
+                <span>重置</span>
               </button>
             </div>
           </div>
 
-          <!-- Row 2: Editor Recognition & Environment Filter Bar -->
-          <div class="pt-2.5 border-t space-y-2" style="border-color: var(--border-subtle);">
-            <div class="flex items-start gap-2.5">
-              <span class="text-[11px] font-mono opacity-65 flex items-center space-x-1 pt-1.5 flex-shrink-0">
-                <i data-lucide="cpu" class="w-3.5 h-3.5 text-sky-500"></i>
-                <span>编辑器识别:</span>
-              </span>
-              <div id="skillEditorFilterBar" class="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
-                <!-- Dynamically populated by AnalyticsEngine.renderSkillEditorFilterBar() -->
-              </div>
-            </div>
-            <!-- Compact Selected Editor Status Strip (shown when a specific editor is selected) -->
-            <div id="skillEditorMetaStrip" class="hidden"></div>
-          </div>
+          <!-- Compact Selected AI Assistant Status Strip (shown when a specific assistant is selected) -->
+          <div id="skillEditorMetaStrip" class="hidden"></div>
 
-          <!-- Row 3: Source Type & Domain Filters -->
-          <div class="pt-2.5 border-t space-y-2.5" style="border-color: var(--border-subtle);">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div class="flex items-center flex-wrap gap-1.5 text-xs" id="skillTypeFilterGroup">
+          <!-- Row 2: Compact Source + Domain Filters + Bilingual + Managed Count -->
+          <div class="pt-2.5 border-t flex flex-col xl:flex-row xl:items-center justify-between gap-2.5" style="border-color: var(--border-subtle);">
+            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+              <div class="flex items-center flex-wrap gap-1" id="skillTypeFilterGroup">
                 <span class="text-[11px] opacity-65 font-mono mr-1">来源:</span>
                 <button onclick="setSkillTypeFilter('all')" data-type="all" class="type-filter-btn active px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition text-xs">全部</button>
                 <button onclick="setSkillTypeFilter('builtin')" data-type="builtin" class="type-filter-btn px-2.5 py-1 rounded-lg font-medium bg-dark-950 text-purple-300 hover:text-white border border-dark-800 transition flex items-center space-x-1 text-xs">
@@ -1352,21 +1344,29 @@
                 </button>
               </div>
 
-              <div class="text-[11px] text-cyan-600 dark:text-cyan-300/90 font-mono flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border border-cyan-500/25 bg-cyan-500/10 self-start sm:self-auto">
-                <i data-lucide="languages" class="w-3.5 h-3.5 text-cyan-500 dark:text-cyan-400"></i>
-                <span>双语对照模式</span>
+              <span class="hidden sm:inline-block h-4 w-px mx-1.5 opacity-25" style="background: var(--ink-secondary);"></span>
+
+              <div class="flex flex-wrap items-center gap-1" id="domainFilterTabs">
+                <span class="text-[11px] opacity-65 font-mono mr-1">领域:</span>
+                <button onclick="setDomainFilter('all')" data-domain="all" class="domain-tab-btn active px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition">全部领域</button>
+                <button onclick="setDomainFilter('governance')" data-domain="governance" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">治理与开发底座</button>
+                <button onclick="setDomainFilter('dingtalk')" data-domain="dingtalk" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">钉钉企业协同</button>
+                <button onclick="setDomainFilter('gstack')" data-domain="gstack" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">研发质量工作流</button>
+                <button onclick="setDomainFilter('platform')" data-domain="platform" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">企业平台与服务</button>
+                <button onclick="setDomainFilter('hardware')" data-domain="hardware" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">AI与设备外设</button>
+                <button onclick="setDomainFilter('efficiency')" data-domain="efficiency" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">办公效能与图表</button>
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-1.5 text-xs" id="domainFilterTabs">
-              <span class="text-[11px] opacity-65 font-mono mr-1">领域:</span>
-              <button onclick="setDomainFilter('all')" data-domain="all" class="domain-tab-btn active px-3 py-1.5 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition">全部领域</button>
-              <button onclick="setDomainFilter('governance')" data-domain="governance" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">治理与开发底座</button>
-              <button onclick="setDomainFilter('dingtalk')" data-domain="dingtalk" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">钉钉企业协同</button>
-              <button onclick="setDomainFilter('gstack')" data-domain="gstack" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">研发质量工作流</button>
-              <button onclick="setDomainFilter('platform')" data-domain="platform" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">企业平台与服务</button>
-              <button onclick="setDomainFilter('hardware')" data-domain="hardware" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">AI与设备外设</button>
-              <button onclick="setDomainFilter('efficiency')" data-domain="efficiency" class="domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition">办公效能与图表</button>
+            <div class="flex items-center space-x-2 flex-shrink-0 self-end xl:self-auto">
+              <div class="text-[11px] text-cyan-600 dark:text-cyan-300/90 font-mono flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border border-cyan-500/25 bg-cyan-500/10">
+                <i data-lucide="languages" class="w-3.5 h-3.5 text-cyan-500 dark:text-cyan-400"></i>
+                <span>双语对照模式</span>
+              </div>
+              <div class="flex items-center space-x-1.5">
+                <span class="text-xs font-semibold opacity-75">已纳管</span>
+                <span id="filtered-skills-count" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">共 0 项</span>
+              </div>
             </div>
           </div>
         </div>
@@ -1793,6 +1793,52 @@
     </div>
   </div>
 
+  <!-- MODAL: CUSTOM SCAN DIRECTORIES -->
+  <div id="customScanDirsModal" class="fixed inset-0 z-[123] hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-md" onclick="if (event.target === this) closeCustomScanDirsModal()">
+    <div class="prism-modal-sheet p-6 max-w-xl w-full max-h-[85dvh] overflow-y-auto scroll-contain space-y-4 relative" style="color: var(--ink-primary);">
+      <div class="flex items-center justify-between pb-3 border-b" style="border-color: var(--border-subtle);">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center bg-emerald-500/15 text-emerald-500 border border-emerald-500/25">
+            <i data-lucide="folder-plus" class="w-4.5 h-4.5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold">自定义技能扫描目录</h3>
+            <p class="text-xs" style="color: var(--ink-secondary);">除默认技能冷库外，可追加本机项目或自定义目录（支持 SKILL.md 与 .md）</p>
+          </div>
+        </div>
+        <button onclick="closeCustomScanDirsModal()" class="p-1.5 rounded-lg opacity-70 hover:opacity-100 transition" style="background: var(--surface-subtle);">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <input type="text" id="customScanDirInput" placeholder="输入目录路径，如 ~/Project/my-skills 或 /Users/.../skills" class="flex-1 min-w-0 rounded-xl px-3 py-2 text-xs font-mono border focus:outline-none focus:ring-2 focus:ring-emerald-500/40" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addCustomScanDirFromInput(); }">
+        <button type="button" onclick="browseCustomScanDir()" class="px-3 py-2 rounded-xl text-xs font-medium border hover:border-sky-500/40 transition flex items-center space-x-1 flex-shrink-0" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
+          <i data-lucide="folder-open" class="w-3.5 h-3.5 text-sky-500"></i>
+          <span>浏览</span>
+        </button>
+        <button type="button" onclick="addCustomScanDirFromInput()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-white transition flex-shrink-0">
+          添加
+        </button>
+      </div>
+
+      <div id="customScanDirsList" class="space-y-2 max-h-[260px] overflow-y-auto pr-1">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="pt-3 border-t flex items-center justify-between gap-2" style="border-color: var(--border-subtle);">
+        <span class="text-[11px] opacity-65 font-mono">配置持久化至 ~/.ohmyskills/scan_dirs.json</span>
+        <div class="flex items-center space-x-2">
+          <button type="button" onclick="closeCustomScanDirsModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle);">取消</button>
+          <button type="button" id="saveCustomScanDirsBtn" onclick="saveAndScanCustomDirs()" class="pressable px-4 py-2 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-500 text-white shadow-sm transition flex items-center space-x-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>保存并立即扫描</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: ABOUT, CHECK UPDATES & RELEASE HISTORY -->
   <div id="aboutUpdatesModal" class="fixed inset-0 z-[124] hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-md" onclick="if (event.target === this) closeAboutUpdatesModal()">
     <div class="prism-modal-sheet p-6 max-w-xl w-full max-h-[85dvh] overflow-y-auto scroll-contain space-y-5 relative" style="color: var(--ink-primary);">
@@ -1886,6 +1932,7 @@
         raf = requestAnimationFrame(step);
       }
       return {
+        el: pillEl,
         glideTo(nextY) {
           target = nextY;
           if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -1902,7 +1949,7 @@
     const sidebarDropletCtrl = sidebarPillEl ? createWaterDropletPill(sidebarPillEl) : null;
 
     function syncSidebarDroplet(btnEl) {
-      if (!sidebarDropletCtrl || !btnEl) return;
+      if (!sidebarDropletCtrl || !sidebarDropletCtrl.el || !btnEl) return;
       const shell = document.getElementById('sidebarNavShell');
       if (!shell) return;
       if (!shell.contains(btnEl)) {

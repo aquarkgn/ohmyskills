@@ -54,6 +54,19 @@ const Toast = {
   }
 };
 
+function refreshIcons(rootEl) {
+  if (typeof window === 'undefined' || !window.lucide) return;
+  try {
+    if (rootEl && rootEl.nodeType === 1) {
+      window.lucide.createIcons({ root: rootEl });
+    } else {
+      window.lucide.createIcons();
+    }
+  } catch (e) {
+    window.lucide.createIcons();
+  }
+}
+
 const AnalyticsEngine = (() => {
   // Raw Data State
   let rawRegistry = { total: 0, skills: {}, domains: {} };
@@ -70,6 +83,9 @@ const AnalyticsEngine = (() => {
   let currentDomain = "all";
   let skillTypeFilter = "all"; // "all" | "builtin" | "custom"
   let skillEditorFilter = "all"; // "all" | "antigravity" | "claude" | "codex" | ...
+  let aiDropdownOpen = false;
+  let aiDropdownQuery = "";
+  let aiDropdownTab = "all"; // "all" | "detected" | "global" | "cn"
   let showMoreSkillEditors = false;
   let skillSearch = "";
   let skillSort = "calls_desc"; // "calls_desc" | "last_used" | "name_asc"
@@ -89,19 +105,6 @@ const AnalyticsEngine = (() => {
 
   // Fallback skill metadata registry for editor-only or stats-only skills
   const _skillFallbackStore = new Map();
-
-  function refreshIcons(rootEl) {
-    if (typeof window === 'undefined' || !window.lucide) return;
-    try {
-      if (rootEl && rootEl.nodeType === 1) {
-        window.lucide.createIcons({ root: rootEl });
-      } else {
-        window.lucide.createIcons();
-      }
-    } catch (e) {
-      window.lucide.createIcons();
-    }
-  }
 
   function scrollWorkspaceTop() {
     const scroller = document.querySelector('.scroll-contain');
@@ -211,8 +214,21 @@ const AnalyticsEngine = (() => {
         scrollWorkspaceTop();
       } else if (type === 'selectSkillEditor') {
         skillEditorFilter = payload.editor || "all";
+        aiDropdownOpen = false;
         skillsPage = 1;
         renderSkillsFusedCards();
+      } else if (type === 'toggleAiDropdown') {
+        aiDropdownOpen = !aiDropdownOpen;
+        renderSkillEditorFilterBar();
+        if (aiDropdownOpen) {
+          setTimeout(() => {
+            const inp = document.getElementById("aiAssistantSearchInput");
+            if (inp) inp.focus();
+          }, 20);
+        }
+      } else if (type === 'setAiDropdownTab') {
+        aiDropdownTab = payload.tab || "all";
+        renderAiDropdownList();
       } else if (type === 'toggleMoreSkillEditors') {
         showMoreSkillEditors = !showMoreSkillEditors;
         renderSkillEditorFilterBar();
@@ -667,7 +683,9 @@ const AnalyticsEngine = (() => {
     switchTab(currentTab, true);
     if (typeof window !== 'undefined') {
       setTimeout(() => {
-        initUpdateChecker();
+        if (typeof window.initUpdateChecker === 'function') {
+          window.initUpdateChecker();
+        }
       }, 1500);
     }
   }
@@ -1342,70 +1360,204 @@ const AnalyticsEngine = (() => {
   }
 
   /**
-   * Render unified Editor Recognition Filter Bar inside Skills Catalog
+   * Build unified, deduplicated AI assistant platform catalog for dropdown
+   */
+  function getAiAssistantCatalogItems() {
+    const map = (typeof EDITORS_BILINGUAL_MAP !== 'undefined' && EDITORS_BILINGUAL_MAP) || {};
+    const canonicalIds = Object.keys(map);
+    const detectedIds = (detectedEditors || []).map(e => e.id).filter(Boolean);
+    const allIds = Array.from(new Set([...canonicalIds, ...detectedIds]))
+      .filter(id => id !== "vscode"); // vscode is merged into copilot ("VS Code / Copilot")
+    const editorStats = rawAnalytics.editor_stats || {};
+
+    return allIds.map(id => {
+      const meta = (typeof getEditorMeta === 'function') ? getEditorMeta(id) : { id, zh: id, en: id, vendor: "", region: "global" };
+      const calls = editorStats[id]?.total_calls || 0;
+      const detected = isEditorDetected(id);
+      const hasBuiltins = typeof EDITORS_BUILTIN_SKILLS !== 'undefined' && Array.isArray(EDITORS_BUILTIN_SKILLS[id]) && EDITORS_BUILTIN_SKILLS[id].length > 0;
+      return {
+        id,
+        zh: meta.zh || id,
+        en: meta.en || id,
+        vendor: meta.vendor || "",
+        region: meta.region || "global",
+        calls,
+        detected,
+        hasBuiltins
+      };
+    }).sort((a, b) => (Number(b.detected) - Number(a.detected)) || (b.calls - a.calls) || a.en.localeCompare(b.en));
+  }
+
+  function renderAiDropdownList() {
+    const listEl = document.getElementById("aiAssistantDropdownList");
+    const tabsEl = document.getElementById("aiAssistantDropdownTabs");
+    if (!listEl) return;
+
+    const items = getAiAssistantCatalogItems();
+    const totalCount = rawAnalytics.total_invocations || Object.keys(fusedSkillsMap).length;
+    const q = (aiDropdownQuery || "").trim().toLowerCase();
+
+    if (tabsEl) {
+      const tabDefs = [
+        { id: "all", label: `全部 (${items.length})` },
+        { id: "detected", label: `已探测 (${items.filter(i => i.detected).length})` },
+        { id: "global", label: `国际 (${items.filter(i => i.region !== "cn").length})` },
+        { id: "cn", label: `国产 (${items.filter(i => i.region === "cn").length})` }
+      ];
+      tabsEl.innerHTML = tabDefs.map(t => {
+        const active = aiDropdownTab === t.id;
+        const act = registerAction('setAiDropdownTab', { tab: t.id });
+        return `<button type="button" data-oms-action="${act}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${active ? 'bg-emerald-500 text-white font-bold shadow-sm' : 'opacity-75 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10'}">${escapeHtml(t.label)}</button>`;
+      }).join("");
+    }
+
+    const filtered = items.filter(item => {
+      if (aiDropdownTab === "detected" && !item.detected) return false;
+      if (aiDropdownTab === "global" && item.region === "cn") return false;
+      if (aiDropdownTab === "cn" && item.region !== "cn") return false;
+      if (!q) return true;
+      return item.id.toLowerCase().includes(q) ||
+        item.zh.toLowerCase().includes(q) ||
+        item.en.toLowerCase().includes(q) ||
+        item.vendor.toLowerCase().includes(q);
+    });
+
+    const allAct = registerAction('selectSkillEditor', { editor: "all" });
+    const allActive = skillEditorFilter === "all";
+    let html = "";
+    if (!q && aiDropdownTab === "all") {
+      html += `
+        <button type="button" data-oms-action="${allAct}" class="col-span-1 sm:col-span-2 w-full px-3 py-2 rounded-xl text-left transition flex items-center justify-between border ${allActive ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-300 font-bold' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/10'}">
+          <div class="flex items-center space-x-2.5 min-w-0">
+            <span class="w-6 h-6 rounded-lg bg-emerald-500/15 flex items-center justify-center flex-shrink-0">
+              <i data-lucide="layers" class="w-3.5 h-3.5 text-emerald-500"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold truncate">全部 AI 助手应用</div>
+              <div class="text-[10px] opacity-60 truncate">All AI Assistant Platforms</div>
+            </div>
+          </div>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">${totalCount}</span>
+        </button>
+      `;
+    }
+
+    if (filtered.length === 0) {
+      html += `<div class="col-span-1 sm:col-span-2 py-6 text-center text-xs opacity-60">未找到匹配的 AI 助手应用</div>`;
+    } else {
+      html += filtered.map(item => {
+        const active = skillEditorFilter === item.id;
+        const iconSvg = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(item.id, "w-5 h-5") : "";
+        const sub = item.zh !== item.en ? item.en : (item.vendor || item.id);
+        const dot = item.detected
+          ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" title="已探测到本机环境"></span>`
+          : "";
+        const cnTag = item.region === "cn"
+          ? `<span class="px-1 py-0.2 rounded text-[9px] font-mono bg-rose-500/10 text-rose-500 border border-rose-500/20 flex-shrink-0">CN</span>`
+          : "";
+        const act = registerAction('selectSkillEditor', { editor: item.id });
+        return `
+          <button type="button" data-oms-action="${act}" class="w-full px-2.5 py-2 rounded-xl text-left transition flex items-center justify-between gap-2 border ${active ? 'bg-emerald-500/15 border-emerald-500/45 shadow-sm' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/10'}">
+            <div class="flex items-center space-x-2 min-w-0">
+              <span class="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 border" style="border-color: var(--border-subtle); background: var(--surface-card);">${iconSvg}</span>
+              <div class="min-w-0">
+                <div class="flex items-center space-x-1 min-w-0">
+                  <span class="text-xs font-semibold truncate">${escapeHtml(item.zh)}</span>
+                  ${dot}
+                  ${cnTag}
+                </div>
+                <div class="text-[10px] opacity-60 truncate">${escapeHtml(sub)}</div>
+              </div>
+            </div>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded ${item.calls > 0 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'opacity-45'} flex-shrink-0">${item.calls}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    listEl.innerHTML = html;
+    refreshIcons(listEl);
+  }
+
+  /**
+   * Render styled AI助手应用 Dropdown inside Skills Catalog
    */
   function renderSkillEditorFilterBar() {
     const bar = document.getElementById("skillEditorFilterBar");
     if (!bar) return;
 
-    const baseVendors = ["antigravity", "claude", "codex", "cursor", "qoder", "copilot", "windsurf", "trae", "zed", "cline", "devin", "kiro", "vscode"];
-    const detectedIds = (detectedEditors || []).map(e => e.id).filter(Boolean);
-    const allVendors = Array.from(new Set([...baseVendors, ...detectedIds]));
-    const editorStats = rawAnalytics.editor_stats || {};
+    const totalCount = rawAnalytics.total_invocations || Object.keys(fusedSkillsMap).length;
+    const isAll = !skillEditorFilter || skillEditorFilter === "all";
+    const activeMeta = !isAll && typeof getEditorMeta === 'function' ? getEditorMeta(skillEditorFilter) : null;
+    const activeLabel = isAll
+      ? "全部 AI 助手"
+      : (activeMeta ? (activeMeta.zh !== activeMeta.en ? `${activeMeta.zh} · ${activeMeta.en}` : activeMeta.zh) : getEditorDisplayName(skillEditorFilter));
+    const activeCount = isAll
+      ? totalCount
+      : ((rawAnalytics.editor_stats && rawAnalytics.editor_stats[skillEditorFilter]?.total_calls) || 0);
+    const activeIcon = isAll
+      ? `<i data-lucide="cpu" class="w-4 h-4 text-sky-500 flex-shrink-0"></i>`
+      : (typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(skillEditorFilter, "w-4 h-4") : "");
 
-    const activeVendors = [];
-    const inactiveVendors = [];
-    allVendors.forEach(ed => {
-      const calls = editorStats[ed]?.total_calls || 0;
-      const detected = isEditorDetected(ed);
-      const hasBuiltins = typeof EDITORS_BUILTIN_SKILLS !== 'undefined' && Array.isArray(EDITORS_BUILTIN_SKILLS[ed]) && EDITORS_BUILTIN_SKILLS[ed].length > 0;
-      if (calls > 0 || detected || hasBuiltins) {
-        activeVendors.push({ id: ed, calls, detected });
-      } else {
-        inactiveVendors.push({ id: ed, calls: 0, detected: false });
-      }
-    });
+    const toggleAct = registerAction('toggleAiDropdown', {});
+    const clearAct = registerAction('selectSkillEditor', { editor: "all" });
 
-    activeVendors.sort((a, b) => (Number(b.detected) - Number(a.detected)) || (b.calls - a.calls));
-
-    const buildPill = (ed, count, detected = false, dimmed = false) => {
-      const active = skillEditorFilter === ed;
-      const iconSvg = ed === "all"
-        ? `<i data-lucide="layers" class="w-3.5 h-3.5 flex-shrink-0 ${active ? 'text-white' : 'text-emerald-500'}"></i>`
-        : (typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(ed, "w-3.5 h-3.5") : "");
-      const label = ed === "all" ? "全部编辑器" : (typeof getEditorDisplayName === 'function' ? getEditorDisplayName(ed) : ed);
-      const dot = (ed !== "all" && detected)
-        ? `<span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-white' : 'bg-emerald-400'} flex-shrink-0" title="已探测到本机环境"></span>`
-        : "";
-      const act = registerAction('selectSkillEditor', { editor: ed });
-      return `
-        <button data-oms-action="${act}" class="px-2.5 py-1 rounded-lg text-xs font-medium transition flex items-center space-x-1.5 ${active ? 'bg-brand-600 text-white font-bold shadow-sm' : 'prism-glass-inner hover:bg-black/5 dark:hover:bg-white/10 border border-white/15 dark:border-slate-700/70'} ${dimmed && !active ? 'opacity-60 hover:opacity-100' : ''}" style="${active ? '' : 'background: var(--surface-subtle); color: var(--ink-primary);'}">
-          ${iconSvg}
-          ${dot}
-          <span>${escapeHtml(label)}</span>
-          <span class="text-[10px] font-mono px-1.5 py-0.2 rounded ${active ? 'bg-black/20 text-white' : 'opacity-65'}">${count}</span>
+    bar.innerHTML = `
+      <div class="relative inline-flex items-center">
+        <button type="button" id="aiAssistantDropdownTrigger" data-oms-action="${toggleAct}" class="prism-glass-inner rounded-xl px-3 py-2 text-xs font-medium border transition flex items-center space-x-2 max-w-[260px] ${!isAll ? 'border-emerald-500/45 ring-1 ring-emerald-500/25' : 'border-white/20 dark:border-slate-700/70 hover:border-sky-500/40'}" style="background: var(--surface-subtle); color: var(--ink-primary);">
+          <span class="text-[11px] opacity-60 flex-shrink-0">AI助手应用:</span>
+          ${activeIcon}
+          <span class="truncate font-semibold">${escapeHtml(activeLabel)}</span>
+          <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-black/10 dark:bg-white/10 opacity-80 flex-shrink-0">${activeCount}</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-60 flex-shrink-0 transition-transform ${aiDropdownOpen ? 'rotate-180' : ''}"></i>
         </button>
-      `;
-    };
+        ${!isAll ? `<button type="button" data-oms-action="${clearAct}" title="清除 AI 助手筛选" class="ml-1 p-1.5 rounded-lg opacity-65 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
+      </div>
+      ${aiDropdownOpen ? `
+        <div id="aiAssistantDropdownPanel" class="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 w-[340px] sm:w-[460px] z-50 rounded-2xl border shadow-2xl backdrop-blur-2xl overflow-hidden" style="background: var(--surface-card); border-color: var(--border-subtle); color: var(--ink-primary);">
+          <div class="p-2.5 border-b space-y-2" style="border-color: var(--border-subtle);">
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 opacity-50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input type="text" id="aiAssistantSearchInput" value="${escapeHtml(aiDropdownQuery)}" placeholder="搜索 AI 助手应用 / 厂商 / English..." class="w-full rounded-xl pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" />
+            </div>
+            <div id="aiAssistantDropdownTabs" class="flex items-center flex-wrap gap-1"></div>
+          </div>
+          <div id="aiAssistantDropdownList" class="max-h-[320px] overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1 p-2"></div>
+        </div>
+      ` : ''}
+    `;
 
-    let html = buildPill("all", rawAnalytics.total_invocations || Object.keys(fusedSkillsMap).length, false, false);
-    html += activeVendors.map(v => buildPill(v.id, v.calls, v.detected, false)).join("");
+    refreshIcons(bar);
 
-    if (inactiveVendors.length > 0) {
-      const toggleAct = registerAction('toggleMoreSkillEditors', {});
-      html += `
-        <button data-oms-action="${toggleAct}" class="px-2.5 py-1 rounded-lg text-[11px] font-mono opacity-75 hover:opacity-100 border border-dashed transition flex items-center space-x-1" style="border-color: var(--border-subtle); color: var(--ink-secondary);">
-          <span>${showMoreSkillEditors ? '收起其他环境' : `更多支持 (${inactiveVendors.length})`}</span>
-          <i data-lucide="${showMoreSkillEditors ? 'chevron-up' : 'chevron-down'}" class="w-3 h-3"></i>
-        </button>
-      `;
-      if (showMoreSkillEditors) {
-        html += inactiveVendors.map(v => buildPill(v.id, 0, false, true)).join("");
+    if (aiDropdownOpen) {
+      renderAiDropdownList();
+      const searchInp = document.getElementById("aiAssistantSearchInput");
+      if (searchInp) {
+        searchInp.addEventListener("input", (ev) => {
+          aiDropdownQuery = ev.target.value || "";
+          renderAiDropdownList();
+        });
       }
     }
+  }
 
-    bar.innerHTML = html;
-    refreshIcons(bar);
+  // Close AI助手应用 dropdown when clicking outside or pressing Escape
+  if (typeof document !== 'undefined' && !window.__omsAiDropdownListenersBound) {
+    window.__omsAiDropdownListenersBound = true;
+    document.addEventListener("click", (e) => {
+      if (!aiDropdownOpen) return;
+      const bar = document.getElementById("skillEditorFilterBar");
+      if (bar && !bar.contains(e.target)) {
+        aiDropdownOpen = false;
+        renderSkillEditorFilterBar();
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && aiDropdownOpen) {
+        aiDropdownOpen = false;
+        renderSkillEditorFilterBar();
+      }
+    });
   }
 
   /**
@@ -2345,6 +2497,30 @@ function resetSkillFilters() {
   AnalyticsEngine.resetSkillFilters();
 }
 
+function setSessionEditorFilter(ed) {
+  AnalyticsEngine.setSessionEditorFilter(ed);
+}
+
+function setSessionSkillFilter(skill) {
+  AnalyticsEngine.setSessionSkillFilter(skill);
+}
+
+function setSessionViewMode(mode) {
+  AnalyticsEngine.setSessionViewMode(mode);
+}
+
+function setSessionAssocFilter(assoc) {
+  AnalyticsEngine.setSessionAssocFilter(assoc);
+}
+
+function toggleHasResponseFilter() {
+  AnalyticsEngine.toggleHasResponseFilter();
+}
+
+function closeSessionPage() {
+  AnalyticsEngine.closeSessionPage();
+}
+
 let _sessionSearchTimer = null;
 function handleSessionPromptSearch(val) {
   const clearBtn = document.getElementById("sessionSearchClearBtn");
@@ -3018,12 +3194,154 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     AnalyticsEngine.init();
   });
 
+  // =========================================================================
+  // CUSTOM SCAN DIRECTORIES MODAL
+  // =========================================================================
+  let customScanDirsDraft = [];
+
+  async function refreshCustomScanDirsBadge() {
+    const badge = document.getElementById("customScanDirsBadge");
+    if (!badge || typeof Bridge === 'undefined' || typeof Bridge.getCustomScanDirs !== 'function') return;
+    try {
+      const dirs = await Bridge.getCustomScanDirs();
+      const enabledCount = Array.isArray(dirs) ? dirs.filter(d => d && d.enabled !== false).length : 0;
+      if (enabledCount > 0) {
+        badge.textContent = String(enabledCount);
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    } catch {}
+  }
+
+  function renderCustomScanDirsList() {
+    const list = document.getElementById("customScanDirsList");
+    if (!list) return;
+    if (!customScanDirsDraft.length) {
+      list.innerHTML = `<div class="p-5 text-center text-xs opacity-60 rounded-xl border border-dashed" style="border-color: var(--border-subtle);">暂未添加自定义扫描目录，请在上方输入或点击「浏览」选择目录</div>`;
+      return;
+    }
+    list.innerHTML = customScanDirsDraft.map((item, idx) => `
+      <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
+        <label class="flex items-center space-x-2.5 min-w-0 flex-1 cursor-pointer">
+          <input type="checkbox" ${item.enabled !== false ? 'checked' : ''} onchange="toggleCustomScanDir(${idx}, this.checked)" class="rounded border-slate-400 text-emerald-600 focus:ring-emerald-500 flex-shrink-0">
+          <span class="text-xs font-mono truncate ${item.enabled === false ? 'opacity-50 line-through' : ''}" title="${escapeHtml(item.path)}">${escapeHtml(item.path)}</span>
+        </label>
+        <button type="button" onclick="removeCustomScanDir(${idx})" title="移除此目录" class="p-1 rounded-lg text-rose-500/80 hover:text-rose-500 hover:bg-rose-500/10 transition flex-shrink-0">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    `).join("");
+    refreshIcons(list);
+  }
+
+  async function openCustomScanDirsModal() {
+    const modal = document.getElementById("customScanDirsModal");
+    if (!modal) return;
+    if (typeof Bridge !== 'undefined' && typeof Bridge.getCustomScanDirs === 'function') {
+      try {
+        const dirs = await Bridge.getCustomScanDirs();
+        customScanDirsDraft = Array.isArray(dirs) ? dirs.map(d => ({ ...d })) : [];
+      } catch {
+        customScanDirsDraft = [];
+      }
+    }
+    renderCustomScanDirsList();
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+    refreshIcons(modal);
+  }
+
+  function closeCustomScanDirsModal() {
+    const modal = document.getElementById("customScanDirsModal");
+    if (!modal) return;
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  }
+
+  function addCustomScanDirFromInput() {
+    const inp = document.getElementById("customScanDirInput");
+    if (!inp) return;
+    const val = (inp.value || "").trim();
+    if (!val) return;
+    if (!customScanDirsDraft.some(d => d.path === val)) {
+      customScanDirsDraft.push({ path: val, enabled: true, label: null });
+      renderCustomScanDirsList();
+    }
+    inp.value = "";
+  }
+
+  async function browseCustomScanDir() {
+    if (typeof Bridge === 'undefined' || typeof Bridge.pickScanDirectory !== 'function') return;
+    const picked = await Bridge.pickScanDirectory();
+    if (picked) {
+      const inp = document.getElementById("customScanDirInput");
+      if (inp) inp.value = picked;
+      addCustomScanDirFromInput();
+    }
+  }
+
+  function toggleCustomScanDir(idx, checked) {
+    if (customScanDirsDraft[idx]) {
+      customScanDirsDraft[idx].enabled = Boolean(checked);
+      renderCustomScanDirsList();
+    }
+  }
+
+  function removeCustomScanDir(idx) {
+    customScanDirsDraft.splice(idx, 1);
+    renderCustomScanDirsList();
+  }
+
+  async function saveAndScanCustomDirs() {
+    const btn = document.getElementById("saveCustomScanDirsBtn");
+    if (btn) btn.disabled = true;
+    try {
+      if (typeof Bridge !== 'undefined' && typeof Bridge.setCustomScanDirs === 'function') {
+        await Bridge.setCustomScanDirs(customScanDirsDraft);
+      }
+      await refreshCustomScanDirsBadge();
+      closeCustomScanDirsModal();
+      if (typeof Toast !== 'undefined' && Toast.show) {
+        Toast.show('已保存自定义扫描目录，正在重新扫描...');
+      }
+      if (typeof Bridge !== 'undefined' && typeof Bridge.runFullScan === 'function' && Bridge.isNative && Bridge.isNative()) {
+        await Bridge.runFullScan();
+        await init();
+      } else if (typeof triggerPrismRefresh === 'function') {
+        triggerPrismRefresh(document.getElementById('sidebarRefreshBtn'));
+      }
+    } catch (err) {
+      console.error('[CustomScanDirs] save failed:', err);
+      if (typeof Toast !== 'undefined' && Toast.show) {
+        Toast.show('保存扫描目录失败: ' + (err.message || err));
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('DOMContentLoaded', () => {
+      refreshCustomScanDirsBadge();
+    });
+  }
+
+  window.openCustomScanDirsModal = openCustomScanDirsModal;
+  window.closeCustomScanDirsModal = closeCustomScanDirsModal;
+  window.addCustomScanDirFromInput = addCustomScanDirFromInput;
+  window.browseCustomScanDir = browseCustomScanDir;
+  window.toggleCustomScanDir = toggleCustomScanDir;
+  window.removeCustomScanDir = removeCustomScanDir;
+  window.saveAndScanCustomDirs = saveAndScanCustomDirs;
+  window.refreshCustomScanDirsBadge = refreshCustomScanDirsBadge;
   window.GUIDE_PROMPT_TEXT = GUIDE_PROMPT_TEXT;
   window.copyGuidePrompt = copyGuidePrompt;
   window.copyGuidePromptAndGo = copyGuidePromptAndGo;
   window.openRegistriesModal = openRegistriesModal;
   window.closeRegistriesModal = closeRegistriesModal;
   window.handleSidebarUpdateClick = handleSidebarUpdateClick;
+  window.initUpdateChecker = initUpdateChecker;
   window.openUpdatePromptModal = openUpdatePromptModal;
   window.closeUpdatePromptModal = closeUpdatePromptModal;
   window.skipDetectedVersion = skipDetectedVersion;
@@ -3039,6 +3357,12 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   window.openResponseInspector = openResponseInspector;
   window.toggleAnswerPreview = toggleAnswerPreview;
   window.handleSessionPromptSearch = handleSessionPromptSearch;
+  window.setSessionEditorFilter = setSessionEditorFilter;
+  window.setSessionSkillFilter = setSessionSkillFilter;
+  window.setSessionViewMode = setSessionViewMode;
+  window.setSessionAssocFilter = setSessionAssocFilter;
+  window.toggleHasResponseFilter = toggleHasResponseFilter;
+  window.closeSessionPage = closeSessionPage;
   window.renderMarkdown = AnalyticsEngine.renderMarkdown;
   window.toggleContentExpansion = AnalyticsEngine.toggleContentExpansion;
 }

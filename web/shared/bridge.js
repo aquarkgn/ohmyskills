@@ -343,6 +343,44 @@
       return this._writeLocalUpdateState(patch);
     },
 
+    async getCustomScanDirs() {
+      if (this.isNative()) {
+        try {
+          return await this._invoke('get_custom_scan_dirs');
+        } catch (err) {
+          console.warn('[EngineBridge] Native get_custom_scan_dirs failed:', err);
+        }
+      }
+      try {
+        const raw = localStorage.getItem('oms_custom_scan_dirs');
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    },
+
+    async setCustomScanDirs(dirs) {
+      const clean = Array.isArray(dirs) ? dirs : [];
+      if (this.isNative()) {
+        return await this._invoke('set_custom_scan_dirs', { dirs: clean });
+      }
+      try {
+        localStorage.setItem('oms_custom_scan_dirs', JSON.stringify(clean));
+      } catch {}
+      return clean;
+    },
+
+    async pickScanDirectory() {
+      if (this.isNative()) {
+        try {
+          return await this._invoke('pick_scan_directory');
+        } catch (err) {
+          console.warn('[EngineBridge] Native pick_scan_directory failed:', err);
+        }
+      }
+      return null;
+    },
+
     async fetchLatestRelease(repo = 'aquarkgn/ohmyskills', timeoutMs = 8000) {
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;

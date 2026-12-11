@@ -256,6 +256,49 @@ fn save_update_check_state(
     Ok(build_update_state_payload(state))
 }
 
+#[tauri::command]
+fn get_custom_scan_dirs() -> Vec<ohmyskills_core::catalog::CustomScanDir> {
+    ohmyskills_core::catalog::load_custom_scan_dirs()
+}
+
+#[tauri::command]
+fn set_custom_scan_dirs(
+    dirs: Vec<ohmyskills_core::catalog::CustomScanDir>,
+) -> Result<Vec<ohmyskills_core::catalog::CustomScanDir>, String> {
+    ohmyskills_core::catalog::save_custom_scan_dirs(&dirs).map_err(|e| e.to_string())?;
+    Ok(ohmyskills_core::catalog::load_custom_scan_dirs())
+}
+
+#[tauri::command]
+async fn pick_scan_directory() -> Result<Option<String>, String> {
+    #[cfg(target_os = "macos")]
+    {
+        let output = tauri::async_runtime::spawn_blocking(|| {
+            std::process::Command::new("osascript")
+                .args([
+                    "-e",
+                    r#"POSIX path of (choose folder with prompt "选择自定义技能扫描目录")"#,
+                ])
+                .output()
+        })
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())?;
+
+        if output.status.success() {
+            let p = String::from_utf8_lossy(&output.stdout).trim().to_string();
+            if !p.is_empty() {
+                return Ok(Some(p.trim_end_matches('/').to_string()));
+            }
+        }
+        return Ok(None);
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        Ok(None)
+    }
+}
+
 pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -272,6 +315,9 @@ pub fn run() {
             get_update_state,
             set_skipped_version,
             save_update_check_state,
+            get_custom_scan_dirs,
+            set_custom_scan_dirs,
+            pick_scan_directory,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

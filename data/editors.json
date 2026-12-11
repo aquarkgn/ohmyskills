@@ -3,7 +3,10 @@
   "editors": [
     {
       "id": "cursor",
-      "aliases": ["cursor-ide", "anysphere-cursor"],
+      "aliases": [
+        "cursor-ide",
+        "anysphere-cursor"
+      ],
       "name": "Cursor",
       "vendor": "Anysphere",
       "product": "Cursor IDE",
@@ -13,16 +16,30 @@
       "default_enabled": true,
       "verified": true,
       "note": "Cursor 全局技能",
-      "detect_markers": ["~/.cursor"],
+      "detect_markers": [
+        "~/.cursor"
+      ],
       "paths": {
-        "macos": ["~/.cursor/skills"],
-        "windows": ["~/.cursor/skills", "%USERPROFILE%/.cursor/skills"],
-        "linux": ["~/.cursor/skills"]
-      }
+        "macos": [
+          "~/.cursor/skills"
+        ],
+        "windows": [
+          "~/.cursor/skills",
+          "%USERPROFILE%/.cursor/skills"
+        ],
+        "linux": [
+          "~/.cursor/skills"
+        ]
+      },
+      "name_zh": "Cursor",
+      "name_en": "Cursor"
     },
     {
       "id": "claude",
-      "aliases": ["claude-code", "claude-desktop"],
+      "aliases": [
+        "claude-code",
+        "claude-desktop"
+      ],
       "name": "Claude",
       "vendor": "Anthropic",
       "product": "Claude Code / Desktop",
@@ -32,16 +49,31 @@
       "default_enabled": true,
       "verified": true,
       "note": "Claude Code 全局技能",
-      "detect_markers": ["~/.claude", "~/Library/Application Support/Claude"],
+      "detect_markers": [
+        "~/.claude",
+        "~/Library/Application Support/Claude"
+      ],
       "paths": {
-        "macos": ["~/.claude/skills"],
-        "windows": ["~/.claude/skills", "%APPDATA%/Claude/skills"],
-        "linux": ["~/.claude/skills"]
-      }
+        "macos": [
+          "~/.claude/skills"
+        ],
+        "windows": [
+          "~/.claude/skills",
+          "%APPDATA%/Claude/skills"
+        ],
+        "linux": [
+          "~/.claude/skills"
+        ]
+      },
+      "name_zh": "Claude",
+      "name_en": "Claude"
     },
     {
       "id": "codex",
-      "aliases": ["openai-codex", "codex-cli"],
+      "aliases": [
+        "openai-codex",
+        "codex-cli"
+      ],
       "name": "Codex",
       "vendor": "OpenAI",
       "product": "OpenAI Codex CLI",
@@ -51,16 +83,29 @@
       "default_enabled": true,
       "verified": true,
       "note": "OpenAI Codex 全局技能",
-      "detect_markers": ["~/.codex"],
+      "detect_markers": [
+        "~/.codex"
+      ],
       "paths": {
-        "macos": ["~/.codex/skills"],
-        "windows": ["~/.codex/skills"],
-        "linux": ["~/.codex/skills"]
-      }
+        "macos": [
+          "~/.codex/skills"
+        ],
+        "windows": [
+          "~/.codex/skills"
+        ],
+        "linux": [
+          "~/.codex/skills"
+        ]
+      },
+      "name_zh": "Codex",
+      "name_en": "Codex"
     },
     {
       "id": "antigravity",
-      "aliases": ["agy", "google-antigravity"],
+      "aliases": [
+        "agy",
+        "google-antigravity"
+      ],
       "name": "Antigravity",
       "vendor": "Google",
       "product": "Google Antigravity",
@@ -70,16 +115,30 @@
       "default_enabled": true,
       "verified": true,
       "note": "Google Antigravity 全局自定义技能",
-      "detect_markers": ["~/.gemini/antigravity", "~/.gemini/config"],
+      "detect_markers": [
+        "~/.gemini/antigravity",
+        "~/.gemini/config"
+      ],
       "paths": {
-        "macos": ["~/.gemini/config/skills"],
-        "windows": ["~/.gemini/config/skills"],
-        "linux": ["~/.gemini/config/skills"]
-      }
+        "macos": [
+          "~/.gemini/config/skills"
+        ],
+        "windows": [
+          "~/.gemini/config/skills"
+        ],
+        "linux": [
+          "~/.gemini/config/skills"
+        ]
+      },
+      "name_zh": "Antigravity",
+      "name_en": "Antigravity"
     },
     {
       "id": "gemini-cli",
-      "aliases": ["gemini_cli", "gemini"],
+      "aliases": [
+        "gemini_cli",
+        "gemini"
+      ],
       "name": "Gemini CLI",
       "vendor": "Google",
       "product": "Gemini CLI",
@@ -89,16 +148,31 @@
       "default_enabled": false,
       "verified": false,
       "note": "Google Gemini CLI 全局技能",
-      "detect_markers": ["~/.gemini/GEMINI.md", "~/.gemini/settings.json"],
+      "detect_markers": [
+        "~/.gemini/GEMINI.md",
+        "~/.gemini/settings.json"
+      ],
       "paths": {
-        "macos": ["~/.gemini/skills"],
-        "windows": ["~/.gemini/skills"],
-        "linux": ["~/.gemini/skills"]
-      }
+        "macos": [
+          "~/.gemini/skills"
+        ],
+        "windows": [
+          "~/.gemini/skills"
+        ],
+        "linux": [
+          "~/.gemini/skills"
+        ]
+      },
+      "name_zh": "Gemini CLI",
+      "name_en": "Gemini CLI"
     },
     {
       "id": "copilot",
-      "aliases": ["github-copilot", "github_copilot", "vscode"],
+      "aliases": [
+        "github-copilot",
+        "github_copilot",
+        "vscode"
+      ],
       "name": "VS Code / Copilot",
       "vendor": "Microsoft / GitHub",
       "product": "GitHub Copilot",
@@ -108,16 +182,30 @@
       "default_enabled": false,
       "verified": true,
       "note": "VS Code / GitHub Copilot 全局技能",
-      "detect_markers": ["~/.copilot", "~/.vscode"],
+      "detect_markers": [
+        "~/.copilot",
+        "~/.vscode"
+      ],
       "paths": {
-        "macos": ["~/.copilot/skills"],
-        "windows": ["~/.copilot/skills"],
-        "linux": ["~/.copilot/skills"]
-      }
+        "macos": [
+          "~/.copilot/skills"
+        ],
+        "windows": [
+          "~/.copilot/skills"
+        ],
+        "linux": [
+          "~/.copilot/skills"
+        ]
+      },
+      "name_zh": "VS Code / Copilot",
+      "name_en": "VS Code / Copilot"
     },
     {
       "id": "deepseek",
-      "aliases": ["deepseek-harness", "agents"],
+      "aliases": [
+        "deepseek-harness",
+        "agents"
+      ],
       "name": "DeepSeek Harness",
       "vendor": "DeepSeek",
       "product": "DeepSeek Harness",
@@ -127,16 +215,28 @@
       "default_enabled": false,
       "verified": true,
       "note": "DeepSeek Harness 全局技能目录",
-      "detect_markers": ["~/.agents"],
+      "detect_markers": [
+        "~/.agents"
+      ],
       "paths": {
-        "macos": ["~/.agents/skills"],
-        "windows": ["~/.agents/skills"],
-        "linux": ["~/.agents/skills"]
-      }
+        "macos": [
+          "~/.agents/skills"
+        ],
+        "windows": [
+          "~/.agents/skills"
+        ],
+        "linux": [
+          "~/.agents/skills"
+        ]
+      },
+      "name_zh": "DeepSeek",
+      "name_en": "DeepSeek Harness"
     },
     {
       "id": "qoder",
-      "aliases": ["qoder-global"],
+      "aliases": [
+        "qoder-global"
+      ],
       "name": "Qoder",
       "vendor": "Alibaba",
       "product": "Qoder IDE (国际版)",
@@ -146,16 +246,28 @@
       "default_enabled": false,
       "verified": true,
       "note": "Qoder 国际版全局技能",
-      "detect_markers": ["~/.qoder"],
+      "detect_markers": [
+        "~/.qoder"
+      ],
       "paths": {
-        "macos": ["~/.qoder/skills"],
-        "windows": ["~/.qoder/skills"],
-        "linux": ["~/.qoder/skills"]
-      }
+        "macos": [
+          "~/.qoder/skills"
+        ],
+        "windows": [
+          "~/.qoder/skills"
+        ],
+        "linux": [
+          "~/.qoder/skills"
+        ]
+      },
+      "name_zh": "Qoder 国际版",
+      "name_en": "Qoder"
     },
     {
       "id": "qoder-cn",
-      "aliases": ["qoder_cn"],
+      "aliases": [
+        "qoder_cn"
+      ],
       "name": "Qoder CN",
       "vendor": "Alibaba",
       "product": "Qoder IDE (国内版)",
@@ -165,16 +277,28 @@
       "default_enabled": false,
       "verified": true,
       "note": "Qoder CN 全局技能",
-      "detect_markers": ["~/.qoder-cn"],
+      "detect_markers": [
+        "~/.qoder-cn"
+      ],
       "paths": {
-        "macos": ["~/.qoder-cn/skills"],
-        "windows": ["~/.qoder-cn/skills"],
-        "linux": ["~/.qoder-cn/skills"]
-      }
+        "macos": [
+          "~/.qoder-cn/skills"
+        ],
+        "windows": [
+          "~/.qoder-cn/skills"
+        ],
+        "linux": [
+          "~/.qoder-cn/skills"
+        ]
+      },
+      "name_zh": "Qoder 国内版",
+      "name_en": "Qoder CN"
     },
     {
       "id": "qwenworkcn",
-      "aliases": ["qwen-work-cn"],
+      "aliases": [
+        "qwen-work-cn"
+      ],
       "name": "QwenWorkCN",
       "vendor": "Alibaba",
       "product": "千问办公",
@@ -184,16 +308,28 @@
       "default_enabled": false,
       "verified": true,
       "note": "千问办公全局技能",
-      "detect_markers": ["~/.qwenworkcn"],
+      "detect_markers": [
+        "~/.qwenworkcn"
+      ],
       "paths": {
-        "macos": ["~/.qwenworkcn/skills"],
-        "windows": ["~/.qwenworkcn/skills"],
-        "linux": ["~/.qwenworkcn/skills"]
-      }
+        "macos": [
+          "~/.qwenworkcn/skills"
+        ],
+        "windows": [
+          "~/.qwenworkcn/skills"
+        ],
+        "linux": [
+          "~/.qwenworkcn/skills"
+        ]
+      },
+      "name_zh": "千问 QwenWork",
+      "name_en": "QwenWork CN"
     },
     {
       "id": "lingma",
-      "aliases": ["tongyi-lingma"],
+      "aliases": [
+        "tongyi-lingma"
+      ],
       "name": "通义灵码",
       "vendor": "Alibaba",
       "product": "Tongyi Lingma",
@@ -203,16 +339,28 @@
       "default_enabled": false,
       "verified": false,
       "note": "通义灵码规则文件",
-      "detect_markers": ["~/.lingma"],
+      "detect_markers": [
+        "~/.lingma"
+      ],
       "paths": {
-        "macos": ["~/.lingma/rules.md"],
-        "windows": ["~/.lingma/rules.md"],
-        "linux": ["~/.lingma/rules.md"]
-      }
+        "macos": [
+          "~/.lingma/rules.md"
+        ],
+        "windows": [
+          "~/.lingma/rules.md"
+        ],
+        "linux": [
+          "~/.lingma/rules.md"
+        ]
+      },
+      "name_zh": "通义灵码",
+      "name_en": "Tongyi Lingma"
     },
     {
       "id": "workbuddy",
-      "aliases": ["work-buddy"],
+      "aliases": [
+        "work-buddy"
+      ],
       "name": "WorkBuddy",
       "vendor": "Tencent",
       "product": "WorkBuddy",
@@ -222,16 +370,28 @@
       "default_enabled": false,
       "verified": true,
       "note": "WorkBuddy 全局技能",
-      "detect_markers": ["~/.workbuddy"],
+      "detect_markers": [
+        "~/.workbuddy"
+      ],
       "paths": {
-        "macos": ["~/.workbuddy/skills"],
-        "windows": ["~/.workbuddy/skills"],
-        "linux": ["~/.workbuddy/skills"]
-      }
+        "macos": [
+          "~/.workbuddy/skills"
+        ],
+        "windows": [
+          "~/.workbuddy/skills"
+        ],
+        "linux": [
+          "~/.workbuddy/skills"
+        ]
+      },
+      "name_zh": "WorkBuddy",
+      "name_en": "WorkBuddy"
     },
     {
       "id": "codebuddy",
-      "aliases": ["codebuddy-global"],
+      "aliases": [
+        "codebuddy-global"
+      ],
       "name": "CodeBuddy",
       "vendor": "Tencent",
       "product": "CodeBuddy (国际版)",
@@ -241,16 +401,28 @@
       "default_enabled": false,
       "verified": true,
       "note": "CodeBuddy 国际版全局技能",
-      "detect_markers": ["~/.codebuddy"],
+      "detect_markers": [
+        "~/.codebuddy"
+      ],
       "paths": {
-        "macos": ["~/.codebuddy/skills"],
-        "windows": ["~/.codebuddy/skills"],
-        "linux": ["~/.codebuddy/skills"]
-      }
+        "macos": [
+          "~/.codebuddy/skills"
+        ],
+        "windows": [
+          "~/.codebuddy/skills"
+        ],
+        "linux": [
+          "~/.codebuddy/skills"
+        ]
+      },
+      "name_zh": "CodeBuddy 国际版",
+      "name_en": "CodeBuddy"
     },
     {
       "id": "codebuddy-cn",
-      "aliases": ["codebuddy_cn"],
+      "aliases": [
+        "codebuddy_cn"
+      ],
       "name": "CodeBuddy CN",
       "vendor": "Tencent",
       "product": "CodeBuddy (国内版)",
@@ -260,16 +432,28 @@
       "default_enabled": false,
       "verified": false,
       "note": "CodeBuddy 国内版全局技能",
-      "detect_markers": ["~/.codebuddy-cn"],
+      "detect_markers": [
+        "~/.codebuddy-cn"
+      ],
       "paths": {
-        "macos": ["~/.codebuddy-cn/skills"],
-        "windows": ["~/.codebuddy-cn/skills"],
-        "linux": ["~/.codebuddy-cn/skills"]
-      }
+        "macos": [
+          "~/.codebuddy-cn/skills"
+        ],
+        "windows": [
+          "~/.codebuddy-cn/skills"
+        ],
+        "linux": [
+          "~/.codebuddy-cn/skills"
+        ]
+      },
+      "name_zh": "CodeBuddy 国内版",
+      "name_en": "CodeBuddy CN"
     },
     {
       "id": "doubao",
-      "aliases": ["doubao-desktop"],
+      "aliases": [
+        "doubao-desktop"
+      ],
       "name": "Doubao",
       "vendor": "ByteDance",
       "product": "豆包桌面端",
@@ -279,16 +463,28 @@
       "default_enabled": false,
       "verified": true,
       "note": "Doubao 全局技能",
-      "detect_markers": ["~/.doubao"],
+      "detect_markers": [
+        "~/.doubao"
+      ],
       "paths": {
-        "macos": ["~/.doubao/skills"],
-        "windows": ["~/.doubao/skills"],
-        "linux": ["~/.doubao/skills"]
-      }
+        "macos": [
+          "~/.doubao/skills"
+        ],
+        "windows": [
+          "~/.doubao/skills"
+        ],
+        "linux": [
+          "~/.doubao/skills"
+        ]
+      },
+      "name_zh": "豆包",
+      "name_en": "Doubao"
     },
     {
       "id": "trae",
-      "aliases": ["trae-global"],
+      "aliases": [
+        "trae-global"
+      ],
       "name": "Trae",
       "vendor": "ByteDance",
       "product": "Trae IDE (国际版)",
@@ -298,16 +494,30 @@
       "default_enabled": false,
       "verified": false,
       "note": "Trae 国际版全局技能",
-      "detect_markers": ["~/.trae", "~/Library/Application Support/Trae"],
+      "detect_markers": [
+        "~/.trae",
+        "~/Library/Application Support/Trae"
+      ],
       "paths": {
-        "macos": ["~/.trae/skills"],
-        "windows": ["~/.trae/skills", "%APPDATA%/Trae/skills"],
-        "linux": ["~/.trae/skills"]
-      }
+        "macos": [
+          "~/.trae/skills"
+        ],
+        "windows": [
+          "~/.trae/skills",
+          "%APPDATA%/Trae/skills"
+        ],
+        "linux": [
+          "~/.trae/skills"
+        ]
+      },
+      "name_zh": "Trae 国际版",
+      "name_en": "Trae"
     },
     {
       "id": "trae-cn",
-      "aliases": ["trae_cn"],
+      "aliases": [
+        "trae_cn"
+      ],
       "name": "Trae CN",
       "vendor": "ByteDance",
       "product": "Trae IDE (国内版)",
@@ -317,16 +527,30 @@
       "default_enabled": false,
       "verified": false,
       "note": "Trae 国内版全局技能",
-      "detect_markers": ["~/.trae-cn", "~/Library/Application Support/Trae CN"],
+      "detect_markers": [
+        "~/.trae-cn",
+        "~/Library/Application Support/Trae CN"
+      ],
       "paths": {
-        "macos": ["~/.trae-cn/skills"],
-        "windows": ["~/.trae-cn/skills", "%APPDATA%/Trae CN/skills"],
-        "linux": ["~/.trae-cn/skills"]
-      }
+        "macos": [
+          "~/.trae-cn/skills"
+        ],
+        "windows": [
+          "~/.trae-cn/skills",
+          "%APPDATA%/Trae CN/skills"
+        ],
+        "linux": [
+          "~/.trae-cn/skills"
+        ]
+      },
+      "name_zh": "Trae 国内版",
+      "name_en": "Trae CN"
     },
     {
       "id": "trae-solo",
-      "aliases": ["trae_solo"],
+      "aliases": [
+        "trae_solo"
+      ],
       "name": "TRAE SOLO",
       "vendor": "ByteDance",
       "product": "TRAE SOLO (国际版)",
@@ -336,16 +560,28 @@
       "default_enabled": false,
       "verified": false,
       "note": "TRAE SOLO 国际版全局技能",
-      "detect_markers": ["~/.trae-solo"],
+      "detect_markers": [
+        "~/.trae-solo"
+      ],
       "paths": {
-        "macos": ["~/.trae-solo/skills"],
-        "windows": ["~/.trae-solo/skills"],
-        "linux": ["~/.trae-solo/skills"]
-      }
+        "macos": [
+          "~/.trae-solo/skills"
+        ],
+        "windows": [
+          "~/.trae-solo/skills"
+        ],
+        "linux": [
+          "~/.trae-solo/skills"
+        ]
+      },
+      "name_zh": "TRAE SOLO 国际版",
+      "name_en": "TRAE SOLO"
     },
     {
       "id": "trae-solo-cn",
-      "aliases": ["trae_solo_cn"],
+      "aliases": [
+        "trae_solo_cn"
+      ],
       "name": "TRAE SOLO CN",
       "vendor": "ByteDance",
       "product": "TRAE SOLO (国内版)",
@@ -355,16 +591,28 @@
       "default_enabled": false,
       "verified": false,
       "note": "TRAE SOLO 国内版全局技能",
-      "detect_markers": ["~/.trae-solo-cn"],
+      "detect_markers": [
+        "~/.trae-solo-cn"
+      ],
       "paths": {
-        "macos": ["~/.trae-solo-cn/skills"],
-        "windows": ["~/.trae-solo-cn/skills"],
-        "linux": ["~/.trae-solo-cn/skills"]
-      }
+        "macos": [
+          "~/.trae-solo-cn/skills"
+        ],
+        "windows": [
+          "~/.trae-solo-cn/skills"
+        ],
+        "linux": [
+          "~/.trae-solo-cn/skills"
+        ]
+      },
+      "name_zh": "TRAE SOLO 国内版",
+      "name_en": "TRAE SOLO CN"
     },
     {
       "id": "kiro",
-      "aliases": ["aws-kiro"],
+      "aliases": [
+        "aws-kiro"
+      ],
       "name": "Kiro",
       "vendor": "Amazon",
       "product": "AWS Kiro IDE",
@@ -374,16 +622,29 @@
       "default_enabled": false,
       "verified": false,
       "note": "AWS Kiro 全局技能",
-      "detect_markers": ["~/.kiro"],
+      "detect_markers": [
+        "~/.kiro"
+      ],
       "paths": {
-        "macos": ["~/.kiro/skills"],
-        "windows": ["~/.kiro/skills"],
-        "linux": ["~/.kiro/skills"]
-      }
+        "macos": [
+          "~/.kiro/skills"
+        ],
+        "windows": [
+          "~/.kiro/skills"
+        ],
+        "linux": [
+          "~/.kiro/skills"
+        ]
+      },
+      "name_zh": "Kiro",
+      "name_en": "Kiro"
     },
     {
       "id": "amazon-q",
-      "aliases": ["amazonq", "aws-q"],
+      "aliases": [
+        "amazonq",
+        "aws-q"
+      ],
       "name": "Amazon Q",
       "vendor": "Amazon",
       "product": "Amazon Q Developer",
@@ -393,16 +654,28 @@
       "default_enabled": false,
       "verified": false,
       "note": "Amazon Q 全局规则",
-      "detect_markers": ["~/.aws/amazonq"],
+      "detect_markers": [
+        "~/.aws/amazonq"
+      ],
       "paths": {
-        "macos": ["~/.aws/amazonq/rules/ohmyskills.md"],
-        "windows": ["~/.aws/amazonq/rules/ohmyskills.md"],
-        "linux": ["~/.aws/amazonq/rules/ohmyskills.md"]
-      }
+        "macos": [
+          "~/.aws/amazonq/rules/ohmyskills.md"
+        ],
+        "windows": [
+          "~/.aws/amazonq/rules/ohmyskills.md"
+        ],
+        "linux": [
+          "~/.aws/amazonq/rules/ohmyskills.md"
+        ]
+      },
+      "name_zh": "Amazon Q",
+      "name_en": "Amazon Q"
     },
     {
       "id": "windsurf",
-      "aliases": ["codeium-windsurf"],
+      "aliases": [
+        "codeium-windsurf"
+      ],
       "name": "Windsurf",
       "vendor": "Windsurf",
       "product": "Windsurf IDE",
@@ -412,16 +685,28 @@
       "default_enabled": false,
       "verified": false,
       "note": "Windsurf 全局规则记忆",
-      "detect_markers": ["~/.codeium/windsurf"],
+      "detect_markers": [
+        "~/.codeium/windsurf"
+      ],
       "paths": {
-        "macos": ["~/.codeium/windsurf/memories/global_rules.md"],
-        "windows": ["~/.codeium/windsurf/memories/global_rules.md"],
-        "linux": ["~/.codeium/windsurf/memories/global_rules.md"]
-      }
+        "macos": [
+          "~/.codeium/windsurf/memories/global_rules.md"
+        ],
+        "windows": [
+          "~/.codeium/windsurf/memories/global_rules.md"
+        ],
+        "linux": [
+          "~/.codeium/windsurf/memories/global_rules.md"
+        ]
+      },
+      "name_zh": "Windsurf",
+      "name_en": "Windsurf"
     },
     {
       "id": "opencode",
-      "aliases": ["open-code"],
+      "aliases": [
+        "open-code"
+      ],
       "name": "OpenCode",
       "vendor": "OpenCode",
       "product": "OpenCode CLI",
@@ -431,16 +716,33 @@
       "default_enabled": false,
       "verified": true,
       "note": "OpenCode 全局技能",
-      "detect_markers": ["~/.config/opencode", "~/.opencode"],
+      "detect_markers": [
+        "~/.config/opencode",
+        "~/.opencode"
+      ],
       "paths": {
-        "macos": ["~/.config/opencode/skills", "~/.opencode/skills"],
-        "windows": ["~/.config/opencode/skills", "~/.opencode/skills"],
-        "linux": ["$XDG_CONFIG_HOME/opencode/skills", "~/.config/opencode/skills"]
-      }
+        "macos": [
+          "~/.config/opencode/skills",
+          "~/.opencode/skills"
+        ],
+        "windows": [
+          "~/.config/opencode/skills",
+          "~/.opencode/skills"
+        ],
+        "linux": [
+          "$XDG_CONFIG_HOME/opencode/skills",
+          "~/.config/opencode/skills"
+        ]
+      },
+      "name_zh": "OpenCode",
+      "name_en": "OpenCode"
     },
     {
       "id": "cline",
-      "aliases": ["roo-code", "roocode"],
+      "aliases": [
+        "roo-code",
+        "roocode"
+      ],
       "name": "Cline / Roo Code",
       "vendor": "Cline",
       "product": "Cline / Roo Code",
@@ -450,16 +752,30 @@
       "default_enabled": false,
       "verified": false,
       "note": "Cline / Roo Code 全局规则",
-      "detect_markers": ["~/Documents/Cline/Rules", "~/.cline"],
+      "detect_markers": [
+        "~/Documents/Cline/Rules",
+        "~/.cline"
+      ],
       "paths": {
-        "macos": ["~/Documents/Cline/Rules/ohmyskills.md"],
-        "windows": ["~/Documents/Cline/Rules/ohmyskills.md"],
-        "linux": ["~/Documents/Cline/Rules/ohmyskills.md"]
-      }
+        "macos": [
+          "~/Documents/Cline/Rules/ohmyskills.md"
+        ],
+        "windows": [
+          "~/Documents/Cline/Rules/ohmyskills.md"
+        ],
+        "linux": [
+          "~/Documents/Cline/Rules/ohmyskills.md"
+        ]
+      },
+      "name_zh": "Cline / Roo Code",
+      "name_en": "Cline / Roo Code"
     },
     {
       "id": "junie",
-      "aliases": ["jetbrains-junie", "jetbrains-ai"],
+      "aliases": [
+        "jetbrains-junie",
+        "jetbrains-ai"
+      ],
       "name": "JetBrains Junie",
       "vendor": "JetBrains",
       "product": "JetBrains Junie / AI Assistant",
@@ -469,16 +785,29 @@
       "default_enabled": false,
       "verified": false,
       "note": "JetBrains Junie 规则",
-      "detect_markers": ["~/.junie", "~/Library/Application Support/JetBrains"],
+      "detect_markers": [
+        "~/.junie",
+        "~/Library/Application Support/JetBrains"
+      ],
       "paths": {
-        "macos": ["~/.junie/guidelines.md"],
-        "windows": ["~/.junie/guidelines.md"],
-        "linux": ["~/.junie/guidelines.md"]
-      }
+        "macos": [
+          "~/.junie/guidelines.md"
+        ],
+        "windows": [
+          "~/.junie/guidelines.md"
+        ],
+        "linux": [
+          "~/.junie/guidelines.md"
+        ]
+      },
+      "name_zh": "JetBrains Junie",
+      "name_en": "JetBrains Junie"
     },
     {
       "id": "zed",
-      "aliases": ["zed-editor"],
+      "aliases": [
+        "zed-editor"
+      ],
       "name": "Zed",
       "vendor": "Zed Industries",
       "product": "Zed Editor",
@@ -488,16 +817,30 @@
       "default_enabled": false,
       "verified": false,
       "note": "Zed Editor 全局规则",
-      "detect_markers": ["~/.config/zed"],
+      "detect_markers": [
+        "~/.config/zed"
+      ],
       "paths": {
-        "macos": ["~/.config/zed/rules/ohmyskills.md"],
-        "windows": ["%APPDATA%/Zed/rules/ohmyskills.md"],
-        "linux": ["$XDG_CONFIG_HOME/zed/rules/ohmyskills.md", "~/.config/zed/rules/ohmyskills.md"]
-      }
+        "macos": [
+          "~/.config/zed/rules/ohmyskills.md"
+        ],
+        "windows": [
+          "%APPDATA%/Zed/rules/ohmyskills.md"
+        ],
+        "linux": [
+          "$XDG_CONFIG_HOME/zed/rules/ohmyskills.md",
+          "~/.config/zed/rules/ohmyskills.md"
+        ]
+      },
+      "name_zh": "Zed",
+      "name_en": "Zed"
     },
     {
       "id": "grok-cli",
-      "aliases": ["grok_cli", "grok"],
+      "aliases": [
+        "grok_cli",
+        "grok"
+      ],
       "name": "Grok CLI",
       "vendor": "xAI",
       "product": "Grok CLI",
@@ -507,16 +850,28 @@
       "default_enabled": false,
       "verified": false,
       "note": "xAI Grok CLI 上下文",
-      "detect_markers": ["~/.grok"],
+      "detect_markers": [
+        "~/.grok"
+      ],
       "paths": {
-        "macos": ["~/.grok/instructions.md"],
-        "windows": ["~/.grok/instructions.md"],
-        "linux": ["~/.grok/instructions.md"]
-      }
+        "macos": [
+          "~/.grok/instructions.md"
+        ],
+        "windows": [
+          "~/.grok/instructions.md"
+        ],
+        "linux": [
+          "~/.grok/instructions.md"
+        ]
+      },
+      "name_zh": "Grok CLI",
+      "name_en": "Grok CLI"
     },
     {
       "id": "kimi-cli",
-      "aliases": ["kimi"],
+      "aliases": [
+        "kimi"
+      ],
       "name": "Kimi CLI",
       "vendor": "Moonshot AI",
       "product": "Kimi CLI",
@@ -526,16 +881,28 @@
       "default_enabled": false,
       "verified": false,
       "note": "Moonshot Kimi CLI 全局技能",
-      "detect_markers": ["~/.kimi"],
+      "detect_markers": [
+        "~/.kimi"
+      ],
       "paths": {
-        "macos": ["~/.kimi/skills"],
-        "windows": ["~/.kimi/skills"],
-        "linux": ["~/.kimi/skills"]
-      }
+        "macos": [
+          "~/.kimi/skills"
+        ],
+        "windows": [
+          "~/.kimi/skills"
+        ],
+        "linux": [
+          "~/.kimi/skills"
+        ]
+      },
+      "name_zh": "Kimi CLI",
+      "name_en": "Kimi CLI"
     },
     {
       "id": "comate",
-      "aliases": ["baidu-comate"],
+      "aliases": [
+        "baidu-comate"
+      ],
       "name": "文心快码 Comate",
       "vendor": "Baidu",
       "product": "文心快码",
@@ -545,16 +912,29 @@
       "default_enabled": false,
       "verified": false,
       "note": "百度文心快码规则",
-      "detect_markers": ["~/.comate"],
+      "detect_markers": [
+        "~/.comate"
+      ],
       "paths": {
-        "macos": ["~/.comate/rules.md"],
-        "windows": ["~/.comate/rules.md"],
-        "linux": ["~/.comate/rules.md"]
-      }
+        "macos": [
+          "~/.comate/rules.md"
+        ],
+        "windows": [
+          "~/.comate/rules.md"
+        ],
+        "linux": [
+          "~/.comate/rules.md"
+        ]
+      },
+      "name_zh": "文心快码 Comate",
+      "name_en": "Baidu Comate"
     },
     {
       "id": "codegeex",
-      "aliases": ["glm-coding", "zhipu"],
+      "aliases": [
+        "glm-coding",
+        "zhipu"
+      ],
       "name": "CodeGeeX",
       "vendor": "Zhipu AI",
       "product": "CodeGeeX / GLM Coding",
@@ -564,16 +944,29 @@
       "default_enabled": false,
       "verified": false,
       "note": "智谱 CodeGeeX 规则",
-      "detect_markers": ["~/.codegeex", "~/.glm"],
+      "detect_markers": [
+        "~/.codegeex",
+        "~/.glm"
+      ],
       "paths": {
-        "macos": ["~/.codegeex/rules.md"],
-        "windows": ["~/.codegeex/rules.md"],
-        "linux": ["~/.codegeex/rules.md"]
-      }
+        "macos": [
+          "~/.codegeex/rules.md"
+        ],
+        "windows": [
+          "~/.codegeex/rules.md"
+        ],
+        "linux": [
+          "~/.codegeex/rules.md"
+        ]
+      },
+      "name_zh": "智谱 CodeGeeX",
+      "name_en": "CodeGeeX"
     },
     {
       "id": "codearts",
-      "aliases": ["huawei-codearts"],
+      "aliases": [
+        "huawei-codearts"
+      ],
       "name": "CodeArts Snap",
       "vendor": "Huawei",
       "product": "华为云 CodeArts Snap",
@@ -583,16 +976,28 @@
       "default_enabled": false,
       "verified": false,
       "note": "华为 CodeArts 规则",
-      "detect_markers": ["~/.codearts"],
+      "detect_markers": [
+        "~/.codearts"
+      ],
       "paths": {
-        "macos": ["~/.codearts/rules.md"],
-        "windows": ["~/.codearts/rules.md"],
-        "linux": ["~/.codearts/rules.md"]
-      }
+        "macos": [
+          "~/.codearts/rules.md"
+        ],
+        "windows": [
+          "~/.codearts/rules.md"
+        ],
+        "linux": [
+          "~/.codearts/rules.md"
+        ]
+      },
+      "name_zh": "华为 CodeArts Snap",
+      "name_en": "CodeArts Snap"
     },
     {
       "id": "minimax",
-      "aliases": ["minimax-agent"],
+      "aliases": [
+        "minimax-agent"
+      ],
       "name": "MiniMax Agent",
       "vendor": "MiniMax",
       "product": "MiniMax Agent / CLI",
@@ -602,16 +1007,29 @@
       "default_enabled": false,
       "verified": false,
       "note": "MiniMax Agent 全局技能",
-      "detect_markers": ["~/.minimax"],
+      "detect_markers": [
+        "~/.minimax"
+      ],
       "paths": {
-        "macos": ["~/.minimax/skills"],
-        "windows": ["~/.minimax/skills"],
-        "linux": ["~/.minimax/skills"]
-      }
+        "macos": [
+          "~/.minimax/skills"
+        ],
+        "windows": [
+          "~/.minimax/skills"
+        ],
+        "linux": [
+          "~/.minimax/skills"
+        ]
+      },
+      "name_zh": "MiniMax Agent",
+      "name_en": "MiniMax Agent"
     },
     {
       "id": "amp",
-      "aliases": ["sourcegraph-amp", "cody"],
+      "aliases": [
+        "sourcegraph-amp",
+        "cody"
+      ],
       "name": "Amp / Cody",
       "vendor": "Sourcegraph",
       "product": "Amp CLI / Cody",
@@ -621,16 +1039,30 @@
       "default_enabled": false,
       "verified": false,
       "note": "Sourcegraph Amp 全局技能",
-      "detect_markers": ["~/.amp", "~/.config/amp"],
+      "detect_markers": [
+        "~/.amp",
+        "~/.config/amp"
+      ],
       "paths": {
-        "macos": ["~/.config/amp/skills", "~/.amp/skills"],
-        "windows": ["~/.amp/skills"],
-        "linux": ["~/.config/amp/skills"]
-      }
+        "macos": [
+          "~/.config/amp/skills",
+          "~/.amp/skills"
+        ],
+        "windows": [
+          "~/.amp/skills"
+        ],
+        "linux": [
+          "~/.config/amp/skills"
+        ]
+      },
+      "name_zh": "Amp / Cody",
+      "name_en": "Amp / Cody"
     },
     {
       "id": "augment",
-      "aliases": ["augment-code"],
+      "aliases": [
+        "augment-code"
+      ],
       "name": "Augment",
       "vendor": "Augment Code",
       "product": "Augment",
@@ -640,16 +1072,28 @@
       "default_enabled": false,
       "verified": false,
       "note": "Augment Code 全局规则",
-      "detect_markers": ["~/.augment"],
+      "detect_markers": [
+        "~/.augment"
+      ],
       "paths": {
-        "macos": ["~/.augment/rules.md"],
-        "windows": ["~/.augment/rules.md"],
-        "linux": ["~/.augment/rules.md"]
-      }
+        "macos": [
+          "~/.augment/rules.md"
+        ],
+        "windows": [
+          "~/.augment/rules.md"
+        ],
+        "linux": [
+          "~/.augment/rules.md"
+        ]
+      },
+      "name_zh": "Augment",
+      "name_en": "Augment"
     },
     {
       "id": "warp",
-      "aliases": ["warp-terminal"],
+      "aliases": [
+        "warp-terminal"
+      ],
       "name": "Warp AI",
       "vendor": "Warp",
       "product": "Warp AI Terminal",
@@ -659,16 +1103,28 @@
       "default_enabled": false,
       "verified": false,
       "note": "Warp Drive 全局规则",
-      "detect_markers": ["~/.warp"],
+      "detect_markers": [
+        "~/.warp"
+      ],
       "paths": {
-        "macos": ["~/.warp/rules.md"],
-        "windows": ["~/.warp/rules.md"],
-        "linux": ["~/.warp/rules.md"]
-      }
+        "macos": [
+          "~/.warp/rules.md"
+        ],
+        "windows": [
+          "~/.warp/rules.md"
+        ],
+        "linux": [
+          "~/.warp/rules.md"
+        ]
+      },
+      "name_zh": "Warp AI",
+      "name_en": "Warp AI"
     },
     {
       "id": "factory",
-      "aliases": ["factory-droid"],
+      "aliases": [
+        "factory-droid"
+      ],
       "name": "Factory Droid",
       "vendor": "Factory",
       "product": "Factory Droid",
@@ -678,16 +1134,28 @@
       "default_enabled": false,
       "verified": false,
       "note": "Factory Droid 全局技能",
-      "detect_markers": ["~/.factory"],
+      "detect_markers": [
+        "~/.factory"
+      ],
       "paths": {
-        "macos": ["~/.factory/skills"],
-        "windows": ["~/.factory/skills"],
-        "linux": ["~/.factory/skills"]
-      }
+        "macos": [
+          "~/.factory/skills"
+        ],
+        "windows": [
+          "~/.factory/skills"
+        ],
+        "linux": [
+          "~/.factory/skills"
+        ]
+      },
+      "name_zh": "Factory Droid",
+      "name_en": "Factory Droid"
     },
     {
       "id": "devin",
-      "aliases": ["cognition-devin"],
+      "aliases": [
+        "cognition-devin"
+      ],
       "name": "Devin",
       "vendor": "Cognition",
       "product": "Cognition Devin",
@@ -699,14 +1167,24 @@
       "note": "云端 Agent（项目级 .devin/instructions.md 导出）",
       "detect_markers": [],
       "paths": {
-        "macos": [".devin/instructions.md"],
-        "windows": [".devin/instructions.md"],
-        "linux": [".devin/instructions.md"]
-      }
+        "macos": [
+          ".devin/instructions.md"
+        ],
+        "windows": [
+          ".devin/instructions.md"
+        ],
+        "linux": [
+          ".devin/instructions.md"
+        ]
+      },
+      "name_zh": "Devin",
+      "name_en": "Devin"
     },
     {
       "id": "tabnine",
-      "aliases": ["tabnine-enterprise"],
+      "aliases": [
+        "tabnine-enterprise"
+      ],
       "name": "Tabnine",
       "vendor": "Tabnine",
       "product": "Tabnine Enterprise",
@@ -716,16 +1194,28 @@
       "default_enabled": false,
       "verified": false,
       "note": "Tabnine 项目级规则导出",
-      "detect_markers": ["~/.tabnine"],
+      "detect_markers": [
+        "~/.tabnine"
+      ],
       "paths": {
-        "macos": ["~/.tabnine/rules.md"],
-        "windows": ["~/.tabnine/rules.md"],
-        "linux": ["~/.tabnine/rules.md"]
-      }
+        "macos": [
+          "~/.tabnine/rules.md"
+        ],
+        "windows": [
+          "~/.tabnine/rules.md"
+        ],
+        "linux": [
+          "~/.tabnine/rules.md"
+        ]
+      },
+      "name_zh": "Tabnine",
+      "name_en": "Tabnine"
     },
     {
       "id": "replit",
-      "aliases": ["replit-agent"],
+      "aliases": [
+        "replit-agent"
+      ],
       "name": "Replit Agent",
       "vendor": "Replit",
       "product": "Replit Agent",
@@ -737,14 +1227,25 @@
       "note": "云端 IDE（项目级 replit.md 导出）",
       "detect_markers": [],
       "paths": {
-        "macos": ["replit.md"],
-        "windows": ["replit.md"],
-        "linux": ["replit.md"]
-      }
+        "macos": [
+          "replit.md"
+        ],
+        "windows": [
+          "replit.md"
+        ],
+        "linux": [
+          "replit.md"
+        ]
+      },
+      "name_zh": "Replit Agent",
+      "name_en": "Replit Agent"
     },
     {
       "id": "bolt",
-      "aliases": ["bolt-new", "stackblitz"],
+      "aliases": [
+        "bolt-new",
+        "stackblitz"
+      ],
       "name": "Bolt.new",
       "vendor": "StackBlitz",
       "product": "Bolt.new",
@@ -756,14 +1257,24 @@
       "note": "Web IDE（项目级 .bolt/prompt.md 导出）",
       "detect_markers": [],
       "paths": {
-        "macos": [".bolt/prompt.md"],
-        "windows": [".bolt/prompt.md"],
-        "linux": [".bolt/prompt.md"]
-      }
+        "macos": [
+          ".bolt/prompt.md"
+        ],
+        "windows": [
+          ".bolt/prompt.md"
+        ],
+        "linux": [
+          ".bolt/prompt.md"
+        ]
+      },
+      "name_zh": "Bolt.new",
+      "name_en": "Bolt.new"
     },
     {
       "id": "v0",
-      "aliases": ["vercel-v0"],
+      "aliases": [
+        "vercel-v0"
+      ],
       "name": "v0",
       "vendor": "Vercel",
       "product": "Vercel v0",
@@ -775,9 +1286,112 @@
       "note": "Web/CLI（项目级 .v0/instructions.md 导出）",
       "detect_markers": [],
       "paths": {
-        "macos": [".v0/instructions.md"],
-        "windows": [".v0/instructions.md"],
-        "linux": [".v0/instructions.md"]
+        "macos": [
+          ".v0/instructions.md"
+        ],
+        "windows": [
+          ".v0/instructions.md"
+        ],
+        "linux": [
+          ".v0/instructions.md"
+        ]
+      },
+      "name_zh": "v0",
+      "name_en": "v0"
+    },
+    {
+      "id": "marscode",
+      "aliases": [
+        "doubao-marscode",
+        "marscode-ide"
+      ],
+      "name": "豆包 MarsCode",
+      "name_zh": "豆包 MarsCode",
+      "name_en": "MarsCode",
+      "vendor": "ByteDance",
+      "product": "Doubao MarsCode",
+      "region": "cn",
+      "kind": "ide",
+      "sync_mode": "symlink_dir",
+      "default_enabled": false,
+      "verified": false,
+      "note": "字节跳动豆包 MarsCode AI IDE",
+      "detect_markers": [
+        "~/.marscode"
+      ],
+      "paths": {
+        "macos": [
+          "~/.marscode/skills"
+        ],
+        "windows": [
+          "~/.marscode/skills"
+        ],
+        "linux": [
+          "~/.marscode/skills"
+        ]
+      }
+    },
+    {
+      "id": "iflycode",
+      "aliases": [
+        "iflytek-code",
+        "spark-code"
+      ],
+      "name": "讯飞 iFlyCode",
+      "name_zh": "讯飞 iFlyCode",
+      "name_en": "iFlyCode",
+      "vendor": "iFlytek",
+      "product": "iFlyCode",
+      "region": "cn",
+      "kind": "ide",
+      "sync_mode": "symlink_dir",
+      "default_enabled": false,
+      "verified": false,
+      "note": "科大讯飞 iFlyCode 智能编程助手",
+      "detect_markers": [
+        "~/.iflycode"
+      ],
+      "paths": {
+        "macos": [
+          "~/.iflycode/skills"
+        ],
+        "windows": [
+          "~/.iflycode/skills"
+        ],
+        "linux": [
+          "~/.iflycode/skills"
+        ]
+      }
+    },
+    {
+      "id": "joycode",
+      "aliases": [
+        "jd-joycode"
+      ],
+      "name": "京东 JoyCode",
+      "name_zh": "京东 JoyCode",
+      "name_en": "JoyCode",
+      "vendor": "JD.com",
+      "product": "JD JoyCode",
+      "region": "cn",
+      "kind": "ide",
+      "sync_mode": "symlink_dir",
+      "default_enabled": false,
+      "verified": false,
+      "note": "京东 JoyCode 智能编程助手",
+      "detect_markers": [
+        "~/.joycode"
+      ],
+      "paths": {
+        "macos": [
+          "~/.joycode/skills"
+        ],
+        "windows": [
+          "~/.joycode/skills"
+        ],
+        "linux": [
+          "~/.joycode/skills"
+        ]
       }
     }
   ]

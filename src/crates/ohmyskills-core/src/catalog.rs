@@ -1,8 +1,58 @@
 use crate::models::{PromptExample, Registry, SkillMeta};
-use std::collections::HashMap;
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct CustomScanDir {
+    pub path: String,
+    #[serde(default = "default_enabled_true")]
+    pub enabled: bool,
+    #[serde(default)]
+    pub label: Option<String>,
+}
+
+fn default_enabled_true() -> bool {
+    true
+}
+
+pub fn get_custom_scan_dirs_path() -> PathBuf {
+    crate::paths::data_file("scan_dirs.json")
+}
+
+pub fn load_custom_scan_dirs() -> Vec<CustomScanDir> {
+    let path = get_custom_scan_dirs_path();
+    if let Ok(content) = fs::read_to_string(&path) {
+        if let Ok(dirs) = serde_json::from_str::<Vec<CustomScanDir>>(&content) {
+            return dirs;
+        }
+    }
+    Vec::new()
+}
+
+pub fn save_custom_scan_dirs(dirs: &[CustomScanDir]) -> std::io::Result<()> {
+    let dir = get_ohmyskills_dir();
+    fs::create_dir_all(&dir)?;
+    let mut seen = HashSet::new();
+    let cleaned: Vec<CustomScanDir> = dirs
+        .iter()
+        .filter_map(|d| {
+            let trimmed = d.path.trim().to_string();
+            if trimmed.is_empty() || !seen.insert(trimmed.clone()) {
+                return None;
+            }
+            Some(CustomScanDir {
+                path: trimmed,
+                enabled: d.enabled,
+                label: d.label.clone().filter(|s| !s.trim().is_empty()),
+            })
+        })
+        .collect();
+    let json = serde_json::to_vec_pretty(&cleaned)?;
+    fs::write(get_custom_scan_dirs_path(), json)
+}
 
 pub fn get_catalog_dir() -> PathBuf {
     crate::paths::catalog_dir()
@@ -326,6 +376,48 @@ pub fn parse_skill_file(skill_path: &Path) -> Option<SkillMeta> {
     })
 }
 
+fn scan_dir_into_registry(
+    root: &Path,
+    depth: usize,
+    max_depth: usize,
+    registry: &mut Registry,
+    domain_counts: &mut HashMap<String, usize>,
+) {
+    if !root.exists() || !root.is_dir() {
+        return;
+    }
+    let entries = match fs::read_dir(root) {
+        Ok(e) => e,
+        Err(_) => return,
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        if name.starts_with('.') || name == "node_modules" || name == "target" || name == "dist" {
+            continue;
+        }
+        if path.is_dir() {
+            if path.join("SKILL.md").exists() {
+                if let Some(meta) = parse_skill_file(&path) {
+                    if !registry.skills.contains_key(&meta.name) {
+                        *domain_counts.entry(meta.domain.clone()).or_insert(0) += 1;
+                    }
+                    registry.skills.insert(meta.name.clone(), meta);
+                }
+            } else if depth < max_depth {
+                scan_dir_into_registry(&path, depth + 1, max_depth, registry, domain_counts);
+            }
+        } else if path.extension().map_or(false, |ext| ext == "md") {
+            if let Some(meta) = parse_skill_file(&path) {
+                if !registry.skills.contains_key(&meta.name) {
+                    *domain_counts.entry(meta.domain.clone()).or_insert(0) += 1;
+                }
+                registry.skills.insert(meta.name.clone(), meta);
+            }
+        }
+    }
+}
+
 pub fn scan_and_rebuild_registry() -> std::io::Result<Registry> {
     let catalog_dir = get_catalog_dir();
     let ohmyskills_dir = get_ohmyskills_dir();
@@ -335,17 +427,20 @@ pub fn scan_and_rebuild_registry() -> std::io::Result<Registry> {
     let mut registry = Registry::default();
     let mut domain_counts: HashMap<String, usize> = HashMap::new();
 
-    if catalog_dir.exists() {
-        for entry in fs::read_dir(&catalog_dir)? {
-            let entry = entry?;
-            let path = entry.path();
-            if path.is_dir() || path.extension().map_or(false, |ext| ext == "md") {
-                if let Some(meta) = parse_skill_file(&path) {
-                    *domain_counts.entry(meta.domain.clone()).or_insert(0) += 1;
-                    registry.skills.insert(meta.name.clone(), meta);
-                }
-            }
+    scan_dir_into_registry(&catalog_dir, 0, 1, &mut registry, &mut domain_counts);
+
+    for custom in load_custom_scan_dirs() {
+        if !custom.enabled {
+            continue;
         }
+        let expanded = if let Some(rest) = custom.path.strip_prefix("~/") {
+            dirs_home().join(rest)
+        } else if custom.path == "~" {
+            dirs_home()
+        } else {
+            PathBuf::from(&custom.path)
+        };
+        scan_dir_into_registry(&expanded, 0, 2, &mut registry, &mut domain_counts);
     }
 
     let now = SystemTime::now()
@@ -371,4 +466,29 @@ pub fn load_registry() -> std::io::Result<Registry> {
     }
     let data = fs::read_to_string(reg_path)?;
     serde_json::from_str(&data).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_scan_dir_into_registry_parses_skill_md() {
+        let base = std::env::temp_dir().join("oms_test_custom_scan_dir");
+        let _ = fs::remove_dir_all(&base);
+        let skill_dir = base.join("my-custom-skill");
+        fs::create_dir_all(&skill_dir).unwrap();
+        fs::write(
+            skill_dir.join("SKILL.md"),
+            "---\nname: my-custom-skill\ndescription: Custom test skill\n---\n# My Custom Skill\n",
+        )
+        .unwrap();
+
+        let mut reg = Registry::default();
+        let mut counts = HashMap::new();
+        scan_dir_into_registry(&base, 0, 2, &mut reg, &mut counts);
+
+        assert!(reg.skills.contains_key("my-custom-skill"));
+        let _ = fs::remove_dir_all(&base);
+    }
 }
