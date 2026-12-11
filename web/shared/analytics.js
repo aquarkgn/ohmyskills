@@ -98,6 +98,9 @@ const AnalyticsEngine = (() => {
   let sessionDropdownQuery = "";
   let sessionDropdownTab = "all";
   let sessionSkill = "all";
+  let sessionSkillDropdownOpen = false;
+  let sessionSkillDropdownQuery = "";
+  let sessionSkillOptions = [];
   let sessionSearch = "";
   let sessionViewMode = "tree"; // "tree" | "cards"
   let sessionAssocFilter = "all"; // "all" | "associated" | "unassociated"
@@ -200,6 +203,8 @@ const AnalyticsEngine = (() => {
         AnalyticsEngine.openSessionPage(payload.sessionId);
       } else if (type === 'filterSkill') {
         AnalyticsEngine.setSessionSkillFilter(payload.skill);
+      } else if (type === 'jumpToSkill') {
+        jumpToSkillInCatalog(payload.skill);
       } else if (type === 'toggleContent') {
         AnalyticsEngine.toggleContentExpansion(payload.containerId, payload.btnId, payload.totalLen, payload.label, Boolean(payload.expandOnly));
       } else if (type === 'setPage') {
@@ -243,6 +248,10 @@ const AnalyticsEngine = (() => {
       } else if (type === 'toggleSessionDropdown') {
         e.__omsDropdownHandled = true;
         sessionDropdownOpen = !sessionDropdownOpen;
+        if (sessionDropdownOpen && sessionSkillDropdownOpen) {
+          sessionSkillDropdownOpen = false;
+          renderSessionSkillFilterBar();
+        }
         renderSessionEditorFilterBar();
         if (sessionDropdownOpen) {
           setTimeout(() => {
@@ -254,6 +263,25 @@ const AnalyticsEngine = (() => {
         e.__omsDropdownHandled = true;
         sessionDropdownTab = payload.tab || "all";
         renderSessionDropdownList();
+      } else if (type === 'toggleSessionSkillDropdown') {
+        e.__omsDropdownHandled = true;
+        sessionSkillDropdownOpen = !sessionSkillDropdownOpen;
+        if (sessionSkillDropdownOpen && sessionDropdownOpen) {
+          sessionDropdownOpen = false;
+          renderSessionEditorFilterBar();
+        }
+        renderSessionSkillFilterBar();
+        if (sessionSkillDropdownOpen) {
+          setTimeout(() => {
+            const inp = document.getElementById("sessionSkillSearchInput");
+            if (inp) inp.focus();
+          }, 20);
+        }
+      } else if (type === 'selectSessionSkill') {
+        e.__omsDropdownHandled = true;
+        sessionSkillDropdownOpen = false;
+        sessionSkillDropdownQuery = "";
+        setSessionSkillFilter(payload.skill || "all");
       } else if (type === 'toggleMoreSkillEditors') {
         showMoreSkillEditors = !showMoreSkillEditors;
         renderSkillEditorFilterBar();
@@ -1671,7 +1699,7 @@ const AnalyticsEngine = (() => {
         ${!isAll ? `<button type="button" data-oms-action="${clearAct}" title="清除 AI 助手筛选" class="ml-1 p-1.5 rounded-lg opacity-65 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
       </div>
       ${isOpen ? `
-        <div id="${panelId}" class="absolute left-0 top-full mt-2 w-[340px] sm:w-[480px] z-50 rounded-2xl border shadow-2xl backdrop-blur-2xl overflow-hidden" style="background: var(--surface-card); border-color: var(--border-subtle); color: var(--ink-primary);">
+        <div id="${panelId}" class="absolute left-0 top-full mt-2 w-[340px] sm:w-[480px] z-[70] rounded-2xl border shadow-2xl backdrop-blur-2xl overflow-hidden" style="background: var(--surface-popover); border-color: var(--border-subtle); color: var(--ink-primary);">
           <div class="p-2.5 border-b space-y-2" style="border-color: var(--border-subtle);">
             <div class="relative">
               <i data-lucide="search" class="w-3.5 h-3.5 opacity-50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -1745,7 +1773,99 @@ const AnalyticsEngine = (() => {
     });
   }
 
-  // Close AI助手应用 dropdowns when clicking outside or pressing Escape
+  function renderSessionSkillDropdownList() {
+    const listEl = document.getElementById("sessionSkillDropdownList");
+    if (!listEl) return;
+
+    const q = (sessionSkillDropdownQuery || "").trim().toLowerCase();
+    const filtered = sessionSkillOptions.filter(item => !q || item.name.toLowerCase().includes(q));
+    const totalCount = sessionSkillOptions.reduce((sum, item) => sum + item.count, 0);
+
+    let html = "";
+    if (!q) {
+      const allAct = registerAction('selectSessionSkill', { skill: 'all' });
+      const allActive = !sessionSkill || sessionSkill === 'all';
+      html += `
+        <button type="button" data-oms-action="${allAct}" class="w-full px-3 py-2 rounded-xl text-left transition flex items-center justify-between gap-2 border ${allActive ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-300 font-bold' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/10'}">
+          <div class="flex items-center space-x-2 min-w-0">
+            <i data-lucide="sparkles" class="w-4 h-4 text-emerald-500 flex-shrink-0"></i>
+            <span class="text-xs truncate">全部关联技能</span>
+          </div>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex-shrink-0">${sessionSkillOptions.length} 项 / ${totalCount} 次</span>
+        </button>
+      `;
+    }
+
+    if (filtered.length === 0) {
+      html += `<div class="py-6 text-center text-xs opacity-60">未找到匹配的技能</div>`;
+    } else {
+      html += filtered.map(item => {
+        const active = sessionSkill === item.name;
+        const act = registerAction('selectSessionSkill', { skill: item.name });
+        return `
+          <button type="button" data-oms-action="${act}" class="w-full px-3 py-1.5 rounded-xl text-left transition flex items-center justify-between gap-2 border ${active ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-600 dark:text-emerald-300 font-bold shadow-sm' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/10'}">
+            <span class="text-xs font-mono truncate">${escapeHtml(item.name)}</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex-shrink-0">${item.count} 次</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    listEl.innerHTML = html;
+    refreshIcons(listEl);
+  }
+
+  function renderSessionSkillFilterBar() {
+    const wrapper = document.getElementById("sessionSkillSelectWrapper");
+    if (!wrapper) return;
+
+    const isAll = !sessionSkill || sessionSkill === "all";
+    const activeItem = !isAll ? sessionSkillOptions.find(it => it.name === sessionSkill) : null;
+    const activeLabel = isAll ? "全部关联技能" : sessionSkill;
+    const activeCount = isAll ? sessionSkillOptions.length : (activeItem ? activeItem.count : 0);
+
+    const toggleAct = registerAction('toggleSessionSkillDropdown', {});
+    const clearAct = registerAction('selectSessionSkill', { skill: 'all' });
+
+    wrapper.innerHTML = `
+      <div class="relative inline-flex items-center">
+        <button type="button" id="sessionSkillDropdownTrigger" data-oms-action="${toggleAct}" class="prism-glass-inner rounded-xl px-3 py-2 text-xs font-medium border transition flex items-center space-x-2 max-w-[260px] ${!isAll ? 'border-emerald-500/45 ring-1 ring-emerald-500/25' : 'border-white/20 dark:border-slate-700/70 hover:border-sky-500/40'}" style="background: var(--surface-subtle); color: var(--ink-primary);">
+          <span class="text-[11px] opacity-60 flex-shrink-0">技能:</span>
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-500 flex-shrink-0"></i>
+          <span class="truncate font-semibold ${!isAll ? 'font-mono' : ''}">${escapeHtml(activeLabel)}</span>
+          <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-black/10 dark:bg-white/10 opacity-80 flex-shrink-0">${isAll ? `${activeCount}项` : `${activeCount}次`}</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-60 flex-shrink-0 transition-transform ${sessionSkillDropdownOpen ? 'rotate-180' : ''}"></i>
+        </button>
+        ${!isAll ? `<button type="button" data-oms-action="${clearAct}" title="清除技能筛选" class="ml-1 p-1.5 rounded-lg opacity-65 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
+      </div>
+      ${sessionSkillDropdownOpen ? `
+        <div id="sessionSkillDropdownPanel" class="absolute left-0 top-full mt-2 w-[300px] sm:w-[360px] z-[70] rounded-2xl border shadow-2xl backdrop-blur-2xl overflow-hidden" style="background: var(--surface-popover); border-color: var(--border-subtle); color: var(--ink-primary);">
+          <div class="p-2.5 border-b" style="border-color: var(--border-subtle);">
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 opacity-50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input type="text" id="sessionSkillSearchInput" value="${escapeHtml(sessionSkillDropdownQuery)}" placeholder="搜索关联技能名称..." class="w-full rounded-xl pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" />
+            </div>
+          </div>
+          <div id="sessionSkillDropdownList" class="max-h-[300px] overflow-y-auto space-y-1 p-2"></div>
+        </div>
+      ` : ''}
+    `;
+
+    refreshIcons(wrapper);
+
+    if (sessionSkillDropdownOpen) {
+      renderSessionSkillDropdownList();
+      const searchInp = document.getElementById("sessionSkillSearchInput");
+      if (searchInp) {
+        searchInp.addEventListener("input", (ev) => {
+          sessionSkillDropdownQuery = ev.target.value || "";
+          renderSessionSkillDropdownList();
+        });
+      }
+    }
+  }
+
+  // Close AI助手应用 and 技能 dropdowns when clicking outside or pressing Escape
   if (typeof document !== 'undefined' && !window.__omsAiDropdownListenersBound) {
     window.__omsAiDropdownListenersBound = true;
     document.addEventListener("click", (e) => {
@@ -1764,6 +1884,13 @@ const AnalyticsEngine = (() => {
           renderSessionEditorFilterBar();
         }
       }
+      if (sessionSkillDropdownOpen) {
+        const skBar = document.getElementById("sessionSkillSelectWrapper");
+        if (skBar && !skBar.contains(e.target)) {
+          sessionSkillDropdownOpen = false;
+          renderSessionSkillFilterBar();
+        }
+      }
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
@@ -1774,6 +1901,10 @@ const AnalyticsEngine = (() => {
         if (sessionDropdownOpen) {
           sessionDropdownOpen = false;
           renderSessionEditorFilterBar();
+        }
+        if (sessionSkillDropdownOpen) {
+          sessionSkillDropdownOpen = false;
+          renderSessionSkillFilterBar();
         }
       }
     });
@@ -1844,6 +1975,7 @@ const AnalyticsEngine = (() => {
    */
   function renderSessionsView() {
     renderSessionEditorFilterBar();
+    renderSessionSkillFilterBar();
 
     const cardsContainer = document.getElementById("sessionsCardsContainer");
     const treeContainer = document.getElementById("sessionsTreeContainer");
@@ -1936,12 +2068,11 @@ const AnalyticsEngine = (() => {
       const badgeColor = getEditorBadgeColor(it.editor);
       const editorLabel = getEditorDisplayName(it.editor);
       const editorLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(it.editor, "w-5 h-5") : '';
-      const hasSkill = Boolean(it.matched_skill && it.matched_skill.trim().length > 0);
-
-      const skillBadgeHtml = hasSkill
-        ? `<button data-oms-action="${registerAction('filterSkill', { skill: it.matched_skill })}" title="筛选此技能的全部会话" class="px-2.5 py-0.5 rounded-full bg-brand-500/20 hover:bg-brand-500/30 text-brand-300 font-mono text-xs font-semibold border border-brand-500/40 transition flex items-center space-x-1">
-             <span>${escapeHtml(it.matched_skill)}</span>
-           </button>`
+      const cardSkills = (it.matched_skill || '').split(',').map(s => s.trim()).filter(Boolean);
+      const skillBadgeHtml = cardSkills.length > 0
+        ? cardSkills.map(s => `<button type="button" data-oms-action="${registerAction('jumpToSkill', { skill: s })}" data-oms-stop="1" title="点击跳转到技能库搜索并查看详情" class="px-2.5 py-0.5 rounded-full bg-brand-500/20 hover:bg-brand-500/30 text-brand-300 font-mono text-xs font-semibold border border-brand-500/40 transition flex items-center space-x-1 cursor-pointer">
+             <span>${escapeHtml(s)}</span>
+           </button>`).join('')
         : `<span class="px-2.5 py-0.5 rounded-full bg-dark-950 text-slate-500 font-mono text-[11px] border border-dark-800">未绑定具体技能</span>`;
 
       const cleanedInput = sanitizePromptText(it.user_input || '');
@@ -2103,7 +2234,7 @@ const AnalyticsEngine = (() => {
 
       const skillsBadges = hasSkills
         ? visibleSkills.map(s => `
-            <button data-oms-action="${registerAction('filterSkill', { skill: s })}" data-oms-stop="1" title="筛选关联此技能" class="px-2 py-0.5 rounded bg-brand-500/20 hover:bg-brand-500/30 text-brand-300 font-mono text-[10px] font-bold border border-brand-500/30 transition flex items-center space-x-1 max-w-[130px] truncate">
+            <button data-oms-action="${registerAction('jumpToSkill', { skill: s })}" data-oms-stop="1" title="点击跳转到技能库搜索并查看详情" class="px-2 py-0.5 rounded bg-brand-500/20 hover:bg-brand-500/30 text-brand-300 font-mono text-[10px] font-bold border border-brand-500/30 transition flex items-center space-x-1 max-w-[130px] truncate cursor-pointer">
               <span class="truncate">${escapeHtml(s)}</span>
             </button>
           `).join("") + (extraSkillsCount > 0 ? `<span class="px-1.5 py-0.5 rounded bg-dark-950 text-slate-400 font-mono text-[10px] border border-dark-800" title="${escapeHtml(g.skills_used.slice(3).join(', '))}">+${extraSkillsCount}</span>` : '')
@@ -2176,9 +2307,6 @@ const AnalyticsEngine = (() => {
    * Populate Skill Filter Dropdown in Tab 3
    */
   function initSessionSkillOptions() {
-    const select = document.getElementById("sessionSkillSelect");
-    if (!select) return;
-
     const skillCounts = {};
     (rawAnalytics.recent_invocations || []).forEach(it => {
       if (it.matched_skill && it.matched_skill.trim().length > 0) {
@@ -2187,13 +2315,8 @@ const AnalyticsEngine = (() => {
     });
 
     const sortedSkills = Object.keys(skillCounts).sort((a, b) => skillCounts[b] - skillCounts[a]);
-
-    let optionsHtml = `<option value="all">全部关联技能</option>`;
-    sortedSkills.forEach(s => {
-      optionsHtml += `<option value="${escapeHtml(s)}">${escapeHtml(s)} (${skillCounts[s]}次)</option>`;
-    });
-
-    select.innerHTML = optionsHtml;
+    sessionSkillOptions = sortedSkills.map(s => ({ name: s, count: skillCounts[s] }));
+    renderSessionSkillFilterBar();
   }
 
   /**
@@ -2353,11 +2476,53 @@ const AnalyticsEngine = (() => {
   }
 
   function setSessionSkillFilter(skill) {
-    sessionSkill = skill;
+    sessionSkill = skill || "all";
     sessionsPage = 1;
-    const select = document.getElementById("sessionSkillSelect");
-    if (select) select.value = skill;
+    renderSessionSkillFilterBar();
     renderSessionsView();
+  }
+
+  function jumpToSkillInCatalog(skillName) {
+    const targetName = (skillName || "").trim();
+    if (!targetName) return;
+
+    closeSessionPage();
+    if (typeof selectSidebarNav === 'function') {
+      selectSidebarNav('skills');
+    } else {
+      switchTab('skills');
+    }
+
+    // Reset restricting filters so the jumped skill is guaranteed to appear in the list
+    skillEditorFilter = "all";
+    skillTypeFilter = "all";
+    currentDomain = "all";
+    skillsPage = 1;
+
+    document.querySelectorAll(".domain-tab-btn").forEach(btn => {
+      if (btn.getAttribute("data-domain") === "all") {
+        btn.className = "domain-tab-btn active px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition";
+      } else {
+        btn.className = "domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition";
+      }
+    });
+    document.querySelectorAll(".type-filter-btn").forEach(btn => {
+      if (btn.getAttribute("data-type") === "all") {
+        btn.className = "type-filter-btn active px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition text-xs";
+      } else {
+        btn.className = "type-filter-btn px-2.5 py-1 rounded-lg font-medium bg-dark-950 text-slate-300 hover:text-white border border-dark-800 transition text-xs";
+      }
+    });
+
+    const input = document.getElementById("skillSearchInput");
+    if (input) input.value = targetName;
+    const clearBtn = document.getElementById("skillSearchClearBtn");
+    if (clearBtn) clearBtn.classList.remove("hidden");
+
+    setSkillSearch(targetName);
+    if (typeof openSkillInspector === 'function') {
+      openSkillInspector(targetName);
+    }
   }
 
   function setSessionSearch(query) {
@@ -2396,8 +2561,8 @@ const AnalyticsEngine = (() => {
       if (sessionAssocFilter === "unassociated") {
         skillWrapper.classList.add("opacity-40", "pointer-events-none");
         sessionSkill = "all";
-        const select = document.getElementById("sessionSkillSelect");
-        if (select) select.value = "all";
+        sessionSkillDropdownOpen = false;
+        renderSessionSkillFilterBar();
       } else {
         skillWrapper.classList.remove("opacity-40", "pointer-events-none");
       }
@@ -2410,7 +2575,7 @@ const AnalyticsEngine = (() => {
     return (g.messages || []).map(m => {
       const msgSkills = (m.matched_skill || '').split(',').map(s => s.trim()).filter(Boolean);
       const msgSkillBadge = msgSkills.length > 0
-        ? msgSkills.map(s => `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 font-mono text-[10px] font-semibold">${escapeHtml(s)}</span>`).join('')
+        ? msgSkills.map(s => `<button type="button" data-oms-action="${registerAction('jumpToSkill', { skill: s })}" data-oms-stop="1" title="点击跳转到技能库搜索并查看详情" class="px-1.5 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/25 font-mono text-[10px] font-semibold transition cursor-pointer">${escapeHtml(s)}</button>`).join('')
         : ``;
 
       const rawUserPrompt = (m.user_prompt || '').trim();
@@ -2482,7 +2647,7 @@ const AnalyticsEngine = (() => {
     const editorLabel = getEditorDisplayName(g.editor);
     const editorLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(g.editor, "w-5 h-5") : '';
     const skillsBadges = (g.skills_used && g.skills_used.length > 0)
-      ? g.skills_used.map(s => `<span class="px-1.5 py-0.5 rounded bg-brand-500/15 text-brand-300 font-mono text-[10px] font-semibold border border-brand-500/25">${escapeHtml(s)}</span>`).join("")
+      ? g.skills_used.map(s => `<button type="button" data-oms-action="${registerAction('jumpToSkill', { skill: s })}" data-oms-stop="1" title="点击跳转到技能库搜索并查看详情" class="px-1.5 py-0.5 rounded bg-brand-500/15 hover:bg-brand-500/30 text-brand-300 font-mono text-[10px] font-semibold border border-brand-500/25 transition cursor-pointer">${escapeHtml(s)}</button>`).join("")
       : ``;
 
     detailContainer.innerHTML = `

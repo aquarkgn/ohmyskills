@@ -100,6 +100,8 @@
       --r-chip: 12px;
 
       --surface-sheet: rgba(244, 249, 255, 0.90);
+      --surface-card: rgba(255, 255, 255, 0.88);
+      --surface-popover: rgba(252, 254, 255, 0.96);
       --surface-input: rgba(255, 255, 255, 0.72);
       --surface-subtle: rgba(255, 255, 255, 0.48);
       --border-subtle: rgba(15, 23, 42, 0.10);
@@ -134,6 +136,8 @@
         var(--glass-neutral-bg);
 
       --surface-sheet: rgba(16, 20, 29, 0.92);
+      --surface-card: rgba(17, 23, 38, 0.88);
+      --surface-popover: rgba(15, 21, 35, 0.96);
       --surface-input: rgba(255, 255, 255, 0.06);
       --surface-subtle: rgba(255, 255, 255, 0.05);
       --border-subtle: rgba(255, 255, 255, 0.12);
@@ -1510,7 +1514,7 @@
       <div id="sessionsListShell" class="space-y-3">
         <!-- Sticky Unified Search + Filter + Pagination Card -->
         <div class="prism-glass-card oms-sticky-toolbar p-3.5 space-y-2.5">
-          <!-- Row 1: Search Input + 44-Editor Dropdown + View Mode -->
+          <!-- Row 1: Search Input + Has-Response Toggle + View Mode -->
           <div class="flex flex-col xl:flex-row xl:items-center gap-2.5">
             <div class="relative flex-1 min-w-0 flex items-center gap-2">
               <div class="relative flex-1 min-w-0">
@@ -1527,9 +1531,6 @@
             </div>
 
             <div class="flex items-center flex-wrap gap-2 flex-shrink-0">
-              <!-- Unified 44-Editor Searchable Dropdown (populated by AnalyticsEngine.renderSessionEditorFilterBar) -->
-              <div id="sessionEditorFilterBar" class="relative"></div>
-
               <!-- View Mode Toggle -->
               <div class="flex items-center border rounded-xl p-1 text-xs font-medium space-x-1 flex-shrink-0" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
                 <button id="session-view-tree-btn" onclick="AnalyticsEngine.setSessionViewMode('tree')" class="session-view-btn active px-3 py-1 rounded-lg text-white bg-brand-600 shadow-sm transition flex items-center space-x-1.5 font-bold">
@@ -1544,29 +1545,26 @@
             </div>
           </div>
 
-          <!-- Row 2: Association Status + Skill Filter + Count + Integrated Pagination -->
-          <div class="pt-2.5 border-t flex flex-col xl:flex-row xl:items-center justify-between gap-2" style="border-color: var(--border-subtle);">
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-              <div class="flex items-center space-x-1.5 flex-shrink-0">
-                <span class="text-[11px] font-mono opacity-65">关联状态:</span>
-                <div class="inline-flex rounded-lg p-1 border text-xs" style="background: var(--surface-subtle); border-color: var(--border-subtle);" id="sessionAssocFilterGroup">
-                  <button onclick="AnalyticsEngine.setSessionAssocFilter('all')" data-assoc="all" class="session-assoc-btn active px-2.5 py-0.5 rounded-md font-bold bg-brand-600 text-white transition text-xs">全部</button>
-                  <button onclick="AnalyticsEngine.setSessionAssocFilter('associated')" data-assoc="associated" class="session-assoc-btn px-2.5 py-0.5 rounded-md transition text-xs">仅有关联技能</button>
-                </div>
-              </div>
+          <!-- Row 2: Search Filter Conditions (Source Editor + Association Status + Searchable Skill Selector) -->
+          <div class="pt-2.5 border-t flex flex-wrap items-center gap-2 text-xs" style="border-color: var(--border-subtle);">
+            <!-- Unified 44-Editor Searchable Dropdown (populated by AnalyticsEngine.renderSessionEditorFilterBar) -->
+            <div id="sessionEditorFilterBar" class="relative flex-shrink-0"></div>
 
-              <div class="flex items-center space-x-2 flex-shrink-0" id="sessionSkillSelectWrapper">
-                <span class="text-[11px] font-mono opacity-65">技能:</span>
-                <select id="sessionSkillSelect" onchange="AnalyticsEngine.setSessionSkillFilter(this.value)" class="rounded-lg px-2.5 py-1.5 text-xs border w-[170px] truncate" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
-                  <option value="all">全部关联技能</option>
-                </select>
+            <div class="flex items-center space-x-1.5 flex-shrink-0">
+              <span class="text-[11px] font-mono opacity-65">关联状态:</span>
+              <div class="inline-flex rounded-lg p-1 border text-xs" style="background: var(--surface-subtle); border-color: var(--border-subtle);" id="sessionAssocFilterGroup">
+                <button onclick="AnalyticsEngine.setSessionAssocFilter('all')" data-assoc="all" class="session-assoc-btn active px-2.5 py-0.5 rounded-md font-bold bg-brand-600 text-white transition text-xs">全部</button>
+                <button onclick="AnalyticsEngine.setSessionAssocFilter('associated')" data-assoc="associated" class="session-assoc-btn px-2.5 py-0.5 rounded-md transition text-xs">仅有关联技能</button>
               </div>
             </div>
 
-            <div class="flex items-center flex-wrap gap-2 flex-shrink-0 self-end xl:self-auto">
-              <span id="sessions-match-count" class="text-xs font-mono font-medium px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25">共匹配 0 条记录</span>
-              <div id="sessionsPagination"></div>
-            </div>
+            <div class="relative flex items-center flex-shrink-0" id="sessionSkillSelectWrapper"></div>
+          </div>
+
+          <!-- Row 3: Single-line Analytics Summary & Pagination -->
+          <div class="pt-2 border-t flex items-center justify-between gap-2 overflow-x-auto whitespace-nowrap" style="border-color: var(--border-subtle);">
+            <span id="sessions-match-count" class="text-xs font-mono font-medium px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 flex-shrink-0">共匹配 0 条记录</span>
+            <div id="sessionsPagination" class="flex-shrink-0"></div>
           </div>
         </div>
 
