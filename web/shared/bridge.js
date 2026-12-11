@@ -466,10 +466,40 @@
       } finally {
         if (timer) clearTimeout(timer);
       }
+    },
+
+    async openExternalUrl(url) {
+      const target = String(url || '').trim();
+      if (!/^https?:\/\//i.test(target)) return false;
+      if (this.isNative()) {
+        try {
+          await this._invoke('open_external_url', { url: target });
+          return true;
+        } catch (err) {
+          console.warn('[EngineBridge] Native open_external_url failed:', err);
+        }
+      }
+      if (typeof window !== 'undefined' && typeof window.open === 'function') {
+        window.open(target, '_blank', 'noopener,noreferrer');
+        return true;
+      }
+      return false;
     }
   };
 
   if (typeof document !== 'undefined') {
+    document.addEventListener('click', (event) => {
+      if (!EngineBridge.isNative()) return;
+      const anchor = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+      if (!anchor) return;
+      const href = anchor.getAttribute('href') || '';
+      if (!/^https?:\/\//i.test(href)) return;
+      if (anchor.getAttribute('target') === '_blank' || !href.startsWith(window.location.origin)) {
+        event.preventDefault();
+        EngineBridge.openExternalUrl(href);
+      }
+    });
+
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => EngineBridge.renderSponsorBanner());
     } else {

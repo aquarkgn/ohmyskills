@@ -260,6 +260,14 @@
     .app-sidebar.collapsed #editorSidebarSubmenu {
       display: none !important;
     }
+    .app-sidebar.collapsed .sidebar-brand-header {
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding-left: 0;
+      padding-right: 0;
+    }
     .app-sidebar.collapsed .sidebar-item {
       justify-content: center;
       padding-left: 0.5rem;
@@ -770,6 +778,157 @@
       padding: 0 2px;
     }
 
+    /* 关于页与更新弹窗专用样式（参考 macOS Inset Grouped / Mica 风格） */
+    .oms-segmented-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 9999px;
+      background: var(--glass-neutral-bg);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid var(--glass-rim);
+      box-shadow: var(--glass-bevel), 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+    .oms-segmented-btn {
+      padding: 6px 16px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      transition: background 180ms ease, color 180ms ease, box-shadow 180ms ease;
+    }
+    .oms-segmented-btn:hover {
+      color: var(--ink-primary);
+    }
+    .oms-segmented-btn.active {
+      background: var(--surface-subtle);
+      color: var(--ink-primary);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+    html.light .oms-segmented-btn.active {
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);
+    }
+
+    .oms-grouped-card {
+      background: var(--glass-neutral-bg);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1.2px solid var(--glass-rim);
+      border-radius: 16px;
+      box-shadow: var(--glass-bevel), var(--glass-caustic-blue);
+      overflow: hidden;
+    }
+    .oms-grouped-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .oms-grouped-row:last-child {
+      border-bottom: none;
+    }
+    .oms-grid-card {
+      background: var(--glass-neutral-bg);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1.2px solid var(--glass-rim);
+      border-radius: 16px;
+      box-shadow: var(--glass-bevel), var(--glass-caustic-blue);
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 180ms ease;
+    }
+    .oms-grid-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(16, 185, 129, 0.48);
+      box-shadow: var(--glass-bevel), var(--glass-caustic-emerald);
+    }
+
+    .oms-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .oms-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .oms-switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.35);
+      border: 1px solid var(--border-subtle);
+      transition: background 180ms ease, border-color 180ms ease;
+    }
+    .oms-switch-thumb {
+      position: absolute;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .oms-switch input:checked + .oms-switch-track {
+      background: #10b981;
+      border-color: #10b981;
+    }
+    .oms-switch input:checked + .oms-switch-track .oms-switch-thumb {
+      transform: translateX(18px);
+    }
+
+    .oms-markdown-body {
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--ink-primary);
+    }
+    .oms-markdown-body h3, .oms-markdown-body h4 {
+      font-size: 13px;
+      font-weight: 700;
+      margin: 10px 0 6px;
+      color: var(--ink-primary);
+    }
+    .oms-markdown-body h3:first-child, .oms-markdown-body h4:first-child {
+      margin-top: 0;
+    }
+    .oms-markdown-body ul {
+      list-style: disc;
+      padding-left: 18px;
+      margin: 4px 0 8px;
+      space-y: 4px;
+    }
+    .oms-markdown-body li {
+      margin-bottom: 4px;
+    }
+    .oms-markdown-body code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-subtle);
+    }
+    .oms-markdown-body a {
+      color: #0284c7;
+      text-decoration: none;
+    }
+    .oms-markdown-body a:hover {
+      text-decoration: underline;
+    }
+    html:not(.light) .oms-markdown-body a {
+      color: #38bdf8;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -862,7 +1021,7 @@
     <aside id="appSidebar" class="app-sidebar w-[236px] flex-shrink-0 flex flex-col justify-between px-3.5 py-5 select-none relative z-30">
       <div class="space-y-4 overflow-y-auto overflow-x-hidden pr-0.5">
         <!-- Brand Header -->
-        <div class="flex items-center justify-between gap-2 px-1.5 pt-1 pb-2">
+        <div class="sidebar-brand-header flex items-center justify-between gap-2 px-1.5 pt-1 pb-2">
           <div class="flex items-center space-x-2.5 min-w-0">
             <div class="w-9 h-9 rounded-xl shadow-sm flex items-center justify-center overflow-hidden border border-white/60 p-1 flex-shrink-0" style="background: var(--glass-hero-emerald);">
               <img src="assets/favicon.svg" onerror="if(this.src.indexOf('assets/')!==-1){this.src='favicon.svg';}else{this.style.display='none';this.nextElementSibling.style.display='block';}" alt="OhMySkills Logo" class="w-full h-full object-contain">
@@ -913,19 +1072,7 @@
           <i data-lucide="help-circle" class="w-4 h-4 flex-shrink-0"></i>
           <span class="sidebar-label truncate">常见问题</span>
         </button>
-        <button id="sidebarRefreshBtn" onclick="triggerPrismRefresh(this)" title="立即扫描" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
-          <i data-lucide="refresh-cw" class="w-4 h-4 flex-shrink-0 text-emerald-600"></i>
-          <span class="sidebar-label truncate">立即扫描</span>
-        </button>
-        <button id="themeToggleBtn" onclick="toggleAppTheme()" title="切换主题" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
-          <i data-lucide="sun" id="themeToggleIcon" class="w-4 h-4 flex-shrink-0 text-amber-500"></i>
-          <span id="themeToggleText" class="sidebar-label truncate">日光柔光</span>
-        </button>
-        <a href="https://github.com/aquarkgn/ohmyskills" target="_blank" rel="noopener noreferrer" title="GitHub 开源主页" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left opacity-80 hover:opacity-100">
-          <i data-lucide="external-link" class="w-4 h-4 flex-shrink-0"></i>
-          <span class="sidebar-label truncate">GitHub 开源主页</span>
-        </a>
-        <button id="sidebarUpdateBtn" onclick="handleSidebarUpdateClick()" title="版本与检查更新" class="sidebar-item pressable tap-target w-full flex items-center justify-between px-3 py-2 text-left">
+        <button id="sidebarUpdateBtn" onclick="handleSidebarUpdateClick()" title="设置、版本与检查更新" class="sidebar-item pressable tap-target w-full flex items-center justify-between px-3 py-2 text-left">
           <span class="flex items-center space-x-2.5 min-w-0">
             <i data-lucide="sparkles" id="sidebarUpdateIcon" class="w-4 h-4 flex-shrink-0 text-sky-500"></i>
             <span id="sidebarVersionLabel" class="sidebar-label truncate font-mono text-[11px]">v0.2.0</span>
@@ -947,8 +1094,8 @@
           <h1 id="appHeaderTitle" class="text-[15px] font-bold tracking-tight truncate" style="color: var(--ink-primary);">概览仪表盘</h1>
           <span id="appHeaderSubtitle" class="text-xs truncate hidden sm:inline" style="color: var(--ink-secondary);">本地 AI 技能资产、跨端环境与调用态势总览</span>
         </div>
-        <div class="flex items-center space-x-2.5 flex-shrink-0">
-          <div id="analyticsStatusPill" class="prism-surface-card text-[11px] flex items-center space-x-1.5 rounded-lg px-3 py-1.5 font-mono">
+        <div class="flex items-center space-x-2 flex-shrink-0">
+          <div id="analyticsStatusPill" class="prism-surface-card text-[11px] hidden md:flex items-center space-x-1.5 rounded-lg px-2.5 py-1.5 font-mono">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
             <span>最后扫描: <span id="analytics-updated-at" class="font-bold">-</span></span>
           </div>
@@ -956,6 +1103,20 @@
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
             <span>立即扫描</span>
           </button>
+          <div class="h-4 w-px mx-0.5 hidden sm:block" style="background: var(--border-subtle);"></div>
+          <button id="topbarUpdateBtn" onclick="handleSidebarUpdateClick()" title="版本与检查更新" class="prism-surface-card pressable hidden sm:inline-flex items-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-mono transition hover:border-sky-500/40">
+            <span id="topbarVersionLabel">v0.2.0</span>
+            <span id="topbarUpdateBadge" class="hidden items-center space-x-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span id="topbarUpdateBadgeText">新版</span>
+            </span>
+          </button>
+          <button id="themeToggleBtn" onclick="toggleAppTheme()" title="切换主题" class="prism-surface-card pressable p-1.5 rounded-lg transition hover:border-amber-500/40 flex items-center justify-center">
+            <i data-lucide="sun" id="themeToggleIcon" class="w-4 h-4 flex-shrink-0 text-amber-500"></i>
+          </button>
+          <a href="https://github.com/aquarkgn/ohmyskills" target="_blank" rel="noopener noreferrer" title="GitHub 开源主页" class="prism-surface-card pressable p-1.5 rounded-lg transition hover:border-sky-500/40 flex items-center justify-center opacity-85 hover:opacity-100">
+            <i data-lucide="github" class="w-4 h-4 flex-shrink-0"></i>
+          </a>
         </div>
       </header>
 
@@ -1626,6 +1787,149 @@
       </div>
     </div>
 
+    <!-- TAB 5: ABOUT & UPDATES (图2风格内嵌设置/关于视图) -->
+    <div id="tab-view-about" class="hidden pb-10">
+      <div class="max-w-4xl mx-auto space-y-7 pt-2">
+
+        <!-- Top Centered Segmented Pill -->
+        <div class="flex justify-center">
+          <div class="oms-segmented-pill" role="tablist" aria-label="关于与更新分段切换">
+            <button type="button" id="aboutSegBtnInfo" onclick="switchAboutSubTab('info')" class="oms-segmented-btn active">关于</button>
+            <button type="button" id="aboutSegBtnHistory" onclick="switchAboutSubTab('history')" class="oms-segmented-btn">更新记录</button>
+          </div>
+        </div>
+
+        <!-- Sub-view 1: About Info -->
+        <div id="aboutSubViewInfo" class="space-y-6">
+          <!-- Hero Brand Block -->
+          <div class="flex flex-col items-center text-center space-y-3 pt-1">
+            <div class="w-16 h-16 rounded-2xl flex items-center justify-center p-2.5 shadow-lg border border-white/50" style="background: var(--glass-hero-emerald);">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="w-full h-full">
+                <rect x="4" y="4" width="120" height="120" rx="28" fill="#0d0e10"/>
+                <path d="M 36.4 40.9 A 36 36 0 0 1 80.9 32.2" fill="none" stroke="#d1fe17" stroke-width="8.5" stroke-linecap="round"/>
+                <path d="M 98.6 54.1 A 36 36 0 1 1 29.8 52.9" fill="none" stroke="#f7f7f8" stroke-width="8.5" stroke-linecap="round"/>
+                <path d="M 64 41 L 71 57 L 87 64 L 71 71 L 64 87 L 57 71 L 41 64 L 57 57 Z" fill="#d1fe17"/>
+                <circle cx="64" cy="64" r="5" fill="#0d0e10"/>
+                <circle cx="92.4" cy="41.8" r="5.5" fill="#d1fe17"/>
+              </svg>
+            </div>
+            <h2 class="text-xl font-bold tracking-tight" style="color: var(--ink-primary);">OhMySkills</h2>
+
+            <!-- Version + Check Update + Changelog Pills -->
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <span id="aboutCurrentVersion" class="font-mono text-xs font-semibold px-3 py-1 rounded-full border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">v0.2.0</span>
+              <button type="button" id="aboutCheckUpdateBtn" onclick="triggerManualUpdateCheck()" class="pressable inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition hover:border-emerald-500/45" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
+                <i data-lucide="refresh-cw" id="aboutCheckUpdateIcon" class="w-3.5 h-3.5 text-emerald-500"></i>
+                <span>检查更新</span>
+              </button>
+              <button type="button" onclick="switchAboutSubTab('history')" class="pressable inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition hover:border-sky-500/45" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
+                <i data-lucide="file-text" class="w-3.5 h-3.5 text-sky-500"></i>
+                <span>更新记录</span>
+              </button>
+            </div>
+
+            <p class="text-xs" style="color: var(--ink-secondary);">AI Agent 规则与技能治理工作台</p>
+            <div id="aboutUpdateStatusText" class="text-[11px] font-medium px-3 py-1 rounded-full hidden" style="background: var(--surface-subtle); color: var(--ink-secondary);"></div>
+
+            <div id="aboutSkippedBanner" class="hidden items-center space-x-2 px-3 py-1 rounded-full text-[11px] border" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
+              <span class="opacity-80">已跳过版本 <span id="aboutSkippedVerText" class="font-mono font-bold"></span></span>
+              <button type="button" onclick="clearSkippedVersion()" class="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">取消跳过</button>
+            </div>
+          </div>
+
+          <!-- Inset Grouped Settings List (图2核心列表卡片) -->
+          <div class="oms-grouped-card">
+            <div class="oms-grouped-row">
+              <div class="min-w-0 space-y-0.5">
+                <div class="text-[13px] font-semibold" style="color: var(--ink-primary);">命令行工具 (ohmyskills)</div>
+                <div class="text-xs" style="color: var(--ink-secondary);">通过 CLI 极速索引本地技能冷库、多端分发或一键升级客户端</div>
+              </div>
+              <div class="flex items-center space-x-2 flex-shrink-0">
+                <button type="button" onclick="copyCliUpgradeCommand()" class="pressable px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow-sm transition">复制安装命令</button>
+                <button type="button" onclick="triggerManualUpdateCheck()" class="px-3 py-1.5 rounded-lg text-xs font-medium border transition hover:border-emerald-500/40" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">刷新版本</button>
+              </div>
+            </div>
+
+            <div class="oms-grouped-row">
+              <div class="min-w-0 space-y-0.5">
+                <div class="text-[13px] font-semibold" style="color: var(--ink-primary);">启动时自动检查更新</div>
+                <div class="text-xs" style="color: var(--ink-secondary);">定期比对 GitHub Releases 正式版（4 小时冷却期），发现新版时在侧栏提示</div>
+              </div>
+              <label class="oms-switch" title="启动时自动检查更新">
+                <input type="checkbox" id="aboutAutoCheckToggle" onchange="toggleAutoUpdateCheck(this.checked)">
+                <span class="oms-switch-track"><span class="oms-switch-thumb"></span></span>
+              </label>
+            </div>
+
+            <div class="oms-grouped-row">
+              <div class="min-w-0 space-y-0.5">
+                <div class="text-[13px] font-semibold" style="color: var(--ink-primary);">自定义技能扫描目录</div>
+                <div class="text-xs" style="color: var(--ink-secondary);">除默认技能冷库外，可追加项目目录（持久化至 ~/.ohmyskills/scan_dirs.json）</div>
+              </div>
+              <button type="button" onclick="openCustomScanDirsModal()" class="pressable px-3 py-1.5 rounded-lg text-xs font-medium border transition hover:border-emerald-500/40 flex-shrink-0" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">管理目录</button>
+            </div>
+
+            <div class="oms-grouped-row">
+              <div class="min-w-0 space-y-0.5">
+                <div class="text-[13px] font-semibold" style="color: var(--ink-primary);">更新源与最近检测</div>
+                <div id="aboutLastCheckedMeta" class="text-xs font-mono" style="color: var(--ink-secondary);">GitHub: aquarkgn/ohmyskills · 尚未检测</div>
+              </div>
+              <a href="https://github.com/aquarkgn/ohmyskills/releases" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg text-xs font-medium border transition hover:border-sky-500/40 flex-shrink-0" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">查看 Releases</a>
+            </div>
+          </div>
+
+          <!-- Bottom 2x2 Info Cards (图2底部四宫格) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <a href="https://github.com/aquarkgn" target="_blank" rel="noopener noreferrer" class="oms-grid-card p-5 flex flex-col items-center justify-center text-center space-y-1.5">
+              <i data-lucide="user" class="w-4 h-4 opacity-70"></i>
+              <div class="text-[13px] font-semibold" style="color: var(--ink-primary);">主作者</div>
+              <div class="text-xs font-mono" style="color: var(--ink-secondary);">aquarkgn</div>
+            </a>
+
+            <a href="https://github.com/aquarkgn/ohmyskills" target="_blank" rel="noopener noreferrer" class="oms-grid-card p-5 flex flex-col items-center justify-center text-center space-y-1.5">
+              <i data-lucide="github" class="w-4 h-4 opacity-70"></i>
+              <div class="text-[13px] font-semibold" style="color: var(--ink-primary);">开源仓库</div>
+              <div class="text-xs font-mono" style="color: var(--ink-secondary);">aquarkgn/ohmyskills</div>
+            </a>
+
+            <button type="button" onclick="switchAboutSubTab('history')" class="oms-grid-card p-5 flex flex-col items-center justify-center text-center space-y-1.5 w-full">
+              <i data-lucide="history" class="w-4 h-4 opacity-70"></i>
+              <div class="text-[13px] font-semibold" style="color: var(--ink-primary);">版本演进</div>
+              <div class="text-xs" style="color: var(--ink-secondary);">查看历史 Release 与变更摘要</div>
+            </button>
+
+            <a href="https://github.com/aquarkgn/ohmyskills/issues" target="_blank" rel="noopener noreferrer" class="oms-grid-card p-5 flex flex-col items-center justify-center text-center space-y-1.5">
+              <i data-lucide="message-square" class="w-4 h-4 opacity-70"></i>
+              <div class="text-[13px] font-semibold" style="color: var(--ink-primary);">意见反馈</div>
+              <div class="text-xs" style="color: var(--ink-secondary);">报告问题或提交功能建议</div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Sub-view 2: Release History -->
+        <div id="aboutSubViewHistory" class="hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold" style="color: var(--ink-primary);">GitHub Releases 更新记录</h3>
+              <p class="text-xs" style="color: var(--ink-secondary);">同步自 aquarkgn/ohmyskills 正式发布列表</p>
+            </div>
+            <div class="flex items-center space-x-2">
+              <button type="button" onclick="loadReleaseHistoryIntoAboutModal(true)" class="px-3 py-1.5 rounded-lg text-xs font-medium border transition hover:border-emerald-500/40 flex items-center space-x-1.5" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span>重新加载</span>
+              </button>
+              <a href="https://github.com/aquarkgn/ohmyskills/releases" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition">前往 GitHub</a>
+            </div>
+          </div>
+
+          <div id="aboutReleaseHistoryList" class="space-y-3 text-xs">
+            <div class="p-6 rounded-2xl text-center opacity-75" style="background: var(--surface-subtle); border: 1px solid var(--border-subtle);">点击「更新记录」自动加载远端 Release 历史</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
       </main>
       </div>
     </div>
@@ -1740,55 +2044,57 @@
     </div>
   </div>
 
-  <!-- MODAL: VERSION UPGRADE PROMPT -->
+  <!-- MODAL: VERSION UPGRADE PROMPT (图3风格简洁升级弹窗) -->
   <div id="updatePromptModal" class="fixed inset-0 z-[125] hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-md" onclick="if (event.target === this) closeUpdatePromptModal()">
-    <div class="prism-modal-sheet p-6 max-w-lg w-full max-h-[85dvh] overflow-y-auto scroll-contain space-y-5 relative" style="color: var(--ink-primary);">
-      <div class="flex items-center justify-between pb-3.5 border-b" style="border-color: var(--border-subtle);">
-        <div class="flex items-center space-x-3">
-          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 flex items-center justify-center">
-            <i data-lucide="arrow-up-circle" class="w-5 h-5"></i>
+    <div class="prism-modal-sheet max-w-lg w-full max-h-[85dvh] flex flex-col overflow-hidden relative" style="color: var(--ink-primary);">
+      <!-- Header -->
+      <div class="flex items-center justify-between px-6 py-4 border-b flex-shrink-0" style="border-color: var(--border-subtle);">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-7 h-7 rounded-lg flex items-center justify-center p-1 shadow-sm" style="background: linear-gradient(135deg, #0ea5e9, #10b981);">
+            <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
           </div>
-          <div>
-            <h3 class="text-base font-bold">发现新版本</h3>
-            <div class="flex items-center space-x-2 text-xs mt-0.5" style="color: var(--ink-secondary);">
-              <span id="updatePromptCurrentVer" class="font-mono px-1.5 py-0.5 rounded" style="background: var(--surface-subtle);">v0.2.0</span>
-              <span>-&gt;</span>
-              <span id="updatePromptTargetVer" class="font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">v0.3.0</span>
-              <span id="updatePromptDate" class="text-[11px] opacity-75"></span>
-            </div>
-          </div>
+          <h3 class="text-[15px] font-bold tracking-tight">发现新版本</h3>
         </div>
-        <button onclick="closeUpdatePromptModal()" class="p-1.5 rounded-lg opacity-70 hover:opacity-100 transition" style="background: var(--surface-subtle);">
+        <button type="button" onclick="closeUpdatePromptModal()" class="p-1.5 rounded-lg opacity-65 hover:opacity-100 transition" style="background: var(--surface-subtle);">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
-      <div class="space-y-2">
-        <div class="text-xs font-semibold uppercase tracking-wider opacity-70">更新内容</div>
-        <div id="updatePromptNotes" class="p-3.5 rounded-xl text-xs leading-relaxed whitespace-pre-wrap max-h-56 overflow-y-auto scroll-contain font-sans" style="background: var(--surface-subtle); border: 1px solid var(--border-subtle);"></div>
-      </div>
-
-      <div class="p-3 rounded-xl space-y-1.5 text-xs" style="background: var(--surface-subtle); border: 1px solid var(--border-subtle);">
-        <div class="flex items-center justify-between">
-          <span class="font-semibold opacity-80">CLI 一键升级命令</span>
-          <button onclick="copyCliUpgradeCommand()" class="px-2 py-0.5 rounded text-[11px] font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-400 hover:bg-sky-500/25 transition">复制命令</button>
+      <!-- Scrollable Body -->
+      <div class="px-6 py-5 space-y-4 overflow-y-auto scroll-contain flex-1">
+        <div class="space-y-1">
+          <div class="flex items-baseline justify-between gap-2">
+            <span id="updatePromptTargetVer" class="text-base font-bold text-sky-600 dark:text-sky-400 font-mono">v0.3.0</span>
+            <span id="updatePromptDate" class="text-[11px] font-mono opacity-60"></span>
+          </div>
+          <p class="text-xs" style="color: var(--ink-secondary);">
+            当前版本 <span id="updatePromptCurrentVer" class="font-mono font-semibold">v0.2.0</span>，新版本已可用。
+          </p>
         </div>
-        <code id="updateCliCommandText" class="block font-mono text-[11px] opacity-85 break-all select-all">curl -fsSL https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh | bash</code>
+
+        <div class="border-t pt-3.5 space-y-2" style="border-color: var(--border-subtle);">
+          <div class="text-xs font-bold" style="color: var(--ink-primary);">更新内容</div>
+          <div id="updatePromptNotes" class="oms-markdown-body max-h-60 overflow-y-auto scroll-contain pr-1"></div>
+        </div>
+
+        <div class="px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 text-[11px]" style="background: var(--surface-subtle); border: 1px solid var(--border-subtle);">
+          <code id="updateCliCommandText" class="font-mono opacity-80 truncate select-all">curl -fsSL https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh | bash</code>
+          <button type="button" onclick="copyCliUpgradeCommand()" class="px-2 py-1 rounded-md font-semibold text-sky-600 dark:text-sky-400 hover:bg-sky-500/10 transition flex-shrink-0">复制 CLI</button>
+        </div>
       </div>
 
-      <div class="pt-3 border-t flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border-subtle);">
-        <button onclick="skipDetectedVersion()" class="px-3.5 py-2 rounded-lg text-xs font-semibold opacity-80 hover:opacity-100 transition" style="background: var(--surface-subtle); border: 1px solid var(--border-subtle);">
+      <!-- Footer -->
+      <div class="px-6 py-3.5 border-t flex items-center justify-end space-x-2.5 flex-shrink-0" style="border-color: var(--border-subtle); background: var(--surface-subtle);">
+        <button type="button" onclick="closeUpdatePromptModal()" class="px-4 py-1.5 rounded-lg text-xs font-semibold border transition hover:opacity-100 opacity-85" style="background: var(--glass-neutral-bg); border-color: var(--border-subtle);">
+          取消
+        </button>
+        <button type="button" onclick="skipDetectedVersion()" class="px-4 py-1.5 rounded-lg text-xs font-semibold border transition hover:opacity-100 opacity-85" style="background: var(--glass-neutral-bg); border-color: var(--border-subtle);">
           跳过此版本
         </button>
-        <div class="flex items-center space-x-2">
-          <button onclick="closeUpdatePromptModal()" class="px-3.5 py-2 rounded-lg text-xs font-semibold opacity-80 hover:opacity-100 transition" style="background: var(--surface-subtle);">
-            稍后提醒
-          </button>
-          <a id="updatePromptDownloadBtn" href="https://github.com/aquarkgn/ohmyskills/releases/latest" target="_blank" rel="noopener noreferrer" class="pressable px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center space-x-1.5 shadow-sm">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-            <span>立即更新</span>
-          </a>
-        </div>
+        <a id="updatePromptDownloadBtn" href="https://github.com/aquarkgn/ohmyskills/releases/latest" target="_blank" rel="noopener noreferrer" class="pressable px-4 py-1.5 rounded-lg text-white text-xs font-bold transition inline-flex items-center space-x-1.5 shadow-sm" style="background: linear-gradient(135deg, #2563eb, #0d9488);">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>立即更新</span>
+        </a>
       </div>
     </div>
   </div>
@@ -1839,69 +2145,7 @@
     </div>
   </div>
 
-  <!-- MODAL: ABOUT, CHECK UPDATES & RELEASE HISTORY -->
-  <div id="aboutUpdatesModal" class="fixed inset-0 z-[124] hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-md" onclick="if (event.target === this) closeAboutUpdatesModal()">
-    <div class="prism-modal-sheet p-6 max-w-xl w-full max-h-[85dvh] overflow-y-auto scroll-contain space-y-5 relative" style="color: var(--ink-primary);">
-      <div class="flex items-center justify-between pb-3.5 border-b" style="border-color: var(--border-subtle);">
-        <div class="flex items-center space-x-3">
-          <div class="w-10 h-10 rounded-xl flex items-center justify-center p-1.5 border border-white/50 shadow-sm" style="background: var(--glass-hero-emerald);">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="w-full h-full">
-              <rect x="4" y="4" width="120" height="120" rx="28" fill="#0d0e10"/>
-              <path d="M 36.4 40.9 A 36 36 0 0 1 80.9 32.2" fill="none" stroke="#d1fe17" stroke-width="8.5" stroke-linecap="round"/>
-              <path d="M 98.6 54.1 A 36 36 0 1 1 29.8 52.9" fill="none" stroke="#f7f7f8" stroke-width="8.5" stroke-linecap="round"/>
-              <path d="M 64 41 L 71 57 L 87 64 L 71 71 L 64 87 L 57 71 L 41 64 L 57 57 Z" fill="#d1fe17"/>
-              <circle cx="64" cy="64" r="5" fill="#0d0e10"/>
-              <circle cx="92.4" cy="41.8" r="5.5" fill="#d1fe17"/>
-            </svg>
-          </div>
-          <div>
-            <h3 class="text-base font-bold">OhMySkills 关于与更新</h3>
-            <p class="text-xs" style="color: var(--ink-secondary);">AI Agent 规则与技能治理工作台</p>
-          </div>
-        </div>
-        <button onclick="closeAboutUpdatesModal()" class="p-1.5 rounded-lg opacity-70 hover:opacity-100 transition" style="background: var(--surface-subtle);">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-
-      <div class="p-4 rounded-xl flex flex-wrap items-center justify-between gap-3" style="background: var(--surface-subtle); border: 1px solid var(--border-subtle);">
-        <div class="space-y-1">
-          <div class="flex items-center space-x-2">
-            <span class="text-xs font-semibold">当前版本</span>
-            <span id="aboutCurrentVersion" class="font-mono text-xs font-bold px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-600 dark:text-sky-400">v0.2.0</span>
-          </div>
-          <div id="aboutUpdateStatusText" class="text-[11px]" style="color: var(--ink-secondary);">点击右侧按钮检查 GitHub 最新版本</div>
-        </div>
-        <div class="flex items-center space-x-2">
-          <button id="aboutCheckUpdateBtn" onclick="triggerManualUpdateCheck()" class="pressable px-3.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold transition flex items-center space-x-1.5 shadow-sm">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            <span>检查更新</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-between px-1 text-xs">
-        <label class="flex items-center space-x-2 cursor-pointer select-none">
-          <input type="checkbox" id="aboutAutoCheckToggle" onchange="toggleAutoUpdateCheck(this.checked)" class="rounded border-slate-400 text-emerald-600 focus:ring-emerald-500">
-          <span>启动时自动识别新版本</span>
-        </label>
-        <div id="aboutSkippedBanner" class="hidden items-center space-x-2">
-          <span class="text-[11px] opacity-75">已跳过 <span id="aboutSkippedVerText" class="font-mono font-bold"></span></span>
-          <button onclick="clearSkippedVersion()" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">取消跳过</button>
-        </div>
-      </div>
-
-      <div class="space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider opacity-70">更新记录</span>
-          <a href="https://github.com/aquarkgn/ohmyskills/releases" target="_blank" rel="noopener noreferrer" class="text-[11px] text-sky-600 dark:text-sky-400 hover:underline">查看 GitHub Releases</a>
-        </div>
-        <div id="aboutReleaseHistoryList" class="space-y-2 max-h-56 overflow-y-auto scroll-contain text-xs">
-          <div class="p-3 rounded-lg opacity-70 text-center" style="background: var(--surface-subtle);">正在加载更新记录...</div>
-        </div>
-      </div>
-    </div>
-  </div>
+  <!-- 关于与更新已升级为内嵌主视图 #tab-view-about -->
 
   <script>
     // =========================================================================

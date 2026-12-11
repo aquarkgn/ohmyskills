@@ -1983,13 +1983,14 @@ const AnalyticsEngine = (() => {
     skills: { title: "技能库", subtitle: "已纳管技能检索、编辑器识别筛选与标准提示词复用" },
     sessions: { title: "会话与提示词", subtitle: "跨平台对话历史检索、AI 回复查看与提示词流" },
     guide: { title: "快速上手", subtitle: "两步配置全局技能管理与常用交互示例" },
-    faq: { title: "常见问题", subtitle: "使用流程、多端同步与本地隐私安全解答" }
+    faq: { title: "常见问题", subtitle: "使用流程、多端同步与本地隐私安全解答" },
+    about: { title: "应用设置与关于", subtitle: "版本检测、命令行工具、扫描目录与项目信息" }
   };
 
   function switchTab(tab, updateHash = true) {
     currentTab = tab === "editors" ? "skills" : (tab || "dashboard");
 
-    const tabs = ["dashboard", "guide", "skills", "sessions", "faq"];
+    const tabs = ["dashboard", "guide", "skills", "sessions", "faq", "about"];
     tabs.forEach(t => {
       const view = document.getElementById(`tab-view-${t}`);
       if (view) {
@@ -2001,7 +2002,7 @@ const AnalyticsEngine = (() => {
       }
     });
     document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
-    const sideBtn = document.getElementById(`side-btn-${currentTab}`);
+    const sideBtn = document.getElementById(currentTab === 'about' ? 'sidebarUpdateBtn' : `side-btn-${currentTab}`);
     if (sideBtn) {
       sideBtn.classList.add('active');
       if (typeof syncSidebarDroplet === 'function') syncSidebarDroplet(sideBtn);
@@ -2040,6 +2041,8 @@ const AnalyticsEngine = (() => {
       renderSessionsView();
     } else if (currentTab === "faq") {
       // FAQ static content is ready
+    } else if (currentTab === "about") {
+      syncSidebarUpdateUI();
     }
   }
 
@@ -2902,7 +2905,8 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     autoCheckEnabled: true,
     latestRelease: null,
     hasAvailableUpdate: false,
-    releaseHistoryLoaded: false
+    releaseHistoryLoaded: false,
+    sessionChecked: false
   };
 
   function pickDownloadUrlForCurrentPlatform(release) {
@@ -2931,19 +2935,79 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     }
   }
 
+  function formatRelativeCheckTime(sec) {
+    if (!sec) return '尚未检测';
+    const diff = Math.max(0, Math.floor(Date.now() / 1000) - sec);
+    if (diff < 60) return '刚刚检测';
+    if (diff < 3600) return `${Math.floor(diff / 60)} 分钟前检测`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)} 小时前检测`;
+    return `${Math.floor(diff / 86400)} 天前检测`;
+  }
+
+  function renderReleaseMarkdown(rawText) {
+    const text = String(rawText || '').trim();
+    if (!text) return '<p>本次更新包含性能优化与体验改进。</p>';
+    const lines = text.split(/\r?\n/);
+    const out = [];
+    let inList = false;
+
+    const inlineFormat = (line) => {
+      let s = escapeHtml(line);
+      s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+      s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      s = s.replace(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+      return s;
+    };
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line) {
+        if (inList) { out.push('</ul>'); inList = false; }
+        continue;
+      }
+      if (/^#{1,4}\s+/.test(line)) {
+        if (inList) { out.push('</ul>'); inList = false; }
+        const heading = line.replace(/^#{1,4}\s+/, '');
+        out.push(`<h4>${inlineFormat(heading)}</h4>`);
+      } else if (/^[-*+]\s+/.test(line)) {
+        if (!inList) { out.push('<ul>'); inList = true; }
+        out.push(`<li>${inlineFormat(line.replace(/^[-*+]\s+/, ''))}</li>`);
+      } else if (/^\d+\.\s+/.test(line)) {
+        if (!inList) { out.push('<ul>'); inList = true; }
+        out.push(`<li>${inlineFormat(line.replace(/^\d+\.\s+/, ''))}</li>`);
+      } else {
+        if (inList) { out.push('</ul>'); inList = false; }
+        out.push(`<p>${inlineFormat(line)}</p>`);
+      }
+    }
+    if (inList) out.push('</ul>');
+    return out.join('');
+  }
+
   function syncSidebarUpdateUI() {
     const verLabel = document.getElementById('sidebarVersionLabel');
     const badge = document.getElementById('sidebarUpdateBadge');
     const badgeText = document.getElementById('sidebarUpdateBadgeText');
+    const topbarVerLabel = document.getElementById('topbarVersionLabel');
+    const topbarBadge = document.getElementById('topbarUpdateBadge');
+    const topbarBadgeText = document.getElementById('topbarUpdateBadgeText');
     const aboutCurrentVer = document.getElementById('aboutCurrentVersion');
     const autoToggle = document.getElementById('aboutAutoCheckToggle');
     const skippedBanner = document.getElementById('aboutSkippedBanner');
     const skippedVerText = document.getElementById('aboutSkippedVerText');
+    const lastCheckedMeta = document.getElementById('aboutLastCheckedMeta');
 
     const curVerText = `v${updateRuntimeState.currentVersion}`;
     if (verLabel) verLabel.textContent = curVerText;
+    if (topbarVerLabel) topbarVerLabel.textContent = curVerText;
     if (aboutCurrentVer) aboutCurrentVer.textContent = curVerText;
     if (autoToggle) autoToggle.checked = !!updateRuntimeState.autoCheckEnabled;
+    if (lastCheckedMeta) {
+      const latestTagText = updateRuntimeState.latestRelease && updateRuntimeState.latestRelease.tag_name
+        ? ` · 远端最新: ${updateRuntimeState.latestRelease.tag_name}`
+        : '';
+      lastCheckedMeta.textContent = `GitHub: ${updateRuntimeState.repo}${latestTagText} · ${formatRelativeCheckTime(updateRuntimeState.lastCheckedAt)}`;
+    }
 
     if (skippedBanner && skippedVerText) {
       if (updateRuntimeState.skippedVersion) {
@@ -2956,30 +3020,34 @@ if (typeof window !== 'undefined' && window.addEventListener) {
       }
     }
 
-    if (badge && badgeText) {
-      const release = updateRuntimeState.latestRelease;
-      const isNewer =
-        release &&
-        typeof EngineBridge !== 'undefined' &&
-        EngineBridge.compareSemver(release.version, updateRuntimeState.currentVersion) > 0;
-      const isSkipped =
-        release &&
-        updateRuntimeState.skippedVersion &&
-        EngineBridge.compareSemver(release.version, updateRuntimeState.skippedVersion) === 0;
+    const release = updateRuntimeState.latestRelease;
+    const isNewer =
+      release &&
+      typeof EngineBridge !== 'undefined' &&
+      EngineBridge.compareSemver(release.version, updateRuntimeState.currentVersion) > 0;
+    const isSkipped =
+      release &&
+      updateRuntimeState.skippedVersion &&
+      EngineBridge.compareSemver(release.version, updateRuntimeState.skippedVersion) === 0;
 
-      updateRuntimeState.hasAvailableUpdate = !!(isNewer && !isSkipped);
+    updateRuntimeState.hasAvailableUpdate = !!(isNewer && !isSkipped);
+
+    const syncBadge = (el, textEl) => {
+      if (!el || !textEl) return;
       if (updateRuntimeState.hasAvailableUpdate) {
-        badgeText.textContent = `v${release.version}`;
-        badge.classList.remove('hidden');
-        badge.classList.add('inline-flex');
+        textEl.textContent = `v${release.version}`;
+        el.classList.remove('hidden');
+        el.classList.add('inline-flex');
       } else {
-        badge.classList.add('hidden');
-        badge.classList.remove('inline-flex');
+        el.classList.add('hidden');
+        el.classList.remove('inline-flex');
       }
-    }
+    };
+    syncBadge(badge, badgeText);
+    syncBadge(topbarBadge, topbarBadgeText);
   }
 
-  async function runUpdateCheck(manual = false) {
+  async function runUpdateCheck(manual = false, bypassCooldown = false) {
     if (typeof EngineBridge === 'undefined' || typeof EngineBridge.getUpdateState !== 'function') return null;
     const state = await EngineBridge.getUpdateState();
     updateRuntimeState.currentVersion = EngineBridge.normalizeVersion(state.current_version || '0.2.0');
@@ -2990,7 +3058,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     syncSidebarUpdateUI();
 
     const nowSec = Math.floor(Date.now() / 1000);
-    if (!manual) {
+    if (!manual && !bypassCooldown) {
       if (!updateRuntimeState.autoCheckEnabled) return null;
       if (updateRuntimeState.lastCheckedAt && nowSec - updateRuntimeState.lastCheckedAt < UPDATE_CHECK_COOLDOWN_SEC) {
         return null;
@@ -3000,11 +3068,13 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     const statusEl = document.getElementById('aboutUpdateStatusText');
     if (manual && statusEl) {
       statusEl.textContent = '正在检查 GitHub 最新版本...';
+      statusEl.classList.remove('hidden');
     }
 
     try {
       const release = await EngineBridge.fetchLatestRelease(updateRuntimeState.repo);
       updateRuntimeState.latestRelease = release;
+      updateRuntimeState.sessionChecked = true;
       await EngineBridge.saveUpdateCheckState(nowSec, null);
       updateRuntimeState.lastCheckedAt = nowSec;
       syncSidebarUpdateUI();
@@ -3019,17 +3089,24 @@ if (typeof window !== 'undefined' && window.addEventListener) {
             statusEl.textContent = isSkipped
               ? `发现新版本 v${release.version}（此前已跳过，可手动更新）`
               : `发现新版本 v${release.version}！`;
+            statusEl.classList.remove('hidden');
           }
           openUpdatePromptModal(release);
         }
       } else if (manual) {
-        if (statusEl) statusEl.textContent = `当前已是最新版本 (v${updateRuntimeState.currentVersion})`;
-        Toast.show('当前已是最新版本', 'success');
+        if (statusEl) {
+          statusEl.textContent = `当前已是最新正式版 (v${updateRuntimeState.currentVersion} · 远端 ${release.tag_name})`;
+          statusEl.classList.remove('hidden');
+        }
+        Toast.show(`当前已是最新版本 (v${updateRuntimeState.currentVersion})`, 'success');
       }
       return release;
     } catch (err) {
       if (manual) {
-        if (statusEl) statusEl.textContent = '检查更新失败，请检查网络或稍后重试';
+        if (statusEl) {
+          statusEl.textContent = '检查更新失败，请检查网络或稍后重试';
+          statusEl.classList.remove('hidden');
+        }
         Toast.show('检查更新失败，请检查网络连接', 'error');
       }
       return null;
@@ -3068,8 +3145,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     if (tgtEl) tgtEl.textContent = `v${target.version}`;
     if (dateEl) dateEl.textContent = formatReleaseDate(target.published_at);
     if (notesEl) {
-      const safeBody = escapeHtml(target.body || '本次更新包含性能优化与体验改进。');
-      notesEl.innerHTML = safeBody.replace(/\n/g, '<br>');
+      notesEl.innerHTML = renderReleaseMarkdown(target.body || '本次更新包含性能优化与体验改进。');
     }
     if (dlBtn) {
       dlBtn.href = pickDownloadUrlForCurrentPlatform(target);
@@ -3115,59 +3191,94 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     syncSidebarUpdateUI();
   }
 
-  async function loadReleaseHistoryIntoAboutModal() {
+  async function loadReleaseHistoryIntoAboutModal(forceRefresh = false) {
     const listEl = document.getElementById('aboutReleaseHistoryList');
     if (!listEl || typeof EngineBridge === 'undefined') return;
-    if (updateRuntimeState.releaseHistoryLoaded) return;
+    if (updateRuntimeState.releaseHistoryLoaded && !forceRefresh) return;
 
-    listEl.innerHTML = `<div class="p-3 rounded-lg opacity-70 text-center" style="background: var(--surface-subtle);">正在加载更新记录...</div>`;
-    const releases = await EngineBridge.fetchReleaseHistory(updateRuntimeState.repo, 8);
-    updateRuntimeState.releaseHistoryLoaded = true;
-
-    if (!releases || releases.length === 0) {
-      listEl.innerHTML = `<div class="p-3 rounded-lg opacity-75 text-center" style="background: var(--surface-subtle);">暂无远端 Release 记录，当前运行版本 v${escapeHtml(updateRuntimeState.currentVersion)}</div>`;
-      return;
-    }
-
-    listEl.innerHTML = releases.map((r) => {
-      const dateLabel = formatReleaseDate(r.published_at);
-      const summary = escapeHtml((r.body || '常规维护更新').slice(0, 260)).replace(/\n/g, '<br>');
-      return `
-        <div class="p-3 rounded-xl space-y-1.5" style="background: var(--surface-subtle); border: 1px solid var(--border-subtle);">
-          <div class="flex items-center justify-between">
-            <a href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener noreferrer" class="font-mono font-bold text-emerald-600 dark:text-emerald-400 hover:underline">${escapeHtml(r.tag_name || r.name)}</a>
-            <span class="text-[11px] opacity-70">${escapeHtml(dateLabel)}</span>
+    listEl.innerHTML = `<div class="p-6 rounded-2xl opacity-75 text-center" style="background: var(--surface-subtle); border: 1px solid var(--border-subtle);">正在加载 GitHub Releases 更新记录...</div>`;
+    try {
+      const releases = await EngineBridge.fetchReleaseHistory(updateRuntimeState.repo, 8);
+      if (!releases || releases.length === 0) {
+        listEl.innerHTML = `
+          <div class="p-6 rounded-2xl text-center space-y-2.5" style="background: var(--surface-subtle); border: 1px solid var(--border-subtle);">
+            <div class="opacity-80">未能获取远端 Release 记录（当前运行版本 v${escapeHtml(updateRuntimeState.currentVersion)}）</div>
+            <button type="button" onclick="loadReleaseHistoryIntoAboutModal(true)" class="px-3 py-1 rounded-lg text-xs font-semibold border transition hover:border-emerald-500/40" style="background: var(--glass-neutral-bg); border-color: var(--border-subtle);">重试加载</button>
           </div>
-          <div class="text-[11px] opacity-85 leading-relaxed">${summary}</div>
+        `;
+        return;
+      }
+
+      updateRuntimeState.releaseHistoryLoaded = true;
+      listEl.innerHTML = releases.map((r) => {
+        const dateLabel = formatReleaseDate(r.published_at);
+        const renderedBody = renderReleaseMarkdown(r.body || '常规维护更新');
+        return `
+          <div class="oms-grouped-card p-5 space-y-2.5">
+            <div class="flex items-center justify-between border-b pb-2.5" style="border-color: var(--border-subtle);">
+              <div class="flex items-center space-x-2">
+                <a href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener noreferrer" class="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400 hover:underline">${escapeHtml(r.tag_name || r.name)}</a>
+                ${r.version === updateRuntimeState.currentVersion ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/15 text-sky-600 dark:text-sky-400">当前版本</span>' : ''}
+              </div>
+              <span class="text-[11px] font-mono opacity-65">${escapeHtml(dateLabel)}</span>
+            </div>
+            <div class="oms-markdown-body">${renderedBody}</div>
+          </div>
+        `;
+      }).join('');
+    } catch (err) {
+      listEl.innerHTML = `
+        <div class="p-6 rounded-2xl text-center space-y-2.5" style="background: var(--surface-subtle); border: 1px solid var(--border-subtle);">
+          <div class="opacity-80">加载更新记录失败，请检查网络连接</div>
+          <button type="button" onclick="loadReleaseHistoryIntoAboutModal(true)" class="px-3 py-1 rounded-lg text-xs font-semibold border transition hover:border-emerald-500/40" style="background: var(--glass-neutral-bg); border-color: var(--border-subtle);">重试加载</button>
         </div>
       `;
-    }).join('');
+    }
+  }
+
+  function switchAboutSubTab(subTab) {
+    const isHistory = subTab === 'history';
+    const infoView = document.getElementById('aboutSubViewInfo');
+    const historyView = document.getElementById('aboutSubViewHistory');
+    const infoBtn = document.getElementById('aboutSegBtnInfo');
+    const historyBtn = document.getElementById('aboutSegBtnHistory');
+
+    if (infoView) infoView.classList.toggle('hidden', isHistory);
+    if (historyView) historyView.classList.toggle('hidden', !isHistory);
+    if (infoBtn) infoBtn.classList.toggle('active', !isHistory);
+    if (historyBtn) historyBtn.classList.toggle('active', isHistory);
+
+    if (isHistory) {
+      loadReleaseHistoryIntoAboutModal();
+      refreshIcons(historyView);
+    } else {
+      refreshIcons(infoView);
+    }
   }
 
   function openAboutUpdatesModal() {
-    const modal = document.getElementById('aboutUpdatesModal');
-    if (!modal) return;
+    switchTab('about');
+    switchAboutSubTab('info');
     syncSidebarUpdateUI();
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    refreshIcons(modal);
-    loadReleaseHistoryIntoAboutModal();
+    if (!updateRuntimeState.sessionChecked) {
+      runUpdateCheck(false, true).catch(() => {});
+    }
   }
 
   function closeAboutUpdatesModal() {
-    const modal = document.getElementById('aboutUpdatesModal');
-    if (!modal) return;
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
+    switchTab('dashboard');
   }
 
   async function triggerManualUpdateCheck() {
     const btn = document.getElementById('aboutCheckUpdateBtn');
+    const icon = document.getElementById('aboutCheckUpdateIcon');
     if (btn) btn.disabled = true;
+    if (icon) icon.classList.add('animate-spin');
     try {
       await runUpdateCheck(true);
     } finally {
       if (btn) btn.disabled = false;
+      if (icon) icon.classList.remove('animate-spin');
     }
   }
 
@@ -3309,7 +3420,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
         await Bridge.runFullScan();
         await init();
       } else if (typeof triggerPrismRefresh === 'function') {
-        triggerPrismRefresh(document.getElementById('sidebarRefreshBtn'));
+        triggerPrismRefresh(document.getElementById('topRefreshBtn'));
       }
     } catch (err) {
       console.error('[CustomScanDirs] save failed:', err);
@@ -3347,6 +3458,8 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   window.skipDetectedVersion = skipDetectedVersion;
   window.openAboutUpdatesModal = openAboutUpdatesModal;
   window.closeAboutUpdatesModal = closeAboutUpdatesModal;
+  window.switchAboutSubTab = switchAboutSubTab;
+  window.loadReleaseHistoryIntoAboutModal = loadReleaseHistoryIntoAboutModal;
   window.triggerManualUpdateCheck = triggerManualUpdateCheck;
   window.toggleAutoUpdateCheck = toggleAutoUpdateCheck;
   window.clearSkippedVersion = clearSkippedVersion;
