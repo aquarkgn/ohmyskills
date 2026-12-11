@@ -9,6 +9,12 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.3.3] - 2026-12-11
+
+- Fix transparent popover background by defining `--surface-card` and `--surface-popover` tokens in `web/app/app.html` and updating dropdown panels in `web/shared/analytics.js`.
+- Reorganize Sessions toolbar layout: move the AI assistant source filter below the search bar, upgrade the skill selector to a searchable Prism-styled dropdown, and display match count and pagination on a single bottom row.
+- Make associated skill badges in session lists, prompt cards, session detail headers, and turn cards clickable to jump to the Skills catalog, search for the skill, and open its inspector drawer.
+
 ## [0.3.2] - 2026-12-11
 
 - Fix Claude Code session scanner (`claude.rs`) to extract `type == "user"` and `type == "assistant"` text responses, clean `<command-name>` / `<command-args>` tags, filter out `isMeta`/`isSidechain` noise, and avoid duplicate fallback entries from `history.jsonl`.

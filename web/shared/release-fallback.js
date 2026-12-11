@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.3.2",
-  "tag": "v0.3.2",
+  "version": "0.3.3",
+  "tag": "v0.3.3",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-11",
   "releases": [
+    {
+      "version": "0.3.3",
+      "tag_name": "v0.3.3",
+      "name": "v0.3.3",
+      "published_at": "2026-12-11",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.3.3",
+      "source": "bundled_changelog",
+      "body": "- Fix transparent popover background by defining `--surface-card` and `--surface-popover` tokens in `web/app/app.html` and updating dropdown panels in `web/shared/analytics.js`.\n- Reorganize Sessions toolbar layout: move the AI assistant source filter below the search bar, upgrade the skill selector to a searchable Prism-styled dropdown, and display match count and pagination on a single bottom row.\n- Make associated skill badges in session lists, prompt cards, session detail headers, and turn cards clickable to jump to the Skills catalog, search for the skill, and open its inspector drawer."
+    },
     {
       "version": "0.3.2",
       "tag_name": "v0.3.2",
