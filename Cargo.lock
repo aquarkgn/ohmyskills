@@ -2074,7 +2074,7 @@ dependencies = [
 
 [[package]]
 name = "ohmyskills-cli"
-version = "0.2.0"
+version = "0.3.1"
 dependencies = [
  "ohmyskills-core",
  "serde",
@@ -2083,7 +2083,7 @@ dependencies = [
 
 [[package]]
 name = "ohmyskills-core"
-version = "0.2.0"
+version = "0.3.1"
 dependencies = [
  "regex",
  "serde",
@@ -2092,7 +2092,7 @@ dependencies = [
 
 [[package]]
 name = "ohmyskills-desktop"
-version = "0.2.0"
+version = "0.3.1"
 dependencies = [
  "ohmyskills-core",
  "serde",

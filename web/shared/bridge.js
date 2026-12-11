@@ -106,9 +106,9 @@
     /**
      * Trigger full local catalog + multi-editor session scan via native Tauri kernel
      */
-    async runFullScan() {
+    async runFullScan(trigger = 'manual') {
       if (this.isNative()) {
-        return await this._invoke('run_full_scan');
+        return await this._invoke('run_full_scan', { trigger });
       }
       throw new Error('需要桌面端或 CLI `ohmyskills scan` 支持');
     },
@@ -379,6 +379,60 @@
         }
       }
       return null;
+    },
+
+    async getScanHistory() {
+      if (this.isNative()) {
+        try {
+          return await this._invoke('get_scan_history');
+        } catch (err) {
+          console.warn('[EngineBridge] Native get_scan_history failed:', err);
+        }
+      }
+      try {
+        const raw = localStorage.getItem('oms_scan_history');
+        return raw ? JSON.parse(raw) : [];
+      } catch (_) {
+        return [];
+      }
+    },
+
+    async clearScanHistory() {
+      if (this.isNative()) {
+        return await this._invoke('clear_scan_history');
+      }
+      localStorage.removeItem('oms_scan_history');
+      return [];
+    },
+
+    async getAutoScanConfig() {
+      const defaults = {
+        enabled: true,
+        scan_on_startup: true,
+        interval_minutes: 60,
+        last_auto_scan_at: null
+      };
+      if (this.isNative()) {
+        try {
+          return await this._invoke('get_auto_scan_config');
+        } catch (err) {
+          console.warn('[EngineBridge] Native get_auto_scan_config failed:', err);
+        }
+      }
+      try {
+        const raw = localStorage.getItem('oms_auto_scan_config');
+        return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
+      } catch (_) {
+        return defaults;
+      }
+    },
+
+    async setAutoScanConfig(config) {
+      if (this.isNative()) {
+        return await this._invoke('set_auto_scan_config', { config });
+      }
+      localStorage.setItem('oms_auto_scan_config', JSON.stringify(config));
+      return config;
     },
 
     async fetchLatestRelease(repo = 'aquarkgn/ohmyskills', timeoutMs = 8000) {

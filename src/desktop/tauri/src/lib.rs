@@ -1,9 +1,16 @@
 use ohmyskills_core::catalog::{
-    get_catalog_dir, get_ohmyskills_dir, load_registry, scan_and_rebuild_registry,
+    get_catalog_dir, get_ohmyskills_dir, load_registry,
 };
 use ohmyskills_core::history::{load_history, rank_skills};
-use ohmyskills_core::models::{AnalyticsReport, HistoryStore, Registry, RouteCandidate};
-use ohmyskills_core::scanner::{get_analytics_path, run_full_scan as core_run_full_scan};
+use ohmyskills_core::models::{
+    AnalyticsReport, AutoScanConfig, HistoryStore, Registry, RouteCandidate, ScanRecord,
+};
+use ohmyskills_core::scanner::{
+    clear_scan_history as core_clear_scan_history, execute_tracked_scan, get_analytics_path,
+    load_auto_scan_config as core_load_auto_scan_config,
+    load_scan_history as core_load_scan_history,
+    save_auto_scan_config as core_save_auto_scan_config,
+};
 use ohmyskills_core::skillsync::{default_targets, run_sync, SyncReport};
 use ohmyskills_core::{
     compile_router as core_compile_router, diagnose_skills as core_diagnose_skills,
@@ -37,6 +44,8 @@ pub struct WorkbenchPayload {
     pub analytics: AnalyticsReport,
     pub history: HistoryStore,
     pub detected_editors: Vec<DetectedEditor>,
+    pub scan_history: Vec<ScanRecord>,
+    pub auto_scan_config: AutoScanConfig,
 }
 
 #[derive(Debug, Serialize)]
@@ -97,6 +106,9 @@ fn load_workbench_snapshot() -> WorkbenchPayload {
         })
         .collect();
 
+    let scan_history = core_load_scan_history();
+    let auto_scan_config = core_load_auto_scan_config();
+
     WorkbenchPayload {
         catalog_dir: get_catalog_dir().to_string_lossy().to_string(),
         data_dir: get_ohmyskills_dir().to_string_lossy().to_string(),
@@ -105,6 +117,8 @@ fn load_workbench_snapshot() -> WorkbenchPayload {
         analytics,
         history,
         detected_editors,
+        scan_history,
+        auto_scan_config,
     }
 }
 
@@ -164,15 +178,36 @@ fn get_workbench_data() -> WorkbenchPayload {
 }
 
 #[tauri::command]
-async fn run_full_scan() -> Result<WorkbenchPayload, String> {
-    tauri::async_runtime::spawn_blocking(|| {
-        let reg = scan_and_rebuild_registry().map_err(|e| e.to_string())?;
-        let mut history = load_history();
-        let _ = core_run_full_scan(&reg, &mut history);
+async fn run_full_scan(trigger: Option<String>) -> Result<WorkbenchPayload, String> {
+    let trig = trigger.unwrap_or_else(|| "manual".to_string());
+    tauri::async_runtime::spawn_blocking(move || {
+        execute_tracked_scan(&trig)?;
         Ok(load_workbench_snapshot())
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn get_scan_history() -> Vec<ScanRecord> {
+    core_load_scan_history()
+}
+
+#[tauri::command]
+fn clear_scan_history() -> Result<Vec<ScanRecord>, String> {
+    core_clear_scan_history().map_err(|e| e.to_string())?;
+    Ok(Vec::new())
+}
+
+#[tauri::command]
+fn get_auto_scan_config() -> AutoScanConfig {
+    core_load_auto_scan_config()
+}
+
+#[tauri::command]
+fn set_auto_scan_config(config: AutoScanConfig) -> Result<AutoScanConfig, String> {
+    core_save_auto_scan_config(&config).map_err(|e| e.to_string())?;
+    Ok(core_load_auto_scan_config())
 }
 
 #[tauri::command]
@@ -341,6 +376,10 @@ pub fn run() {
             get_sponsor_info,
             get_workbench_data,
             run_full_scan,
+            get_scan_history,
+            clear_scan_history,
+            get_auto_scan_config,
+            set_auto_scan_config,
             sync_skills,
             route_skills,
             audit_directory,

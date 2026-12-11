@@ -6,7 +6,7 @@ mod server;
 use ohmyskills_core::catalog::{
     self, get_catalog_dir, get_registry_path, load_registry, scan_and_rebuild_registry,
 };
-use ohmyskills_core::history::{load_history, record_usage};
+use ohmyskills_core::history::record_usage;
 use ohmyskills_core::{
     compile_router, diagnose_skills, estimate_tokens, get_default_sponsor, models, parse_file,
     scanner, skillsync, SkillModel,
@@ -427,23 +427,19 @@ fn handle_tree(domain_filter: Option<&str>) {
 
 fn handle_scan() {
     println!("正在全量扫描冷库目录: {:?} ...", get_catalog_dir());
-    match scan_and_rebuild_registry() {
-        Ok(reg) => {
-            println!("索引构建完成！纳管技能总数: {}", reg.total);
+    match scanner::execute_tracked_scan("cli") {
+        Ok((reg, analytics, record)) => {
+            println!("索引构建完成！纳管技能总数: {} (耗时 {} ms)", reg.total, record.duration_ms);
             for (dom, count) in &reg.domains {
                 println!("  - {}: {} 项", dom, count);
             }
 
-            println!("\n正在执行跨平台多编辑器会话日志增量扫描 (Antigravity / Claude Code / Codex / Qoder)...");
-            let mut history = load_history();
-            let analytics = scanner::run_full_scan(&reg, &mut history);
-
-            println!("会话日志扫描与分析完成！");
-            println!("  - 识别会话调用总数: {} 次", analytics.total_invocations);
+            println!("\n会话日志扫描与分析完成！");
+            println!("  - 识别会话调用总数: {} 次 (增量 {:+})", analytics.total_invocations, record.invocations_delta);
             for (_ed, stats) in &analytics.editor_stats {
                 println!("  - 编辑器 [{}]: 共 {} 次调用 (涵盖 {} 个独立会话)", stats.editor, stats.total_calls, stats.sessions_count);
             }
-            println!("\n本地索引与分析数据已写入: {:?}", catalog::get_ohmyskills_dir());
+            println!("\n本地索引、分析与扫描记录已写入: {:?}", catalog::get_ohmyskills_dir());
         }
         Err(e) => {
             eprintln!("扫描失败: {}", e);

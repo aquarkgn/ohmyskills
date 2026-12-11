@@ -597,7 +597,7 @@ const AnalyticsEngine = (() => {
     if (typeof window === 'undefined' || !window.location) return null;
     const hash = (window.location.hash || '').replace(/^#/, '').trim().toLowerCase();
     if (!hash) return null;
-    const validTabs = ["dashboard", "guide", "skills", "sessions", "faq"];
+    const validTabs = ["dashboard", "guide", "skills", "sessions", "scans", "faq", "about"];
     if (validTabs.includes(hash)) return hash;
     if (hash === 'editors' || hash === 'explore-registries' || hash === 'registries' || hash === 'explore') return 'skills';
     return null;
@@ -615,6 +615,15 @@ const AnalyticsEngine = (() => {
   }
 
   let detectedEditors = [];
+  let scanHistory = [];
+  let autoScanConfig = {
+    enabled: true,
+    scan_on_startup: true,
+    interval_minutes: 60,
+    last_auto_scan_at: null
+  };
+  let _autoScanTimer = null;
+  let _autoScanBootTriggered = false;
 
   function applyWorkbenchPayload(payload) {
     if (!payload) return false;
@@ -622,7 +631,49 @@ const AnalyticsEngine = (() => {
     if (payload.analytics) rawAnalytics = payload.analytics;
     if (payload.history) rawHistory = payload.history;
     if (Array.isArray(payload.detected_editors)) detectedEditors = payload.detected_editors;
+    if (Array.isArray(payload.scan_history)) scanHistory = payload.scan_history;
+    if (payload.auto_scan_config) autoScanConfig = payload.auto_scan_config;
     return true;
+  }
+
+  function restartAutoScanTimer() {
+    if (_autoScanTimer) {
+      clearInterval(_autoScanTimer);
+      _autoScanTimer = null;
+    }
+    if (!autoScanConfig || !autoScanConfig.enabled) return;
+    const mins = Number(autoScanConfig.interval_minutes || 0);
+    if (mins <= 0) return;
+    if (typeof EngineBridge === 'undefined' || !EngineBridge.isNative()) return;
+
+    _autoScanTimer = setInterval(async () => {
+      try {
+        await refreshViaScan('scheduled');
+      } catch (err) {
+        console.warn('[AutoScan] Scheduled scan skipped:', err);
+      }
+    }, mins * 60 * 1000);
+  }
+
+  function scheduleStartupAutoScan() {
+    if (_autoScanBootTriggered) return;
+    _autoScanBootTriggered = true;
+    restartAutoScanTimer();
+    if (
+      autoScanConfig &&
+      autoScanConfig.enabled &&
+      autoScanConfig.scan_on_startup &&
+      typeof EngineBridge !== 'undefined' &&
+      EngineBridge.isNative()
+    ) {
+      setTimeout(async () => {
+        try {
+          await refreshViaScan('startup');
+        } catch (err) {
+          console.warn('[AutoScan] Startup scan skipped:', err);
+        }
+      }, 1800);
+    }
   }
 
   function renderColdStartPanel(hasData) {
@@ -681,6 +732,7 @@ const AnalyticsEngine = (() => {
     renderGuideCards();
     initSessionSkillOptions();
     switchTab(currentTab, true);
+    scheduleStartupAutoScan();
     if (typeof window !== 'undefined') {
       setTimeout(() => {
         if (typeof window.initUpdateChecker === 'function') {
@@ -1981,7 +2033,8 @@ const AnalyticsEngine = (() => {
   const TAB_HEADER_META = {
     dashboard: { title: "概览仪表盘", subtitle: "本地 AI 技能资产、跨端环境与调用态势总览" },
     skills: { title: "技能库", subtitle: "已纳管技能检索、编辑器识别筛选与标准提示词复用" },
-    sessions: { title: "会话与提示词", subtitle: "跨平台对话历史检索、AI 回复查看与提示词流" },
+    sessions: { title: "对话历史", subtitle: "跨平台对话历史检索、AI 回复查看与提示词流" },
+    scans: { title: "扫描记录", subtitle: "历史自动扫描配置与历次扫描执行详情" },
     guide: { title: "快速上手", subtitle: "两步配置全局技能管理与常用交互示例" },
     faq: { title: "常见问题", subtitle: "使用流程、多端同步与本地隐私安全解答" },
     about: { title: "应用设置与关于", subtitle: "版本检测、命令行工具、扫描目录与项目信息" }
@@ -1990,7 +2043,7 @@ const AnalyticsEngine = (() => {
   function switchTab(tab, updateHash = true) {
     currentTab = tab === "editors" ? "skills" : (tab || "dashboard");
 
-    const tabs = ["dashboard", "guide", "skills", "sessions", "faq", "about"];
+    const tabs = ["dashboard", "guide", "skills", "sessions", "scans", "faq", "about"];
     tabs.forEach(t => {
       const view = document.getElementById(`tab-view-${t}`);
       if (view) {
@@ -2007,12 +2060,6 @@ const AnalyticsEngine = (() => {
       sideBtn.classList.add('active');
       if (typeof syncSidebarDroplet === 'function') syncSidebarDroplet(sideBtn);
     }
-
-    const meta = TAB_HEADER_META[currentTab] || TAB_HEADER_META.dashboard;
-    const titleEl = document.getElementById("appHeaderTitle");
-    const subEl = document.getElementById("appHeaderSubtitle");
-    if (titleEl) titleEl.textContent = meta.title;
-    if (subEl) subEl.textContent = meta.subtitle;
 
     if (updateHash && typeof window !== 'undefined' && window.location) {
       if (window.location.hash !== `#${currentTab}`) {
@@ -2039,6 +2086,10 @@ const AnalyticsEngine = (() => {
       renderSkillsFusedCards();
     } else if (currentTab === "sessions") {
       renderSessionsView();
+    } else if (currentTab === "scans") {
+      if (typeof window.renderScanHistoryView === 'function') {
+        window.renderScanHistoryView();
+      }
     } else if (currentTab === "faq") {
       // FAQ static content is ready
     } else if (currentTab === "about") {
@@ -2046,9 +2097,9 @@ const AnalyticsEngine = (() => {
     }
   }
 
-  async function refreshViaScan() {
+  async function refreshViaScan(trigger = "manual") {
     if (typeof EngineBridge !== 'undefined' && EngineBridge.isNative()) {
-      const payload = await EngineBridge.runFullScan();
+      const payload = await EngineBridge.runFullScan(trigger);
       applyWorkbenchPayload(payload);
       const hasData = (rawRegistry && rawRegistry.total > 0) || (rawAnalytics && rawAnalytics.total_invocations > 0);
       renderColdStartPanel(hasData);
@@ -2190,7 +2241,7 @@ const AnalyticsEngine = (() => {
     return (g.messages || []).map(m => {
       const hasMsgSkill = Boolean(m.matched_skill && m.matched_skill.trim().length > 0);
       const msgSkillBadge = hasMsgSkill
-        ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-mono text-[10px] font-bold">🎯 ${escapeHtml(m.matched_skill)}</span>`
+        ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 font-mono text-[10px] font-semibold">${escapeHtml(m.matched_skill)}</span>`
         : ``;
 
       const rawUserPrompt = (m.user_prompt || '').trim();
@@ -2206,61 +2257,43 @@ const AnalyticsEngine = (() => {
       }
 
       return `
-        <div class="session-turn-card bg-dark-900/80 border border-dark-800 hover:border-slate-700/80 rounded-xl p-4 space-y-3.5 transition shadow-sm">
-          <div class="flex items-center justify-between border-b border-dark-800/80 pb-2.5 text-xs">
-            <div class="flex items-center space-x-2.5">
-              <span class="px-2.5 py-0.5 rounded-md bg-dark-950 text-brand-300 border border-brand-500/30 font-mono text-[11px] font-bold flex items-center space-x-1.5 shadow-sm">
-                <i data-lucide="message-square" class="w-3 h-3 text-brand-400"></i>
-                <span>第 ${m.step_index} 轮对答</span>
-              </span>
-              <span class="font-mono text-slate-400 text-xs">${escapeHtml(m.formatted_time)}</span>
+        <div class="session-turn-card rounded-xl border border-dark-800/80 bg-dark-900/55 px-3.5 py-3 space-y-2 transition hover:border-slate-700/80">
+          <div class="flex items-center justify-between gap-2 text-[11px]">
+            <div class="flex items-center flex-wrap gap-2 min-w-0">
+              <span class="font-mono font-bold text-brand-300">#${m.step_index}</span>
+              <span class="font-mono text-slate-400">${escapeHtml(m.formatted_time)}</span>
               ${msgSkillBadge}
             </div>
-            <div class="flex items-center space-x-2">
-              <button data-oms-action="${registerAction('copy', { text: rawUserPrompt })}" data-oms-stop="1" class="px-2.5 py-1 rounded bg-dark-950 hover:bg-dark-800 text-slate-400 hover:text-white border border-dark-700 text-xs font-mono transition flex items-center space-x-1 shadow-sm" title="复制提示词">
-                <i data-lucide="copy" class="w-3 h-3"></i>
-                <span>复制提问</span>
-              </button>
-            </div>
+            <button data-oms-action="${registerAction('copy', { text: rawUserPrompt })}" data-oms-stop="1" class="px-2 py-0.5 rounded bg-dark-950/80 hover:bg-dark-800 text-slate-400 hover:text-white border border-dark-700/80 text-[11px] font-mono transition flex items-center space-x-1 flex-shrink-0" title="复制提问">
+              <i data-lucide="copy" class="w-3 h-3"></i>
+              <span>复制提问</span>
+            </button>
           </div>
 
-          <div class="session-turn-user bg-dark-950/70 border border-indigo-500/20 rounded-xl p-3.5 space-y-2">
-            <div class="flex items-center justify-between text-xs">
-              <div class="flex items-center space-x-1.5 text-indigo-300 font-mono font-bold text-[11px]">
-                <i data-lucide="user" class="w-3.5 h-3.5 text-indigo-400"></i>
-                <span>用户提问 (USER PROMPT)</span>
-                <span class="text-[10px] text-slate-500 font-normal">(${rawUserPrompt.length} 字)</span>
-              </div>
-            </div>
-            <div class="text-xs text-slate-200">${userPromptHtml}</div>
+          <div class="pl-2.5 border-l-2 border-indigo-500/60 space-y-1">
+            <div class="text-[11px] font-mono font-semibold text-indigo-300/90">问 · ${rawUserPrompt.length} 字</div>
+            <div class="text-xs text-slate-200 leading-relaxed">${userPromptHtml}</div>
           </div>
 
           ${hasResponse ? `
-            <div class="session-turn-assistant bg-slate-50 dark:bg-[#091120] border border-cyan-500/30 rounded-xl p-3.5 space-y-2.5">
-              <div class="flex items-center justify-between text-xs">
-                <div class="flex items-center space-x-2 text-cyan-300 font-mono font-bold text-[11px]">
-                  <i data-lucide="bot" class="w-4 h-4 text-cyan-400"></i>
-                  <span>AI 助手回复 (ASSISTANT RESPONSE)</span>
-                  <span class="text-[10px] text-slate-400 font-normal">(${rawResponse.length} 字)</span>
-                </div>
-                <div class="flex items-center space-x-2">
-                  <button data-oms-action="${registerAction('copy', { text: rawResponse })}" data-oms-stop="1" class="px-2.5 py-1 rounded bg-dark-950 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700 text-[11px] font-mono transition flex items-center space-x-1" title="复制完整回答">
+            <div class="pl-2.5 border-l-2 border-cyan-500/50 space-y-1 pt-0.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-mono font-semibold text-cyan-300/90">答 · ${rawResponse.length} 字</span>
+                <div class="flex items-center space-x-1.5 flex-shrink-0">
+                  <button data-oms-action="${registerAction('copy', { text: rawResponse })}" data-oms-stop="1" class="px-2 py-0.5 rounded bg-dark-950/80 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700/80 text-[11px] font-mono transition flex items-center space-x-1" title="复制完整回答">
                     <i data-lucide="copy" class="w-3 h-3 text-cyan-400"></i>
                     <span>复制回答</span>
                   </button>
-                  <button data-oms-action="${registerAction('openResponse', { title: `${g.session_id} [轮次 ${m.step_index}] 回答详情`, text: rawResponse, meta: `SESSION: ${g.session_id} · ${m.formatted_time}` })}" data-oms-stop="1" class="px-2.5 py-1 rounded bg-cyan-950/40 hover:bg-cyan-900/60 text-cyan-300 hover:text-white border border-cyan-500/30 text-[11px] font-mono transition flex items-center space-x-1" title="在右侧弹窗独立检视">
+                  <button data-oms-action="${registerAction('openResponse', { title: `${g.session_id} [轮次 ${m.step_index}] 回答详情`, text: rawResponse, meta: `SESSION: ${g.session_id} · ${m.formatted_time}` })}" data-oms-stop="1" class="px-2 py-0.5 rounded bg-cyan-950/35 hover:bg-cyan-900/55 text-cyan-300 hover:text-white border border-cyan-500/25 text-[11px] font-mono transition flex items-center space-x-1" title="在右侧弹窗独立检视">
                     <i data-lucide="sidebar" class="w-3 h-3"></i>
                     <span>侧栏检视</span>
                   </button>
                 </div>
               </div>
-              <div class="text-xs text-slate-200">${assistantResponseHtml}</div>
+              <div class="text-xs text-slate-200 leading-relaxed">${assistantResponseHtml}</div>
             </div>
           ` : `
-            <div class="p-2.5 rounded-lg bg-dark-950/40 border border-dark-800/40 text-[11px] text-slate-500 font-mono italic flex items-center space-x-1.5">
-              <i data-lucide="info" class="w-3.5 h-3.5 text-slate-600"></i>
-              <span>该历史轮次无 AI 回答记录或属于早期扫描历史</span>
-            </div>
+            <div class="pl-2.5 border-l-2 border-slate-700/60 text-[11px] text-slate-500 font-mono">无 AI 回答记录</div>
           `}
         </div>
       `;
@@ -2278,37 +2311,35 @@ const AnalyticsEngine = (() => {
 
     const badgeColor = getEditorBadgeColor(g.editor);
     const editorLabel = getEditorDisplayName(g.editor);
-    const editorLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(g.editor, "w-4 h-4") : '';
+    const editorLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(g.editor, "w-3.5 h-3.5") : '';
     const skillsBadges = (g.skills_used && g.skills_used.length > 0)
-      ? g.skills_used.map(s => `<span class="px-2 py-0.5 rounded bg-brand-500/20 text-brand-300 font-mono text-[10px] font-bold border border-brand-500/30">${escapeHtml(s)}</span>`).join("")
-      : `<span class="px-2 py-0.5 rounded bg-dark-900 text-slate-400 font-mono text-[10px] border border-dark-800">无关联技能</span>`;
+      ? g.skills_used.map(s => `<span class="px-1.5 py-0.5 rounded bg-brand-500/15 text-brand-300 font-mono text-[10px] font-semibold border border-brand-500/25">${escapeHtml(s)}</span>`).join("")
+      : ``;
 
     detailContainer.innerHTML = `
-      <div class="bg-[#0e1626] border border-slate-800 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button onclick="AnalyticsEngine.closeSessionPage()" class="px-3 py-1.5 rounded-lg bg-dark-900 hover:bg-dark-800 text-slate-200 border border-dark-700 text-xs font-mono transition flex items-center space-x-1.5">
+      <div class="bg-[#0e1626] border border-slate-800 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <button onclick="AnalyticsEngine.closeSessionPage()" class="px-2.5 py-1 rounded-lg bg-dark-900 hover:bg-dark-800 text-slate-200 border border-dark-700 text-xs font-mono transition flex items-center space-x-1">
             <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
-            <span>返回会话列表</span>
+            <span>返回</span>
           </button>
-          <span class="px-2.5 py-1 rounded text-xs font-mono font-bold uppercase ${badgeColor} flex items-center space-x-1.5">
+          <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold uppercase ${badgeColor} flex items-center space-x-1">
             ${editorLogo}
             <span>${escapeHtml(editorLabel)}</span>
           </span>
           <span class="text-xs font-mono text-slate-300">${escapeHtml(g.formatted_last_time)}</span>
-          <span class="px-2 py-0.5 rounded bg-dark-900 text-purple-300 border border-purple-500/30 font-mono text-[11px] font-bold">
-            共 ${g.message_count} 轮对答
-          </span>
-          <div class="flex items-center gap-1.5">${skillsBadges}</div>
+          <span class="text-[11px] font-mono text-purple-300">${g.message_count} 轮</span>
+          ${skillsBadges ? `<div class="flex items-center gap-1 flex-wrap">${skillsBadges}</div>` : ''}
         </div>
-        <div class="flex items-center space-x-2">
-          <span class="text-[11px] text-slate-500 font-mono hidden md:inline">${escapeHtml(g.session_id)}</span>
-          <button data-oms-action="${registerAction('copy', { text: g.session_id })}" class="px-2.5 py-1.5 rounded-lg bg-dark-900 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700 text-xs font-mono transition flex items-center space-x-1">
+        <div class="flex items-center space-x-1.5 flex-shrink-0">
+          <span class="text-[11px] text-slate-500 font-mono hidden md:inline max-w-[180px] truncate" title="${escapeHtml(g.session_id)}">${escapeHtml(g.session_id)}</span>
+          <button data-oms-action="${registerAction('copy', { text: g.session_id })}" class="px-2 py-1 rounded-lg bg-dark-900 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700 text-[11px] font-mono transition flex items-center space-x-1" title="复制完整会话 ID">
             <i data-lucide="copy" class="w-3 h-3"></i>
             <span>复制ID</span>
           </button>
         </div>
       </div>
-      <div class="space-y-4">
+      <div class="space-y-2.5">
         ${renderSessionTurnsHtml(g)}
       </div>
     `;
@@ -2440,7 +2471,14 @@ const AnalyticsEngine = (() => {
     escapeHtml,
     escapeQuotes,
     registerAction,
-    refreshViaScan
+    refreshViaScan,
+    getScanHistory: () => scanHistory,
+    setScanHistory: (items) => { scanHistory = Array.isArray(items) ? items : []; },
+    getAutoScanConfig: () => autoScanConfig,
+    setAutoScanConfig: (cfg) => {
+      if (cfg) autoScanConfig = cfg;
+      restartAutoScanTimer();
+    }
   };
 })();
 
@@ -3257,7 +3295,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   }
 
   function openAboutUpdatesModal() {
-    switchTab('about');
+    AnalyticsEngine.switchTab('about');
     switchAboutSubTab('info');
     syncSidebarUpdateUI();
     if (!updateRuntimeState.sessionChecked) {
@@ -3266,7 +3304,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   }
 
   function closeAboutUpdatesModal() {
-    switchTab('dashboard');
+    AnalyticsEngine.switchTab('dashboard');
   }
 
   async function triggerManualUpdateCheck() {
@@ -3478,6 +3516,339 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   window.closeSessionPage = closeSessionPage;
   window.renderMarkdown = AnalyticsEngine.renderMarkdown;
   window.toggleContentExpansion = AnalyticsEngine.toggleContentExpansion;
+}
+
+// ============================================================================
+// Scan History & Auto-Scan Management
+// ============================================================================
+let _activeScanDetailRecord = null;
+
+function formatScanTriggerBadge(trigger) {
+  switch (trigger) {
+    case 'manual':
+      return { label: '手动扫描', cls: 'bg-sky-500/15 text-sky-500 border-sky-500/30' };
+    case 'startup':
+      return { label: '启动自动', cls: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30' };
+    case 'scheduled':
+      return { label: '定时自动', cls: 'bg-violet-500/15 text-violet-500 border-violet-500/30' };
+    case 'daemon':
+    case 'cli':
+      return { label: 'CLI / 后台', cls: 'bg-amber-500/15 text-amber-500 border-amber-500/30' };
+    default:
+      return { label: trigger || '未知', cls: 'bg-slate-500/15 text-slate-400 border-slate-500/30' };
+  }
+}
+
+function formatScanStatusBadge(status) {
+  switch (status) {
+    case 'success':
+      return { label: '成功', cls: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30' };
+    case 'partial':
+      return { label: '部分警告', cls: 'bg-amber-500/15 text-amber-500 border-amber-500/30' };
+    case 'failed':
+      return { label: '失败', cls: 'bg-rose-500/15 text-rose-500 border-rose-500/30' };
+    default:
+      return { label: status || '未知', cls: 'bg-slate-500/15 text-slate-400 border-slate-500/30' };
+  }
+}
+
+function formatScanUnixTime(ts) {
+  if (!ts) return '-';
+  try {
+    const d = new Date(Number(ts) * 1000);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  } catch (_) {
+    return '-';
+  }
+}
+
+function syncAutoScanControlsUI() {
+  const cfg = AnalyticsEngine.getAutoScanConfig ? AnalyticsEngine.getAutoScanConfig() : {};
+  const enabledEl = document.getElementById('autoScanEnabledToggle');
+  const startupEl = document.getElementById('autoScanStartupToggle');
+  const intervalEl = document.getElementById('autoScanIntervalSelect');
+  const badgeEl = document.getElementById('autoScanStatusBadge');
+  const lastEl = document.getElementById('lastAutoScanLabel');
+
+  if (enabledEl) enabledEl.checked = cfg.enabled !== false;
+  if (startupEl) startupEl.checked = cfg.scan_on_startup !== false;
+  if (intervalEl) intervalEl.value = String(cfg.interval_minutes ?? 60);
+  if (lastEl) {
+    lastEl.textContent = `上次自动扫描: ${formatScanUnixTime(cfg.last_auto_scan_at)}`;
+  }
+  if (badgeEl) {
+    if (cfg.enabled !== false) {
+      badgeEl.textContent = Number(cfg.interval_minutes) > 0
+        ? `自动扫描已启用 (${cfg.interval_minutes}分钟)`
+        : '仅启动自动扫描';
+      badgeEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
+    } else {
+      badgeEl.textContent = '自动扫描已关闭';
+      badgeEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-500/15 text-slate-500 border border-slate-500/30';
+    }
+  }
+}
+
+async function renderScanHistoryView() {
+  syncAutoScanControlsUI();
+  if (typeof EngineBridge !== 'undefined' && EngineBridge.isNative()) {
+    try {
+      const [history, cfg] = await Promise.all([
+        EngineBridge.getScanHistory(),
+        EngineBridge.getAutoScanConfig()
+      ]);
+      if (Array.isArray(history)) AnalyticsEngine.setScanHistory(history);
+      if (cfg) AnalyticsEngine.setAutoScanConfig(cfg);
+      syncAutoScanControlsUI();
+    } catch (err) {
+      console.warn('[ScanHistory] Refresh failed:', err);
+    }
+  }
+
+  const listEl = document.getElementById('scanHistoryList');
+  const countEl = document.getElementById('scanHistoryCountLabel');
+  if (!listEl) return;
+
+  const triggerFilter = document.getElementById('scanTriggerFilter')?.value || 'all';
+  const statusFilter = document.getElementById('scanStatusFilter')?.value || 'all';
+  const allRecords = AnalyticsEngine.getScanHistory ? AnalyticsEngine.getScanHistory() : [];
+
+  const filtered = allRecords.filter((rec) => {
+    if (triggerFilter !== 'all' && rec.trigger !== triggerFilter) return false;
+    if (statusFilter !== 'all' && rec.status !== statusFilter) return false;
+    return true;
+  });
+
+  if (countEl) countEl.textContent = `共 ${filtered.length} 条记录`;
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = `
+      <div class="prism-surface-card rounded-2xl p-8 text-center space-y-2">
+        <div class="text-sm font-semibold" style="color: var(--ink-primary);">暂无符合条件的扫描记录</div>
+        <div class="text-xs" style="color: var(--ink-secondary);">点击右上角「立即执行扫描」或开启自动扫描后，每次扫描的时间、耗时与资产变化都会记录在此处。</div>
+      </div>
+    `;
+    return;
+  }
+
+  const esc = AnalyticsEngine.escapeHtml;
+  listEl.innerHTML = filtered.map((rec) => {
+    const trig = formatScanTriggerBadge(rec.trigger);
+    const st = formatScanStatusBadge(rec.status);
+    const addedCount = Array.isArray(rec.skills_added) ? rec.skills_added.length : 0;
+    const removedCount = Array.isArray(rec.skills_removed) ? rec.skills_removed.length : 0;
+    const delta = Number(rec.invocations_delta || 0);
+    const deltaText = delta > 0 ? `+${delta}` : String(delta);
+
+    return `
+      <div onclick="openScanDetailModal('${esc(rec.id)}')" class="prism-surface-card rounded-2xl p-4 cursor-pointer transition hover:border-sky-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="min-w-0 space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-mono font-bold" style="color: var(--ink-primary);">${esc(rec.formatted_started_at || '-')}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${trig.cls}">${esc(trig.label)}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${st.cls}">${esc(st.label)}</span>
+            <span class="text-[11px] font-mono" style="color: var(--ink-secondary);">耗时 ${Number(rec.duration_ms || 0)} ms</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]" style="color: var(--ink-secondary);">
+            <span>纳管技能: <strong style="color: var(--ink-primary);">${Number(rec.skills_total || 0)}</strong>${addedCount > 0 ? ` <span class="text-emerald-500">(+${addedCount})</span>` : ''}${removedCount > 0 ? ` <span class="text-rose-500">(-${removedCount})</span>` : ''}</span>
+            <span>会话数: <strong style="color: var(--ink-primary);">${Number(rec.sessions_scanned || 0)}</strong></span>
+            <span>调用总数: <strong style="color: var(--ink-primary);">${Number(rec.total_invocations || 0)}</strong> (增量 ${esc(deltaText)})</span>
+          </div>
+        </div>
+        <div class="flex items-center space-x-2 flex-shrink-0">
+          <span class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold" style="border-color: var(--border-subtle); color: var(--ink-primary);">查看详情</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function saveAutoScanSettingsFromUI() {
+  const prev = AnalyticsEngine.getAutoScanConfig ? AnalyticsEngine.getAutoScanConfig() : {};
+  const next = {
+    enabled: Boolean(document.getElementById('autoScanEnabledToggle')?.checked),
+    scan_on_startup: Boolean(document.getElementById('autoScanStartupToggle')?.checked),
+    interval_minutes: Number(document.getElementById('autoScanIntervalSelect')?.value || 0),
+    last_auto_scan_at: prev.last_auto_scan_at || null
+  };
+  try {
+    const saved = await EngineBridge.setAutoScanConfig(next);
+    AnalyticsEngine.setAutoScanConfig(saved);
+    syncAutoScanControlsUI();
+    Toast.show('自动扫描配置已保存');
+  } catch (err) {
+    Toast.show('保存自动扫描配置失败: ' + (err.message || err), 'warn', 3500);
+  }
+}
+
+async function triggerScanFromHistoryTab(btnEl) {
+  if (btnEl) btnEl.disabled = true;
+  try {
+    await AnalyticsEngine.refreshViaScan('manual');
+    await renderScanHistoryView();
+    Toast.show('已完成本机冷库与多端会话扫描');
+  } catch (err) {
+    Toast.show(err.message || String(err), 'warn', 3500);
+  } finally {
+    if (btnEl) btnEl.disabled = false;
+  }
+}
+
+async function clearAllScanHistory() {
+  try {
+    await EngineBridge.clearScanHistory();
+    AnalyticsEngine.setScanHistory([]);
+    renderScanHistoryView();
+    Toast.show('已清空扫描记录');
+  } catch (err) {
+    Toast.show('清空失败: ' + (err.message || err), 'warn', 3500);
+  }
+}
+
+function openScanDetailModal(recordId) {
+  const allRecords = AnalyticsEngine.getScanHistory ? AnalyticsEngine.getScanHistory() : [];
+  const rec = allRecords.find((r) => r.id === recordId);
+  if (!rec) return;
+  _activeScanDetailRecord = rec;
+
+  const modal = document.getElementById('scanDetailModal');
+  const titleEl = document.getElementById('scanDetailTitle');
+  const subEl = document.getElementById('scanDetailSubtitle');
+  const badgeEl = document.getElementById('scanDetailStatusBadge');
+  const bodyEl = document.getElementById('scanDetailBody');
+  if (!modal || !bodyEl) return;
+
+  const esc = AnalyticsEngine.escapeHtml;
+  const trig = formatScanTriggerBadge(rec.trigger);
+  const st = formatScanStatusBadge(rec.status);
+
+  if (titleEl) titleEl.textContent = `扫描记录详情 · ${trig.label}`;
+  if (subEl) subEl.textContent = `ID: ${rec.id} | 开始: ${rec.formatted_started_at} | 结束: ${rec.formatted_finished_at} | 耗时: ${rec.duration_ms} ms`;
+  if (badgeEl) {
+    badgeEl.textContent = st.label;
+    badgeEl.className = `px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border ${st.cls}`;
+  }
+
+  const addedHtml = (rec.skills_added && rec.skills_added.length > 0)
+    ? rec.skills_added.map((s) => `<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-500 font-mono text-[11px]">+${esc(s)}</span>`).join('')
+    : `<span class="text-[11px]" style="color: var(--ink-secondary);">无新增技能</span>`;
+
+  const removedHtml = (rec.skills_removed && rec.skills_removed.length > 0)
+    ? rec.skills_removed.map((s) => `<span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-500 font-mono text-[11px]">-${esc(s)}</span>`).join('')
+    : `<span class="text-[11px]" style="color: var(--ink-secondary);">无移除技能</span>`;
+
+  const editorRows = (rec.editor_details && rec.editor_details.length > 0)
+    ? rec.editor_details.map((ed) => `
+      <tr class="border-t" style="border-color: var(--border-subtle);">
+        <td class="py-2 px-2.5 font-mono font-semibold" style="color: var(--ink-primary);">${esc(ed.editor)}</td>
+        <td class="py-2 px-2.5 font-mono">${Number(ed.sessions_count || 0)}</td>
+        <td class="py-2 px-2.5 font-mono">${Number(ed.invocations_count || 0)}</td>
+        <td class="py-2 px-2.5 font-mono">${Number(ed.duration_ms || 0)} ms</td>
+        <td class="py-2 px-2.5 text-[11px]" style="color: var(--ink-secondary);">${esc(ed.note || ed.status)}</td>
+      </tr>
+    `).join('')
+    : `<tr><td colspan="5" class="py-3 text-center opacity-60">无分编辑器扫描明细</td></tr>`;
+
+  const customDirHtml = (rec.custom_dir_details && rec.custom_dir_details.length > 0)
+    ? rec.custom_dir_details.map((d) => `
+      <div class="flex items-center justify-between px-3 py-2 rounded-lg border text-[11px]" style="border-color: var(--border-subtle);">
+        <span class="font-mono truncate mr-2" style="color: var(--ink-primary);">${esc(d.path)}</span>
+        <span class="flex-shrink-0 font-semibold ${d.exists ? 'text-emerald-500' : 'text-amber-500'}">${d.enabled ? (d.exists ? '已扫描' : '目录不存在') : '已禁用'}</span>
+      </div>
+    `).join('')
+    : `<div class="text-[11px]" style="color: var(--ink-secondary);">未配置自定义扫描目录</div>`;
+
+  const warningsHtml = (rec.warnings && rec.warnings.length > 0) || rec.error
+    ? `
+      <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 space-y-1">
+        <div class="font-semibold text-amber-500">告警与异常信息</div>
+        ${rec.error ? `<div class="font-mono text-rose-500">${esc(rec.error)}</div>` : ''}
+        ${(rec.warnings || []).map((w) => `<div class="font-mono text-[11px]">- ${esc(w)}</div>`).join('')}
+      </div>
+    `
+    : '';
+
+  bodyEl.innerHTML = `
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+      <div class="p-3 rounded-xl border" style="border-color: var(--border-subtle);">
+        <div class="text-[11px]" style="color: var(--ink-secondary);">纳管技能总数</div>
+        <div class="text-base font-bold font-mono mt-0.5" style="color: var(--ink-primary);">${Number(rec.skills_total || 0)}</div>
+      </div>
+      <div class="p-3 rounded-xl border" style="border-color: var(--border-subtle);">
+        <div class="text-[11px]" style="color: var(--ink-secondary);">扫描会话数</div>
+        <div class="text-base font-bold font-mono mt-0.5" style="color: var(--ink-primary);">${Number(rec.sessions_scanned || 0)}</div>
+      </div>
+      <div class="p-3 rounded-xl border" style="border-color: var(--border-subtle);">
+        <div class="text-[11px]" style="color: var(--ink-secondary);">累计调用记录</div>
+        <div class="text-base font-bold font-mono mt-0.5" style="color: var(--ink-primary);">${Number(rec.total_invocations || 0)}</div>
+      </div>
+      <div class="p-3 rounded-xl border" style="border-color: var(--border-subtle);">
+        <div class="text-[11px]" style="color: var(--ink-secondary);">本次调用增量</div>
+        <div class="text-base font-bold font-mono mt-0.5" style="color: var(--ink-primary);">${rec.invocations_delta > 0 ? '+' : ''}${Number(rec.invocations_delta || 0)}</div>
+      </div>
+    </div>
+
+    ${warningsHtml}
+
+    <div class="space-y-2">
+      <div class="font-semibold" style="color: var(--ink-primary);">技能资产变动</div>
+      <div class="p-3 rounded-xl border space-y-2" style="border-color: var(--border-subtle);">
+        <div class="flex flex-wrap items-center gap-1.5"><span class="text-[11px] font-semibold mr-1">新增:</span>${addedHtml}</div>
+        <div class="flex flex-wrap items-center gap-1.5"><span class="text-[11px] font-semibold mr-1">移除:</span>${removedHtml}</div>
+      </div>
+    </div>
+
+    <div class="space-y-2">
+      <div class="font-semibold" style="color: var(--ink-primary);">分编辑器扫描明细</div>
+      <div class="rounded-xl border overflow-hidden" style="border-color: var(--border-subtle);">
+        <table class="w-full text-left border-collapse">
+          <thead class="text-[11px]" style="background: var(--glass-neutral-bg); color: var(--ink-secondary);">
+            <tr>
+              <th class="py-2 px-2.5">编辑器</th>
+              <th class="py-2 px-2.5">会话数</th>
+              <th class="py-2 px-2.5">调用数</th>
+              <th class="py-2 px-2.5">耗时</th>
+              <th class="py-2 px-2.5">说明</th>
+            </tr>
+          </thead>
+          <tbody>${editorRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="space-y-2">
+      <div class="font-semibold" style="color: var(--ink-primary);">自定义扫描目录</div>
+      <div class="space-y-1.5">${customDirHtml}</div>
+    </div>
+  `;
+
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+function closeScanDetailModal() {
+  const modal = document.getElementById('scanDetailModal');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+  _activeScanDetailRecord = null;
+}
+
+function copyCurrentScanRecordJson() {
+  if (!_activeScanDetailRecord) return;
+  Toast.copy(JSON.stringify(_activeScanDetailRecord, null, 2), true);
+}
+
+if (typeof window !== 'undefined') {
+  window.renderScanHistoryView = renderScanHistoryView;
+  window.saveAutoScanSettingsFromUI = saveAutoScanSettingsFromUI;
+  window.triggerScanFromHistoryTab = triggerScanFromHistoryTab;
+  window.clearAllScanHistory = clearAllScanHistory;
+  window.openScanDetailModal = openScanDetailModal;
+  window.closeScanDetailModal = closeScanDetailModal;
+  window.copyCurrentScanRecordJson = copyCurrentScanRecordJson;
 }
 
 if (typeof module !== 'undefined' && module.exports) {

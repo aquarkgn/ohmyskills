@@ -9,6 +9,19 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.3.1] - 2026-12-11
+
+- Rename left sidebar menu "会话与提示词" to "对话历史" across app navigation and showcase labels.
+- Add "扫描记录" sidebar menu with persisted scan history (`scan_history.json`), auto-scan policy configuration (`auto_scan_config.json`), startup/scheduled auto-scan execution, and a full Scan Detail modal (skill diffs, per-editor breakdown, custom scan dirs, warnings/errors, JSON export).
+- Replace dynamic menu title/subtitle in the Topbar with a clean product brand placeholder (`OhMySkills`), reserving space for future header promotions/announcements.
+
+## [0.2.2] - 2026-12-11
+
+- Fix sidebar/topbar version update button (`handleSidebarUpdateClick`) failing silently due to out-of-IIFE `switchTab` reference error.
+- Redesign Session Detail turns into a compact, single-layer timeline stream with `border-l-2` indicators, removing 3-level nested borders and redundant English labels.
+- Redesign Quickstart (`#tab-view-guide`) into an action-first two-column compact layout with prompt copy elevated above the fold.
+- Tighten workspace padding and grid gaps across Dashboard, Sessions, FAQ, and About views for higher information density.
+
 ## [0.2.1] - 2026-12-11
 
 - Fix Tauri desktop external link handling (`open_external_url` + `EngineBridge.openExternalUrl`) so update download and GitHub links open the system browser reliably.

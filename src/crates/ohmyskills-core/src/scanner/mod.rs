@@ -3,18 +3,89 @@ pub mod claude;
 pub mod codex;
 pub mod qoder;
 
-use crate::catalog::get_ohmyskills_dir;
+use crate::catalog::{
+    get_ohmyskills_dir, load_custom_scan_dirs, load_registry, scan_and_rebuild_registry,
+};
+use crate::history::load_history;
 use crate::models::{
-    AnalyticsReport, EditorStats, HistoryStore, PromptHistoryItem, Registry,
-    SessionInvocation, SkillAnalytics,
+    AnalyticsReport, AutoScanConfig, CustomDirScanDetail, EditorScanDetail, EditorStats,
+    HistoryStore, PromptHistoryItem, Registry, ScanRecord, SessionInvocation, SkillAnalytics,
 };
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::path::PathBuf;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
+
+const MAX_SCAN_HISTORY_RECORDS: usize = 100;
+static SCAN_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
 pub fn get_analytics_path() -> PathBuf {
     get_ohmyskills_dir().join("analytics.json")
+}
+
+pub fn get_scan_history_path() -> PathBuf {
+    get_ohmyskills_dir().join("scan_history.json")
+}
+
+pub fn get_auto_scan_config_path() -> PathBuf {
+    get_ohmyskills_dir().join("auto_scan_config.json")
+}
+
+pub fn load_scan_history() -> Vec<ScanRecord> {
+    let path = get_scan_history_path();
+    if !path.exists() {
+        return Vec::new();
+    }
+    fs::read_to_string(path)
+        .ok()
+        .and_then(|s| serde_json::from_str::<Vec<ScanRecord>>(&s).ok())
+        .unwrap_or_default()
+}
+
+pub fn save_scan_history(records: &[ScanRecord]) -> std::io::Result<()> {
+    let path = get_scan_history_path();
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let bytes = serde_json::to_vec_pretty(records)
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+    fs::write(path, bytes)
+}
+
+pub fn append_scan_record(record: ScanRecord) -> std::io::Result<Vec<ScanRecord>> {
+    let mut records = load_scan_history();
+    records.insert(0, record);
+    if records.len() > MAX_SCAN_HISTORY_RECORDS {
+        records.truncate(MAX_SCAN_HISTORY_RECORDS);
+    }
+    save_scan_history(&records)?;
+    Ok(records)
+}
+
+pub fn clear_scan_history() -> std::io::Result<()> {
+    save_scan_history(&[])
+}
+
+pub fn load_auto_scan_config() -> AutoScanConfig {
+    let path = get_auto_scan_config_path();
+    if !path.exists() {
+        return AutoScanConfig::default();
+    }
+    fs::read_to_string(path)
+        .ok()
+        .and_then(|s| serde_json::from_str::<AutoScanConfig>(&s).ok())
+        .unwrap_or_default()
+}
+
+pub fn save_auto_scan_config(config: &AutoScanConfig) -> std::io::Result<()> {
+    let path = get_auto_scan_config_path();
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let bytes = serde_json::to_vec_pretty(config)
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+    fs::write(path, bytes)
 }
 
 pub fn clean_prompt_full(text: &str) -> String {
@@ -118,25 +189,59 @@ pub fn format_unix_timestamp(ts: i64) -> String {
 }
 
 pub fn run_full_scan(registry: &Registry, history: &mut HistoryStore) -> AnalyticsReport {
+    let (report, _) = run_full_scan_with_details(registry, history);
+    report
+}
+
+pub fn run_full_scan_with_details(
+    registry: &Registry,
+    history: &mut HistoryStore,
+) -> (AnalyticsReport, Vec<EditorScanDetail>) {
     let known_skills: HashSet<String> = registry.skills.keys().cloned().collect();
 
     let mut all_invocations = Vec::new();
+    let mut editor_details = Vec::new();
+
+    let mut run_editor = |name: &str, items: Vec<SessionInvocation>, elapsed_ms: u64| {
+        let sessions: HashSet<String> = items.iter().map(|i| i.session_id.clone()).collect();
+        let inv_count = items.len() as u64;
+        let sess_count = sessions.len() as u64;
+        let status = if inv_count > 0 { "success" } else { "empty" };
+        let note = if inv_count > 0 {
+            format!("扫描 {} 个会话，命中 {} 条记录", sess_count, inv_count)
+        } else {
+            "未发现可解析的会话记录或目录不存在".to_string()
+        };
+        editor_details.push(EditorScanDetail {
+            editor: name.to_string(),
+            sessions_count: sess_count,
+            invocations_count: inv_count,
+            duration_ms: elapsed_ms,
+            status: status.to_string(),
+            note,
+        });
+        all_invocations.extend(items);
+    };
 
     // 1. Scan Antigravity
+    let t0 = Instant::now();
     let antigravity_items = antigravity::scan_antigravity(&known_skills);
-    all_invocations.extend(antigravity_items);
+    run_editor("antigravity", antigravity_items, t0.elapsed().as_millis() as u64);
 
     // 2. Scan Claude Code
+    let t1 = Instant::now();
     let claude_items = claude::scan_claude(&known_skills);
-    all_invocations.extend(claude_items);
+    run_editor("claude", claude_items, t1.elapsed().as_millis() as u64);
 
     // 3. Scan Codex
+    let t2 = Instant::now();
     let codex_items = codex::scan_codex(&known_skills);
-    all_invocations.extend(codex_items);
+    run_editor("codex", codex_items, t2.elapsed().as_millis() as u64);
 
     // 4. Scan Qoder
+    let t3 = Instant::now();
     let qoder_items = qoder::scan_qoder(&known_skills);
-    all_invocations.extend(qoder_items);
+    run_editor("qoder", qoder_items, t3.elapsed().as_millis() as u64);
 
     // 5. Deduplicate by unique key
     let mut dedup_map: HashMap<String, SessionInvocation> = HashMap::new();
@@ -323,5 +428,147 @@ pub fn run_full_scan(registry: &Registry, history: &mut HistoryStore) -> Analyti
         }
     }
 
-    report
+    (report, editor_details)
+}
+
+/// 执行带历史留痕的全量扫描，供桌面端手动/自动扫描与 CLI 共用
+pub fn execute_tracked_scan(trigger: &str) -> Result<(Registry, AnalyticsReport, ScanRecord), String> {
+    let lock = SCAN_LOCK.get_or_init(|| Mutex::new(()));
+    let _guard = lock
+        .try_lock()
+        .map_err(|_| "已有扫描任务正在进行中，请稍候".to_string())?;
+
+    let started_instant = Instant::now();
+    let started_at = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+
+    let prev_registry = load_registry().unwrap_or_default();
+    let prev_invocations: u64 = {
+        let p = get_analytics_path();
+        if p.exists() {
+            fs::read_to_string(&p)
+                .ok()
+                .and_then(|s| serde_json::from_str::<AnalyticsReport>(&s).ok())
+                .map(|r| r.total_invocations)
+                .unwrap_or(0)
+        } else {
+            0
+        }
+    };
+
+    let custom_dirs = load_custom_scan_dirs();
+    let mut warnings = Vec::new();
+    let custom_dir_details: Vec<CustomDirScanDetail> = custom_dirs
+        .into_iter()
+        .map(|d| {
+            let exists = Path::new(&d.path).exists();
+            if d.enabled && !exists {
+                warnings.push(format!("自定义扫描目录不存在: {}", d.path));
+            }
+            CustomDirScanDetail {
+                path: d.path,
+                label: d.label.unwrap_or_default(),
+                exists,
+                enabled: d.enabled,
+            }
+        })
+        .collect();
+
+    match scan_and_rebuild_registry() {
+        Ok(reg) => {
+            let mut history = load_history();
+            let (analytics, editor_details) = run_full_scan_with_details(&reg, &mut history);
+
+            let mut skills_added: Vec<String> = reg
+                .skills
+                .keys()
+                .filter(|k| !prev_registry.skills.contains_key(*k))
+                .cloned()
+                .collect();
+            skills_added.sort();
+
+            let mut skills_removed: Vec<String> = prev_registry
+                .skills
+                .keys()
+                .filter(|k| !reg.skills.contains_key(*k))
+                .cloned()
+                .collect();
+            skills_removed.sort();
+
+            let finished_at = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs();
+            let duration_ms = started_instant.elapsed().as_millis() as u64;
+            let status = if warnings.is_empty() {
+                "success".to_string()
+            } else {
+                "partial".to_string()
+            };
+
+            let record = ScanRecord {
+                id: format!("scan-{}-{}", started_at, duration_ms),
+                started_at,
+                finished_at,
+                formatted_started_at: format_unix_timestamp(started_at as i64),
+                formatted_finished_at: format_unix_timestamp(finished_at as i64),
+                duration_ms,
+                trigger: trigger.to_string(),
+                status,
+                skills_total: reg.total,
+                skills_added,
+                skills_removed,
+                sessions_scanned: analytics.sessions_tree.len(),
+                total_invocations: analytics.total_invocations,
+                invocations_delta: analytics.total_invocations as i64 - prev_invocations as i64,
+                editor_details,
+                custom_dir_details,
+                warnings,
+                error: None,
+            };
+
+            let _ = append_scan_record(record.clone());
+
+            if matches!(trigger, "startup" | "scheduled" | "daemon") {
+                let mut cfg = load_auto_scan_config();
+                cfg.last_auto_scan_at = Some(finished_at);
+                let _ = save_auto_scan_config(&cfg);
+            }
+
+            Ok((reg, analytics, record))
+        }
+        Err(err) => {
+            let finished_at = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_secs();
+            let duration_ms = started_instant.elapsed().as_millis() as u64;
+            let err_msg = err.to_string();
+
+            let record = ScanRecord {
+                id: format!("scan-{}-{}", started_at, duration_ms),
+                started_at,
+                finished_at,
+                formatted_started_at: format_unix_timestamp(started_at as i64),
+                formatted_finished_at: format_unix_timestamp(finished_at as i64),
+                duration_ms,
+                trigger: trigger.to_string(),
+                status: "failed".to_string(),
+                skills_total: prev_registry.total,
+                skills_added: Vec::new(),
+                skills_removed: Vec::new(),
+                sessions_scanned: 0,
+                total_invocations: prev_invocations,
+                invocations_delta: 0,
+                editor_details: Vec::new(),
+                custom_dir_details,
+                warnings,
+                error: Some(err_msg.clone()),
+            };
+            let _ = append_scan_record(record);
+            Err(err_msg)
+        }
+    }
 }

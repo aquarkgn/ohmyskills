@@ -154,3 +154,82 @@ impl Default for UpdateState {
         }
     }
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct EditorScanDetail {
+    pub editor: String,
+    pub sessions_count: u64,
+    pub invocations_count: u64,
+    pub duration_ms: u64,
+    pub status: String,
+    #[serde(default)]
+    pub note: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct CustomDirScanDetail {
+    pub path: String,
+    #[serde(default)]
+    pub label: String,
+    pub exists: bool,
+    pub enabled: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct ScanRecord {
+    pub id: String,
+    pub started_at: u64,
+    pub finished_at: u64,
+    pub formatted_started_at: String,
+    pub formatted_finished_at: String,
+    pub duration_ms: u64,
+    pub trigger: String,
+    pub status: String,
+    pub skills_total: usize,
+    #[serde(default)]
+    pub skills_added: Vec<String>,
+    #[serde(default)]
+    pub skills_removed: Vec<String>,
+    pub sessions_scanned: usize,
+    pub total_invocations: u64,
+    pub invocations_delta: i64,
+    #[serde(default)]
+    pub editor_details: Vec<EditorScanDetail>,
+    #[serde(default)]
+    pub custom_dir_details: Vec<CustomDirScanDetail>,
+    #[serde(default)]
+    pub warnings: Vec<String>,
+    #[serde(default)]
+    pub error: Option<String>,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+fn default_interval_minutes() -> u64 {
+    60
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AutoScanConfig {
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+    #[serde(default = "default_true")]
+    pub scan_on_startup: bool,
+    #[serde(default = "default_interval_minutes")]
+    pub interval_minutes: u64,
+    #[serde(default)]
+    pub last_auto_scan_at: Option<u64>,
+}
+
+impl Default for AutoScanConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            scan_on_startup: true,
+            interval_minutes: 60,
+            last_auto_scan_at: None,
+        }
+    }
+}

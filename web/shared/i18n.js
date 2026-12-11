@@ -321,14 +321,14 @@ const I18N_TRANSLATIONS = {
     "showcase.tab_dashboard": "概览仪表盘",
     "showcase.tab_skills": "技能库管理",
     "showcase.tab_editors": "编辑器环境",
-    "showcase.tab_sessions": "会话与提示词",
+    "showcase.tab_sessions": "对话历史",
     "showcase.win_dashboard": "OhMySkills 桌面端 — 概览仪表盘",
     "showcase.cap_dashboard": "核心指标卡 • 高频调用技能排行 • 编辑器调用分布 • 最近会话活动",
     "showcase.win_skills": "OhMySkills 桌面端 — 技能库",
     "showcase.cap_skills": "⌘K 极速搜索 • 官方内置/自定义筛选 • 6 大领域分类 • 双语对照",
     "showcase.win_editors": "OhMySkills 桌面端 — 编辑器环境",
     "showcase.cap_editors": "32 家厂商 / 44 端自动探测 • 软链同步状态 • 端内调用画像",
-    "showcase.win_sessions": "OhMySkills 桌面端 — 会话与提示词",
+    "showcase.win_sessions": "OhMySkills 桌面端 — 对话历史",
     "showcase.cap_sessions": "会话记录与提示词流双视图 • 多端筛选 • 高价值提示词一键复用",
 
     // Features Bento
