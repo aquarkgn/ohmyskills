@@ -9,6 +9,12 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.3.2] - 2026-12-11
+
+- Fix Claude Code session scanner (`claude.rs`) to extract `type == "user"` and `type == "assistant"` text responses, clean `<command-name>` / `<command-args>` tags, filter out `isMeta`/`isSidechain` noise, and avoid duplicate fallback entries from `history.jsonl`.
+- Deduplicate session turns sharing the same `(timestamp, user_prompt)` in `sessions_tree` (`scanner/mod.rs`), merging multi-skill badges into a single turn card instead of rendering duplicate cards.
+- Enhance conversation history formatting & interaction (`web/shared/analytics.js`): support `####` headings and horizontal rules in Markdown replies, allow clicking collapsed 3-line preview boxes directly to expand full formatted content, and render multi-skill badges cleanly.
+
 ## [0.3.1] - 2026-12-11
 
 - Rename left sidebar menu "会话与提示词" to "对话历史" across app navigation and showcase labels.

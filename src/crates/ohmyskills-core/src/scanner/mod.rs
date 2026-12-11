@@ -372,14 +372,37 @@ pub fn run_full_scan_with_details(
         let last_item = items.last().unwrap();
 
         let mut skills_used = Vec::new();
-        let mut messages = Vec::new();
+        let mut messages: Vec<crate::models::SessionMessageItem> = Vec::new();
 
-        for (idx, it) in items.iter().enumerate() {
+        for it in items.iter() {
             if !it.matched_skill.is_empty() && !skills_used.contains(&it.matched_skill) {
                 skills_used.push(it.matched_skill.clone());
             }
+            // Merge duplicate turn records emitted for multiple matched skills on the same prompt
+            if let Some(last_msg) = messages.last_mut() {
+                if last_msg.timestamp == it.timestamp && last_msg.user_prompt == it.user_input {
+                    if !it.matched_skill.is_empty() {
+                        if last_msg.matched_skill.is_empty() {
+                            last_msg.matched_skill = it.matched_skill.clone();
+                        } else if !last_msg
+                            .matched_skill
+                            .split(", ")
+                            .any(|s| s == it.matched_skill)
+                        {
+                            last_msg.matched_skill =
+                                format!("{}, {}", last_msg.matched_skill, it.matched_skill);
+                        }
+                    }
+                    if last_msg.assistant_response.trim().is_empty()
+                        && !it.assistant_response.trim().is_empty()
+                    {
+                        last_msg.assistant_response = it.assistant_response.clone();
+                    }
+                    continue;
+                }
+            }
             messages.push(crate::models::SessionMessageItem {
-                step_index: idx + 1,
+                step_index: messages.len() + 1,
                 timestamp: it.timestamp,
                 formatted_time: it.formatted_time.clone(),
                 user_prompt: it.user_input.clone(),

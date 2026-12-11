@@ -202,7 +202,7 @@ const AnalyticsEngine = (() => {
       } else if (type === 'filterSkill') {
         AnalyticsEngine.setSessionSkillFilter(payload.skill);
       } else if (type === 'toggleContent') {
-        AnalyticsEngine.toggleContentExpansion(payload.containerId, payload.btnId, payload.totalLen, payload.label);
+        AnalyticsEngine.toggleContentExpansion(payload.containerId, payload.btnId, payload.totalLen, payload.label, Boolean(payload.expandOnly));
       } else if (type === 'setPage') {
         if (payload.target === 'skills') {
           skillsPage = payload.page;
@@ -387,7 +387,21 @@ const AnalyticsEngine = (() => {
 
       const trimmed = line.trim();
 
+      // Horizontal rule
+      if (/^([-*_])\1{2,}$/.test(trimmed)) {
+        if (inUl) { parsedLines.push("</ul>"); inUl = false; }
+        if (inOl) { parsedLines.push("</ol>"); inOl = false; }
+        parsedLines.push(`<hr class="my-2.5 border-dark-800/80" />`);
+        continue;
+      }
+
       // Headings
+      if (/^#### (.*)$/.test(trimmed)) {
+        if (inUl) { parsedLines.push("</ul>"); inUl = false; }
+        if (inOl) { parsedLines.push("</ol>"); inOl = false; }
+        parsedLines.push(trimmed.replace(/^#### (.*)$/, `<h4 class="text-xs font-semibold text-slate-200 mt-2.5 mb-1">$1</h4>`));
+        continue;
+      }
       if (/^### (.*)$/.test(trimmed)) {
         if (inUl) { parsedLines.push("</ul>"); inUl = false; }
         if (inOl) { parsedLines.push("</ol>"); inOl = false; }
@@ -513,11 +527,11 @@ const AnalyticsEngine = (() => {
 
     return `
       <div class="relative space-y-1">
-        <div id="${containerId}" class="collapsible-3lines formatted-markdown select-text leading-relaxed">
+        <div id="${containerId}" data-oms-action="${registerAction('toggleContent', { containerId, btnId, totalLen: rawLen, label, expandOnly: true })}" data-oms-stop="1" title="点击展开${label}" class="collapsible-3lines formatted-markdown select-text leading-relaxed cursor-pointer">
           ${renderedHtml}
           <div class="fade-overlay"></div>
         </div>
-        <button id="${btnId}" data-oms-action="${registerAction('toggleContent', { containerId, btnId, totalLen: rawLen, label })}" data-oms-stop="1" class="w-full py-1.5 px-3 rounded-lg bg-dark-950/70 hover:bg-dark-850/90 border border-dark-800/80 hover:border-slate-700 text-slate-400 hover:text-white text-xs font-mono transition flex items-center justify-center space-x-1.5 mt-1 shadow-sm group">
+        <button id="${btnId}" data-oms-action="${registerAction('toggleContent', { containerId, btnId, totalLen: rawLen, label, expandOnly: false })}" data-oms-stop="1" class="w-full py-1.5 px-3 rounded-lg bg-dark-950/70 hover:bg-dark-850/90 border border-dark-800/80 hover:border-slate-700 text-slate-400 hover:text-white text-xs font-mono transition flex items-center justify-center space-x-1.5 mt-1 shadow-sm group">
           <span class="group-hover:text-cyan-300">显示更多 (展开${label} · ${rawLen} 字)</span>
           <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500 group-hover:text-cyan-300 transition-transform"></i>
         </button>
@@ -525,19 +539,22 @@ const AnalyticsEngine = (() => {
     `;
   }
 
-  function toggleContentExpansion(containerId, btnId, totalLen, label = "完整内容") {
+  function toggleContentExpansion(containerId, btnId, totalLen, label = "完整内容", expandOnly = false) {
     const container = document.getElementById(containerId);
     const btn = document.getElementById(btnId);
     if (!container || !btn) return;
     const isCollapsed = container.classList.contains("collapsible-3lines");
+    if (expandOnly && !isCollapsed) return;
     if (isCollapsed) {
-      container.classList.remove("collapsible-3lines");
+      container.classList.remove("collapsible-3lines", "cursor-pointer");
+      container.removeAttribute("title");
       const overlay = container.querySelector(".fade-overlay");
       if (overlay) overlay.classList.add("hidden");
       btn.innerHTML = `<span class="text-cyan-300 font-semibold">收起前三行</span><i data-lucide="chevron-up" class="w-3.5 h-3.5 ml-1 text-cyan-400"></i>`;
       btn.classList.add("border-cyan-500/40", "bg-cyan-950/30");
     } else {
-      container.classList.add("collapsible-3lines");
+      container.classList.add("collapsible-3lines", "cursor-pointer");
+      container.setAttribute("title", `点击展开${label}`);
       const overlay = container.querySelector(".fade-overlay");
       if (overlay) overlay.classList.remove("hidden");
       btn.innerHTML = `<span class="group-hover:text-cyan-300">显示更多 (展开${label} · ${totalLen} 字)</span><i data-lucide="chevron-down" class="w-3.5 h-3.5 ml-1 text-slate-500 group-hover:text-cyan-300"></i>`;
@@ -2239,9 +2256,9 @@ const AnalyticsEngine = (() => {
 
   function renderSessionTurnsHtml(g) {
     return (g.messages || []).map(m => {
-      const hasMsgSkill = Boolean(m.matched_skill && m.matched_skill.trim().length > 0);
-      const msgSkillBadge = hasMsgSkill
-        ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 font-mono text-[10px] font-semibold">${escapeHtml(m.matched_skill)}</span>`
+      const msgSkills = (m.matched_skill || '').split(',').map(s => s.trim()).filter(Boolean);
+      const msgSkillBadge = msgSkills.length > 0
+        ? msgSkills.map(s => `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 font-mono text-[10px] font-semibold">${escapeHtml(s)}</span>`).join('')
         : ``;
 
       const rawUserPrompt = (m.user_prompt || '').trim();
