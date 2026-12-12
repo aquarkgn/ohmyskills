@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>桌面端扫描规则布局与AI助手大盘重构 - PLAN-15-20261212-1917</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+  <script>mermaid.initialize({ startOnLoad: true, theme: 'neutral' });</script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; color: #24292f; max-width: 1120px; margin: 0 auto; padding: 32px 20px; background: #f6f8fa; }
+    .card { background: #ffffff; border: 1px solid #d0d7de; border-radius: 10px; padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    h1, h2, h3 { color: #0969da; margin-top: 0; }
+    table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px; }
+    th, td { border: 1px solid #d0d7de; padding: 10px 12px; text-align: left; vertical-align: top; }
+    th { background: #f6f8fa; font-weight: 600; }
+    code { background: #eff1f3; padding: 2px 5px; border-radius: 4px; font-size: 12px; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+    .badge-current { background: #ffebe9; color: #cf222e; border: 1px solid rgba(255,129,130,0.4); }
+    .badge-target { background: #dafbe1; color: #1a7f37; border: 1px solid rgba(74,194,107,0.4); }
+    .mermaid { background: #ffffff; padding: 16px; border-radius: 8px; border: 1px solid #e1e4e8; margin-top: 10px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>桌面端扫描规则布局与AI助手大盘重构（PLAN-15-20261212-1917）</h1>
+
+  <div class="card">
+    <h2>1. 现状与规划对比分析</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>模块维度</th>
+          <th>现状实现</th>
+          <th>拟规划方案</th>
+          <th>核心收益</th>
+          <th>风险与应对</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>图1：扫描记录目录规则</strong></td>
+          <td>仅提供自动扫描开关与周期；自定义目录藏在技能库弹窗，且递归深度、后缀、忽略目录全部硬编码在 <code>catalog.rs</code>。</td>
+          <td>在「扫描记录」内联「技能自动扫描目录与规则配置」面板；持久化 <code>scan_rules.json</code>（兼容 <code>scan_dirs.json</code>），支持全局默认规则 + 单目录（默认冷库/本机助手目录/自定义目录）覆写及自动扫描开关。</td>
+          <td>自动扫描与目录规则集中闭环管理，无需跨页寻找弹窗，规则可精细控制。</td>
+          <td>兼容旧 <code>scan_dirs.json</code> 迁移；启动首次加载自动同步，写回保持兼容。</td>
+        </tr>
+        <tr>
+          <td><strong>图2：技能库工具栏布局</strong></td>
+          <td>2-3 行内混排搜索框、AI助手、排序、扫描目录、来源、折行领域胶囊、双语、总数与分页，拥挤混乱。</td>
+          <td>拆分为清晰 3 行：第1行【搜索+排序+扫描目录+重置】；第2行【AI助手+来源+单行横向滚动领域】；第3行【双语+计数+独立分页行】。</td>
+          <td>消除领域胶囊折行与分页挤压，视觉扫描路径清晰。</td>
+          <td>横向滚动领域栏需兼顾小屏触控与鼠标滚轮；保留清晰状态指示。</td>
+        </tr>
+        <tr>
+          <td><strong>图3：AI助手与技能下拉 + 全站分页</strong></td>
+          <td>触发器前缀不统一；「对话历史」按钮与面板数字口径冲突；<code>已探测</code> 易误解；技能下拉无摘要；三页分页均未独立成行。</td>
+          <td>跨页统一 <code>AI助手</code> 样式与 <code>本机已安装</code> 文案，按页面语义统一计数口径；技能下拉改为统一液态玻璃双行卡片（名称+领域+次数 + 单行精简摘要）；三处分页全部独立成行。</td>
+          <td>跨页交互一致性提升，技能检索可快速辨识用途。</td>
+          <td>技能无中文摘要时优雅回退至英文 <code>description</code> 或「暂无摘要」。</td>
+        </tr>
+        <tr>
+          <td><strong>图4：概览仪表盘大盘</strong></td>
+          <td>仍以「编辑器」局部柱状图与列表为主，AI 助手仅作为配角指标展示。</td>
+          <td>以 AI 助手为核心维度重构：顶部 4 枚助手维度 KPI + 中部「AI 助手全景大盘矩阵」（支持点击切换焦点） + 底部联动高频技能排行与最近会话。</td>
+          <td>一目了然掌握各本机 AI 助手的调用占比、会话活跃与技能装配态势。</td>
+          <td>保持与空态引导、本地扫描实时刷新的状态同步。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>2. UML 核心逻辑流转对比</h2>
+    <h3><span class="badge badge-current">【现状逻辑图】</span> 改造前扫描规则与前端视图流转</h3>
+    <div class="mermaid">
+      flowchart TD
+        Start([触发扫描或打开工作台]) --> Mode{触发方式}
+        Mode -- 手动或定时 --> HardScan["catalog.rs 硬编码深度与忽略目录扫描"]
+        HardScan --> CustomModal["仅读取 scan_dirs.json 启停列表"]
+        CustomModal --> RenderViews{渲染四大视图}
+        RenderViews -- 仪表盘 --> OldDash["旧版编辑器柱状图 + 全局列表"]
+        RenderViews -- 技能库 --> MessyBar["多行混排筛选 + 挤压分页"]
+        RenderViews -- 对话历史 --> PlainSkill["纯ID技能下拉 + 口径冲突按钮"]
+        RenderViews -- 扫描记录 --> InlinePag["无规则面板 + 混排分页"]
+    </div>
+
+    <h3><span class="badge badge-target">【固化实现后的逻辑图】</span> 目标收敛架构与交互流转</h3>
+    <div class="mermaid">
+      flowchart TD
+        Start2([触发扫描或打开工作台]) --> LoadCfg["读取 scan_rules.json 全局默认 + 单目录覆写"]
+        LoadCfg --> AutoCheck{是否自动扫描触发}
+        AutoCheck -- 是 --> FilterAuto["仅扫描启用且 include_in_auto_scan 为真的目录"]
+        AutoCheck -- 否 --> FilterEnabled["扫描全部已启用目录"]
+        FilterAuto --> RuleScan["按每目录有效深度/后缀/排除规则递归入库"]
+        FilterEnabled --> RuleScan
+        RuleScan --> RenderNew{渲染重构四视图}
+        RenderNew -- 仪表盘 --> AiMatrix["AI助手全景大盘矩阵 + 点击焦点联动排行/会话"]
+        RenderNew -- 技能库 --> Clean3Row["3行分层工具栏 + 独立分页行"]
+        RenderNew -- 对话历史 --> UnifiedDrop["统一AI助手样式(本机已安装) + 技能双行摘要 + 独立分页行"]
+        RenderNew -- 扫描记录 --> RulePanel["内联目录配置规则面板 + 独立分页行"]
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3. 涉及资源清单</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>文件路径</th>
+          <th>变更类型</th>
+          <th>承担功能职责</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>src/crates/ohmyskills-core/src/models.rs</code></td><td>修改</td><td>定义 <code>ScanRuleOptions</code>、<code>ScanDirectoryEntry</code>、<code>ScanRulesConfig</code> 等结构体</td></tr>
+        <tr><td><code>src/crates/ohmyskills-core/src/catalog.rs</code></td><td>修改</td><td>实现 <code>scan_rules.json</code> 读写、兼容 <code>scan_dirs.json</code> 与规则化递归扫描</td></tr>
+        <tr><td><code>src/crates/ohmyskills-core/src/scanner/mod.rs</code></td><td>修改</td><td><code>execute_tracked_scan</code> 按自动/手动模式应用目录规则与明细留痕</td></tr>
+        <tr><td><code>src/desktop/tauri/src/lib.rs</code></td><td>修改</td><td>新增并注册规则读写与默认助手目录查询 Tauri 命令</td></tr>
+        <tr><td><code>web/shared/bridge.js</code></td><td>修改</td><td>封装 <code>getScanRulesConfig</code>、<code>setScanRulesConfig</code> 与 <code>getDefaultScanTargets</code></td></tr>
+        <tr><td><code>web/app/app.html</code></td><td>修改</td><td>重构仪表盘、技能库、对话历史、扫描记录四视图 DOM 与独立分页行</td></tr>
+        <tr><td><code>web/shared/analytics.js</code></td><td>修改</td><td>实现扫描规则面板、统一下拉样式、技能双行摘要、AI助手大盘矩阵与焦点联动</td></tr>
+        <tr><td><code>dist-app/</code></td><td>重建</td><td>通过 <code>scripts/build-web.sh --app</code> 生成最新桌面离线构建产物</td></tr>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>

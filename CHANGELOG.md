@@ -9,6 +9,17 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.3.4] - 2026-12-12
+
+- Split Scan History into two dedicated sub-tabs ("扫描记录" and "配置规则"), enable all discovered assistant scan rules by default, and display scan titles alongside asset package change badges in each history record.
+- Adopt official static editor brand icons (referencing Cockpit Tools icon asset management) in `web/assets/editors/` and `web/shared/editors.js` with offline fallback support.
+- Redesign Session Detail Q&A cards with distinct background containers for questions and answers, inline compact action buttons, and a 4-line max collapsible layout for higher information density.
+- Replace the redundant "会话记录 / 提示词流" tabs in Sessions History with a unified view and 6-dimension sorting selector (newest, oldest, most turns, most skills, longest prompt, longest response).
+- Add inline skill auto-scan directory and rule configuration management in the Scan History view (`scan_rules.json` with global defaults, per-directory overrides, installed AI assistant skill dirs, and `include_in_auto_scan` control).
+- Redesign Skills Catalog toolbar into a clean 3-row layout (search/sort/scan-dirs, AI assistant/source/single-line domain scroll, dedicated pagination row) and enforce independent pagination rows across Skills, Sessions, and Scan History.
+- Unify AI assistant dropdown styling and terminology ("已探测" -> "本机已安装"), align session count badges, and upgrade the Sessions skill selector into a liquid-glass dual-line summary dropdown.
+- Rebuild Dashboard around the AI Assistant dimension with assistant KPI cards, an interactive AI Assistant Panorama Matrix, and focus-linked Top Skills & Recent Sessions insights.
+
 ## [0.3.3] - 2026-12-11
 
 - Fix transparent popover background by defining `--surface-card` and `--surface-popover` tokens in `web/app/app.html` and updating dropdown panels in `web/shared/analytics.js`.

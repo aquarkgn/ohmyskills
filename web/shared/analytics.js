@@ -77,7 +77,8 @@ const AnalyticsEngine = (() => {
   let fusedSkillsMap = {};
 
   // Tab & Filter States
-  let currentTab = "skills"; // "dashboard" | "skills" | "sessions" | "guide" | "faq"
+  let currentTab = "skills"; // "dashboard" | "skills" | "sessions" | "scans" | "guide" | "faq"
+  let dashboardFocusEditor = "all";
   
   // Tab 1 (Skills + Unified Editor Recognition) States
   let currentDomain = "all";
@@ -102,7 +103,8 @@ const AnalyticsEngine = (() => {
   let sessionSkillDropdownQuery = "";
   let sessionSkillOptions = [];
   let sessionSearch = "";
-  let sessionViewMode = "tree"; // "tree" | "cards"
+  let sessionViewMode = "tree"; // 统一为结构化会话列表视图
+  let sessionSortBy = "time_desc"; // "time_desc" | "time_asc" | "turns_desc" | "skills_desc" | "prompt_len_desc" | "response_len_desc"
   let sessionAssocFilter = "all"; // "all" | "associated" | "unassociated"
   let sessionOnlyHasResponse = false;
   let sessionExpandedSet = new Set();
@@ -123,7 +125,7 @@ const AnalyticsEngine = (() => {
     const el = document.getElementById(containerId);
     if (!el) return;
     const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
-    if (totalItems <= pageSize) {
+    if (totalItems <= 0) {
       el.innerHTML = "";
       return;
     }
@@ -131,7 +133,7 @@ const AnalyticsEngine = (() => {
     const startItem = (safePage - 1) * pageSize + 1;
     const endItem = Math.min(totalItems, safePage * pageSize);
 
-    // Build compact page number list (max 5 visible buttons for sticky header)
+    // Build compact page number list (max 5 visible buttons for dedicated pagination row)
     const pages = [];
     if (totalPages <= 5) {
       for (let i = 1; i <= totalPages; i++) pages.push(i);
@@ -154,12 +156,12 @@ const AnalyticsEngine = (() => {
       }
       const isCur = p === safePage;
       const act = isCur ? '' : registerAction('setPage', { target: targetTab, page: p });
-      return `<button type="button" ${act ? `data-oms-action="${act}"` : 'disabled'} class="min-w-[24px] h-6 px-1.5 rounded-lg text-[11px] font-mono transition ${isCur ? 'bg-brand-600 text-white font-bold shadow-sm' : 'border hover:border-emerald-500/45'}" style="${isCur ? '' : 'background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);'}">${p}</button>`;
+      return `<button type="button" ${act ? `data-oms-action="${act}"` : 'disabled'} class="min-w-[26px] h-6 px-1.5 rounded-lg text-[11px] font-mono transition ${isCur ? 'bg-brand-600 text-white font-bold shadow-sm' : 'border hover:border-emerald-500/45'}" style="${isCur ? '' : 'background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);'}">${p}</button>`;
     }).join("");
 
     el.innerHTML = `
-      <div class="inline-flex flex-wrap items-center gap-1.5 px-2 py-1 rounded-xl border text-[11px] font-mono" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">
-        <span class="px-1 hidden sm:inline" title="当前页显示 ${startItem}-${endItem}，共 ${totalItems} 项">${startItem}-${endItem}/${totalItems}</span>
+      <div class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-mono" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">
+        <span class="px-1" title="当前页显示 ${startItem}-${endItem}，共 ${totalItems} 项">第 ${safePage}/${totalPages} 页 · ${startItem}-${endItem}/${totalItems}</span>
         <button type="button" ${prevAct ? `data-oms-action="${prevAct}"` : 'disabled'} title="上一页" class="h-6 px-2 rounded-lg border transition ${prevAct ? 'hover:border-emerald-500/45 cursor-pointer' : 'opacity-40 cursor-not-allowed'}" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">‹</button>
         <div class="inline-flex items-center gap-1">${pageBtns}</div>
         <button type="button" ${nextAct ? `data-oms-action="${nextAct}"` : 'disabled'} title="下一页" class="h-6 px-2 rounded-lg border transition ${nextAct ? 'hover:border-emerald-500/45 cursor-pointer' : 'opacity-40 cursor-not-allowed'}" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">›</button>
@@ -285,6 +287,9 @@ const AnalyticsEngine = (() => {
       } else if (type === 'toggleMoreSkillEditors') {
         showMoreSkillEditors = !showMoreSkillEditors;
         renderSkillEditorFilterBar();
+      } else if (type === 'toggleDashboardFocus') {
+        const nextFocus = payload.editor || "all";
+        setDashboardFocusEditor(dashboardFocusEditor === nextFocus ? "all" : nextFocus);
       } else if (type === 'selectEditorSubnav') {
         skillEditorFilter = payload.editor || "all";
         skillsPage = 1;
@@ -568,50 +573,60 @@ const AnalyticsEngine = (() => {
     return false;
   }
 
-  function renderCollapsibleBox(rawText, renderedHtml, label = "完整内容") {
+  function renderCollapsibleBox(rawText, renderedHtml, label = "完整内容", compact = false) {
     const rawLen = (rawText || "").trim().length;
     if (!isContentLong(rawText)) {
-      return `<div class="formatted-markdown select-text leading-relaxed">${renderedHtml}</div>`;
+      return `<div class="formatted-markdown select-text leading-snug">${renderedHtml}</div>`;
     }
 
     collapsibleUid++;
     const containerId = `collapsible-cnt-${collapsibleUid}`;
     const btnId = `collapsible-btn-${collapsibleUid}`;
+    const clampClass = compact ? "collapsible-4lines" : "collapsible-3lines";
+    const btnCls = compact
+      ? "inline-flex items-center space-x-1 px-2 py-0.5 rounded-md border text-[10px] font-mono transition opacity-85 hover:opacity-100 mt-1"
+      : "w-full py-1.5 px-3 rounded-lg bg-dark-950/70 hover:bg-dark-850/90 border border-dark-800/80 hover:border-slate-700 text-slate-400 hover:text-white text-xs font-mono transition flex items-center justify-center space-x-1.5 mt-1 shadow-sm group";
 
     return `
-      <div class="relative space-y-1">
-        <div id="${containerId}" data-oms-action="${registerAction('toggleContent', { containerId, btnId, totalLen: rawLen, label, expandOnly: true })}" data-oms-stop="1" title="点击展开${label}" class="collapsible-3lines formatted-markdown select-text leading-relaxed cursor-pointer">
+      <div class="relative">
+        <div id="${containerId}" data-oms-action="${registerAction('toggleContent', { containerId, btnId, totalLen: rawLen, label, expandOnly: true, clampClass })}" data-oms-stop="1" title="点击展开${label}" class="${clampClass} formatted-markdown select-text leading-snug cursor-pointer">
           ${renderedHtml}
           <div class="fade-overlay"></div>
         </div>
-        <button id="${btnId}" data-oms-action="${registerAction('toggleContent', { containerId, btnId, totalLen: rawLen, label, expandOnly: false })}" data-oms-stop="1" class="w-full py-1.5 px-3 rounded-lg bg-dark-950/70 hover:bg-dark-850/90 border border-dark-800/80 hover:border-slate-700 text-slate-400 hover:text-white text-xs font-mono transition flex items-center justify-center space-x-1.5 mt-1 shadow-sm group">
-          <span class="group-hover:text-cyan-300">显示更多 (展开${label} · ${rawLen} 字)</span>
-          <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-500 group-hover:text-cyan-300 transition-transform"></i>
-        </button>
+        <div class="${compact ? 'flex justify-end' : ''}">
+          <button id="${btnId}" data-oms-action="${registerAction('toggleContent', { containerId, btnId, totalLen: rawLen, label, expandOnly: false, clampClass })}" data-oms-stop="1" class="${btnCls}" style="${compact ? 'background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);' : ''}">
+            <span class="group-hover:text-cyan-300">${compact ? `展开${label} · ${rawLen}字` : `显示更多 (展开${label} · ${rawLen} 字)`}</span>
+            <i data-lucide="chevron-down" class="w-3 h-3 text-slate-500 group-hover:text-cyan-300 transition-transform"></i>
+          </button>
+        </div>
       </div>
     `;
   }
 
-  function toggleContentExpansion(containerId, btnId, totalLen, label = "完整内容", expandOnly = false) {
+  function toggleContentExpansion(containerId, btnId, totalLen, label = "完整内容", expandOnly = false, clampClass = "collapsible-3lines") {
     const container = document.getElementById(containerId);
     const btn = document.getElementById(btnId);
     if (!container || !btn) return;
-    const isCollapsed = container.classList.contains("collapsible-3lines");
+    const activeClamp = container.classList.contains("collapsible-4lines")
+      ? "collapsible-4lines"
+      : (container.classList.contains("collapsible-3lines") ? "collapsible-3lines" : clampClass);
+    const isCollapsed = container.classList.contains("collapsible-3lines") || container.classList.contains("collapsible-4lines");
     if (expandOnly && !isCollapsed) return;
+    const isCompact = activeClamp === "collapsible-4lines";
     if (isCollapsed) {
-      container.classList.remove("collapsible-3lines", "cursor-pointer");
+      container.classList.remove("collapsible-3lines", "collapsible-4lines", "cursor-pointer");
       container.removeAttribute("title");
       const overlay = container.querySelector(".fade-overlay");
       if (overlay) overlay.classList.add("hidden");
-      btn.innerHTML = `<span class="text-cyan-300 font-semibold">收起前三行</span><i data-lucide="chevron-up" class="w-3.5 h-3.5 ml-1 text-cyan-400"></i>`;
-      btn.classList.add("border-cyan-500/40", "bg-cyan-950/30");
+      btn.innerHTML = `<span class="text-cyan-500 dark:text-cyan-300 font-semibold">${isCompact ? '收起' : '收起内容'}</span><i data-lucide="chevron-up" class="w-3 h-3 ml-0.5 text-cyan-500 dark:text-cyan-400"></i>`;
+      btn.classList.add("border-cyan-500/40");
     } else {
-      container.classList.add("collapsible-3lines", "cursor-pointer");
+      container.classList.add(activeClamp, "cursor-pointer");
       container.setAttribute("title", `点击展开${label}`);
       const overlay = container.querySelector(".fade-overlay");
       if (overlay) overlay.classList.remove("hidden");
-      btn.innerHTML = `<span class="group-hover:text-cyan-300">显示更多 (展开${label} · ${totalLen} 字)</span><i data-lucide="chevron-down" class="w-3.5 h-3.5 ml-1 text-slate-500 group-hover:text-cyan-300"></i>`;
-      btn.classList.remove("border-cyan-500/40", "bg-cyan-950/30");
+      btn.innerHTML = `<span class="group-hover:text-cyan-300">${isCompact ? `展开${label} · ${totalLen}字` : `显示更多 (展开${label} · ${totalLen} 字)`}</span><i data-lucide="chevron-down" class="w-3 h-3 ml-0.5 text-slate-500 group-hover:text-cyan-300"></i>`;
+      btn.classList.remove("border-cyan-500/40");
     }
     if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons();
   }
@@ -692,6 +707,7 @@ const AnalyticsEngine = (() => {
     interval_minutes: 60,
     last_auto_scan_at: null
   };
+  let scanRulesConfig = null;
   let _autoScanTimer = null;
   let _autoScanBootTriggered = false;
 
@@ -703,6 +719,7 @@ const AnalyticsEngine = (() => {
     if (Array.isArray(payload.detected_editors)) detectedEditors = payload.detected_editors;
     if (Array.isArray(payload.scan_history)) scanHistory = payload.scan_history;
     if (payload.auto_scan_config) autoScanConfig = payload.auto_scan_config;
+    if (payload.scan_rules_config) scanRulesConfig = payload.scan_rules_config;
     return true;
   }
 
@@ -761,7 +778,7 @@ const AnalyticsEngine = (() => {
         <div class="p-2.5 rounded-xl bg-dark-950 border ${e.installed ? 'border-emerald-500/40' : 'border-dark-800'} flex items-center justify-between">
           <span class="font-medium text-slate-200 truncate">${escapeHtml(e.name)}</span>
           <span class="px-1.5 py-0.5 rounded text-[10px] font-mono ${e.installed ? 'bg-emerald-500/20 text-emerald-300' : 'bg-dark-800 text-slate-500'}">
-            ${e.installed ? '已探测' : '未检测到'}
+            ${e.installed ? '本机已安装' : '未安装'}
           </span>
         </div>
       `).join("");
@@ -1045,49 +1062,216 @@ const AnalyticsEngine = (() => {
   }
 
   /**
-   * Global HUD Cards Rendering
+   * Global HUD Cards Rendering (AI Assistant Dimension)
    */
   function renderGlobalHUD() {
     const elUpdated = document.getElementById("analytics-updated-at");
     const elTotal = document.getElementById("stat-analytics-total");
     const elEditors = document.getElementById("stat-analytics-editors");
     const elSkills = document.getElementById("stat-analytics-skills");
+    const elSessions = document.getElementById("stat-analytics-sessions");
+    const elFocusLabel = document.getElementById("hud-focus-label");
+    const elSessionsSub = document.getElementById("hud-sessions-sub");
+    const elAutoScanPill = document.getElementById("hud-autoscan-pill");
     const hudLogos = document.getElementById("hud-editor-logos");
 
-    if (elUpdated) elUpdated.textContent = rawAnalytics.updated_at || "-";
-    if (elTotal) elTotal.textContent = (rawAnalytics.total_invocations || 0).toLocaleString();
-    if (elEditors) elEditors.textContent = Object.keys(rawAnalytics.editor_stats || {}).length || 4;
+    const editorStats = rawAnalytics.editor_stats || {};
+    const hasFocus = dashboardFocusEditor && dashboardFocusEditor !== "all";
+    const focusedStats = hasFocus ? (editorStats[dashboardFocusEditor] || { total_calls: 0, sessions_count: 0 }) : null;
 
-    const totalSkillsCount = Object.keys(fusedSkillsMap).length || 112;
+    if (elUpdated) elUpdated.textContent = rawAnalytics.updated_at || "-";
+    if (elTotal) {
+      const val = hasFocus ? (focusedStats.total_calls || 0) : (rawAnalytics.total_invocations || 0);
+      elTotal.textContent = Number(val).toLocaleString();
+    }
+    if (elFocusLabel) {
+      elFocusLabel.textContent = hasFocus
+        ? `当前焦点: ${getEditorDisplayName(dashboardFocusEditor)}`
+        : "全部 AI 助手去重汇总";
+    }
+
+    const installedList = (detectedEditors || []).filter(e => e && (e.installed || e.default_enabled));
+    const activeEditorCount = installedList.length || Object.keys(editorStats).length || 4;
+    if (elEditors) elEditors.textContent = activeEditorCount;
+
+    const totalSessions = hasFocus
+      ? Number(focusedStats.sessions_count || 0)
+      : (Object.values(editorStats).reduce((acc, st) => acc + Number(st?.sessions_count || 0), 0) || (rawAnalytics.sessions_tree || []).length);
+    if (elSessions) elSessions.textContent = totalSessions.toLocaleString();
+    if (elSessionsSub) {
+      elSessionsSub.textContent = hasFocus
+        ? `${getEditorDisplayName(dashboardFocusEditor)} 会话归档`
+        : "跨助手多轮对话索引";
+    }
+
+    const totalSkillsCount = Object.keys(fusedSkillsMap).length || 0;
     if (elSkills) elSkills.textContent = totalSkillsCount;
 
+    if (elAutoScanPill) {
+      const enabled = autoScanConfig && autoScanConfig.enabled !== false;
+      const mins = Number((autoScanConfig && autoScanConfig.interval_minutes) || 0);
+      elAutoScanPill.textContent = enabled
+        ? (mins > 0 ? `自动扫描每 ${mins} 分钟 · 点此配置规则` : "仅启动自动扫描 · 点此配置规则")
+        : "自动扫描已关闭 · 点此配置规则";
+    }
+
     if (hudLogos && typeof getEditorLogoSvg === 'function') {
-      hudLogos.innerHTML = `
-        <div class="w-8 h-8 rounded-lg border flex items-center justify-center hover:border-indigo-500/40 transition" style="background: var(--surface-input); border-color: var(--border-subtle);" title="Google Antigravity">${getEditorLogoSvg('antigravity', 'w-6 h-6')}</div>
-        <div class="w-8 h-8 rounded-lg border flex items-center justify-center hover:border-purple-500/40 transition" style="background: var(--surface-input); border-color: var(--border-subtle);" title="Claude Code">${getEditorLogoSvg('claude', 'w-6 h-6')}</div>
-        <div class="w-8 h-8 rounded-lg border flex items-center justify-center hover:border-cyan-500/40 transition" style="background: var(--surface-input); border-color: var(--border-subtle);" title="OpenAI Codex">${getEditorLogoSvg('codex', 'w-6 h-6')}</div>
-        <div class="w-8 h-8 rounded-lg border flex items-center justify-center hover:border-emerald-500/40 transition" style="background: var(--surface-input); border-color: var(--border-subtle);" title="Qoder CN">${getEditorLogoSvg('qoder', 'w-6 h-6')}</div>
-      `;
+      const rankedIds = Array.from(new Set([
+        ...Object.entries(editorStats).sort((a, b) => (b[1]?.total_calls || 0) - (a[1]?.total_calls || 0)).map(([id]) => id),
+        ...installedList.map(e => e.id),
+        "antigravity", "claude", "codex", "qoder"
+      ])).filter(id => id && id !== "vscode").slice(0, 4);
+
+      hudLogos.innerHTML = rankedIds.map(id => `
+        <div class="w-8 h-8 rounded-lg border flex items-center justify-center hover:border-emerald-500/40 transition" style="background: var(--surface-input); border-color: var(--border-subtle);" title="${escapeHtml(getEditorDisplayName(id))}">${getEditorLogoSvg(id, 'w-6 h-6')}</div>
+      `).join("");
     }
   }
 
+  function setDashboardFocusEditor(ed) {
+    dashboardFocusEditor = ed || "all";
+    renderGlobalHUD();
+    renderDashboardView();
+    refreshIcons(document.getElementById("tab-view-dashboard"));
+  }
+
+  function jumpDashboardToSkills() {
+    if (dashboardFocusEditor && dashboardFocusEditor !== "all") {
+      skillEditorFilter = dashboardFocusEditor;
+      skillsPage = 1;
+    }
+    switchTab("skills");
+  }
+
+  function jumpDashboardToSessions() {
+    if (dashboardFocusEditor && dashboardFocusEditor !== "all") {
+      sessionEditor = dashboardFocusEditor;
+      sessionsPage = 1;
+    }
+    switchTab("sessions");
+  }
+
   /**
-   * Dashboard Overview View Rendering (Independent Home Page)
+   * Dashboard Overview View Rendering (AI Assistant Dimension Panorama + Linked Insights)
    */
   function renderDashboardView() {
+    const matrixEl = document.getElementById("dashboard-assistant-matrix");
+    const focusBadgeEl = document.getElementById("dashboardFocusBadge");
+    const focusResetBtn = document.getElementById("dashboardFocusResetBtn");
+    const editorStats = rawAnalytics.editor_stats || {};
+    const sessionsTree = rawAnalytics.sessions_tree || [];
+
+    const hasFocus = Boolean(dashboardFocusEditor && dashboardFocusEditor !== "all");
+    if (focusBadgeEl) {
+      focusBadgeEl.textContent = hasFocus
+        ? `当前视角: ${getEditorDisplayName(dashboardFocusEditor)}`
+        : "全部 AI 助手视角";
+    }
+    if (focusResetBtn) {
+      focusResetBtn.classList.toggle("hidden", !hasFocus);
+    }
+
+    if (matrixEl) {
+      const candidateIds = Array.from(new Set([
+        ...Object.keys(editorStats),
+        ...(detectedEditors || []).filter(e => e.installed || e.default_enabled).map(e => e.id),
+        ...sessionsTree.map(g => g.editor).filter(Boolean)
+      ])).filter(id => id && id !== "vscode");
+
+      const totalCallsAll = candidateIds.reduce((sum, id) => {
+        const st = editorStats[id];
+        return sum + Number(st?.total_calls || st?.invocations || st?.calls || 0);
+      }, 0) || 1;
+
+      const cards = candidateIds.map(id => {
+        const st = editorStats[id] || {};
+        const calls = Number(st.total_calls || st.invocations || st.calls || 0);
+        const sessionsCount = Number(st.sessions_count || sessionsTree.filter(g => g.editor === id).length || 0);
+        const installed = isEditorDetected(id);
+        const dist = st.skill_distribution || {};
+        const topSkills = Object.entries(dist)
+          .filter(([name]) => name && name !== "无关联技能")
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 2);
+        const latestSession = sessionsTree.find(g => g.editor === id);
+        const lastTime = latestSession ? (latestSession.formatted_last_time || "-") : "-";
+        const meta = typeof getEditorMeta === 'function' ? getEditorMeta(id) : { id, zh: getEditorDisplayName(id), en: id };
+        return { id, meta, calls, sessionsCount, installed, topSkills, lastTime };
+      }).filter(item => item.installed || item.calls > 0 || item.sessionsCount > 0)
+        .sort((a, b) => (b.calls - a.calls) || (Number(b.installed) - Number(a.installed)) || (b.sessionsCount - a.sessionsCount));
+
+      if (cards.length === 0) {
+        matrixEl.innerHTML = `<div class="col-span-full p-6 text-center text-xs opacity-60">暂无 AI 助手数据，请点击「立即扫描」发现本机已安装助手与对话记录。</div>`;
+      } else {
+        matrixEl.innerHTML = cards.map(item => {
+          const isFocused = dashboardFocusEditor === item.id;
+          const pct = item.calls > 0 ? Math.max(4, Math.round((item.calls / totalCallsAll) * 100)) : 0;
+          const logo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(item.id, "w-7 h-7") : "";
+          const actId = registerAction('toggleDashboardFocus', { editor: item.id });
+          const subTitle = item.meta.zh !== item.meta.en ? item.meta.en : (item.meta.vendor || item.id);
+          const skillsChips = item.topSkills.length > 0
+            ? item.topSkills.map(([sName, sCount]) => `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-500/20 truncate max-w-[130px]" title="${escapeHtml(sName)}">${escapeHtml(sName)} · ${sCount}</span>`).join("")
+            : `<span class="text-[10px] opacity-55 font-mono">暂无关联技能调用</span>`;
+
+          return `
+            <div data-oms-action="${actId}" class="p-3.5 rounded-2xl border cursor-pointer transition space-y-2.5 ${isFocused ? 'border-emerald-500 ring-2 ring-emerald-500/25 shadow-md' : 'border-white/15 hover:border-sky-500/45'}" style="background: var(--surface-subtle);">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center space-x-2.5 min-w-0">
+                  <span class="w-9 h-9 rounded-xl border flex items-center justify-center flex-shrink-0" style="background: var(--surface-card); border-color: var(--border-subtle);">${logo}</span>
+                  <div class="min-w-0">
+                    <div class="flex items-center space-x-1.5 min-w-0">
+                      <span class="text-xs font-bold truncate" style="color: var(--ink-primary);">${escapeHtml(item.meta.zh)}</span>
+                      ${isFocused ? '<span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-500 text-white flex-shrink-0">焦点</span>' : ''}
+                    </div>
+                    <div class="text-[10px] opacity-60 truncate font-mono">${escapeHtml(subTitle)}</div>
+                  </div>
+                </div>
+                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono flex-shrink-0 ${item.installed ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25' : 'bg-slate-500/15 text-slate-400 border border-slate-500/25'}">${item.installed ? '本机已安装' : '历史记录'}</span>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-[11px] font-mono">
+                  <span>调用 <strong class="text-emerald-600 dark:text-emerald-400">${item.calls}</strong> 次 (${pct}%)</span>
+                  <span class="opacity-75">会话 <strong>${item.sessionsCount}</strong> 条</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-slate-500/20 overflow-hidden">
+                  <div class="h-full rounded-full ${isFocused ? 'bg-emerald-500' : 'bg-gradient-to-r from-emerald-500 to-sky-500'}" style="width: ${pct}%"></div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-1 border-t" style="border-color: var(--border-subtle);">
+                <div class="flex items-center flex-wrap gap-1 min-w-0">${skillsChips}</div>
+                <span class="text-[10px] font-mono opacity-55 flex-shrink-0">${escapeHtml(item.lastTime === '-' ? '未活跃' : item.lastTime.slice(5, 16))}</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
     const topSkillsEl = document.getElementById("dashboard-top-skills");
+    const topSkillsSubEl = document.getElementById("dashboard-top-skills-subtitle");
+    if (topSkillsSubEl) {
+      topSkillsSubEl.textContent = hasFocus
+        ? `${getEditorDisplayName(dashboardFocusEditor)} 高频调用技能排行（点击可查看详情）`
+        : "按全部 AI 助手跨端实际调用频次降序排列，点击可查看详情";
+    }
     if (topSkillsEl) {
       const sorted = Object.values(fusedSkillsMap)
-        .filter(s => (s.total_count || 0) > 0)
-        .sort((a, b) => (b.total_count || 0) - (a.total_count || 0))
+        .map(s => {
+          const countForView = hasFocus ? Number((s.by_editor && s.by_editor[dashboardFocusEditor]) || 0) : Number(s.total_count || 0);
+          return { skill: s, countForView };
+        })
+        .filter(it => it.countForView > 0)
+        .sort((a, b) => b.countForView - a.countForView)
         .slice(0, 8);
 
       if (sorted.length === 0) {
-        topSkillsEl.innerHTML = `<div class="p-6 text-center text-xs opacity-60">暂无调用记录，请点击左侧栏「立即扫描」或前往技能库浏览。</div>`;
+        topSkillsEl.innerHTML = `<div class="p-6 text-center text-xs opacity-60">${hasFocus ? '该 AI 助手暂无关联技能调用记录' : '暂无调用记录，请点击「立即扫描」或前往技能库浏览。'}</div>`;
       } else {
-        const maxCalls = sorted[0].total_count || 1;
-        topSkillsEl.innerHTML = sorted.map((s, idx) => {
-          const pct = Math.max(6, Math.round(((s.total_count || 0) / maxCalls) * 100));
+        const maxCalls = sorted[0].countForView || 1;
+        topSkillsEl.innerHTML = sorted.map(({ skill: s, countForView }, idx) => {
+          const pct = Math.max(6, Math.round((countForView / maxCalls) * 100));
           const actId = registerAction('openSkill', { name: s.name });
           return `
             <div data-oms-action="${actId}" class="p-2.5 rounded-xl border border-white/10 hover:border-emerald-500/40 cursor-pointer transition flex items-center justify-between gap-3" style="background: var(--surface-subtle);">
@@ -1100,37 +1284,7 @@ const AnalyticsEngine = (() => {
                 <div class="w-20 h-1.5 rounded-full bg-slate-500/20 overflow-hidden hidden sm:block">
                   <div class="h-full rounded-full bg-emerald-500" style="width: ${pct}%"></div>
                 </div>
-                <span class="font-mono text-xs font-bold text-emerald-500 tabular-nums w-12 text-right">${s.total_count} 次</span>
-              </div>
-            </div>
-          `;
-        }).join("");
-      }
-    }
-
-    const editorBreakdownEl = document.getElementById("dashboard-editor-breakdown");
-    if (editorBreakdownEl) {
-      const stats = rawAnalytics.editor_stats || {};
-      const getCount = (v) => (typeof v === 'object' && v !== null ? Number(v.total_calls || v.invocations || v.calls || v.total || 0) : Number(v || 0));
-      const entries = Object.entries(stats).map(([ed, v]) => [ed, getCount(v)]).sort((a, b) => b[1] - a[1]);
-      const total = entries.reduce((acc, [, v]) => acc + v, 0) || 1;
-      if (entries.length === 0) {
-        editorBreakdownEl.innerHTML = `<div class="text-xs opacity-60 py-3">暂无编辑器调用统计</div>`;
-      } else {
-        editorBreakdownEl.innerHTML = entries.slice(0, 5).map(([ed, count]) => {
-          const pct = Math.round(((count || 0) / total) * 100);
-          const logo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(ed, 'w-6 h-6') : '';
-          return `
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between text-xs">
-                <div class="flex items-center space-x-2.5 font-medium">
-                  ${logo}
-                  <span class="font-semibold">${escapeHtml(getEditorDisplayName(ed))}</span>
-                </div>
-                <span class="font-mono text-[11px] opacity-75 tabular-nums">${count} 次 (${pct}%)</span>
-              </div>
-              <div class="w-full h-1.5 rounded-full bg-slate-500/20 overflow-hidden">
-                <div class="h-full rounded-full bg-sky-500" style="width: ${Math.max(4, pct)}%"></div>
+                <span class="font-mono text-xs font-bold text-emerald-500 tabular-nums w-14 text-right">${countForView} 次</span>
               </div>
             </div>
           `;
@@ -1139,15 +1293,24 @@ const AnalyticsEngine = (() => {
     }
 
     const recentSessionsEl = document.getElementById("dashboard-recent-sessions");
+    const recentSessionsSubEl = document.getElementById("dashboard-recent-sessions-subtitle");
+    if (recentSessionsSubEl) {
+      recentSessionsSubEl.textContent = hasFocus
+        ? `${getEditorDisplayName(dashboardFocusEditor)} 最近活跃会话`
+        : "最近活跃的 AI 助手对话记录";
+    }
     if (recentSessionsEl) {
-      const groups = (rawAnalytics.sessions_tree || []).slice(0, 4);
+      const filteredGroups = hasFocus
+        ? sessionsTree.filter(g => g.editor === dashboardFocusEditor)
+        : sessionsTree;
+      const groups = filteredGroups.slice(0, 5);
       if (groups.length === 0) {
-        recentSessionsEl.innerHTML = `<div class="text-xs opacity-60 py-3">暂无最近会话记录</div>`;
+        recentSessionsEl.innerHTML = `<div class="text-xs opacity-60 py-4 text-center">${hasFocus ? '该 AI 助手暂无会话记录' : '暂无最近会话记录'}</div>`;
       } else {
         recentSessionsEl.innerHTML = groups.map(g => {
           const actId = registerAction('openSession', { sessionId: g.session_id });
           const rawFirst = sanitizePromptText((g.messages && g.messages[0] && g.messages[0].user_prompt) || '');
-          const preview = rawFirst.replace(/\s+/g, ' ').slice(0, 48) || '(系统会话)';
+          const preview = rawFirst.replace(/\s+/g, ' ').slice(0, 56) || '(系统会话)';
           const logo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(g.editor, 'w-5 h-5') : '';
           return `
             <div data-oms-action="${actId}" class="p-2.5 rounded-xl border border-white/10 hover:border-purple-500/40 cursor-pointer transition space-y-1.5" style="background: var(--surface-subtle);">
@@ -1498,7 +1661,8 @@ const AnalyticsEngine = (() => {
 
     return allIds.map(id => {
       const meta = (typeof getEditorMeta === 'function') ? getEditorMeta(id) : { id, zh: id, en: id, vendor: "", region: "global" };
-      const calls = editorStats[id]?.total_calls || 0;
+      const calls = Number(editorStats[id]?.total_calls || 0);
+      const sessions = Number(editorStats[id]?.sessions_count || 0);
       const detected = isEditorDetected(id);
       const hasBuiltins = typeof EDITORS_BUILTIN_SKILLS !== 'undefined' && Array.isArray(EDITORS_BUILTIN_SKILLS[id]) && EDITORS_BUILTIN_SKILLS[id].length > 0;
       return {
@@ -1508,6 +1672,7 @@ const AnalyticsEngine = (() => {
         vendor: meta.vendor || "",
         region: meta.region || "global",
         calls,
+        sessions,
         detected,
         hasBuiltins
       };
@@ -1515,7 +1680,7 @@ const AnalyticsEngine = (() => {
   }
 
   /**
-   * 共享渲染函数：AI 助手下拉菜单候选列表（供技能图谱与提示词历史复用）
+   * 共享渲染函数：AI 助手下拉菜单候选列表（供技能图谱与对话历史复用）
    */
   function renderEditorDropdownList(opts) {
     const {
@@ -1527,7 +1692,9 @@ const AnalyticsEngine = (() => {
       tabAction,
       selectAction,
       allSubLabel,
-      totalCount
+      totalCount,
+      metricField = "calls",
+      metricSuffix = "次"
     } = opts;
     const listEl = document.getElementById(listId);
     const tabsEl = document.getElementById(tabsId);
@@ -1539,7 +1706,7 @@ const AnalyticsEngine = (() => {
     if (tabsEl) {
       const tabDefs = [
         { id: "all", label: `全部 (${items.length})` },
-        { id: "detected", label: `已探测 (${items.filter(i => i.detected).length})` },
+        { id: "detected", label: `本机已安装 (${items.filter(i => i.detected).length})` },
         { id: "global", label: `国际 (${items.filter(i => i.region !== "cn").length})` },
         { id: "cn", label: `国产 (${items.filter(i => i.region === "cn").length})` }
       ];
@@ -1572,28 +1739,29 @@ const AnalyticsEngine = (() => {
               <i data-lucide="layers" class="w-5 h-5 text-emerald-500"></i>
             </span>
             <div class="min-w-0">
-              <div class="text-xs font-semibold truncate">全部 AI 助手应用</div>
+              <div class="text-xs font-semibold truncate">全部 AI 助手</div>
               <div class="text-[10px] opacity-60 truncate">${escapeHtml(allSubLabel)}</div>
             </div>
           </div>
-          <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">${totalCount}</span>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex-shrink-0">${totalCount} ${escapeHtml(metricSuffix)}</span>
         </button>
       `;
     }
 
     if (filtered.length === 0) {
-      html += `<div class="col-span-1 sm:col-span-2 py-6 text-center text-xs opacity-60">未找到匹配的 AI 助手应用</div>`;
+      html += `<div class="col-span-1 sm:col-span-2 py-6 text-center text-xs opacity-60">未找到匹配的 AI 助手</div>`;
     } else {
       html += filtered.map(item => {
         const active = activeFilter === item.id;
         const iconSvg = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(item.id, "w-7 h-7") : "";
         const sub = item.zh !== item.en ? item.en : (item.vendor || item.id);
         const dot = item.detected
-          ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" title="已探测到本机环境"></span>`
+          ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" title="本机已安装"></span>`
           : "";
         const cnTag = item.region === "cn"
           ? `<span class="px-1 py-0.2 rounded text-[9px] font-mono bg-rose-500/10 text-rose-500 border border-rose-500/20 flex-shrink-0">CN</span>`
           : "";
+        const metricVal = Number(item[metricField] || 0);
         const act = registerAction(selectAction, { editor: item.id });
         return `
           <button type="button" data-oms-action="${act}" class="w-full px-2.5 py-2 rounded-xl text-left transition flex items-center justify-between gap-2 border ${active ? 'bg-emerald-500/15 border-emerald-500/45 shadow-sm' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/10'}">
@@ -1608,7 +1776,7 @@ const AnalyticsEngine = (() => {
                 <div class="text-[10px] opacity-60 truncate">${escapeHtml(sub)}</div>
               </div>
             </div>
-            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded ${item.calls > 0 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'opacity-45'} flex-shrink-0">${item.calls}</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded ${metricVal > 0 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'opacity-45'} flex-shrink-0">${metricVal}</span>
           </button>
         `;
       }).join("");
@@ -1628,13 +1796,15 @@ const AnalyticsEngine = (() => {
       tabAction: "setAiDropdownTab",
       selectAction: "selectSkillEditor",
       allSubLabel: "All AI Assistant Platforms",
-      totalCount: rawAnalytics.total_invocations || Object.keys(fusedSkillsMap).length
+      totalCount: rawAnalytics.total_invocations || Object.keys(fusedSkillsMap).length,
+      metricField: "calls",
+      metricSuffix: "次"
     });
   }
 
   function renderSessionDropdownList() {
     const sessStats = rawAnalytics.editor_stats || {};
-    const totalSess = Object.values(sessStats).reduce((acc, st) => acc + (st.sessions_count || 0), 0) || (rawAnalytics.sessions_tree || []).length;
+    const totalSess = Object.values(sessStats).reduce((acc, st) => acc + Number(st.sessions_count || 0), 0) || (rawAnalytics.sessions_tree || []).length;
     renderEditorDropdownList({
       listId: "sessionAssistantDropdownList",
       tabsId: "sessionAssistantDropdownTabs",
@@ -1643,13 +1813,15 @@ const AnalyticsEngine = (() => {
       activeFilter: sessionEditor,
       tabAction: "setSessionDropdownTab",
       selectAction: "selectSessionEditor",
-      allSubLabel: "全部来源对话记录",
-      totalCount: totalSess
+      allSubLabel: "全部 AI 助手对话记录",
+      totalCount: totalSess,
+      metricField: "sessions",
+      metricSuffix: "会话"
     });
   }
 
   /**
-   * 共享渲染函数：AI 助手触发按钮与浮动面板
+   * 共享渲染函数：AI 助手触发按钮与浮动面板（全站统一样式）
    */
   function renderEditorFilterBar(opts) {
     const {
@@ -1667,7 +1839,9 @@ const AnalyticsEngine = (() => {
       clearAction,
       onQueryChange,
       renderListFn,
-      totalCount
+      totalCount,
+      countField = "total_calls",
+      countSuffix = ""
     } = opts;
     const bar = document.getElementById(barId);
     if (!bar) return;
@@ -1679,21 +1853,21 @@ const AnalyticsEngine = (() => {
       : (activeMeta ? (activeMeta.zh !== activeMeta.en ? `${activeMeta.zh} · ${activeMeta.en}` : activeMeta.zh) : getEditorDisplayName(activeFilter));
     const activeCount = isAll
       ? totalCount
-      : ((rawAnalytics.editor_stats && rawAnalytics.editor_stats[activeFilter]?.total_calls) || 0);
+      : Number((rawAnalytics.editor_stats && rawAnalytics.editor_stats[activeFilter]?.[countField]) || 0);
     const activeIcon = isAll
-      ? `<i data-lucide="cpu" class="w-5 h-5 text-sky-500 flex-shrink-0"></i>`
-      : (typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(activeFilter, "w-5 h-5") : "");
+      ? `<i data-lucide="cpu" class="w-4 h-4 text-sky-500 flex-shrink-0"></i>`
+      : (typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(activeFilter, "w-4 h-4") : "");
 
     const toggleAct = registerAction(toggleAction, {});
     const clearAct = registerAction(clearAction, { editor: "all" });
 
     bar.innerHTML = `
       <div class="relative inline-flex items-center">
-        <button type="button" id="${triggerId}" data-oms-action="${toggleAct}" class="prism-glass-inner rounded-xl px-3 py-2 text-xs font-medium border transition flex items-center space-x-2 max-w-[280px] ${!isAll ? 'border-emerald-500/45 ring-1 ring-emerald-500/25' : 'border-white/20 dark:border-slate-700/70 hover:border-sky-500/40'}" style="background: var(--surface-subtle); color: var(--ink-primary);">
+        <button type="button" id="${triggerId}" data-oms-action="${toggleAct}" class="prism-glass-inner rounded-xl px-3 py-1.5 text-xs font-medium border transition flex items-center space-x-2 max-w-[270px] ${!isAll ? 'border-emerald-500/45 ring-1 ring-emerald-500/25' : 'border-white/20 dark:border-slate-700/70 hover:border-sky-500/40'}" style="background: var(--surface-subtle); color: var(--ink-primary);">
           <span class="text-[11px] opacity-60 flex-shrink-0">${escapeHtml(labelPrefix)}:</span>
           ${activeIcon}
           <span class="truncate font-semibold">${escapeHtml(activeLabel)}</span>
-          <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-black/10 dark:bg-white/10 opacity-80 flex-shrink-0">${activeCount}</span>
+          <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-black/10 dark:bg-white/10 opacity-80 flex-shrink-0">${activeCount}${escapeHtml(countSuffix)}</span>
           <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-60 flex-shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}"></i>
         </button>
         ${!isAll ? `<button type="button" data-oms-action="${clearAct}" title="清除 AI 助手筛选" class="ml-1 p-1.5 rounded-lg opacity-65 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
@@ -1703,7 +1877,7 @@ const AnalyticsEngine = (() => {
           <div class="p-2.5 border-b space-y-2" style="border-color: var(--border-subtle);">
             <div class="relative">
               <i data-lucide="search" class="w-3.5 h-3.5 opacity-50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-              <input type="text" id="${searchInputId}" value="${escapeHtml(query)}" placeholder="搜索 AI 助手应用 / 厂商 / English..." class="w-full rounded-xl pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" />
+              <input type="text" id="${searchInputId}" value="${escapeHtml(query)}" placeholder="搜索 AI 助手 / 厂商 / English..." class="w-full rounded-xl pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" />
             </div>
             <div id="${tabsId}" class="flex items-center flex-wrap gap-1"></div>
           </div>
@@ -1727,7 +1901,7 @@ const AnalyticsEngine = (() => {
   }
 
   /**
-   * Render styled AI助手应用 Dropdown inside Skills Catalog
+   * Render unified AI助手 Dropdown inside Skills Catalog
    */
   function renderSkillEditorFilterBar() {
     renderEditorFilterBar({
@@ -1737,7 +1911,7 @@ const AnalyticsEngine = (() => {
       searchInputId: "aiAssistantSearchInput",
       tabsId: "aiAssistantDropdownTabs",
       listId: "aiAssistantDropdownList",
-      labelPrefix: "AI助手应用",
+      labelPrefix: "AI助手",
       activeFilter: skillEditorFilter,
       isOpen: aiDropdownOpen,
       query: aiDropdownQuery,
@@ -1745,15 +1919,18 @@ const AnalyticsEngine = (() => {
       clearAction: "selectSkillEditor",
       onQueryChange: (v) => { aiDropdownQuery = v; },
       renderListFn: renderAiDropdownList,
-      totalCount: rawAnalytics.total_invocations || Object.keys(fusedSkillsMap).length
+      totalCount: rawAnalytics.total_invocations || Object.keys(fusedSkillsMap).length,
+      countField: "total_calls",
+      countSuffix: "次"
     });
   }
 
   /**
-   * Render styled AI助手应用 Dropdown inside Sessions Workbench
+   * Render unified AI助手 Dropdown inside Sessions Workbench
    */
   function renderSessionEditorFilterBar() {
-    const totalCalls = rawAnalytics.total_invocations || (rawAnalytics.recent_invocations || []).length;
+    const sessStats = rawAnalytics.editor_stats || {};
+    const totalSess = Object.values(sessStats).reduce((acc, st) => acc + Number(st.sessions_count || 0), 0) || (rawAnalytics.sessions_tree || []).length;
     renderEditorFilterBar({
       barId: "sessionEditorFilterBar",
       triggerId: "sessionAssistantDropdownTrigger",
@@ -1761,7 +1938,7 @@ const AnalyticsEngine = (() => {
       searchInputId: "sessionAssistantSearchInput",
       tabsId: "sessionAssistantDropdownTabs",
       listId: "sessionAssistantDropdownList",
-      labelPrefix: "来源AI助手",
+      labelPrefix: "AI助手",
       activeFilter: sessionEditor,
       isOpen: sessionDropdownOpen,
       query: sessionDropdownQuery,
@@ -1769,7 +1946,9 @@ const AnalyticsEngine = (() => {
       clearAction: "selectSessionEditor",
       onQueryChange: (v) => { sessionDropdownQuery = v; },
       renderListFn: renderSessionDropdownList,
-      totalCount: totalCalls
+      totalCount: totalSess,
+      countField: "sessions_count",
+      countSuffix: "会话"
     });
   }
 
@@ -1778,7 +1957,21 @@ const AnalyticsEngine = (() => {
     if (!listEl) return;
 
     const q = (sessionSkillDropdownQuery || "").trim().toLowerCase();
-    const filtered = sessionSkillOptions.filter(item => !q || item.name.toLowerCase().includes(q));
+    const enriched = sessionSkillOptions.map(item => {
+      const meta = fusedSkillsMap[item.name] || null;
+      const summary = meta
+        ? ((meta.description_zh || meta.description || "").replace(/\s+/g, " ").trim() || "暂无摘要说明")
+        : "未在当前技能冷库索引中";
+      const domainLabel = meta ? (meta.domain_name || meta.domain || "") : "";
+      return { ...item, summary, domainLabel };
+    });
+
+    const filtered = enriched.filter(item =>
+      !q ||
+      item.name.toLowerCase().includes(q) ||
+      item.summary.toLowerCase().includes(q) ||
+      item.domainLabel.toLowerCase().includes(q)
+    );
     const totalCount = sessionSkillOptions.reduce((sum, item) => sum + item.count, 0);
 
     let html = "";
@@ -1788,8 +1981,13 @@ const AnalyticsEngine = (() => {
       html += `
         <button type="button" data-oms-action="${allAct}" class="w-full px-3 py-2 rounded-xl text-left transition flex items-center justify-between gap-2 border ${allActive ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-300 font-bold' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/10'}">
           <div class="flex items-center space-x-2 min-w-0">
-            <i data-lucide="sparkles" class="w-4 h-4 text-emerald-500 flex-shrink-0"></i>
-            <span class="text-xs truncate">全部关联技能</span>
+            <span class="w-7 h-7 rounded-lg bg-emerald-500/15 flex items-center justify-center flex-shrink-0">
+              <i data-lucide="sparkles" class="w-4 h-4 text-emerald-500"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold truncate">全部关联技能</div>
+              <div class="text-[10px] opacity-60 truncate">显示全部技能调用及无关联会话</div>
+            </div>
           </div>
           <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex-shrink-0">${sessionSkillOptions.length} 项 / ${totalCount} 次</span>
         </button>
@@ -1803,9 +2001,15 @@ const AnalyticsEngine = (() => {
         const active = sessionSkill === item.name;
         const act = registerAction('selectSessionSkill', { skill: item.name });
         return `
-          <button type="button" data-oms-action="${act}" class="w-full px-3 py-1.5 rounded-xl text-left transition flex items-center justify-between gap-2 border ${active ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-600 dark:text-emerald-300 font-bold shadow-sm' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/10'}">
-            <span class="text-xs font-mono truncate">${escapeHtml(item.name)}</span>
-            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex-shrink-0">${item.count} 次</span>
+          <button type="button" data-oms-action="${act}" class="w-full px-3 py-2 rounded-xl text-left transition space-y-1 border ${active ? 'bg-emerald-500/15 border-emerald-500/45 shadow-sm' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/10'}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center space-x-1.5 min-w-0">
+                <span class="text-xs font-mono font-semibold truncate ${active ? 'text-emerald-600 dark:text-emerald-300' : ''}">${escapeHtml(item.name)}</span>
+                ${item.domainLabel ? `<span class="px-1.5 py-0.2 rounded text-[9px] bg-sky-500/10 text-sky-600 dark:text-sky-300 border border-sky-500/20 flex-shrink-0">${escapeHtml(item.domainLabel)}</span>` : ''}
+              </div>
+              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex-shrink-0">${item.count} 次</span>
+            </div>
+            <div class="text-[11px] opacity-65 truncate">${escapeHtml(item.summary)}</div>
           </button>
         `;
       }).join("");
@@ -1829,9 +2033,9 @@ const AnalyticsEngine = (() => {
 
     wrapper.innerHTML = `
       <div class="relative inline-flex items-center">
-        <button type="button" id="sessionSkillDropdownTrigger" data-oms-action="${toggleAct}" class="prism-glass-inner rounded-xl px-3 py-2 text-xs font-medium border transition flex items-center space-x-2 max-w-[260px] ${!isAll ? 'border-emerald-500/45 ring-1 ring-emerald-500/25' : 'border-white/20 dark:border-slate-700/70 hover:border-sky-500/40'}" style="background: var(--surface-subtle); color: var(--ink-primary);">
+        <button type="button" id="sessionSkillDropdownTrigger" data-oms-action="${toggleAct}" class="prism-glass-inner rounded-xl px-3 py-1.5 text-xs font-medium border transition flex items-center space-x-2 max-w-[270px] ${!isAll ? 'border-emerald-500/45 ring-1 ring-emerald-500/25' : 'border-white/20 dark:border-slate-700/70 hover:border-sky-500/40'}" style="background: var(--surface-subtle); color: var(--ink-primary);">
           <span class="text-[11px] opacity-60 flex-shrink-0">技能:</span>
-          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-500 flex-shrink-0"></i>
+          <i data-lucide="sparkles" class="w-4 h-4 text-emerald-500 flex-shrink-0"></i>
           <span class="truncate font-semibold ${!isAll ? 'font-mono' : ''}">${escapeHtml(activeLabel)}</span>
           <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-black/10 dark:bg-white/10 opacity-80 flex-shrink-0">${isAll ? `${activeCount}项` : `${activeCount}次`}</span>
           <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-60 flex-shrink-0 transition-transform ${sessionSkillDropdownOpen ? 'rotate-180' : ''}"></i>
@@ -1839,14 +2043,14 @@ const AnalyticsEngine = (() => {
         ${!isAll ? `<button type="button" data-oms-action="${clearAct}" title="清除技能筛选" class="ml-1 p-1.5 rounded-lg opacity-65 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
       </div>
       ${sessionSkillDropdownOpen ? `
-        <div id="sessionSkillDropdownPanel" class="absolute left-0 top-full mt-2 w-[300px] sm:w-[360px] z-[70] rounded-2xl border shadow-2xl backdrop-blur-2xl overflow-hidden" style="background: var(--surface-popover); border-color: var(--border-subtle); color: var(--ink-primary);">
+        <div id="sessionSkillDropdownPanel" class="absolute left-0 top-full mt-2 w-[340px] sm:w-[440px] z-[70] rounded-2xl border shadow-2xl backdrop-blur-2xl overflow-hidden" style="background: var(--surface-popover); border-color: var(--border-subtle); color: var(--ink-primary);">
           <div class="p-2.5 border-b" style="border-color: var(--border-subtle);">
             <div class="relative">
               <i data-lucide="search" class="w-3.5 h-3.5 opacity-50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-              <input type="text" id="sessionSkillSearchInput" value="${escapeHtml(sessionSkillDropdownQuery)}" placeholder="搜索关联技能名称..." class="w-full rounded-xl pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" />
+              <input type="text" id="sessionSkillSearchInput" value="${escapeHtml(sessionSkillDropdownQuery)}" placeholder="搜索技能名称、领域或摘要..." class="w-full rounded-xl pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" />
             </div>
           </div>
-          <div id="sessionSkillDropdownList" class="max-h-[300px] overflow-y-auto space-y-1 p-2"></div>
+          <div id="sessionSkillDropdownList" class="max-h-[320px] overflow-y-auto space-y-1 p-2"></div>
         </div>
       ` : ''}
     `;
@@ -1947,7 +2151,7 @@ const AnalyticsEngine = (() => {
             <div class="flex items-center flex-wrap gap-1.5">
               <span class="text-xs font-bold">${escapeHtml(meta.name)}</span>
               <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-sky-500/15 text-sky-500 border border-sky-500/25">${escapeHtml(meta.badge)}</span>
-              <span class="px-1.5 py-0.5 rounded text-[10px] font-mono ${detected ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/25' : 'bg-slate-500/15 text-slate-400 border border-slate-500/25'}">${detected ? '已探测本机环境' : '未探测到配置'}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-mono ${detected ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/25' : 'bg-slate-500/15 text-slate-400 border border-slate-500/25'}">${detected ? '本机已安装' : '未安装'}</span>
             </div>
             <div class="text-[11px] font-mono opacity-70 truncate mt-0.5">
               <span>路径: ${escapeHtml(meta.configPath)}</span>
@@ -2200,6 +2404,33 @@ const AnalyticsEngine = (() => {
       });
     }
 
+    // 6. Multi-Dimension Sort
+    groups = [...groups].sort((a, b) => {
+      const aTime = Number(a.last_timestamp || a.timestamp || 0);
+      const bTime = Number(b.last_timestamp || b.timestamp || 0);
+      if (sessionSortBy === "time_asc") {
+        if (aTime !== bTime) return aTime - bTime;
+        return String(a.formatted_last_time || "").localeCompare(String(b.formatted_last_time || ""));
+      }
+      if (sessionSortBy === "turns_desc") {
+        const diff = Number(b.message_count || (b.messages || []).length || 0) - Number(a.message_count || (a.messages || []).length || 0);
+        if (diff !== 0) return diff;
+      } else if (sessionSortBy === "skills_desc") {
+        const diff = (b.skills_used || []).length - (a.skills_used || []).length;
+        if (diff !== 0) return diff;
+      } else if (sessionSortBy === "prompt_len_desc") {
+        const aLen = (a.messages || []).reduce((sum, m) => sum + String(m.user_prompt || "").length, 0);
+        const bLen = (b.messages || []).reduce((sum, m) => sum + String(m.user_prompt || "").length, 0);
+        if (bLen !== aLen) return bLen - aLen;
+      } else if (sessionSortBy === "response_len_desc") {
+        const aLen = (a.messages || []).reduce((sum, m) => sum + String(m.assistant_response || "").length, 0);
+        const bLen = (b.messages || []).reduce((sum, m) => sum + String(m.assistant_response || "").length, 0);
+        if (bLen !== aLen) return bLen - aLen;
+      }
+      if (bTime !== aTime) return bTime - aTime;
+      return String(b.formatted_last_time || "").localeCompare(String(a.formatted_last_time || ""));
+    });
+
     const totalMessages = groups.reduce((acc, g) => acc + (g.message_count || 0), 0);
     if (countEl) countEl.textContent = `共匹配 ${groups.length} 条会话记录 (含 ${totalMessages} 轮对话)`;
 
@@ -2413,9 +2644,9 @@ const AnalyticsEngine = (() => {
     skillsPage = 1;
     document.querySelectorAll(".domain-tab-btn").forEach(btn => {
       if (btn.getAttribute("data-domain") === dom) {
-        btn.className = "domain-tab-btn active px-3 py-1.5 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition";
+        btn.className = "domain-tab-btn active px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition whitespace-nowrap flex-shrink-0";
       } else {
-        btn.className = "domain-tab-btn px-3 py-1.5 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition";
+        btn.className = "domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap flex-shrink-0";
       }
     });
     renderSkillsFusedCards();
@@ -2427,9 +2658,9 @@ const AnalyticsEngine = (() => {
     document.querySelectorAll(".type-filter-btn").forEach(btn => {
       const btnType = btn.getAttribute("data-type");
       if (btnType === skillTypeFilter) {
-        btn.className = "type-filter-btn active px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition text-xs";
+        btn.className = "type-filter-btn active px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition text-xs whitespace-nowrap";
       } else {
-        btn.className = "type-filter-btn px-2.5 py-1 rounded-lg font-medium bg-dark-950 text-slate-300 hover:text-white border border-dark-800 transition text-xs";
+        btn.className = "type-filter-btn px-2.5 py-1 rounded-lg font-medium bg-dark-950 text-slate-300 hover:text-white border border-dark-800 transition text-xs whitespace-nowrap";
       }
     });
     renderSkillsFusedCards();
@@ -2534,13 +2765,14 @@ const AnalyticsEngine = (() => {
   function setSessionViewMode(mode) {
     sessionViewMode = mode || "tree";
     sessionsPage = 1;
-    document.querySelectorAll(".session-view-btn").forEach(btn => {
-      if (btn.id === `session-view-${sessionViewMode}-btn`) {
-        btn.className = "session-view-btn active px-3 py-1.5 rounded-lg text-white bg-brand-600 shadow-sm transition flex items-center space-x-1.5 font-bold";
-      } else {
-        btn.className = "session-view-btn px-3 py-1.5 rounded-lg opacity-75 hover:opacity-100 transition flex items-center space-x-1.5 font-medium";
-      }
-    });
+    renderSessionsView();
+  }
+
+  function setSessionSortBy(sortKey) {
+    sessionSortBy = sortKey || "time_desc";
+    const sel = document.getElementById("sessionSortSelect");
+    if (sel && sel.value !== sessionSortBy) sel.value = sessionSortBy;
+    sessionsPage = 1;
     renderSessionsView();
   }
 
@@ -2580,54 +2812,56 @@ const AnalyticsEngine = (() => {
 
       const rawUserPrompt = (m.user_prompt || '').trim();
       const renderedPrompt = renderMarkdown(rawUserPrompt, sessionSearch);
-      const userPromptHtml = renderCollapsibleBox(rawUserPrompt, renderedPrompt, '提问内容');
+      const userPromptHtml = renderCollapsibleBox(rawUserPrompt, renderedPrompt, '提问', true);
 
       const rawResponse = (m.assistant_response || '').trim();
       const hasResponse = rawResponse.length > 0;
       let assistantResponseHtml = '';
       if (hasResponse) {
         const renderedResponse = renderMarkdown(rawResponse, sessionSearch);
-        assistantResponseHtml = renderCollapsibleBox(rawResponse, renderedResponse, '完整回复');
+        assistantResponseHtml = renderCollapsibleBox(rawResponse, renderedResponse, '回复', true);
       }
 
       return `
-        <div class="session-turn-card rounded-xl border border-dark-800/80 bg-dark-900/55 px-3.5 py-3 space-y-2 transition hover:border-slate-700/80">
+        <div class="session-turn-card prism-surface-card rounded-xl px-3 py-2 space-y-1.5 transition">
           <div class="flex items-center justify-between gap-2 text-[11px]">
-            <div class="flex items-center flex-wrap gap-2 min-w-0">
-              <span class="font-mono font-bold text-brand-300">#${m.step_index}</span>
-              <span class="font-mono text-slate-400">${escapeHtml(m.formatted_time)}</span>
+            <div class="flex items-center flex-wrap gap-1.5 min-w-0">
+              <span class="font-mono font-bold text-brand-500 dark:text-brand-300">#${m.step_index}</span>
+              <span class="font-mono opacity-75" style="color: var(--ink-secondary);">${escapeHtml(m.formatted_time)}</span>
               ${msgSkillBadge}
             </div>
-            <button data-oms-action="${registerAction('copy', { text: rawUserPrompt })}" data-oms-stop="1" class="px-2 py-0.5 rounded bg-dark-950/80 hover:bg-dark-800 text-slate-400 hover:text-white border border-dark-700/80 text-[11px] font-mono transition flex items-center space-x-1 flex-shrink-0" title="复制提问">
-              <i data-lucide="copy" class="w-3 h-3"></i>
-              <span>复制提问</span>
-            </button>
           </div>
 
-          <div class="pl-2.5 border-l-2 border-indigo-500/60 space-y-1">
-            <div class="text-[11px] font-mono font-semibold text-indigo-300/90">问 · ${rawUserPrompt.length} 字</div>
-            <div class="text-xs text-slate-200 leading-relaxed">${userPromptHtml}</div>
+          <div class="rounded-lg px-2.5 py-1.5 border bg-indigo-500/[0.07] dark:bg-indigo-950/35 border-indigo-500/20 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-mono font-semibold text-indigo-600 dark:text-indigo-300">问 · ${rawUserPrompt.length} 字</span>
+              <button data-oms-action="${registerAction('copy', { text: rawUserPrompt })}" data-oms-stop="1" class="px-1.5 py-0.5 rounded border text-[10px] font-mono transition flex items-center space-x-1 opacity-80 hover:opacity-100" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);" title="复制提问">
+                <i data-lucide="copy" class="w-2.5 h-2.5"></i>
+                <span>复制提问</span>
+              </button>
+            </div>
+            <div class="text-xs leading-snug" style="color: var(--ink-primary);">${userPromptHtml}</div>
           </div>
 
           ${hasResponse ? `
-            <div class="pl-2.5 border-l-2 border-cyan-500/50 space-y-1 pt-0.5">
+            <div class="rounded-lg px-2.5 py-1.5 border bg-emerald-500/[0.06] dark:bg-emerald-950/25 border-emerald-500/20 space-y-1">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-mono font-semibold text-cyan-300/90">答 · ${rawResponse.length} 字</span>
-                <div class="flex items-center space-x-1.5 flex-shrink-0">
-                  <button data-oms-action="${registerAction('copy', { text: rawResponse })}" data-oms-stop="1" class="px-2 py-0.5 rounded bg-dark-950/80 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700/80 text-[11px] font-mono transition flex items-center space-x-1" title="复制完整回答">
-                    <i data-lucide="copy" class="w-3 h-3 text-cyan-400"></i>
+                <span class="text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-300">答 · ${rawResponse.length} 字</span>
+                <div class="flex items-center space-x-1 flex-shrink-0">
+                  <button data-oms-action="${registerAction('copy', { text: rawResponse })}" data-oms-stop="1" class="px-1.5 py-0.5 rounded border text-[10px] font-mono transition flex items-center space-x-1 opacity-80 hover:opacity-100" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);" title="复制完整回答">
+                    <i data-lucide="copy" class="w-2.5 h-2.5 text-emerald-500"></i>
                     <span>复制回答</span>
                   </button>
-                  <button data-oms-action="${registerAction('openResponse', { title: `${g.session_id} [轮次 ${m.step_index}] 回答详情`, text: rawResponse, meta: `SESSION: ${g.session_id} · ${m.formatted_time}` })}" data-oms-stop="1" class="px-2 py-0.5 rounded bg-cyan-950/35 hover:bg-cyan-900/55 text-cyan-300 hover:text-white border border-cyan-500/25 text-[11px] font-mono transition flex items-center space-x-1" title="在右侧弹窗独立检视">
-                    <i data-lucide="sidebar" class="w-3 h-3"></i>
+                  <button data-oms-action="${registerAction('openResponse', { title: `${g.session_id} [轮次 ${m.step_index}] 回答详情`, text: rawResponse, meta: `SESSION: ${g.session_id} · ${m.formatted_time}` })}" data-oms-stop="1" class="px-1.5 py-0.5 rounded bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25 text-[10px] font-mono transition flex items-center space-x-1" title="在右侧弹窗独立检视">
+                    <i data-lucide="sidebar" class="w-2.5 h-2.5"></i>
                     <span>侧栏检视</span>
                   </button>
                 </div>
               </div>
-              <div class="text-xs text-slate-200 leading-relaxed">${assistantResponseHtml}</div>
+              <div class="text-xs leading-snug" style="color: var(--ink-primary);">${assistantResponseHtml}</div>
             </div>
           ` : `
-            <div class="pl-2.5 border-l-2 border-slate-700/60 text-[11px] text-slate-500 font-mono">无 AI 回答记录</div>
+            <div class="rounded-lg px-2.5 py-1 border border-dashed text-[11px] font-mono opacity-65" style="border-color: var(--border-subtle); color: var(--ink-secondary);">无 AI 回答记录</div>
           `}
         </div>
       `;
@@ -2789,6 +3023,7 @@ const AnalyticsEngine = (() => {
     setSessionSkillFilter,
     setSessionSearch,
     setSessionViewMode,
+    setSessionSortBy,
     setSessionAssocFilter,
     toggleHasResponseFilter,
     toggleSessionExpand,
@@ -2807,6 +3042,11 @@ const AnalyticsEngine = (() => {
     registerAction,
     refreshViaScan,
     renderPaginationBar,
+    setDashboardFocusEditor,
+    jumpDashboardToSkills,
+    jumpDashboardToSessions,
+    getScanRulesConfig: () => scanRulesConfig,
+    setScanRulesConfig: (cfg) => { scanRulesConfig = cfg; },
     getScanHistory: () => scanHistory,
     setScanHistory: (items) => { scanHistory = Array.isArray(items) ? items : []; },
     getAutoScanConfig: () => autoScanConfig,
@@ -3699,10 +3939,17 @@ if (typeof window !== 'undefined' && window.addEventListener) {
 
   async function refreshCustomScanDirsBadge() {
     const badge = document.getElementById("customScanDirsBadge");
-    if (!badge || typeof EngineBridge === 'undefined' || typeof EngineBridge.getCustomScanDirs !== 'function') return;
+    if (!badge || typeof EngineBridge === 'undefined') return;
     try {
-      const dirs = await EngineBridge.getCustomScanDirs();
-      const enabledCount = Array.isArray(dirs) ? dirs.filter(d => d && d.enabled !== false).length : 0;
+      let enabledCount = 0;
+      if (typeof EngineBridge.getScanRulesConfig === 'function') {
+        const cfg = await EngineBridge.getScanRulesConfig();
+        const dirs = cfg && Array.isArray(cfg.directories) ? cfg.directories : [];
+        enabledCount = dirs.filter(d => d && d.enabled !== false).length;
+      } else if (typeof EngineBridge.getCustomScanDirs === 'function') {
+        const dirs = await EngineBridge.getCustomScanDirs();
+        enabledCount = Array.isArray(dirs) ? dirs.filter(d => d && d.enabled !== false).length : 0;
+      }
       if (enabledCount > 0) {
         badge.textContent = String(enabledCount);
         badge.classList.remove("hidden");
@@ -3710,6 +3957,17 @@ if (typeof window !== 'undefined' && window.addEventListener) {
         badge.classList.add("hidden");
       }
     } catch {}
+  }
+
+  function openScanRulesSettingsFromSkills() {
+    if (typeof selectSidebarNav === 'function') {
+      selectSidebarNav('scans');
+    } else if (typeof AnalyticsEngine !== 'undefined' && AnalyticsEngine.switchTab) {
+      AnalyticsEngine.switchTab('scans');
+    }
+    if (typeof window.switchScanSubTab === 'function') {
+      window.switchScanSubTab('rules');
+    }
   }
 
   function renderCustomScanDirsList() {
@@ -3826,6 +4084,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   }
 
   window.openCustomScanDirsModal = openCustomScanDirsModal;
+  window.openScanRulesSettingsFromSkills = openScanRulesSettingsFromSkills;
   window.closeCustomScanDirsModal = closeCustomScanDirsModal;
   window.addCustomScanDirFromInput = addCustomScanDirFromInput;
   window.browseCustomScanDir = browseCustomScanDir;
@@ -3868,9 +4127,353 @@ if (typeof window !== 'undefined' && window.addEventListener) {
 }
 
 // ============================================================================
-// Scan History & Auto-Scan Management
+// Scan History, Directory Rules & Auto-Scan Management
 // ============================================================================
 let _activeScanDetailRecord = null;
+let _scanRulesDraft = null;
+let _scanRulesOverrideEditingIdx = -1;
+let _scanRulesPanelCollapsed = false;
+
+function cloneScanRulesConfig(cfg) {
+  const def = (cfg && cfg.default_rule) || {};
+  return {
+    default_rule: {
+      max_depth: Number.isFinite(Number(def.max_depth)) ? Number(def.max_depth) : 2,
+      file_patterns: Array.isArray(def.file_patterns) && def.file_patterns.length ? [...def.file_patterns] : ['SKILL.md', '*.md'],
+      exclude_dirs: Array.isArray(def.exclude_dirs) ? [...def.exclude_dirs] : ['.git', 'node_modules', 'target', 'dist', '.planning']
+    },
+    directories: Array.isArray(cfg && cfg.directories)
+      ? cfg.directories.map(d => ({
+          id: d.id || '',
+          path: d.path || '',
+          label: d.label || d.path || '',
+          kind: d.kind || 'custom',
+          enabled: d.enabled !== false,
+          include_in_auto_scan: d.include_in_auto_scan !== false,
+          rule_override: d.rule_override ? {
+            max_depth: Number.isFinite(Number(d.rule_override.max_depth)) ? Number(d.rule_override.max_depth) : 2,
+            file_patterns: Array.isArray(d.rule_override.file_patterns) ? [...d.rule_override.file_patterns] : ['SKILL.md', '*.md'],
+            exclude_dirs: Array.isArray(d.rule_override.exclude_dirs) ? [...d.rule_override.exclude_dirs] : []
+          } : null,
+          editor_id: d.editor_id || null
+        }))
+      : []
+  };
+}
+
+function parseCsvList(raw) {
+  return String(raw || '')
+    .split(/[,，\n]/)
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+let _scanSubTab = 'history';
+
+function switchScanSubTab(tab) {
+  _scanSubTab = tab === 'rules' ? 'rules' : 'history';
+  const histPanel = document.getElementById('scanSubPanelHistory');
+  const rulesPanel = document.getElementById('scanSubPanelRules');
+  const histBtn = document.getElementById('scanSubTabHistoryBtn');
+  const rulesBtn = document.getElementById('scanSubTabRulesBtn');
+  if (histPanel) histPanel.classList.toggle('hidden', _scanSubTab !== 'history');
+  if (rulesPanel) rulesPanel.classList.toggle('hidden', _scanSubTab !== 'rules');
+  if (histBtn && rulesBtn) {
+    const activeCls = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-600 text-white shadow-sm transition flex items-center space-x-1.5';
+    const inactiveCls = 'px-3.5 py-1.5 rounded-lg text-xs font-medium opacity-75 hover:opacity-100 transition flex items-center space-x-1.5';
+    histBtn.className = _scanSubTab === 'history' ? activeCls : inactiveCls;
+    rulesBtn.className = _scanSubTab === 'rules' ? activeCls : inactiveCls;
+  }
+}
+
+function toggleAllScanRulesEnabled(enableAll) {
+  if (!_scanRulesDraft || !Array.isArray(_scanRulesDraft.directories)) return;
+  _scanRulesDraft.directories.forEach((d) => {
+    d.enabled = Boolean(enableAll);
+  });
+  renderScanRulesDirectoryList();
+  updateScanRulesSummaryBadge();
+}
+
+function toggleScanRulesPanel() {
+  _scanRulesPanelCollapsed = false;
+}
+
+function updateScanRulesSummaryBadge() {
+  const badge = document.getElementById('scanRulesSummaryBadge');
+  if (!badge || !_scanRulesDraft) return;
+  const dirs = _scanRulesDraft.directories || [];
+  const enabledCount = dirs.filter(d => d.enabled !== false).length;
+  const autoCount = dirs.filter(d => d.enabled !== false && d.include_in_auto_scan !== false).length;
+  const depth = _scanRulesDraft.default_rule ? _scanRulesDraft.default_rule.max_depth : 2;
+  badge.textContent = `已启用 ${enabledCount}/${dirs.length} 个目录 · 自动扫描 ${autoCount} 个 · 默认深度≤${depth}`;
+}
+
+function syncDefaultRuleInputsFromDraft() {
+  if (!_scanRulesDraft) return;
+  const def = _scanRulesDraft.default_rule || {};
+  const depthEl = document.getElementById('scanDefaultMaxDepth');
+  const patEl = document.getElementById('scanDefaultPatterns');
+  const excEl = document.getElementById('scanDefaultExcludes');
+  if (depthEl) depthEl.value = String(def.max_depth ?? 2);
+  if (patEl) patEl.value = (def.file_patterns || ['SKILL.md', '*.md']).join(', ');
+  if (excEl) excEl.value = (def.exclude_dirs || []).join(', ');
+  updateScanRulesSummaryBadge();
+}
+
+function updateDefaultScanRuleDraft() {
+  if (!_scanRulesDraft) return;
+  const depthEl = document.getElementById('scanDefaultMaxDepth');
+  const patEl = document.getElementById('scanDefaultPatterns');
+  const excEl = document.getElementById('scanDefaultExcludes');
+  const pats = parseCsvList(patEl ? patEl.value : '');
+  const excs = parseCsvList(excEl ? excEl.value : '');
+  _scanRulesDraft.default_rule = {
+    max_depth: Math.max(0, Math.min(6, Number(depthEl ? depthEl.value : 2))),
+    file_patterns: pats.length ? pats : ['SKILL.md', '*.md'],
+    exclude_dirs: excs
+  };
+  updateScanRulesSummaryBadge();
+  renderScanRulesDirList();
+}
+
+function renderScanRulesDirList() {
+  const listEl = document.getElementById('scanRulesDirList');
+  if (!listEl || !_scanRulesDraft) return;
+  const esc = AnalyticsEngine.escapeHtml;
+  const dirs = _scanRulesDraft.directories || [];
+  const def = _scanRulesDraft.default_rule || {};
+
+  if (!dirs.length) {
+    listEl.innerHTML = `<div class="p-4 text-center text-xs opacity-60 rounded-xl border border-dashed" style="border-color: var(--border-subtle);">暂无扫描目录，请点击上方添加目录</div>`;
+    return;
+  }
+
+  listEl.innerHTML = dirs.map((item, idx) => {
+    const isEditing = _scanRulesOverrideEditingIdx === idx;
+    const kindMeta = item.kind === 'default_catalog'
+      ? { label: '默认冷库', cls: 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/25' }
+      : (item.kind === 'assistant_dir'
+        ? { label: '本机已安装助手', cls: 'bg-purple-500/15 text-purple-600 dark:text-purple-300 border-purple-500/25' }
+        : { label: '自定义目录', cls: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/25' });
+    const eff = item.rule_override || def;
+    const effSummary = `深度≤${eff.max_depth ?? 2} · 匹配 ${(eff.file_patterns || []).join(', ')} · 排除 ${(eff.exclude_dirs || []).length} 项`;
+    const overrideTag = item.rule_override
+      ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-mono bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/25">单目录覆写</span>`
+      : `<span class="px-1.5 py-0.2 rounded text-[10px] font-mono opacity-60">跟随全局</span>`;
+
+    return `
+      <div class="rounded-xl border p-3 space-y-2.5 transition ${item.enabled === false ? 'opacity-70' : ''}" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div class="min-w-0 space-y-1">
+            <div class="flex items-center flex-wrap gap-1.5">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${kindMeta.cls}">${kindMeta.label}</span>
+              <span class="text-xs font-semibold truncate" style="color: var(--ink-primary);">${esc(item.label || item.path)}</span>
+              ${overrideTag}
+            </div>
+            <div class="text-[11px] font-mono truncate opacity-75" title="${esc(item.path)}">${esc(item.path)}</div>
+            <div class="text-[10px] font-mono opacity-60">${esc(effSummary)}</div>
+          </div>
+
+          <div class="flex items-center flex-wrap gap-2.5 flex-shrink-0 text-xs">
+            <label class="inline-flex items-center space-x-1.5 cursor-pointer select-none px-2 py-1 rounded-lg border" style="border-color: var(--border-subtle);">
+              <input type="checkbox" ${item.enabled !== false ? 'checked' : ''} onchange="toggleScanRuleDirEnabled(${idx}, this.checked)" class="w-3.5 h-3.5 accent-emerald-500 cursor-pointer" />
+              <span class="text-[11px] font-medium">启用扫描</span>
+            </label>
+            <label class="inline-flex items-center space-x-1.5 cursor-pointer select-none px-2 py-1 rounded-lg border ${item.enabled === false ? 'opacity-50' : ''}" style="border-color: var(--border-subtle);" title="开启后在启动自动扫描与定时自动扫描期间包含此目录">
+              <input type="checkbox" ${item.include_in_auto_scan !== false ? 'checked' : ''} ${item.enabled === false ? 'disabled' : ''} onchange="toggleScanRuleDirAuto(${idx}, this.checked)" class="w-3.5 h-3.5 accent-sky-500 cursor-pointer" />
+              <span class="text-[11px] font-medium">参与自动扫描</span>
+            </label>
+            <button type="button" onclick="toggleScanRuleOverrideEditor(${idx})" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium transition hover:border-sky-500/45 ${isEditing ? 'border-sky-500 text-sky-600 dark:text-sky-300 bg-sky-500/10' : ''}" style="border-color: var(--border-subtle);">
+              ${isEditing ? '收起覆写' : '配置规则'}
+            </button>
+            ${item.kind === 'custom' ? `
+              <button type="button" onclick="removeScanRuleDir(${idx})" title="移除自定义目录" class="p-1.5 rounded-lg text-rose-500/80 hover:text-rose-500 hover:bg-rose-500/10 transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            ` : ''}
+          </div>
+        </div>
+
+        ${isEditing ? `
+          <div class="pt-2.5 border-t grid grid-cols-1 md:grid-cols-3 gap-2.5 items-end" style="border-color: var(--border-subtle);">
+            <label class="space-y-1">
+              <span class="text-[10px] font-semibold block opacity-75">单目录递归深度</span>
+              <select onchange="updateScanRuleDirOverride(${idx}, 'max_depth', this.value)" class="w-full text-xs font-mono rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);">
+                ${[0, 1, 2, 3, 4].map(d => `<option value="${d}" ${(eff.max_depth ?? 2) === d ? 'selected' : ''}>${d === 0 ? '0（仅当前目录）' : `${d} 层子目录`}</option>`).join('')}
+              </select>
+            </label>
+            <label class="space-y-1">
+              <span class="text-[10px] font-semibold block opacity-75">匹配模式（逗号分隔）</span>
+              <input type="text" value="${esc((eff.file_patterns || []).join(', '))}" onchange="updateScanRuleDirOverride(${idx}, 'file_patterns', this.value)" class="w-full text-xs font-mono rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);" />
+            </label>
+            <div class="flex items-end gap-2">
+              <label class="space-y-1 flex-1 min-w-0">
+                <span class="text-[10px] font-semibold block opacity-75">排除目录（逗号分隔）</span>
+                <input type="text" value="${esc((eff.exclude_dirs || []).join(', '))}" onchange="updateScanRuleDirOverride(${idx}, 'exclude_dirs', this.value)" class="w-full text-xs font-mono rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);" />
+              </label>
+              ${item.rule_override ? `
+                <button type="button" onclick="resetScanRuleDirOverride(${idx})" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-medium text-amber-600 dark:text-amber-300 border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 flex-shrink-0">恢复默认</button>
+              ` : ''}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+
+  if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+async function loadAndRenderScanRulesPanel() {
+  if (typeof EngineBridge !== 'undefined' && typeof EngineBridge.getScanRulesConfig === 'function') {
+    try {
+      const cfg = await EngineBridge.getScanRulesConfig();
+      if (cfg) {
+        AnalyticsEngine.setScanRulesConfig(cfg);
+        _scanRulesDraft = cloneScanRulesConfig(cfg);
+      }
+    } catch (err) {
+      console.warn('[ScanRules] load failed:', err);
+    }
+  }
+  if (!_scanRulesDraft) {
+    _scanRulesDraft = cloneScanRulesConfig(AnalyticsEngine.getScanRulesConfig ? AnalyticsEngine.getScanRulesConfig() : null);
+  }
+  syncDefaultRuleInputsFromDraft();
+  renderScanRulesDirList();
+}
+
+function toggleScanRuleDirEnabled(idx, checked) {
+  if (!_scanRulesDraft || !_scanRulesDraft.directories[idx]) return;
+  _scanRulesDraft.directories[idx].enabled = Boolean(checked);
+  updateScanRulesSummaryBadge();
+  renderScanRulesDirList();
+}
+
+function toggleScanRuleDirAuto(idx, checked) {
+  if (!_scanRulesDraft || !_scanRulesDraft.directories[idx]) return;
+  _scanRulesDraft.directories[idx].include_in_auto_scan = Boolean(checked);
+  updateScanRulesSummaryBadge();
+  renderScanRulesDirList();
+}
+
+function toggleScanRuleOverrideEditor(idx) {
+  _scanRulesOverrideEditingIdx = (_scanRulesOverrideEditingIdx === idx) ? -1 : idx;
+  renderScanRulesDirList();
+}
+
+function updateScanRuleDirOverride(idx, field, rawVal) {
+  if (!_scanRulesDraft || !_scanRulesDraft.directories[idx]) return;
+  const item = _scanRulesDraft.directories[idx];
+  const def = _scanRulesDraft.default_rule;
+  if (!item.rule_override) {
+    item.rule_override = {
+      max_depth: def.max_depth,
+      file_patterns: [...def.file_patterns],
+      exclude_dirs: [...def.exclude_dirs]
+    };
+  }
+  if (field === 'max_depth') {
+    item.rule_override.max_depth = Math.max(0, Math.min(6, Number(rawVal || 0)));
+  } else if (field === 'file_patterns') {
+    const pats = parseCsvList(rawVal);
+    item.rule_override.file_patterns = pats.length ? pats : ['SKILL.md', '*.md'];
+  } else if (field === 'exclude_dirs') {
+    item.rule_override.exclude_dirs = parseCsvList(rawVal);
+  }
+  renderScanRulesDirList();
+}
+
+function resetScanRuleDirOverride(idx) {
+  if (!_scanRulesDraft || !_scanRulesDraft.directories[idx]) return;
+  _scanRulesDraft.directories[idx].rule_override = null;
+  _scanRulesOverrideEditingIdx = -1;
+  renderScanRulesDirList();
+}
+
+function addScanRuleCustomDir() {
+  const inp = document.getElementById('scanRuleAddDirInput');
+  if (!inp) return;
+  const val = (inp.value || '').trim();
+  if (!val) return;
+  if (!_scanRulesDraft) _scanRulesDraft = cloneScanRulesConfig(null);
+  if (_scanRulesDraft.directories.some(d => d.path === val)) {
+    Toast.show('该目录已在规则列表中', 'warn');
+    return;
+  }
+  _scanRulesDraft.directories.push({
+    id: `custom_${Date.now()}`,
+    path: val,
+    label: val.split('/').filter(Boolean).pop() || val,
+    kind: 'custom',
+    enabled: true,
+    include_in_auto_scan: true,
+    rule_override: null,
+    editor_id: null
+  });
+  inp.value = '';
+  updateScanRulesSummaryBadge();
+  renderScanRulesDirList();
+}
+
+async function browseScanRuleDir() {
+  if (typeof EngineBridge === 'undefined' || typeof EngineBridge.pickScanDirectory !== 'function') return;
+  const picked = await EngineBridge.pickScanDirectory();
+  if (picked) {
+    const inp = document.getElementById('scanRuleAddDirInput');
+    if (inp) inp.value = picked;
+    addScanRuleCustomDir();
+  }
+}
+
+function removeScanRuleDir(idx) {
+  if (!_scanRulesDraft || !_scanRulesDraft.directories[idx]) return;
+  if (_scanRulesDraft.directories[idx].kind !== 'custom') return;
+  _scanRulesDraft.directories.splice(idx, 1);
+  if (_scanRulesOverrideEditingIdx === idx) _scanRulesOverrideEditingIdx = -1;
+  updateScanRulesSummaryBadge();
+  renderScanRulesDirList();
+}
+
+async function saveScanRulesFromUI(andScan = false) {
+  if (!_scanRulesDraft) return;
+  updateDefaultScanRuleDraft();
+  try {
+    const saved = await EngineBridge.setScanRulesConfig(_scanRulesDraft);
+    AnalyticsEngine.setScanRulesConfig(saved);
+    _scanRulesDraft = cloneScanRulesConfig(saved);
+    syncDefaultRuleInputsFromDraft();
+    renderScanRulesDirList();
+    if (typeof window.refreshCustomScanDirsBadge === 'function') {
+      await window.refreshCustomScanDirsBadge();
+    }
+    if (andScan) {
+      Toast.show('规则已保存，正在执行扫描...');
+      await AnalyticsEngine.refreshViaScan('manual');
+      await renderScanHistoryView();
+      Toast.show('已按最新目录规则完成扫描');
+    } else {
+      Toast.show('扫描目录与配置规则已保存');
+    }
+  } catch (err) {
+    Toast.show('保存扫描规则失败: ' + (err.message || err), 'warn', 3500);
+  }
+}
+
+window.toggleScanRulesPanel = toggleScanRulesPanel;
+window.switchScanSubTab = switchScanSubTab;
+window.toggleAllScanRulesEnabled = toggleAllScanRulesEnabled;
+window.updateDefaultScanRuleDraft = updateDefaultScanRuleDraft;
+window.toggleScanRuleDirEnabled = toggleScanRuleDirEnabled;
+window.toggleScanRuleDirAuto = toggleScanRuleDirAuto;
+window.toggleScanRuleOverrideEditor = toggleScanRuleOverrideEditor;
+window.updateScanRuleDirOverride = updateScanRuleDirOverride;
+window.resetScanRuleDirOverride = resetScanRuleDirOverride;
+window.addScanRuleCustomDir = addScanRuleCustomDir;
+window.browseScanRuleDir = browseScanRuleDir;
+window.removeScanRuleDir = removeScanRuleDir;
+window.saveScanRulesFromUI = saveScanRulesFromUI;
 
 function formatScanTriggerBadge(trigger) {
   switch (trigger) {
@@ -3941,6 +4544,7 @@ function syncAutoScanControlsUI() {
 
 async function renderScanHistoryView() {
   syncAutoScanControlsUI();
+  await loadAndRenderScanRulesPanel();
   if (typeof EngineBridge !== 'undefined' && EngineBridge.isNative()) {
     try {
       const [history, cfg] = await Promise.all([
@@ -3995,25 +4599,59 @@ async function renderScanHistoryView() {
   listEl.innerHTML = pagedRecords.map((rec) => {
     const trig = formatScanTriggerBadge(rec.trigger);
     const st = formatScanStatusBadge(rec.status);
-    const addedCount = Array.isArray(rec.skills_added) ? rec.skills_added.length : 0;
-    const removedCount = Array.isArray(rec.skills_removed) ? rec.skills_removed.length : 0;
+    const addedList = Array.isArray(rec.skills_added) ? rec.skills_added : [];
+    const removedList = Array.isArray(rec.skills_removed) ? rec.skills_removed : [];
+    const addedCount = addedList.length;
+    const removedCount = removedList.length;
     const delta = Number(rec.invocations_delta || 0);
     const deltaText = delta > 0 ? `+${delta}` : String(delta);
+    const editorDetails = Array.isArray(rec.editor_details) ? rec.editor_details : [];
+    const customDetails = Array.isArray(rec.custom_dir_details) ? rec.custom_dir_details : [];
+    const warnings = Array.isArray(rec.warnings) ? rec.warnings : [];
+
+    const activeEditors = editorDetails.filter(e => Number(e.sessions_count || 0) > 0 || Number(e.invocations_count || 0) > 0);
+    const activeDirs = customDetails.filter(d => d.enabled);
+    const dirTotal = activeEditors.length + activeDirs.length;
+
+    const fallbackTitle = rec.status === 'failed'
+      ? `${trig.label} · 扫描失败`
+      : `${trig.label} · ${Number(rec.skills_total || 0)} 项技能${dirTotal > 0 ? ` · ${dirTotal} 个目录` : ''}${delta > 0 ? ` · +${delta} 次调用` : ''}`;
+    const scanTitle = (rec.title && String(rec.title).trim()) ? String(rec.title).trim() : fallbackTitle;
+
+    const packageBadges = [];
+    if (addedCount > 0) {
+      packageBadges.push(`<span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-emerald-500/12 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25">新增: ${esc(addedList.slice(0, 3).join(', '))}${addedCount > 3 ? ` +${addedCount - 3}` : ''}</span>`);
+    }
+    if (removedCount > 0) {
+      packageBadges.push(`<span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-rose-500/12 text-rose-600 dark:text-rose-300 border border-rose-500/25">移除: ${esc(removedList.slice(0, 3).join(', '))}${removedCount > 3 ? ` +${removedCount - 3}` : ''}</span>`);
+    }
+    if (activeEditors.length > 0) {
+      const topEditors = activeEditors.slice(0, 4).map(e => `${e.editor || '-'}(${Number(e.sessions_count || 0)}会/${Number(e.invocations_count || 0)}调)`).join(' · ');
+      packageBadges.push(`<span class="px-2 py-0.5 rounded-md text-[10px] font-mono border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">覆盖助手: ${esc(topEditors)}${activeEditors.length > 4 ? ` 等${activeEditors.length}端` : ''}</span>`);
+    }
+    if (activeDirs.length > 0) {
+      const dirSkills = activeDirs.reduce((sum, d) => sum + Number(d.skills_found || 0), 0);
+      packageBadges.push(`<span class="px-2 py-0.5 rounded-md text-[10px] font-mono border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">目录规则: ${activeDirs.length} 个 (${dirSkills} 项技能)</span>`);
+    }
+    if (warnings.length > 0) {
+      packageBadges.push(`<span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-amber-500/12 text-amber-600 dark:text-amber-300 border border-amber-500/25">告警 ${warnings.length} 条</span>`);
+    }
 
     return `
       <div onclick="openScanDetailModal('${esc(rec.id)}')" class="prism-surface-card rounded-2xl p-4 cursor-pointer transition hover:border-sky-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="min-w-0 space-y-1.5">
+        <div class="min-w-0 space-y-1.5 flex-1">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs font-mono font-bold" style="color: var(--ink-primary);">${esc(rec.formatted_started_at || '-')}</span>
+            <span class="text-sm font-bold truncate max-w-full" style="color: var(--ink-primary);">${esc(scanTitle)}</span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${trig.cls}">${esc(trig.label)}</span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${st.cls}">${esc(st.label)}</span>
-            <span class="text-[11px] font-mono" style="color: var(--ink-secondary);">耗时 ${Number(rec.duration_ms || 0)} ms</span>
           </div>
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]" style="color: var(--ink-secondary);">
+            <span class="font-mono">${esc(rec.formatted_started_at || '-')} · 耗时 ${Number(rec.duration_ms || 0)} ms</span>
             <span>纳管技能: <strong style="color: var(--ink-primary);">${Number(rec.skills_total || 0)}</strong>${addedCount > 0 ? ` <span class="text-emerald-500">(+${addedCount})</span>` : ''}${removedCount > 0 ? ` <span class="text-rose-500">(-${removedCount})</span>` : ''}</span>
             <span>会话数: <strong style="color: var(--ink-primary);">${Number(rec.sessions_scanned || 0)}</strong></span>
             <span>调用总数: <strong style="color: var(--ink-primary);">${Number(rec.total_invocations || 0)}</strong> (增量 ${esc(deltaText)})</span>
           </div>
+          ${packageBadges.length > 0 ? `<div class="flex flex-wrap items-center gap-1.5 pt-0.5">${packageBadges.join('')}</div>` : ''}
         </div>
         <div class="flex items-center space-x-2 flex-shrink-0">
           <span class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold" style="border-color: var(--border-subtle); color: var(--ink-primary);">查看详情</span>
@@ -4123,13 +4761,24 @@ function openScanDetailModal(recordId) {
     : `<tr><td colspan="5" class="py-3 text-center opacity-60">无分编辑器扫描明细</td></tr>`;
 
   const customDirHtml = (rec.custom_dir_details && rec.custom_dir_details.length > 0)
-    ? rec.custom_dir_details.map((d) => `
-      <div class="flex items-center justify-between px-3 py-2 rounded-lg border text-[11px]" style="border-color: var(--border-subtle);">
-        <span class="font-mono truncate mr-2" style="color: var(--ink-primary);">${esc(d.path)}</span>
-        <span class="flex-shrink-0 font-semibold ${d.exists ? 'text-emerald-500' : 'text-amber-500'}">${d.enabled ? (d.exists ? '已扫描' : '目录不存在') : '已禁用'}</span>
+    ? rec.custom_dir_details.map((d) => {
+      const stateText = d.skipped_reason
+        ? d.skipped_reason
+        : (d.enabled ? (d.exists ? `已扫描 · 命中 ${Number(d.matched_skills || 0)} 项` : '目录不存在') : '已禁用');
+      const stateCls = d.skipped_reason
+        ? (d.skipped_reason === '目录不存在' ? 'text-amber-500' : 'opacity-65')
+        : (d.exists ? 'text-emerald-500' : 'text-amber-500');
+      return `
+      <div class="px-3 py-2 rounded-lg border text-[11px] space-y-1" style="border-color: var(--border-subtle);">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-mono truncate" style="color: var(--ink-primary);">${esc(d.label ? `${d.label} (${d.path})` : d.path)}</span>
+          <span class="flex-shrink-0 font-semibold ${stateCls}">${esc(stateText)}</span>
+        </div>
+        ${d.rule_summary ? `<div class="text-[10px] font-mono opacity-65">${esc(d.rule_summary)}</div>` : ''}
       </div>
-    `).join('')
-    : `<div class="text-[11px]" style="color: var(--ink-secondary);">未配置自定义扫描目录</div>`;
+    `;
+    }).join('')
+    : `<div class="text-[11px]" style="color: var(--ink-secondary);">暂无扫描目录明细</div>`;
 
   const warningsHtml = (rec.warnings && rec.warnings.length > 0) || rec.error
     ? `

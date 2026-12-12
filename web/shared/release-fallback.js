@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.3.3",
-  "tag": "v0.3.3",
+  "version": "0.3.4",
+  "tag": "v0.3.4",
   "repo": "aquarkgn/ohmyskills",
-  "generated_at": "2026-12-11",
+  "generated_at": "2026-12-12",
   "releases": [
+    {
+      "version": "0.3.4",
+      "tag_name": "v0.3.4",
+      "name": "v0.3.4",
+      "published_at": "2026-12-12",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.3.4",
+      "source": "bundled_changelog",
+      "body": "- Add inline skill auto-scan directory and rule configuration management in the Scan History view (`scan_rules.json` with global defaults, per-directory overrides, installed AI assistant skill dirs, and `include_in_auto_scan` control).\n- Redesign Skills Catalog toolbar into a clean 3-row layout (search/sort/scan-dirs, AI assistant/source/single-line domain scroll, dedicated pagination row) and enforce independent pagination rows across Skills, Sessions, and Scan History.\n- Unify AI assistant dropdown styling and terminology (\"已探测\" -> \"本机已安装\"), align session count badges, and upgrade the Sessions skill selector into a liquid-glass dual-line summary dropdown.\n- Rebuild Dashboard around the AI Assistant dimension with assistant KPI cards, an interactive AI Assistant Panorama Matrix, and focus-linked Top Skills & Recent Sessions insights."
+    },
     {
       "version": "0.3.3",
       "tag_name": "v0.3.3",

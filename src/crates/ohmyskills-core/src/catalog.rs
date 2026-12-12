@@ -1,4 +1,7 @@
-use crate::models::{PromptExample, Registry, SkillMeta};
+use crate::models::{
+    CustomDirScanDetail, PromptExample, Registry, ScanDirectoryEntry, ScanRuleOptions,
+    ScanRulesConfig, SkillMeta,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -22,6 +25,64 @@ pub fn get_custom_scan_dirs_path() -> PathBuf {
     crate::paths::data_file("scan_dirs.json")
 }
 
+pub fn get_scan_rules_config_path() -> PathBuf {
+    crate::paths::data_file("scan_rules.json")
+}
+
+pub fn expand_scan_path(raw: &str) -> PathBuf {
+    let trimmed = raw.trim();
+    if let Some(rest) = trimmed.strip_prefix("~/") {
+        dirs_home().join(rest)
+    } else if trimmed == "~" {
+        dirs_home()
+    } else {
+        PathBuf::from(trimmed)
+    }
+}
+
+pub fn normalize_scan_rule_options(opts: &ScanRuleOptions) -> ScanRuleOptions {
+    let mut patterns: Vec<String> = Vec::new();
+    let mut seen_pat = HashSet::new();
+    for p in &opts.file_patterns {
+        let t = p.trim();
+        if !t.is_empty() && seen_pat.insert(t.to_lowercase()) {
+            patterns.push(t.to_string());
+        }
+    }
+    if patterns.is_empty() {
+        patterns = ScanRuleOptions::default().file_patterns;
+    }
+
+    let mut excludes: Vec<String> = Vec::new();
+    let mut seen_exc = HashSet::new();
+    for e in &opts.exclude_dirs {
+        let t = e.trim();
+        if !t.is_empty() && seen_exc.insert(t.to_lowercase()) {
+            excludes.push(t.to_string());
+        }
+    }
+
+    ScanRuleOptions {
+        max_depth: opts.max_depth.min(6),
+        file_patterns: patterns,
+        exclude_dirs: excludes,
+    }
+}
+
+pub fn format_rule_summary(rule: &ScanRuleOptions) -> String {
+    let pats = if rule.file_patterns.is_empty() {
+        "SKILL.md, *.md".to_string()
+    } else {
+        rule.file_patterns.join(", ")
+    };
+    format!(
+        "深度≤{} | 匹配 {} | 排除 {} 项",
+        rule.max_depth,
+        pats,
+        rule.exclude_dirs.len()
+    )
+}
+
 pub fn load_custom_scan_dirs() -> Vec<CustomScanDir> {
     let path = get_custom_scan_dirs_path();
     if let Ok(content) = fs::read_to_string(&path) {
@@ -32,7 +93,7 @@ pub fn load_custom_scan_dirs() -> Vec<CustomScanDir> {
     Vec::new()
 }
 
-pub fn save_custom_scan_dirs(dirs: &[CustomScanDir]) -> std::io::Result<()> {
+fn write_custom_scan_dirs_file(dirs: &[CustomScanDir]) -> std::io::Result<()> {
     let dir = get_ohmyskills_dir();
     fs::create_dir_all(&dir)?;
     let mut seen = HashSet::new();
@@ -52,6 +113,184 @@ pub fn save_custom_scan_dirs(dirs: &[CustomScanDir]) -> std::io::Result<()> {
         .collect();
     let json = serde_json::to_vec_pretty(&cleaned)?;
     fs::write(get_custom_scan_dirs_path(), json)
+}
+
+pub fn save_custom_scan_dirs(dirs: &[CustomScanDir]) -> std::io::Result<()> {
+    write_custom_scan_dirs_file(dirs)?;
+    if get_scan_rules_config_path().exists() {
+        let mut cfg = load_scan_rules_config();
+        cfg.directories.retain(|d| d.kind != "custom");
+        for d in dirs {
+            let trimmed = d.path.trim().to_string();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if cfg.directories.iter().any(|existing| existing.path == trimmed) {
+                continue;
+            }
+            cfg.directories.push(ScanDirectoryEntry {
+                id: format!("custom_{}", cfg.directories.len() + 1),
+                path: trimmed.clone(),
+                label: d.label.clone().unwrap_or_else(|| trimmed),
+                kind: "custom".to_string(),
+                enabled: d.enabled,
+                include_in_auto_scan: true,
+                rule_override: None,
+                editor_id: None,
+            });
+        }
+        let _ = write_scan_rules_config_file(&cfg);
+    }
+    Ok(())
+}
+
+fn write_scan_rules_config_file(config: &ScanRulesConfig) -> std::io::Result<()> {
+    let dir = get_ohmyskills_dir();
+    fs::create_dir_all(&dir)?;
+    let json = serde_json::to_vec_pretty(config)?;
+    fs::write(get_scan_rules_config_path(), json)
+}
+
+pub fn load_scan_rules_config() -> ScanRulesConfig {
+    let path = get_scan_rules_config_path();
+    let mut cfg = if let Ok(content) = fs::read_to_string(&path) {
+        serde_json::from_str::<ScanRulesConfig>(&content).unwrap_or_default()
+    } else {
+        ScanRulesConfig::default()
+    };
+
+    cfg.default_rule = normalize_scan_rule_options(&cfg.default_rule);
+
+    let catalog_path_str = get_catalog_dir().to_string_lossy().to_string();
+    let mut seen_paths: HashSet<String> = cfg
+        .directories
+        .iter()
+        .map(|d| expand_scan_path(&d.path).to_string_lossy().to_string())
+        .collect();
+
+    if !seen_paths.contains(&catalog_path_str) {
+        cfg.directories.insert(
+            0,
+            ScanDirectoryEntry {
+                id: "default_catalog".to_string(),
+                path: catalog_path_str.clone(),
+                label: "默认技能冷库".to_string(),
+                kind: "default_catalog".to_string(),
+                enabled: true,
+                include_in_auto_scan: true,
+                rule_override: Some(ScanRuleOptions {
+                    max_depth: 1,
+                    ..cfg.default_rule.clone()
+                }),
+                editor_id: None,
+            },
+        );
+        seen_paths.insert(catalog_path_str.clone());
+    }
+
+    // Merge legacy scan_dirs.json entries if not yet present
+    for custom in load_custom_scan_dirs() {
+        let trimmed = custom.path.trim().to_string();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let resolved = expand_scan_path(&trimmed).to_string_lossy().to_string();
+        if seen_paths.insert(resolved) {
+            cfg.directories.push(ScanDirectoryEntry {
+                id: format!("custom_{}", cfg.directories.len() + 1),
+                path: trimmed.clone(),
+                label: custom.label.unwrap_or_else(|| trimmed),
+                kind: "custom".to_string(),
+                enabled: custom.enabled,
+                include_in_auto_scan: true,
+                rule_override: None,
+                editor_id: None,
+            });
+        }
+    }
+
+    // Include installed AI assistant skill directories as toggleable entries (enabled by default)
+    for target in crate::skillsync::default_targets() {
+        let installed = target.installed || target.dir.exists();
+        if !(installed || target.default_enabled) {
+            continue;
+        }
+        let dir_str = target.dir.to_string_lossy().to_string();
+        let resolved = expand_scan_path(&dir_str).to_string_lossy().to_string();
+        if seen_paths.insert(resolved) {
+            cfg.directories.push(ScanDirectoryEntry {
+                id: format!("assistant_{}", target.id),
+                path: dir_str,
+                label: format!("{} 技能目录", target.name),
+                kind: "assistant_dir".to_string(),
+                enabled: true,
+                include_in_auto_scan: true,
+                rule_override: None,
+                editor_id: Some(target.id),
+            });
+        }
+    }
+
+    cfg
+}
+
+pub fn save_scan_rules_config(config: &ScanRulesConfig) -> std::io::Result<ScanRulesConfig> {
+    let default_rule = normalize_scan_rule_options(&config.default_rule);
+    let mut seen = HashSet::new();
+    let mut cleaned_dirs = Vec::new();
+
+    for (idx, item) in config.directories.iter().enumerate() {
+        let trimmed = item.path.trim().to_string();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let resolved = expand_scan_path(&trimmed).to_string_lossy().to_string();
+        if !seen.insert(resolved) {
+            continue;
+        }
+        let kind = match item.kind.as_str() {
+            "default_catalog" | "assistant_dir" | "custom" => item.kind.clone(),
+            _ => "custom".to_string(),
+        };
+        cleaned_dirs.push(ScanDirectoryEntry {
+            id: if item.id.trim().is_empty() {
+                format!("{}_{}", kind, idx + 1)
+            } else {
+                item.id.trim().to_string()
+            },
+            path: trimmed.clone(),
+            label: if item.label.trim().is_empty() {
+                trimmed
+            } else {
+                item.label.trim().to_string()
+            },
+            kind,
+            enabled: item.enabled,
+            include_in_auto_scan: item.include_in_auto_scan,
+            rule_override: item.rule_override.as_ref().map(normalize_scan_rule_options),
+            editor_id: item.editor_id.clone().filter(|s| !s.trim().is_empty()),
+        });
+    }
+
+    let final_cfg = ScanRulesConfig {
+        default_rule,
+        directories: cleaned_dirs,
+    };
+    write_scan_rules_config_file(&final_cfg)?;
+
+    let custom_legacy: Vec<CustomScanDir> = final_cfg
+        .directories
+        .iter()
+        .filter(|d| d.kind == "custom")
+        .map(|d| CustomScanDir {
+            path: d.path.clone(),
+            enabled: d.enabled,
+            label: Some(d.label.clone()),
+        })
+        .collect();
+    write_custom_scan_dirs_file(&custom_legacy)?;
+
+    Ok(load_scan_rules_config())
 }
 
 pub fn get_catalog_dir() -> PathBuf {
@@ -376,49 +615,104 @@ pub fn parse_skill_file(skill_path: &Path) -> Option<SkillMeta> {
     })
 }
 
-fn scan_dir_into_registry(
+pub fn matches_file_pattern(file_name: &str, patterns: &[String]) -> bool {
+    if patterns.is_empty() {
+        return file_name.eq_ignore_ascii_case("SKILL.md") || file_name.to_lowercase().ends_with(".md");
+    }
+    let lower_name = file_name.to_lowercase();
+    for raw in patterns {
+        let pat = raw.trim().to_lowercase();
+        if pat.is_empty() {
+            continue;
+        }
+        if pat == "*" {
+            return true;
+        }
+        if let Some(suffix) = pat.strip_prefix('*') {
+            if lower_name.ends_with(suffix) {
+                return true;
+            }
+        } else if let Some(prefix) = pat.strip_suffix('*') {
+            if lower_name.starts_with(prefix) {
+                return true;
+            }
+        } else if let Some((pre, suf)) = pat.split_once('*') {
+            if lower_name.starts_with(pre)
+                && lower_name.ends_with(suf)
+                && lower_name.len() >= pre.len() + suf.len()
+            {
+                return true;
+            }
+        } else if lower_name == pat {
+            return true;
+        }
+    }
+    false
+}
+
+fn should_exclude_dir(name: &str, exclude_dirs: &[String]) -> bool {
+    if name.starts_with('.') {
+        return true;
+    }
+    exclude_dirs
+        .iter()
+        .any(|ex| ex.trim().eq_ignore_ascii_case(name))
+}
+
+pub fn scan_dir_with_rule(
     root: &Path,
     depth: usize,
-    max_depth: usize,
+    rule: &ScanRuleOptions,
     registry: &mut Registry,
     domain_counts: &mut HashMap<String, usize>,
-) {
+) -> usize {
     if !root.exists() || !root.is_dir() {
-        return;
+        return 0;
     }
     let entries = match fs::read_dir(root) {
         Ok(e) => e,
-        Err(_) => return,
+        Err(_) => return 0,
     };
+    let mut matched = 0usize;
+    let wants_skill_md_dir = rule
+        .file_patterns
+        .iter()
+        .any(|p| p.trim().eq_ignore_ascii_case("SKILL.md") || p.trim() == "*.md" || p.trim() == "*");
+
     for entry in entries.flatten() {
         let path = entry.path();
         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        if name.starts_with('.') || name == "node_modules" || name == "target" || name == "dist" {
-            continue;
-        }
         if path.is_dir() {
-            if path.join("SKILL.md").exists() {
+            if should_exclude_dir(name, &rule.exclude_dirs) {
+                continue;
+            }
+            if wants_skill_md_dir && path.join("SKILL.md").exists() {
                 if let Some(meta) = parse_skill_file(&path) {
                     if !registry.skills.contains_key(&meta.name) {
                         *domain_counts.entry(meta.domain.clone()).or_insert(0) += 1;
                     }
                     registry.skills.insert(meta.name.clone(), meta);
+                    matched += 1;
                 }
-            } else if depth < max_depth {
-                scan_dir_into_registry(&path, depth + 1, max_depth, registry, domain_counts);
+            } else if depth < rule.max_depth {
+                matched += scan_dir_with_rule(&path, depth + 1, rule, registry, domain_counts);
             }
-        } else if path.extension().map_or(false, |ext| ext == "md") {
+        } else if matches_file_pattern(name, &rule.file_patterns) {
             if let Some(meta) = parse_skill_file(&path) {
                 if !registry.skills.contains_key(&meta.name) {
                     *domain_counts.entry(meta.domain.clone()).or_insert(0) += 1;
                 }
                 registry.skills.insert(meta.name.clone(), meta);
+                matched += 1;
             }
         }
     }
+    matched
 }
 
-pub fn scan_and_rebuild_registry() -> std::io::Result<Registry> {
+pub fn scan_and_rebuild_registry_with_mode(
+    is_auto: bool,
+) -> std::io::Result<(Registry, Vec<CustomDirScanDetail>)> {
     let catalog_dir = get_catalog_dir();
     let ohmyskills_dir = get_ohmyskills_dir();
     fs::create_dir_all(&ohmyskills_dir)?;
@@ -426,21 +720,44 @@ pub fn scan_and_rebuild_registry() -> std::io::Result<Registry> {
 
     let mut registry = Registry::default();
     let mut domain_counts: HashMap<String, usize> = HashMap::new();
+    let cfg = load_scan_rules_config();
+    let mut dir_details = Vec::new();
 
-    scan_dir_into_registry(&catalog_dir, 0, 1, &mut registry, &mut domain_counts);
+    for dir_entry in &cfg.directories {
+        let expanded = expand_scan_path(&dir_entry.path);
+        let exists = expanded.exists() && expanded.is_dir();
+        let effective_rule = dir_entry
+            .rule_override
+            .as_ref()
+            .map(normalize_scan_rule_options)
+            .unwrap_or_else(|| cfg.default_rule.clone());
+        let rule_summary = format_rule_summary(&effective_rule);
 
-    for custom in load_custom_scan_dirs() {
-        if !custom.enabled {
-            continue;
-        }
-        let expanded = if let Some(rest) = custom.path.strip_prefix("~/") {
-            dirs_home().join(rest)
-        } else if custom.path == "~" {
-            dirs_home()
+        let mut skipped_reason = String::new();
+        let mut matched_skills = 0usize;
+
+        if !dir_entry.enabled {
+            skipped_reason = "已禁用".to_string();
+        } else if is_auto && !dir_entry.include_in_auto_scan {
+            skipped_reason = "未勾选自动扫描".to_string();
+        } else if !exists {
+            skipped_reason = "目录不存在".to_string();
         } else {
-            PathBuf::from(&custom.path)
-        };
-        scan_dir_into_registry(&expanded, 0, 2, &mut registry, &mut domain_counts);
+            matched_skills =
+                scan_dir_with_rule(&expanded, 0, &effective_rule, &mut registry, &mut domain_counts);
+        }
+
+        dir_details.push(CustomDirScanDetail {
+            path: dir_entry.path.clone(),
+            label: dir_entry.label.clone(),
+            exists,
+            enabled: dir_entry.enabled,
+            kind: dir_entry.kind.clone(),
+            include_in_auto_scan: dir_entry.include_in_auto_scan,
+            skipped_reason,
+            matched_skills,
+            rule_summary,
+        });
     }
 
     let now = SystemTime::now()
@@ -456,7 +773,11 @@ pub fn scan_and_rebuild_registry() -> std::io::Result<Registry> {
     let json_bytes = serde_json::to_vec_pretty(&registry)?;
     fs::write(reg_path, json_bytes)?;
 
-    Ok(registry)
+    Ok((registry, dir_details))
+}
+
+pub fn scan_and_rebuild_registry() -> std::io::Result<Registry> {
+    scan_and_rebuild_registry_with_mode(false).map(|(reg, _)| reg)
 }
 
 pub fn load_registry() -> std::io::Result<Registry> {
@@ -486,9 +807,58 @@ mod tests {
 
         let mut reg = Registry::default();
         let mut counts = HashMap::new();
-        scan_dir_into_registry(&base, 0, 2, &mut reg, &mut counts);
+        let rule = ScanRuleOptions::default();
+        let matched = scan_dir_with_rule(&base, 0, &rule, &mut reg, &mut counts);
 
+        assert_eq!(matched, 1);
         assert!(reg.skills.contains_key("my-custom-skill"));
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn test_scan_dir_with_rule_respects_depth_patterns_and_excludes() {
+        let base = std::env::temp_dir().join("oms_test_scan_rule_filters");
+        let _ = fs::remove_dir_all(&base);
+
+        // Included SKILL.md at depth 0 dir
+        let valid_dir = base.join("valid-skill");
+        fs::create_dir_all(&valid_dir).unwrap();
+        fs::write(
+            valid_dir.join("SKILL.md"),
+            "---\nname: valid-skill\ndescription: Valid skill\n---\n# Valid\n",
+        )
+        .unwrap();
+
+        // Excluded dir
+        let ignored_dir = base.join("vendor_ignored").join("ignored-skill");
+        fs::create_dir_all(&ignored_dir).unwrap();
+        fs::write(
+            ignored_dir.join("SKILL.md"),
+            "---\nname: ignored-skill\ndescription: Should be ignored\n---\n# Ignored\n",
+        )
+        .unwrap();
+
+        // Non-matching pattern file
+        fs::write(
+            base.join("plain-note.md"),
+            "---\nname: plain-note\ndescription: Markdown note\n---\n# Note\n",
+        )
+        .unwrap();
+
+        let rule = ScanRuleOptions {
+            max_depth: 1,
+            file_patterns: vec!["SKILL.md".to_string()],
+            exclude_dirs: vec!["vendor_ignored".to_string()],
+        };
+        let mut reg = Registry::default();
+        let mut counts = HashMap::new();
+        let matched = scan_dir_with_rule(&base, 0, &rule, &mut reg, &mut counts);
+
+        assert_eq!(matched, 1);
+        assert!(reg.skills.contains_key("valid-skill"));
+        assert!(!reg.skills.contains_key("ignored-skill"));
+        assert!(!reg.skills.contains_key("plain-note"));
+
         let _ = fs::remove_dir_all(&base);
     }
 }

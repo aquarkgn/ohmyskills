@@ -4,16 +4,16 @@ pub mod codex;
 pub mod qoder;
 
 use crate::catalog::{
-    get_ohmyskills_dir, load_custom_scan_dirs, load_registry, scan_and_rebuild_registry,
+    get_ohmyskills_dir, load_registry, scan_and_rebuild_registry_with_mode,
 };
 use crate::history::load_history;
 use crate::models::{
-    AnalyticsReport, AutoScanConfig, CustomDirScanDetail, EditorScanDetail, EditorStats,
+    AnalyticsReport, AutoScanConfig, EditorScanDetail, EditorStats,
     HistoryStore, PromptHistoryItem, Registry, ScanRecord, SessionInvocation, SkillAnalytics,
 };
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
@@ -455,6 +455,38 @@ pub fn run_full_scan_with_details(
 }
 
 /// 执行带历史留痕的全量扫描，供桌面端手动/自动扫描与 CLI 共用
+fn build_scan_record_title(
+    trigger: &str,
+    status: &str,
+    skills_total: usize,
+    added: usize,
+    removed: usize,
+    dir_count: usize,
+    inv_delta: i64,
+) -> String {
+    let trigger_label = match trigger {
+        "manual" => "手动全量扫描",
+        "startup" => "启动自动扫描",
+        "scheduled" | "daemon" => "定时自动扫描",
+        "cli" => "CLI / 后台扫描",
+        _ => "工作台扫描",
+    };
+    if status == "failed" {
+        return format!("{} · 扫描失败", trigger_label);
+    }
+    let mut parts = vec![format!("{} 项技能", skills_total)];
+    if dir_count > 0 {
+        parts.push(format!("{} 个目录", dir_count));
+    }
+    if added > 0 || removed > 0 {
+        parts.push(format!("+{}/-{} 技能", added, removed));
+    }
+    if inv_delta > 0 {
+        parts.push(format!("+{} 次调用", inv_delta));
+    }
+    format!("{} · {}", trigger_label, parts.join(" · "))
+}
+
 pub fn execute_tracked_scan(trigger: &str) -> Result<(Registry, AnalyticsReport, ScanRecord), String> {
     let lock = SCAN_LOCK.get_or_init(|| Mutex::new(()));
     let _guard = lock
@@ -481,26 +513,16 @@ pub fn execute_tracked_scan(trigger: &str) -> Result<(Registry, AnalyticsReport,
         }
     };
 
-    let custom_dirs = load_custom_scan_dirs();
-    let mut warnings = Vec::new();
-    let custom_dir_details: Vec<CustomDirScanDetail> = custom_dirs
-        .into_iter()
-        .map(|d| {
-            let exists = Path::new(&d.path).exists();
-            if d.enabled && !exists {
-                warnings.push(format!("自定义扫描目录不存在: {}", d.path));
-            }
-            CustomDirScanDetail {
-                path: d.path,
-                label: d.label.unwrap_or_default(),
-                exists,
-                enabled: d.enabled,
-            }
-        })
-        .collect();
+    let is_auto_trigger = matches!(trigger, "startup" | "scheduled" | "daemon");
 
-    match scan_and_rebuild_registry() {
-        Ok(reg) => {
+    match scan_and_rebuild_registry_with_mode(is_auto_trigger) {
+        Ok((reg, custom_dir_details)) => {
+            let mut warnings = Vec::new();
+            for d in &custom_dir_details {
+                if d.enabled && !d.exists && d.skipped_reason == "目录不存在" {
+                    warnings.push(format!("扫描目录不存在: {}", d.path));
+                }
+            }
             let mut history = load_history();
             let (analytics, editor_details) = run_full_scan_with_details(&reg, &mut history);
 
@@ -531,8 +553,22 @@ pub fn execute_tracked_scan(trigger: &str) -> Result<(Registry, AnalyticsReport,
                 "partial".to_string()
             };
 
+            let active_dir_count = custom_dir_details.iter().filter(|d| d.enabled).count()
+                + editor_details.iter().filter(|e| e.sessions_count > 0 || e.invocations_count > 0).count();
+            let inv_delta = analytics.total_invocations as i64 - prev_invocations as i64;
+            let title = build_scan_record_title(
+                trigger,
+                &status,
+                reg.total,
+                skills_added.len(),
+                skills_removed.len(),
+                active_dir_count,
+                inv_delta,
+            );
+
             let record = ScanRecord {
                 id: format!("scan-{}-{}", started_at, duration_ms),
+                title,
                 started_at,
                 finished_at,
                 formatted_started_at: format_unix_timestamp(started_at as i64),
@@ -570,8 +606,10 @@ pub fn execute_tracked_scan(trigger: &str) -> Result<(Registry, AnalyticsReport,
             let duration_ms = started_instant.elapsed().as_millis() as u64;
             let err_msg = err.to_string();
 
+            let title = build_scan_record_title(trigger, "failed", prev_registry.total, 0, 0, 0, 0);
             let record = ScanRecord {
                 id: format!("scan-{}-{}", started_at, duration_ms),
+                title,
                 started_at,
                 finished_at,
                 formatted_started_at: format_unix_timestamp(started_at as i64),
@@ -586,8 +624,8 @@ pub fn execute_tracked_scan(trigger: &str) -> Result<(Registry, AnalyticsReport,
                 total_invocations: prev_invocations,
                 invocations_delta: 0,
                 editor_details: Vec::new(),
-                custom_dir_details,
-                warnings,
+                custom_dir_details: Vec::new(),
+                warnings: vec![err_msg.clone()],
                 error: Some(err_msg.clone()),
             };
             let _ = append_scan_record(record);

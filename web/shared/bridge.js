@@ -436,6 +436,67 @@
       return config;
     },
 
+    async getDefaultScanTargets() {
+      if (this.isNative()) {
+        try {
+          return await this._invoke('get_default_scan_targets');
+        } catch (err) {
+          console.warn('[EngineBridge] Native get_default_scan_targets failed:', err);
+        }
+      }
+      return [];
+    },
+
+    async getScanRulesConfig() {
+      const defaults = {
+        default_rule: {
+          max_depth: 2,
+          file_patterns: ['SKILL.md', '*.md'],
+          exclude_dirs: ['.git', 'node_modules', 'target', 'dist', '.planning']
+        },
+        directories: []
+      };
+      if (this.isNative()) {
+        try {
+          const res = await this._invoke('get_scan_rules_config');
+          if (res && typeof res === 'object') return res;
+        } catch (err) {
+          console.warn('[EngineBridge] Native get_scan_rules_config failed:', err);
+        }
+      }
+      try {
+        const raw = localStorage.getItem('oms_scan_rules_config');
+        if (raw) return { ...defaults, ...JSON.parse(raw) };
+        const legacyRaw = localStorage.getItem('oms_custom_scan_dirs');
+        const legacyDirs = legacyRaw ? JSON.parse(legacyRaw) : [];
+        defaults.directories = (Array.isArray(legacyDirs) ? legacyDirs : []).map((d, idx) => ({
+          id: `custom_${idx + 1}`,
+          path: d.path,
+          label: d.label || d.path,
+          kind: 'custom',
+          enabled: d.enabled !== false,
+          include_in_auto_scan: true,
+          rule_override: null,
+          editor_id: null
+        }));
+      } catch (_) {}
+      return defaults;
+    },
+
+    async setScanRulesConfig(config) {
+      if (this.isNative()) {
+        return await this._invoke('set_scan_rules_config', { config });
+      }
+      localStorage.setItem('oms_scan_rules_config', JSON.stringify(config));
+      try {
+        const customOnly = (config.directories || [])
+          .filter(d => d && d.kind === 'custom')
+          .map(d => ({ path: d.path, enabled: d.enabled !== false, label: d.label || null }));
+        localStorage.setItem('oms_custom_scan_dirs', JSON.stringify(customOnly));
+      } catch (_) {}
+      return config;
+    },
+
     parseChangelogMarkdown(mdText, repo = 'aquarkgn/ohmyskills') {
       const lines = String(mdText || '').split(/\r?\n/);
       const releases = [];

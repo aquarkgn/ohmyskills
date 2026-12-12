@@ -1,9 +1,11 @@
 use ohmyskills_core::catalog::{
-    get_catalog_dir, get_ohmyskills_dir, load_registry,
+    get_catalog_dir, get_ohmyskills_dir, load_registry, load_scan_rules_config,
+    save_scan_rules_config,
 };
 use ohmyskills_core::history::{load_history, rank_skills};
 use ohmyskills_core::models::{
     AnalyticsReport, AutoScanConfig, HistoryStore, Registry, RouteCandidate, ScanRecord,
+    ScanRulesConfig,
 };
 use ohmyskills_core::scanner::{
     clear_scan_history as core_clear_scan_history, execute_tracked_scan, get_analytics_path,
@@ -46,6 +48,7 @@ pub struct WorkbenchPayload {
     pub detected_editors: Vec<DetectedEditor>,
     pub scan_history: Vec<ScanRecord>,
     pub auto_scan_config: AutoScanConfig,
+    pub scan_rules_config: ScanRulesConfig,
 }
 
 #[derive(Debug, Serialize)]
@@ -108,6 +111,7 @@ fn load_workbench_snapshot() -> WorkbenchPayload {
 
     let scan_history = core_load_scan_history();
     let auto_scan_config = core_load_auto_scan_config();
+    let scan_rules_config = load_scan_rules_config();
 
     WorkbenchPayload {
         catalog_dir: get_catalog_dir().to_string_lossy().to_string(),
@@ -119,6 +123,7 @@ fn load_workbench_snapshot() -> WorkbenchPayload {
         detected_editors,
         scan_history,
         auto_scan_config,
+        scan_rules_config,
     }
 }
 
@@ -305,6 +310,34 @@ fn set_custom_scan_dirs(
 }
 
 #[tauri::command]
+fn get_scan_rules_config() -> ScanRulesConfig {
+    load_scan_rules_config()
+}
+
+#[tauri::command]
+fn set_scan_rules_config(config: ScanRulesConfig) -> Result<ScanRulesConfig, String> {
+    save_scan_rules_config(&config).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn get_default_scan_targets() -> Vec<DetectedEditor> {
+    default_targets()
+        .into_iter()
+        .filter(|t| t.installed || t.dir.exists() || t.default_enabled)
+        .map(|t| DetectedEditor {
+            id: t.id,
+            name: t.name,
+            dir: t.dir.to_string_lossy().to_string(),
+            installed: t.installed || t.dir.exists(),
+            default_enabled: t.default_enabled,
+            vendor: t.vendor,
+            region: t.region,
+            sync_mode: t.sync_mode,
+        })
+        .collect()
+}
+
+#[tauri::command]
 async fn pick_scan_directory() -> Result<Option<String>, String> {
     #[cfg(target_os = "macos")]
     {
@@ -388,6 +421,9 @@ pub fn run() {
             save_update_check_state,
             get_custom_scan_dirs,
             set_custom_scan_dirs,
+            get_scan_rules_config,
+            set_scan_rules_config,
+            get_default_scan_targets,
             pick_scan_directory,
             open_external_url,
         ])

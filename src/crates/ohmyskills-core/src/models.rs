@@ -173,11 +173,92 @@ pub struct CustomDirScanDetail {
     pub label: String,
     pub exists: bool,
     pub enabled: bool,
+    #[serde(default)]
+    pub kind: String,
+    #[serde(default = "default_true")]
+    pub include_in_auto_scan: bool,
+    #[serde(default)]
+    pub skipped_reason: String,
+    #[serde(default)]
+    pub matched_skills: usize,
+    #[serde(default)]
+    pub rule_summary: String,
+}
+
+fn default_max_depth() -> usize {
+    2
+}
+
+fn default_file_patterns() -> Vec<String> {
+    vec!["SKILL.md".to_string(), "*.md".to_string()]
+}
+
+fn default_exclude_dirs() -> Vec<String> {
+    vec![
+        ".git".to_string(),
+        "node_modules".to_string(),
+        "target".to_string(),
+        "dist".to_string(),
+        ".planning".to_string(),
+    ]
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ScanRuleOptions {
+    #[serde(default = "default_max_depth")]
+    pub max_depth: usize,
+    #[serde(default = "default_file_patterns")]
+    pub file_patterns: Vec<String>,
+    #[serde(default = "default_exclude_dirs")]
+    pub exclude_dirs: Vec<String>,
+}
+
+impl Default for ScanRuleOptions {
+    fn default() -> Self {
+        Self {
+            max_depth: default_max_depth(),
+            file_patterns: default_file_patterns(),
+            exclude_dirs: default_exclude_dirs(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ScanDirectoryEntry {
+    #[serde(default)]
+    pub id: String,
+    pub path: String,
+    #[serde(default)]
+    pub label: String,
+    #[serde(default = "default_dir_kind")]
+    pub kind: String, // "default_catalog" | "assistant_dir" | "custom"
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+    #[serde(default = "default_true")]
+    pub include_in_auto_scan: bool,
+    #[serde(default)]
+    pub rule_override: Option<ScanRuleOptions>,
+    #[serde(default)]
+    pub editor_id: Option<String>,
+}
+
+fn default_dir_kind() -> String {
+    "custom".to_string()
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+pub struct ScanRulesConfig {
+    #[serde(default)]
+    pub default_rule: ScanRuleOptions,
+    #[serde(default)]
+    pub directories: Vec<ScanDirectoryEntry>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ScanRecord {
     pub id: String,
+    #[serde(default)]
+    pub title: String,
     pub started_at: u64,
     pub finished_at: u64,
     pub formatted_started_at: String,

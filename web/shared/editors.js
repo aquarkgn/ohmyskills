@@ -764,13 +764,56 @@ const OFFICIAL_EDITOR_ICON_URIS = {
   "kimi_cli": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiIgdmlld0JveD0iMCAwIDI1NiAyNTYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiIHJ4PSI1NiIgZmlsbD0iIzBCMEIwRiIvPjxyZWN0IHg9IjQiIHk9IjQiIHdpZHRoPSIyNDgiIGhlaWdodD0iMjQ4IiByeD0iNTIiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLW9wYWNpdHk9IjAuMTYiIHN0cm9rZS13aWR0aD0iNCIvPjxwYXRoIGQ9Ik03MiA2MlYxOTQiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSIyNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTE2OCA2Mkw5MiAxMjhMMTc0IDE5NCIgc3Ryb2tlPSIjRkZGRkZGIiBzdHJva2Utd2lkdGg9IjI2IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48Y2lyY2xlIGN4PSIxODIiIGN5PSI3NCIgcj0iMTYiIGZpbGw9IiMzOEJERjgiLz48L3N2Zz4="
 };
 
+// 参考 Cockpit Tools 的静态官方图标资产目录管理机制：优先从 assets/editors/ 加载高保真官方图标，保留内联 URI 作为离线兜底
+const OFFICIAL_EDITOR_ICON_ASSETS = {
+  "antigravity": "assets/editors/antigravity.png",
+  "antigravity_ide": "assets/editors/antigravity.png",
+  "claude": "assets/editors/claude.png",
+  "claude_code": "assets/editors/claude.png",
+  "codex": "assets/editors/codex.svg",
+  "cursor": "assets/editors/cursor.png",
+  "gemini-cli": "assets/editors/gemini.png",
+  "gemini_cli": "assets/editors/gemini.png",
+  "copilot": "assets/editors/copilot.svg",
+  "github_copilot": "assets/editors/copilot.svg",
+  "vscode": "assets/editors/vscode.svg",
+  "windsurf": "assets/editors/windsurf.svg",
+  "qoder": "assets/editors/qoder.png",
+  "qoder-cn": "assets/editors/qoder-cn.png",
+  "qoder_cn": "assets/editors/qoder-cn.png",
+  "codebuddy": "assets/editors/codebuddy.png",
+  "codebuddy-cn": "assets/editors/codebuddy.png",
+  "codebuddy_cn": "assets/editors/codebuddy.png",
+  "workbuddy": "assets/editors/workbuddy.png",
+  "trae": "assets/editors/trae.png",
+  "trae_cn": "assets/editors/trae-cn.png",
+  "trae-cn": "assets/editors/trae-cn.png",
+  "trae_solo": "assets/editors/trae-work.png",
+  "trae-solo": "assets/editors/trae-work.png",
+  "trae_solo_cn": "assets/editors/trae-cn.png",
+  "trae-solo-cn": "assets/editors/trae-cn.png",
+  "kiro": "assets/editors/kiro.png",
+  "minimax": "assets/editors/minimax.png",
+  "zcode": "assets/editors/zcode.png",
+  "zed": "assets/editors/zed.png",
+  "cline": "assets/editors/cline.svg",
+  "devin": "assets/editors/devin.svg"
+};
+
 function getEditorLogoSvg(editorId, className = "w-5 h-5") {
   const reg = findEditorRecord(editorId);
-  const key = reg ? reg.id : String(editorId || "").trim().toLowerCase();
-  const uri = OFFICIAL_EDITOR_ICON_URIS[key] || OFFICIAL_EDITOR_ICON_URIS[String(editorId || "").trim().toLowerCase()];
-  if (uri) {
-    const alt = (reg && reg.name) ? reg.name : (editorId || "AI Editor");
-    return `<img src="${uri}" alt="${alt}" class="${className} inline-block align-middle rounded-[7px] object-cover shrink-0 select-none shadow-sm ring-1 ring-black/10 dark:ring-white/15" draggable="false" />`;
+  const rawKey = String(editorId || "").trim().toLowerCase();
+  const key = reg ? reg.id : rawKey;
+  const assetPath = OFFICIAL_EDITOR_ICON_ASSETS[key] || OFFICIAL_EDITOR_ICON_ASSETS[rawKey];
+  const fallbackUri = OFFICIAL_EDITOR_ICON_URIS[key] || OFFICIAL_EDITOR_ICON_URIS[rawKey] || "";
+  const alt = (reg && reg.name) ? reg.name : (editorId || "AI Editor");
+
+  if (assetPath) {
+    const fallbackAttr = fallbackUri ? ` data-fallback-uri="${fallbackUri}"` : "";
+    return `<img src="${assetPath}"${fallbackAttr} onerror="if(!this.dataset.retried){this.dataset.retried='1';this.src='../'+this.getAttribute('src');}else if(this.dataset.fallbackUri&&this.src!==this.dataset.fallbackUri){this.src=this.dataset.fallbackUri;}else{this.onerror=null;}" alt="${alt}" class="${className} inline-block align-middle rounded-[7px] object-contain shrink-0 select-none shadow-sm ring-1 ring-black/10 dark:ring-white/15 bg-white/80 dark:bg-slate-900/60 p-[1px]" draggable="false" />`;
+  }
+  if (fallbackUri) {
+    return `<img src="${fallbackUri}" alt="${alt}" class="${className} inline-block align-middle rounded-[7px] object-cover shrink-0 select-none shadow-sm ring-1 ring-black/10 dark:ring-white/15" draggable="false" />`;
   }
   if (!reg || !reg.logoSvg) {
     return `<svg viewBox="0 0 24 24" fill="none" class="${className} inline-block align-middle" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9" stroke="#94a3b8" stroke-width="2"/><path d="M12 8V16M8 12H16" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/></svg>`;
