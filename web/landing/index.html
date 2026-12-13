@@ -51,6 +51,16 @@
   <script src="editors.js"></script>
   <script src="release-fallback.js"></script>
   <script src="bridge.js"></script>
+  <script>
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    document.addEventListener('click', function (e) {
+      var target = e.target && e.target.closest ? e.target.closest('a[href="#download"], #hero-primary-download-btn, [data-track-event]') : null;
+      if (!target || typeof window.va !== 'function') return;
+      var evtName = target.getAttribute('data-track-event') || 'click_download_cta';
+      window.va('event', { name: evtName });
+    });
+  </script>
+  <script defer src="/_vercel/insights/script.js"></script>
 
   <style>
     :root {

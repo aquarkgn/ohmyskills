@@ -29,6 +29,26 @@ for (const e of raw.editors || []) {
 }
 console.log("validated data/editors.json:", ids.size, "editors");
 '
+node -e '
+const fs = require("fs");
+const reg = JSON.parse(fs.readFileSync("data/registry.json", "utf8"));
+const skillKeys = Object.keys(reg.skills || {});
+if (!reg.total || reg.total !== skillKeys.length) {
+  throw new Error("invalid data/registry.json: total mismatch (" + reg.total + " vs " + skillKeys.length + ")");
+}
+for (const [k, s] of Object.entries(reg.skills)) {
+  if (s.path) throw new Error("private path leak in data/registry.json: " + k);
+}
+const sp = JSON.parse(fs.readFileSync("data/sponsor.json", "utf8"));
+if (sp.sponsor && sp.sponsor.enabled) {
+  for (const r of sp.featured_rules || []) {
+    if ((r.url || "").includes("aquarkgn/ohmyskills")) {
+      throw new Error("placeholder self-link in data/sponsor.json: " + r.name);
+    }
+  }
+}
+console.log("validated data/registry.json:", reg.total, "skills; data/sponsor.json ok");
+'
 node scripts/gen-release-fallback.js
 
 build_site() {
@@ -51,6 +71,8 @@ build_site() {
   cp -R web/assets/screenshots/. dist-site/assets/screenshots/
   cp web/assets/tailwind.cdn.js dist-site/assets/tailwind.cdn.js
   cp web/assets/lucide.min.js dist-site/assets/lucide.min.js
+  mkdir -p dist-site/data
+  cp data/registry.json dist-site/data/registry.json
   echo "done: $ROOT/dist-site (Cloudflare Pages static site)"
 }
 

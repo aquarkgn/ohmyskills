@@ -72,7 +72,8 @@ OhMySkills/
 
 | 环境类型 | 访问端点 (URL) | 部署载体 | 状态 |
 | :--- | :--- | :--- | :--- |
-| **正式生产环境** | [https://ohmyskills.dev](https://ohmyskills.dev) | Cloudflare Pages（Build output: `dist-site`） | 规划接入 |
+| **正式生产环境（当前）** | [https://ohmyskills-ten.vercel.app](https://ohmyskills-ten.vercel.app) | Vercel（Build output: `dist-site`） | 已上线 |
+| **正式主域名（规划）** | [https://ohmyskills.dev](https://ohmyskills.dev) | Cloudflare Pages / Vercel 自定义域名 | 规划绑定 |
 | **本地预览服务** | [http://localhost:39090](http://localhost:39090) | `python3 -m http.server 39090 -d dist-site` | 可用 |
 | **本地插件服务** | `127.0.0.1:39091` | `ohmyskills serve`（面板自动回退内置快照） | 插件侧实现 |
 

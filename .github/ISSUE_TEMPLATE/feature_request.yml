@@ -1,0 +1,19 @@
+name: Feature Request
+description: 建议新的 AI 助手适配、同步能力或工作台优化
+title: "[Feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: pain_point
+    attributes:
+      label: 你遇到了什么痛点？
+      placeholder: "描述你在多助手管理或规则同步中遇到的具体场景"
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的解决方式
+      placeholder: "例如：新增某款 AI 编辑器的路径扫描与同步支持"
+    validations:
+      required: true

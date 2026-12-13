@@ -14,7 +14,7 @@
  * Rules for every generated page (see AGENTS.md of the site repo):
  *   1. zero external requests (no CDN, no remote fonts, no third-party logos)
  *   2. only relative URLs — the tree is served from any directory prefix
- *   3. no analytics, no sponsorship, no backend API
+ *   3. no sponsorship, no backend API; lightweight privacy-safe site analytics only in dist-site/
  *
  * Usage: node web/seo/build-seo-pages.js   (or: bash scripts/build-web.sh)
  */
@@ -31,7 +31,7 @@ const {
   ZH_CONTEXT
 } = require('./stack-data.js');
 
-const BASE_URL = 'https://ohmyskills.dev';
+const BASE_URL = (process.env.SITE_BASE_URL || 'https://ohmyskills-ten.vercel.app').replace(/\/+$/, '');
 const SITE_NAME = 'OhMySkills';
 const SITE_TAGLINE = 'AI 智能体技能与规则数据站';
 
@@ -220,6 +220,7 @@ function renderPage(page, catalog, siblings, site) {
   <link rel="stylesheet" href="${prefix}assets/data-site.css">
   <script src="${prefix}assets/tailwind.config.js"></script>
   <script src="${prefix}assets/tailwind.cdn.js"></script>
+  <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body class="bg-black text-[#f7f7f8] antialiased">
 
@@ -298,6 +299,20 @@ ${renderList(page.verify, '◎', 'bg-[#d1fe17]/15 text-[#d1fe17]')}
       </ul>
     </section>
 
+    <section class="mt-6 rounded-[18px] border border-[#d1fe17]/30 bg-gradient-to-br from-[#131517] to-[#0c0d0e] p-5 sm:p-6">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p class="text-[11px] font-mono uppercase tracking-wider text-[#d1fe17]">OhMySkills · 一键同步</p>
+          <h2 class="mt-1 text-base font-bold text-white">用 OhMySkills 管理「${escapeHtml(page.stack)}」规则</h2>
+          <p class="mt-1.5 text-xs leading-relaxed text-[#a2a3a5]">本地一次整理，自动同步至 Cursor、Claude Code、Codex、Antigravity 等 40+ AI 助手，100% 离线零上传。</p>
+        </div>
+        <div class="flex flex-shrink-0 flex-wrap items-center gap-2.5">
+          <code class="rounded-lg border border-white/10 bg-black/60 px-3 py-2 font-mono text-xs text-[#d1fe17]">ohmyskills sync</code>
+          <a href="${prefix}index.html#download" class="inline-flex items-center justify-center rounded-xl bg-[#d1fe17] px-4 py-2 text-xs font-semibold text-[#1a1a1a] transition hover:bg-[#dfff56]">免费下载桌面端</a>
+        </div>
+      </div>
+    </section>
+
     <section class="mt-6 rounded-[18px] border border-white/[0.075] bg-[#0c0d0e] p-5">
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-bold text-white">同分类条目</h2>
@@ -305,6 +320,20 @@ ${renderList(page.verify, '◎', 'bg-[#d1fe17]/15 text-[#d1fe17]')}
       </div>
       <div class="mt-3 grid gap-3 sm:grid-cols-2">
 ${renderRelated(page, catalog, prefix)}
+      </div>
+    </section>
+
+    <section class="mt-6 rounded-[18px] border border-[#d1fe17]/30 bg-gradient-to-br from-[#131517] to-[#0c0d0e] p-5 sm:p-6">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p class="text-[11px] font-mono uppercase tracking-wider text-[#d1fe17]">OhMySkills · 一键同步</p>
+          <h2 class="mt-1 text-base font-bold text-white">用 OhMySkills 管理「${escapeHtml(page.stack)}」规则</h2>
+          <p class="mt-1.5 text-xs leading-relaxed text-[#a2a3a5]">本地一次整理，自动同步至 Cursor、Claude Code、Codex、Antigravity 等 40+ AI 助手，100% 离线零上传。</p>
+        </div>
+        <div class="flex flex-shrink-0 flex-wrap items-center gap-2.5">
+          <code class="rounded-lg border border-white/10 bg-black/60 px-3 py-2 font-mono text-xs text-[#d1fe17]">ohmyskills sync</code>
+          <a href="${prefix}index.html#download" class="inline-flex items-center justify-center rounded-xl bg-[#d1fe17] px-4 py-2 text-xs font-semibold text-[#1a1a1a] transition hover:bg-[#dfff56]">免费下载桌面端</a>
+        </div>
       </div>
     </section>
 
@@ -368,6 +397,7 @@ function renderEntryPage(catalog, site) {
   <link rel="stylesheet" href="assets/data-site.css">
   <script src="assets/tailwind.config.js"></script>
   <script src="assets/tailwind.cdn.js"></script>
+  <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body class="bg-black text-[#f7f7f8] antialiased">
 

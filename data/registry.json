@@ -1,6 +1,1581 @@
 {
-  "total": 0,
-  "updated_at": "",
-  "domains": {},
-  "skills": {}
+  "total": 77,
+  "updated_at": "2026-12-13",
+  "domains": {
+    "gstack": 59,
+    "efficiency": 8,
+    "governance": 9,
+    "hardware": 1
+  },
+  "skills": {
+    "gstack-qa": {
+      "name": "gstack-qa",
+      "description": "Fix browser/API/CLI/job/worker/webhook bugs. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "test the site",
+        "find bugs on site",
+        "qa test this",
+        "gstack-qa",
+        "gstack",
+        "测试"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-qa 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-learn": {
+      "name": "gstack-learn",
+      "description": "Manage project learnings.",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "manage project learnings",
+        "what have we learned",
+        "show learnings",
+        "gstack-learn",
+        "gstack",
+        "learn"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-learn 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-sync-gbrain": {
+      "name": "gstack-sync-gbrain",
+      "description": "Keep gbrain current with this repo's code and refresh agent search guidance in CLAUDE.md. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "update gbrain",
+        "reindex repo",
+        "refresh gbrain",
+        "sync gbrain",
+        "gstack-sync-gbrain",
+        "gstack"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-sync-gbrain 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-codex": {
+      "name": "gstack-codex",
+      "description": "OpenAI Codex CLI wrapper — three modes. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "outside voice challenge",
+        "second opinion",
+        "codex review",
+        "gstack-codex",
+        "gstack",
+        "codex"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-codex 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-land-and-deploy": {
+      "name": "gstack-land-and-deploy",
+      "description": "Land and deploy workflow. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "ship to production",
+        "land the pr",
+        "merge and deploy",
+        "gstack-land-and-deploy",
+        "gstack",
+        "land"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-land-and-deploy 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "seo-keyword-clustering": {
+      "name": "seo-keyword-clustering",
+      "description": "独立站与跨境电商 SEO 关键词调研、语义分簇与页面映射规划 (Keyword Clustering & Mapping)。当用户需要进行独立站 SEO 关键词挖掘、词根发散、竞品词表清洗、搜索意图分类 (Search Intent)、关键词聚类分簇 (Topic Clustering)、SERP 重合度检验，以及输出结构化《关键词页面规划表 (Keyword Mapping Matrix)》以防止关键词蚕食 (Cannibalization) 时调用。包含从原始词库到建站落地的全套工业级 Prompt 模板、分簇判据与落地质检清单。",
+      "domain": "efficiency",
+      "domain_name": "办公效能与分析图表",
+      "triggers": [
+        "seo-keyword-clustering",
+        "seo",
+        "keyword",
+        "clustering"
+      ],
+      "prompts": [
+        {
+          "title": "高效处理文档",
+          "prompt": "使用 seo-keyword-clustering 帮我整理当前资料",
+          "scenario": "日常效能"
+        }
+      ]
+    },
+    "gstack-autoplan": {
+      "name": "gstack-autoplan",
+      "description": "Auto-review pipeline — reads the full CEO, design, eng, and DX review skills from disk and runs them sequentially with auto-decisions using 6 decision principles. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "auto plan review",
+        "automatic review pipeline",
+        "run all reviews",
+        "gstack-autoplan",
+        "gstack",
+        "autoplan"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-autoplan 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "one-click-flowchart": {
+      "name": "one-click-flowchart",
+      "description": "一键生成中文 Mermaid 流程图，适用于普通流程、判断分支、审批节点、任务流和系统处理链路，并自动检查 mmdc、渲染图表和交付文件。",
+      "domain": "efficiency",
+      "domain_name": "办公效能与分析图表",
+      "triggers": [
+        "one-click-flowchart",
+        "one",
+        "click",
+        "flowchart",
+        "审批",
+        "流程图"
+      ],
+      "prompts": [
+        {
+          "title": "生成系统流程图",
+          "prompt": "帮我画一个清晰的微服务请求流转 Mermaid 流程图并导出为图片",
+          "scenario": "图表绘制"
+        }
+      ]
+    },
+    "gstack-skillify": {
+      "name": "gstack-skillify",
+      "description": "Codify the most recent successful /scrape flow into a permanent browser-skill on disk. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "make this permanent",
+        "save this scrape",
+        "codify this scrape",
+        "gstack-skillify",
+        "gstack",
+        "skillify"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-skillify 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "video-creation": {
+      "name": "video-creation",
+      "description": "视频创作与 AI 编程出片专家技能。当用户提到\"视频创作\"\"AI做视频\"\"代码生成视频\"\"Remotion\"\"HyperFrames\"或需要制作宣传片、口播视频、动效短片、数据可视化视频时使用。自动切换专家审查模式评估需求，在 Remotion 与 HyperFrames 之间进行技术选型路由，先输出专业方案、风险审查与实施建议，再按确认路线落地生成并验证成片。",
+      "domain": "governance",
+      "domain_name": "技能治理与开发底座",
+      "triggers": [
+        "video-creation",
+        "video",
+        "creation",
+        "审查"
+      ],
+      "prompts": [
+        {
+          "title": "执行 video-creation",
+          "prompt": "帮我运行技能 video-creation：视频创作与 AI 编程出片专家技能。当用户提到\"视频创作\"\"",
+          "scenario": "常用操作"
+        }
+      ]
+    },
+    "gstack-design-review": {
+      "name": "gstack-design-review",
+      "description": "Designer's eye QA: finds visual inconsistency, spacing issues, hierarchy problems, AI slop patterns, and slow interactions — then fixes them. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "fix design issues",
+        "design qa",
+        "visual design audit",
+        "gstack-design-review",
+        "gstack",
+        "design"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-design-review 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-freeze": {
+      "name": "gstack-freeze",
+      "description": "Restrict file edits to a specific directory for the session. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "restrict file changes",
+        "lock editing scope",
+        "freeze edits to directory",
+        "gstack-freeze",
+        "gstack",
+        "freeze"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-freeze 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-plan-devex-review": {
+      "name": "gstack-plan-devex-review",
+      "description": "Interactive developer experience plan review. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "check developer onboarding",
+        "dx plan review",
+        "developer experience review",
+        "gstack-plan-devex-review",
+        "gstack",
+        "plan"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-plan-devex-review 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-retro": {
+      "name": "gstack-retro",
+      "description": "Weekly engineering retrospective. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "engineering retrospective",
+        "what did we ship",
+        "weekly retro",
+        "gstack-retro",
+        "gstack",
+        "retro"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-retro 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-benchmark-models": {
+      "name": "gstack-benchmark-models",
+      "description": "Cross-model benchmark for gstack skills. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "which model should I use",
+        "benchmark skill across models",
+        "compare claude gpt gemini",
+        "cross model benchmark",
+        "gstack-benchmark-models",
+        "gstack"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-benchmark-models 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "seo-audit": {
+      "name": "seo-audit",
+      "description": "When the user wants to audit, review, or diagnose SEO issues on their site. Also use when the user mentions \"SEO audit,\" \"technical SEO,\" \"why am I not ranking,\" \"SEO issues,\" \"on-page SEO,\" \"meta tags review,\" \"SEO health check,\" \"my traffic dropped,\" \"lost rankings,\" \"not showing up in Google,\" \"site isn't ranking,\" \"Google update hit me,\" \"page speed,\" \"core web vitals,\" \"crawl errors,\" or \"indexing issues.\" Use this even if the user just says something vague like \"my SEO is bad\" or \"help with SEO\" — start with an audit. For building pages at scale to target keywords, see programmatic-seo. For adding structured data, see schema. For AI search optimization, see ai-seo.",
+      "domain": "efficiency",
+      "domain_name": "办公效能与分析图表",
+      "triggers": [
+        "seo-audit",
+        "seo",
+        "audit"
+      ],
+      "prompts": [
+        {
+          "title": "高效处理文档",
+          "prompt": "使用 seo-audit 帮我整理当前资料",
+          "scenario": "日常效能"
+        }
+      ]
+    },
+    "gstack-pair-agent": {
+      "name": "gstack-pair-agent",
+      "description": "Pair a remote AI agent with your browser. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "share my browser",
+        "connect remote agent",
+        "pair with agent",
+        "gstack-pair-agent",
+        "gstack",
+        "pair"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-pair-agent 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-careful": {
+      "name": "gstack-careful",
+      "description": "Safety guardrails for destructive commands. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "safety mode",
+        "warn before destructive",
+        "be careful",
+        "gstack-careful",
+        "gstack",
+        "careful"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-careful 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-diagram": {
+      "name": "gstack-diagram",
+      "description": "Turn an English description (or mermaid source) into a diagram triplet: the source, an editable .excalidraw file you can open on excalidraw.com, and rendered SVG + PNG. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "architecture diagram",
+        "visualize this flow",
+        "diagram this",
+        "create a flowchart",
+        "draw a diagram",
+        "make a diagram"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-diagram 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-setup-deploy": {
+      "name": "gstack-setup-deploy",
+      "description": "Configure deployment settings for /land-and-deploy.",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "set deploy platform",
+        "setup deployment",
+        "configure deploy",
+        "gstack-setup-deploy",
+        "gstack",
+        "setup"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-setup-deploy 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-unfreeze": {
+      "name": "gstack-unfreeze",
+      "description": "Clear the freeze boundary set by /freeze, allowing edits to all directories again. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "remove edit restrictions",
+        "unlock all directories",
+        "unfreeze edits",
+        "gstack-unfreeze",
+        "gstack",
+        "unfreeze"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-unfreeze 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-deslop-shared-libs": {
+      "name": "gstack-deslop-shared-libs",
+      "description": "Find worthwhile shared-code extractions in recent work. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "shared-code extraction opportunities",
+        "find code worth sharing",
+        "gstack-deslop-shared-libs",
+        "gstack",
+        "deslop",
+        "shared"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-deslop-shared-libs 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-ios-qa": {
+      "name": "gstack-ios-qa",
+      "description": "Live-device iOS QA for SwiftUI apps. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "qa the ios app",
+        "find bugs on the device",
+        "test my ios app",
+        "test the ipad app",
+        "test the iphone app",
+        "ios qa"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-ios-qa 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack": {
+      "name": "gstack",
+      "description": "Router for the gstack skill suite. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "route this with gstack",
+        "which gstack skill",
+        "gstack"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-ship": {
+      "name": "gstack-ship",
+      "description": "Ship workflow: detect + merge base branch, run tests, review diff, bump VERSION, update CHANGELOG, commit, push, create PR. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "deploy this",
+        "push to main",
+        "create a pr",
+        "ship it",
+        "gstack-ship",
+        "gstack"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-ship 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "本地主机资源 CTX": {
+      "name": "本地主机资源 CTX",
+      "description": "本机 macOS 工作站的资源索引、项目定位、远程主机访问和开发运行时安全规范。需要查找本地模型、代码、技能、MCP、notes、SSH/FRP、代理或 Ubuntu/A66/A88 资源时使用。",
+      "domain": "governance",
+      "domain_name": "技能治理与开发底座",
+      "triggers": [
+        "本地主机资源 ctx",
+        "安全"
+      ],
+      "prompts": [
+        {
+          "title": "执行 本地主机资源 CTX",
+          "prompt": "帮我运行技能 本地主机资源 CTX：本机 macOS 工作站的资源索引、项目定位、远程主机访问和",
+          "scenario": "常用操作"
+        }
+      ]
+    },
+    "gstack-investigate": {
+      "name": "gstack-investigate",
+      "description": "Systematic debugging with root cause investigation. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "investigate this error",
+        "root cause analysis",
+        "why is this broken",
+        "fix this bug",
+        "debug this",
+        "gstack-investigate"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-investigate 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-context-save": {
+      "name": "gstack-context-save",
+      "description": "Save working context. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "context save",
+        "save my work",
+        "save state",
+        "save progress",
+        "gstack-context-save",
+        "gstack"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-context-save 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "catalog": {
+      "name": "catalog",
+      "description": "全局自动化技能: catalog。",
+      "domain": "governance",
+      "domain_name": "技能治理与开发底座",
+      "triggers": [
+        "catalog"
+      ],
+      "prompts": [
+        {
+          "title": "执行 catalog",
+          "prompt": "帮我运行技能 catalog：全局自动化技能: catalog。",
+          "scenario": "常用操作"
+        }
+      ]
+    },
+    "gstack-plan-ceo-review": {
+      "name": "gstack-plan-ceo-review",
+      "description": "CEO/founder-mode plan review. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "rethink this plan",
+        "strategy review",
+        "expand scope",
+        "think bigger",
+        "gstack-plan-ceo-review",
+        "gstack"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-plan-ceo-review 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-ios-design-review": {
+      "name": "gstack-ios-design-review",
+      "description": "Visual design audit for iOS apps on real hardware. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "design qa the ios app",
+        "audit the iphone app visuals",
+        "review the ios design",
+        "gstack-ios-design-review",
+        "gstack",
+        "ios"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-ios-design-review 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-make-pdf": {
+      "name": "gstack-make-pdf",
+      "description": "Turn any markdown file into a publication-quality PDF. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "export pdf",
+        "make pdf",
+        "generate pdf",
+        "markdown to pdf",
+        "gstack-make-pdf",
+        "gstack"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-make-pdf 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-devex-review": {
+      "name": "gstack-devex-review",
+      "description": "Live developer experience audit. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "measure onboarding time",
+        "test developer experience",
+        "live dx audit",
+        "gstack-devex-review",
+        "gstack",
+        "devex"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-devex-review 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "mermaid-skill": {
+      "name": "mermaid-skill",
+      "description": "基于 Mermaid CLI 的中文图表技能，用于检查本机 mmdc 命令、引导安装或升级、生成 Mermaid 源码、渲染图片并排查图表语法问题。",
+      "domain": "efficiency",
+      "domain_name": "办公效能与分析图表",
+      "triggers": [
+        "mermaid-skill",
+        "mermaid",
+        "skill"
+      ],
+      "prompts": [
+        {
+          "title": "生成系统流程图",
+          "prompt": "帮我画一个清晰的微服务请求流转 Mermaid 流程图并导出为图片",
+          "scenario": "图表绘制"
+        }
+      ]
+    },
+    "gstack-upgrade": {
+      "name": "gstack-upgrade",
+      "description": "Upgrade gstack to the latest version.",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "get latest gstack",
+        "update gstack version",
+        "upgrade gstack",
+        "gstack-upgrade",
+        "gstack",
+        "upgrade"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-upgrade 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "ohmyskills-wizard": {
+      "name": "ohmyskills-wizard",
+      "description": "我的技能树交互式向导子技能。当用户不知道需要做什么或意图极度模糊时，通过分步式分类问答或选项引导，协助用户精准锁定目标工具并自动激活执行。",
+      "domain": "governance",
+      "domain_name": "技能治理与开发底座",
+      "triggers": [
+        "ohmyskills-wizard",
+        "ohmyskills",
+        "wizard"
+      ],
+      "prompts": [
+        {
+          "title": "执行 ohmyskills-wizard",
+          "prompt": "帮我运行技能 ohmyskills-wizard：我的技能树交互式向导子技能。当用户不知道需要做什么或意图极度",
+          "scenario": "常用操作"
+        }
+      ]
+    },
+    "gstack-spec": {
+      "name": "gstack-spec",
+      "description": "Turn vague intent into a precise, executable spec in five phases. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "turn this into a backlog item",
+        "make this a github issue",
+        "turn this into an issue",
+        "write up a ticket",
+        "file an issue",
+        "spec this out"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-spec 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "_gstack-command": {
+      "name": "_gstack-command",
+      "description": "Router for the gstack skill suite. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "route this with gstack",
+        "which gstack skill",
+        "_gstack-command",
+        "gstack",
+        "command"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 _gstack-command 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-test-audit": {
+      "name": "gstack-test-audit",
+      "description": "Find low-value or duplicate tests and the test-only code they keep alive. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "prune useless tests",
+        "find low-value tests",
+        "audit the test suite",
+        "gstack-test-audit",
+        "gstack",
+        "test"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-test-audit 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "one-click-uml": {
+      "name": "one-click-uml",
+      "description": "一键生成中文 Mermaid UML 图，适用于类图、时序图、状态图、实体关系图和系统结构表达，并自动检查 mmdc、渲染图表和交付文件。",
+      "domain": "efficiency",
+      "domain_name": "办公效能与分析图表",
+      "triggers": [
+        "one-click-uml",
+        "one",
+        "click",
+        "uml",
+        "时序图"
+      ],
+      "prompts": [
+        {
+          "title": "生成系统流程图",
+          "prompt": "帮我画一个清晰的微服务请求流转 Mermaid 流程图并导出为图片",
+          "scenario": "图表绘制"
+        }
+      ]
+    },
+    "gstack-design-consultation": {
+      "name": "gstack-design-consultation",
+      "description": "Design consultation: understands your product, researches the landscape, proposes a complete design system (aesthetic, typography, color, layout, spacing, motion), and generates font+color preview... (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "design from scratch",
+        "create a brand",
+        "design system",
+        "gstack-design-consultation",
+        "gstack",
+        "design"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-design-consultation 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-ios-sync": {
+      "name": "gstack-ios-sync",
+      "description": "Regenerate the iOS debug bridge against the latest upstream gstack templates. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "update the gstack ios instrumentation",
+        "regenerate ios accessors",
+        "resync the ios debug bridge",
+        "gstack-ios-sync",
+        "gstack",
+        "ios"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-ios-sync 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-document-release": {
+      "name": "gstack-document-release",
+      "description": "Release documentation audit. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "post-ship docs",
+        "document what changed",
+        "update docs after ship",
+        "gstack-document-release",
+        "gstack",
+        "document"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-document-release 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-design-html": {
+      "name": "gstack-design-html",
+      "description": "Design finalization: generates production-quality Pretext-native HTML/CSS. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "make design real",
+        "code the mockup",
+        "build the design",
+        "gstack-design-html",
+        "gstack",
+        "design"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-design-html 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-plan-tune": {
+      "name": "gstack-plan-tune",
+      "description": "Self-tuning question sensitivity + developer psychographic for gstack (v1: observational). (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "turn off question tuning",
+        "developer profile",
+        "show my vibe",
+        "show my profile",
+        "too many questions",
+        "stop asking me that"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-plan-tune 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-cso": {
+      "name": "gstack-cso",
+      "description": "Security audit: supported static findings; qualified profiles add reproduction and repair candidates. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "owasp review",
+        "check for vulnerabilities",
+        "security audit",
+        "gstack-cso",
+        "gstack",
+        "cso"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-cso 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-health": {
+      "name": "gstack-health",
+      "description": "Code quality dashboard. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "how healthy is codebase",
+        "quality dashboard",
+        "code health check",
+        "gstack-health",
+        "gstack",
+        "health"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-health 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-eval-plan": {
+      "name": "gstack-eval-plan",
+      "description": "Preregister a paid eval (bars, arms, decoys, stop rules), dry-run it at zero cost, then run a three-item priced pilot whose spend table gates approval. (gstack) 预注册付费评测（评分线、实验臂、诱饵、停止规则），零成本试运行，再跑三项计价试点并用花费表做审批闸门。",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "pilot the eval",
+        "how much will this eval cost",
+        "preregister an eval",
+        "plan an eval",
+        "gstack-eval-plan",
+        "gstack"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-eval-plan 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-setup-browser-cookies": {
+      "name": "gstack-setup-browser-cookies",
+      "description": "Import cookies from your real Chromium browser into the headless browse session. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "setup authenticated session",
+        "login to test site",
+        "import browser cookies",
+        "gstack-setup-browser-cookies",
+        "gstack",
+        "setup"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-setup-browser-cookies 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-scrape": {
+      "name": "gstack-scrape",
+      "description": "Pull data from a web page through the Aside browser — your real, already signed-in sessions. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "what is on",
+        "extract from",
+        "pull from",
+        "get data from",
+        "scrape this page",
+        "gstack-scrape"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-scrape 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-browse": {
+      "name": "gstack-browse",
+      "description": "Drive a real browser through Aside: open a page, read it, click through a flow, take screenshots, check console errors. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "take page screenshot",
+        "open this url",
+        "browse a page",
+        "gstack-browse",
+        "gstack",
+        "browse"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-browse 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-canary": {
+      "name": "gstack-canary",
+      "description": "Post-deploy canary monitoring. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "watch for errors post-deploy",
+        "canary check",
+        "monitor after deploy",
+        "gstack-canary",
+        "gstack",
+        "canary"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-canary 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "plan-file-save-rule": {
+      "name": "plan-file-save-rule",
+      "description": "创建、更新、恢复或归档跨阶段开发计划，在 .planning 独立目录下按复杂度维护 plan.md（一般/复杂任务配套 base.md 与 task.md，超高复杂度生成 preview.html），并在计划确认前阻止执行、按风险控制验证范围。适用于明确要求计划、已有计划继续执行或需要跨会话衔接的开发任务；不用于一次性问答、单命令或无需计划的简单查询。",
+      "domain": "governance",
+      "domain_name": "技能治理与开发底座",
+      "triggers": [
+        "plan-file-save-rule",
+        "plan",
+        "file",
+        "save",
+        "rule"
+      ],
+      "prompts": [
+        {
+          "title": "执行 plan-file-save-rule",
+          "prompt": "帮我运行技能 plan-file-save-rule：创建、更新、恢复或归档跨阶段开发计划，在 .planning",
+          "scenario": "常用操作"
+        }
+      ]
+    },
+    "requirement-research": {
+      "name": "requirement-research",
+      "description": "将任何产品需求或想法转化为结构化调研任务，用真实可抓取的公开数据（评论、讨论热度、GitHub 活跃度、Product Hunt 票数、搜索趋势方向）做深度分析，并给出有明确立场的专业结论（值得做/不值得做/有条件做）。数据全部标注来源与获取日期，抓不到的数据明确标注未获取，绝不编造。用于产品需求验证、方向判断、竞品分析、机会评估。",
+      "domain": "efficiency",
+      "domain_name": "办公效能与分析图表",
+      "triggers": [
+        "requirement-research",
+        "requirement",
+        "research"
+      ],
+      "prompts": [
+        {
+          "title": "高效处理文档",
+          "prompt": "使用 requirement-research 帮我整理当前资料",
+          "scenario": "日常效能"
+        }
+      ]
+    },
+    "gstack-connect-chrome": {
+      "name": "gstack-connect-chrome",
+      "description": "Launch GStack Browser — AI-controlled Chromium with the sidebar extension baked in.",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "show me the browser",
+        "launch chromium",
+        "open gstack browser",
+        "gstack-connect-chrome",
+        "gstack",
+        "connect"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-connect-chrome 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-landing-report": {
+      "name": "gstack-landing-report",
+      "description": "Read-only queue dashboard for workspace-aware ship. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "show open PR versions",
+        "what version comes next",
+        "ship queue",
+        "version queue",
+        "landing report",
+        "gstack-landing-report"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-landing-report 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "ga4-analytics": {
+      "name": "ga4-analytics",
+      "description": "Google Analytics 4 (GA4) 站点流量监控与指标分析专项技能。当用户询问网站实时访客、今日流量、近期PV/UV趋势、热门受访页面、流量渠道来源，或提及 \"GA4\"、\"Google Analytics\"、\"网站数据\"、\"流量统计\"、\"实时在线人数\" 时使用。",
+      "domain": "governance",
+      "domain_name": "技能治理与开发底座",
+      "triggers": [
+        "ga4-analytics",
+        "ga4",
+        "analytics"
+      ],
+      "prompts": [
+        {
+          "title": "执行 ga4-analytics",
+          "prompt": "帮我运行技能 ga4-analytics：Google Analytics 4 (GA4) 站点流量监",
+          "scenario": "常用操作"
+        }
+      ]
+    },
+    "gstack-ios-clean": {
+      "name": "gstack-ios-clean",
+      "description": "Remove the DebugBridge SPM package and all #if DEBUG wiring from an iOS app. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "strip the gstack ios instrumentation",
+        "remove debugbridge",
+        "clean the ios debug bridge",
+        "gstack-ios-clean",
+        "gstack",
+        "ios"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-ios-clean 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "one-click-business-process": {
+      "name": "one-click-business-process",
+      "description": "一键生成中文 Mermaid 业务流程图，适用于角色协作、审批流、订单流转、异常分支和业务状态变化，并自动检查 mmdc、渲染图表和交付文件。",
+      "domain": "efficiency",
+      "domain_name": "办公效能与分析图表",
+      "triggers": [
+        "one-click-business-process",
+        "one",
+        "click",
+        "business",
+        "process",
+        "审批"
+      ],
+      "prompts": [
+        {
+          "title": "生成系统流程图",
+          "prompt": "帮我画一个清晰的微服务请求流转 Mermaid 流程图并导出为图片",
+          "scenario": "图表绘制"
+        }
+      ]
+    },
+    "run-skill-generator": {
+      "name": "run-skill-generator",
+      "description": "技能生成器。当用户要求\"写一个技能\"\"新建技能\"\"做一个 skill\"\"保存技能到 codex\"时使用。按本机四端助手（Codex/Claude/Gemini/Qoder CN）统一规范生成 SKILL.md，保存到 Codex SSOT 技能库 ~/.codex/skills/，并执行同步脚本分发至全部平台，一次生成、四端可用。",
+      "domain": "governance",
+      "domain_name": "技能治理与开发底座",
+      "triggers": [
+        "run-skill-generator",
+        "run",
+        "skill",
+        "generator",
+        "同步"
+      ],
+      "prompts": [
+        {
+          "title": "执行 run-skill-generator",
+          "prompt": "帮我运行技能 run-skill-generator：技能生成器。当用户要求\"写一个技能\"\"新建技能\"\"做一个 s",
+          "scenario": "常用操作"
+        }
+      ]
+    },
+    "gstack-setup-gbrain": {
+      "name": "gstack-setup-gbrain",
+      "description": "Set up gbrain for this coding agent: install the CLI, initialize a local PGLite or Supabase brain, register MCP, capture per-remote trust policy. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "configure gbrain",
+        "start gbrain",
+        "connect gbrain",
+        "install gbrain",
+        "setup gbrain",
+        "gstack-setup-gbrain"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-setup-gbrain 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-review": {
+      "name": "gstack-review",
+      "description": "Pre-landing PR review. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "pre-landing review",
+        "check my diff",
+        "code review",
+        "review this pr",
+        "gstack-review",
+        "gstack"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-review 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-guard": {
+      "name": "gstack-guard",
+      "description": "Full safety mode: destructive command warnings + directory-scoped edits. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "maximum safety",
+        "guard against mistakes",
+        "full safety mode",
+        "gstack-guard",
+        "gstack",
+        "guard"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-guard 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-context-restore": {
+      "name": "gstack-context-restore",
+      "description": "Restore working context saved earlier by /context-save. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "context restore",
+        "pick up where i left off",
+        "where was i",
+        "restore context",
+        "resume where i left off",
+        "gstack-context-restore"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-context-restore 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-plan-eng-review": {
+      "name": "gstack-plan-eng-review",
+      "description": "Eng manager-mode plan review. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "check the implementation plan",
+        "eng plan review",
+        "review architecture",
+        "gstack-plan-eng-review",
+        "gstack",
+        "plan"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-plan-eng-review 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "humanizer": {
+      "name": "humanizer",
+      "description": "去AI味与英文文案拟人化修饰 (Humanize AI Text)。Rewrite AI-sounding text so it reads like a human writer without changing what it says. Use when editing or reviewing prose for AI tells, removing AI slop, 去AI味, 反AI味, not-X-but-Y contrasts, one-line closers, staged openers, forced triads, dashes everywhere, inflated claims, sales language, stock AI words, bold labels, or filler. Based on Wikipedia's Signs of AI writing.",
+      "domain": "governance",
+      "domain_name": "技能治理与开发底座",
+      "triggers": [
+        "humanizer"
+      ],
+      "prompts": [
+        {
+          "title": "执行 humanizer",
+          "prompt": "帮我运行技能 humanizer：去AI味与英文文案拟人化修饰 (Humanize AI Te",
+          "scenario": "常用操作"
+        }
+      ]
+    },
+    "gstack-benchmark": {
+      "name": "gstack-benchmark",
+      "description": "Web performance regression detection. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "detect page performance regression",
+        "check page speed",
+        "web performance benchmark",
+        "gstack-benchmark",
+        "gstack",
+        "benchmark"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-benchmark 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-qa-only": {
+      "name": "gstack-qa-only",
+      "description": "Report browser/API/CLI/job/worker/webhook bugs. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "test but dont fix",
+        "just report bugs",
+        "qa report only",
+        "gstack-qa-only",
+        "gstack",
+        "only"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-qa-only 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "copywriting": {
+      "name": "copywriting",
+      "description": "英文推广文章编写与营销文案创作 (Conversion Copywriting)。When the user wants to write, rewrite, or improve marketing copy for any page, community post, Reddit promotional article, homepage, landing pages, pricing pages, feature pages, or product pages. Also use when the user says \"英文推广\", \"写文章\", \"write copy for,\" \"improve this copy,\" \"rewrite this page,\" \"marketing copy,\" \"headline help,\" \"CTA copy,\" \"value proposition,\" \"tagline,\" \"hero section copy,\" \"this copy is weak,\" \"this sounds like AI,\" \"AI slop,\" \"make it sound human,\" or \"help me describe my product.\" Drafts never use AI tells like \"it's not X, it's Y\" reveals, \"no X, no Y, no Z\" lists, or sentences that trail into extra comma clauses. For email copy, see emails. For popup copy, see popups. For editing existing copy, see copy-editing. For the offer underneath the copy (bonuses, guarantees, value framing), see offers. Claims must be supportable, and a declined claim names the evidence that would unlock it. Diagnoses the input first (blank brief, real voice, or point edit) and changes only what it calls for.",
+      "domain": "governance",
+      "domain_name": "技能治理与开发底座",
+      "triggers": [
+        "copywriting"
+      ],
+      "prompts": [
+        {
+          "title": "执行 copywriting",
+          "prompt": "帮我运行技能 copywriting：英文推广文章编写与营销文案创作 (Conversion Co",
+          "scenario": "常用操作"
+        }
+      ]
+    },
+    "gstack-open-gstack-browser": {
+      "name": "gstack-open-gstack-browser",
+      "description": "Launch GStack Browser — AI-controlled Chromium with the sidebar extension baked in.",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "show me the browser",
+        "launch chromium",
+        "open gstack browser",
+        "gstack-open-gstack-browser",
+        "gstack",
+        "open"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-open-gstack-browser 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-design-shotgun": {
+      "name": "gstack-design-shotgun",
+      "description": "Design shotgun: generate multiple AI design variants, open a comparison board, collect structured feedback, and iterate. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "visual design brainstorm",
+        "show me design options",
+        "explore design variants",
+        "gstack-design-shotgun",
+        "gstack",
+        "design"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-design-shotgun 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "one-click-mindmap": {
+      "name": "one-click-mindmap",
+      "description": "一键生成中文 Mermaid 思维导图，适用于主题拆解、知识结构、方案目录、会议要点和层级关系整理，并自动检查 mmdc、渲染图表和交付文件。",
+      "domain": "efficiency",
+      "domain_name": "办公效能与分析图表",
+      "triggers": [
+        "one-click-mindmap",
+        "one",
+        "click",
+        "mindmap",
+        "会议",
+        "思维导图"
+      ],
+      "prompts": [
+        {
+          "title": "生成系统流程图",
+          "prompt": "帮我画一个清晰的微服务请求流转 Mermaid 流程图并导出为图片",
+          "scenario": "图表绘制"
+        }
+      ]
+    },
+    "gstack-ios-fix": {
+      "name": "gstack-ios-fix",
+      "description": "Autonomous iOS bug fixer. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "auto-fix the ios issue",
+        "patch the iphone app",
+        "fix this ios bug",
+        "gstack-ios-fix",
+        "gstack",
+        "ios"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-ios-fix 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "ai-model-download": {
+      "name": "ai-model-download",
+      "description": "极速下载 AI 模型到本地，支持断网续传、多线程加速、镜像切换。",
+      "domain": "hardware",
+      "domain_name": "AI模型与设备外设",
+      "triggers": [
+        "ai-model-download",
+        "model",
+        "download"
+      ],
+      "prompts": [
+        {
+          "title": "下载AI模型",
+          "prompt": "帮我极速下载指定的 GGUF 模型到本地 ~/AI-Model 目录",
+          "scenario": "模型资产"
+        }
+      ]
+    },
+    "gstack-plan-design-review": {
+      "name": "gstack-plan-design-review",
+      "description": "Designer's eye plan review — interactive, like CEO and Eng review. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "check design decisions",
+        "review ux plan",
+        "design plan review",
+        "gstack-plan-design-review",
+        "gstack",
+        "plan"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-plan-design-review 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-office-hours": {
+      "name": "gstack-office-hours",
+      "description": "YC Office Hours — two modes. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "office hours",
+        "help me think through",
+        "is this worth building",
+        "brainstorm this",
+        "gstack-office-hours",
+        "gstack"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-office-hours 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    },
+    "gstack-document-generate": {
+      "name": "gstack-document-generate",
+      "description": "Generate missing documentation from scratch for a feature, module, or entire project. (gstack)",
+      "domain": "gstack",
+      "domain_name": "研发与质量工作流",
+      "triggers": [
+        "docs for this project",
+        "explain this module",
+        "write a how-to",
+        "create a tutorial",
+        "document this feature",
+        "generate documentation"
+      ],
+      "prompts": [
+        {
+          "title": "研发流程执行",
+          "prompt": "调用 gstack-document-generate 进行代码审查与自动化质量验收",
+          "scenario": "工程质量"
+        }
+      ]
+    }
+  }
 }

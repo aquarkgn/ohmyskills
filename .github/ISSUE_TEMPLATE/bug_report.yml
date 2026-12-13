@@ -1,0 +1,38 @@
+name: Bug Report
+description: 反馈桌面端、CLI 或规则同步中的异常问题
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈问题。请尽量提供复现步骤，**切勿粘贴个人隐私路径或敏感凭证**。
+  - type: dropdown
+    id: surface
+    attributes:
+      label: 受影响终端
+      options:
+        - Desktop App (macOS)
+        - Desktop App (Windows)
+        - Desktop App (Linux)
+        - CLI (ohmyskills)
+        - Website / SEO Pages
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本号
+      placeholder: "例如：v0.3.7"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤与预期表现
+      placeholder: |
+        1. 执行了什么操作或命令
+        2. 实际发生了什么（可附脱敏日志）
+        3. 预期应该怎样
+    validations:
+      required: true

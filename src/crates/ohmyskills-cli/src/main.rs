@@ -2,6 +2,7 @@ mod archive;
 mod daemon;
 mod route;
 mod server;
+mod telemetry;
 
 use ohmyskills_core::catalog::{
     self, get_catalog_dir, get_registry_path, load_registry, scan_and_rebuild_registry,
@@ -170,6 +171,9 @@ fn main() {
             }
             let quiet = args.iter().any(|a| a == "--quiet" || a == "-q");
             handle_sync(dry_run, only.as_deref(), quiet, detect);
+        }
+        "telemetry" => {
+            telemetry::handle_command(&args);
         }
         "serve" => {
             let mut port = server::default_port();
@@ -343,6 +347,7 @@ fn run_audit(dir: &str) {
     } else {
         println!("\nAll rules comply with modular best practices! No issues found.");
     }
+    telemetry::record_activation("first_audit");
 }
 
 fn run_compile(dir: &str, target: &str) {
@@ -605,6 +610,9 @@ fn handle_sync(dry_run: bool, only: Option<&[String]>, quiet: bool, detect_only:
                     println!("dry-run 未写入任何文件；去掉 --dry-run 即真实执行。");
                 } else {
                     println!("同步报告已写入: {}", skillsync::get_sync_report_path().display());
+                    if !detect_only {
+                        telemetry::record_activation("first_sync");
+                    }
                 }
             }
         }
