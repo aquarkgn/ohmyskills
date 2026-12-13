@@ -110,7 +110,9 @@
       if (this.isNative()) {
         return await this._invoke('run_full_scan', { trigger });
       }
-      throw new Error('需要桌面端或 CLI `ohmyskills scan` 支持');
+      throw new Error((typeof I18n !== 'undefined' && I18n.getLang && I18n.getLang() === 'en')
+        ? 'Requires desktop app or CLI `ohmyskills scan`'
+        : '需要桌面端或 CLI `ohmyskills scan` 支持');
     },
 
     /**
@@ -120,7 +122,9 @@
       if (this.isNative()) {
         return await this._invoke('sync_skills', { dryRun, only });
       }
-      throw new Error('需要桌面端或 CLI `ohmyskills sync` 支持');
+      throw new Error((typeof I18n !== 'undefined' && I18n.getLang && I18n.getLang() === 'en')
+        ? 'Requires desktop app or CLI `ohmyskills sync`'
+        : '需要桌面端或 CLI `ohmyskills sync` 支持');
     },
 
     /**
@@ -142,7 +146,9 @@
       if (this.isNative()) {
         return await this._invoke('audit_directory', { dir });
       }
-      throw new Error('项目目录审计需在桌面端运行或执行 `ohmyskills audit <dir>`');
+      throw new Error((typeof I18n !== 'undefined' && I18n.getLang && I18n.getLang() === 'en')
+        ? 'Directory audit requires desktop app or `ohmyskills audit <dir>`'
+        : '项目目录审计需在桌面端运行或执行 `ohmyskills audit <dir>`');
     },
 
     /**
@@ -559,6 +565,58 @@
       return fb && Array.isArray(fb.releases) ? fb : null;
     },
 
+    isMinimalReleaseBody(body) {
+      const lines = String(body || '')
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      if (lines.length === 0) return true;
+      return lines.length === 1 && /^(?:\*\*)?Full Changelog(?:\*\*)?\s*:/i.test(lines[0]);
+    },
+
+    async enrichReleasesWithChangelog(releases, repo = 'aquarkgn/ohmyskills', signal = undefined) {
+      if (!Array.isArray(releases) || releases.length === 0) return releases;
+      const needsEnrich = releases.some((r) => this.isMinimalReleaseBody(r && r.body));
+      if (!needsEnrich) return releases;
+
+      const bodyByKey = new Map();
+      const registerEntries = (entries) => {
+        if (!Array.isArray(entries)) return;
+        for (const entry of entries) {
+          if (!entry || this.isMinimalReleaseBody(entry.body)) continue;
+          const ver = this.normalizeVersion(entry.version || entry.tag_name || entry.name || '');
+          const tag = String(entry.tag_name || '').trim();
+          if (ver) bodyByKey.set(`v:${ver}`, entry.body);
+          if (tag) bodyByKey.set(`t:${tag}`, entry.body);
+        }
+      };
+
+      const fb = this.getBundledReleaseFallback();
+      if (fb) registerEntries(fb.releases);
+
+      try {
+        const rawMdResp = await fetch(`https://raw.githubusercontent.com/${repo}/main/CHANGELOG.md`, { signal });
+        if (rawMdResp.ok) {
+          const mdText = await rawMdResp.text();
+          registerEntries(this.parseChangelogMarkdown(mdText, repo));
+        }
+      } catch (_) {
+        // Keep bundled fallback entries when raw CHANGELOG fetch fails
+      }
+
+      return releases.map((rel) => {
+        if (!rel || !this.isMinimalReleaseBody(rel.body)) return rel;
+        const ver = this.normalizeVersion(rel.version || rel.tag_name || rel.name || '');
+        const tag = String(rel.tag_name || '').trim();
+        const richBody = (ver && bodyByKey.get(`v:${ver}`)) || (tag && bodyByKey.get(`t:${tag}`)) || '';
+        if (!richBody) return rel;
+        return {
+          ...rel,
+          body: richBody
+        };
+      });
+    },
+
     async fetchLatestRelease(repo = 'aquarkgn/ohmyskills', timeoutMs = 8000) {
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
@@ -668,9 +726,10 @@
                   : `https://github.com/${repo}/releases`,
                 source: 'github_release'
               }));
-              mapped._source = 'github_release';
-              mapped._rateLimited = false;
-              return mapped;
+              const enriched = await this.enrichReleasesWithChangelog(mapped, repo, signal);
+              enriched._source = 'github_release';
+              enriched._rateLimited = false;
+              return enriched;
             }
           }
         } catch (_) {

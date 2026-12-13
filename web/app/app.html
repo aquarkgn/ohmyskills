@@ -47,8 +47,8 @@
             }
           },
           fontFamily: {
-            sans: ['"Noto Sans SC"', '"Source Han Sans SC"', 'sans-serif'],
-            mono: ['"Noto Sans SC"', '"Source Han Sans SC"', 'monospace']
+            sans: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', '"Noto Sans SC"', '"Source Han Sans SC"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', '"SF Mono"', '"Noto Sans SC"', '"Source Han Sans SC"', 'monospace']
           }
         }
       }
@@ -1086,7 +1086,7 @@
   </script>
 </head>
 
-<body class="h-[100dvh] overflow-hidden flex font-sans selection:bg-emerald-600 selection:text-white">
+<body class="h-[100dvh] overflow-hidden flex font-sans selection:bg-emerald-600 selection:text-white" data-i18n-page-title="app.page.title">
 
   <!-- STARTUP LOADING SCREEN OVERLAY (< 1s 棱镜聚光开屏) -->
   <div id="startup-loader" class="fixed inset-0 z-[120] flex flex-col items-center justify-center select-none">
@@ -1148,7 +1148,7 @@
             </div>
             <div class="min-w-0 sidebar-brand-text">
               <div class="font-bold tracking-tight text-[15px] leading-tight truncate">OhMySkills</div>
-              <div class="text-[11px] opacity-65 truncate">空间液态光学工作台</div>
+              <div class="text-[11px] opacity-65 truncate" data-i18n="app.brand.subtitle">空间液态光学工作台</div>
             </div>
           </div>
         </div>
@@ -1156,62 +1156,69 @@
         <!-- Primary Navigation with Water Droplet Spring Pill -->
         <nav class="sidebar-nav-shell space-y-1 text-[13px]" id="sidebarNavShell">
           <div id="sidebarDropletPill" class="sidebar-droplet-pill"></div>
-          <button id="side-btn-dashboard" onclick="selectSidebarNav('dashboard')" title="概览仪表盘" class="sidebar-item pressable tap-target active w-full flex items-center space-x-2.5 px-3 py-2 text-left">
+          <button id="side-btn-dashboard" onclick="selectSidebarNav('dashboard')" title="概览仪表盘" data-i18n-title="app.nav.dashboard" class="sidebar-item pressable tap-target active w-full flex items-center space-x-2.5 px-3 py-2 text-left">
             <i data-lucide="layout-dashboard" class="w-4 h-4 flex-shrink-0"></i>
-            <span class="sidebar-label truncate">概览仪表盘</span>
+            <span class="sidebar-label truncate" data-i18n="app.nav.dashboard">概览仪表盘</span>
           </button>
-          <button id="side-btn-skills" onclick="selectSidebarNav('skills')" title="技能库" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
+          <button id="side-btn-skills" onclick="selectSidebarNav('skills')" title="技能库" data-i18n-title="app.nav.skills" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
             <i data-lucide="layers" class="w-4 h-4 flex-shrink-0"></i>
-            <span class="sidebar-label truncate">技能库</span>
+            <span class="sidebar-label truncate" data-i18n="app.nav.skills">技能库</span>
           </button>
-          <button id="side-btn-sessions" onclick="selectSidebarNav('sessions')" title="对话历史" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
+          <button id="side-btn-sessions" onclick="selectSidebarNav('sessions')" title="对话历史" data-i18n-title="app.nav.sessions" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
             <i data-lucide="history" class="w-4 h-4 flex-shrink-0"></i>
-            <span class="sidebar-label truncate">对话历史</span>
+            <span class="sidebar-label truncate" data-i18n="app.nav.sessions">对话历史</span>
           </button>
-          <button id="side-btn-scans" onclick="selectSidebarNav('scans')" title="扫描记录" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
+          <button id="side-btn-scans" onclick="selectSidebarNav('scans')" title="扫描记录" data-i18n-title="app.nav.scans" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
             <i data-lucide="radar" class="w-4 h-4 flex-shrink-0"></i>
-            <span class="sidebar-label truncate">扫描记录</span>
+            <span class="sidebar-label truncate" data-i18n="app.nav.scans">扫描记录</span>
           </button>
-          <button id="side-btn-guide" onclick="selectSidebarNav('guide')" title="快速上手（快速接入）" class="sidebar-item sidebar-item-amber pressable tap-target w-full flex items-center justify-between px-3 py-2 text-left">
+          <button id="side-btn-guide" onclick="selectSidebarNav('guide')" title="快速上手（快速接入）" data-i18n-title="app.nav.guide_title" class="sidebar-item sidebar-item-amber pressable tap-target w-full flex items-center justify-between px-3 py-2 text-left">
             <span class="flex items-center space-x-2.5 min-w-0">
               <i data-lucide="compass" class="w-4 h-4 flex-shrink-0 text-amber-500"></i>
-              <span class="sidebar-label truncate">快速上手</span>
+              <span class="sidebar-label truncate" data-i18n="app.nav.guide">快速上手</span>
             </span>
-            <span class="sidebar-label px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 flex-shrink-0">接入</span>
+            <span class="sidebar-label px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 flex-shrink-0" data-i18n="app.nav.guide_badge">接入</span>
           </button>
-          <button id="side-btn-scenarios" onclick="selectSidebarNav('scenarios')" title="常用场景（直接复制提示词）" class="sidebar-item sidebar-item-amber pressable tap-target w-full flex items-center justify-between px-3 py-2 text-left">
+          <button id="side-btn-scenarios" onclick="selectSidebarNav('scenarios')" title="常用场景（直接复制提示词）" data-i18n-title="app.nav.scenarios_title" class="sidebar-item sidebar-item-amber pressable tap-target w-full flex items-center justify-between px-3 py-2 text-left">
             <span class="flex items-center space-x-2.5 min-w-0">
               <i data-lucide="sparkles" class="w-4 h-4 flex-shrink-0 text-amber-500"></i>
-              <span class="sidebar-label truncate">常用场景</span>
+              <span class="sidebar-label truncate" data-i18n="app.nav.scenarios">常用场景</span>
             </span>
-            <span class="sidebar-label px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 flex-shrink-0">推荐</span>
+            <span class="sidebar-label px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 flex-shrink-0" data-i18n="app.nav.scenarios_badge">推荐</span>
           </button>
         </nav>
       </div>
 
       <!-- Bottom Utility Navigation -->
       <div class="space-y-1 pt-3 border-t text-[12px]" style="border-color: var(--border-subtle);">
-        <button id="side-btn-faq" onclick="selectSidebarNav('faq')" title="常见问题" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
+        <button id="side-btn-faq" onclick="selectSidebarNav('faq')" title="常见问题" data-i18n-title="app.nav.faq" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
           <i data-lucide="help-circle" class="w-4 h-4 flex-shrink-0"></i>
-          <span class="sidebar-label truncate">常见问题</span>
+          <span class="sidebar-label truncate" data-i18n="app.nav.faq">常见问题</span>
         </button>
-        <button id="themeToggleBtn" onclick="toggleAppTheme()" title="切换主题" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
+        <button id="themeToggleBtn" onclick="toggleAppTheme()" title="切换主题" data-i18n-title="app.nav.theme_title" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
           <i data-lucide="sun" id="themeToggleIcon" class="w-4 h-4 flex-shrink-0 text-amber-500"></i>
           <span id="themeToggleText" class="sidebar-label truncate">日光柔光</span>
         </button>
-        <button id="sidebarUpdateBtn" onclick="handleSidebarUpdateClick()" title="设置、版本与检查更新" class="sidebar-item pressable tap-target w-full flex items-center justify-between px-3 py-2 text-left">
+        <button id="langToggleBtn" onclick="toggleAppLanguage()" title="切换界面语言 (中文 / English)" data-i18n-title="app.nav.language_title" class="sidebar-item pressable tap-target w-full flex items-center justify-between px-3 py-2 text-left">
+          <span class="flex items-center space-x-2.5 min-w-0">
+            <i data-lucide="languages" class="w-4 h-4 flex-shrink-0 text-sky-500"></i>
+            <span class="sidebar-label truncate" data-i18n="app.nav.language">界面语言</span>
+          </span>
+          <span id="langTogglePill" class="sidebar-label px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30 flex-shrink-0">中文</span>
+        </button>
+        <button id="sidebarUpdateBtn" onclick="handleSidebarUpdateClick()" title="设置、版本与检查更新" data-i18n-title="app.nav.settings_title" class="sidebar-item pressable tap-target w-full flex items-center justify-between px-3 py-2 text-left">
           <span class="flex items-center space-x-2.5 min-w-0">
             <i data-lucide="settings" id="sidebarUpdateIcon" class="w-4 h-4 flex-shrink-0"></i>
-            <span class="sidebar-label truncate">设置</span>
+            <span class="sidebar-label truncate" data-i18n="app.nav.settings">设置</span>
           </span>
           <span id="sidebarUpdateBadge" onclick="event.stopPropagation();if(typeof openUpdatePromptModal==='function')openUpdatePromptModal();" class="sidebar-label hidden items-center space-x-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex-shrink-0">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span id="sidebarUpdateBadgeText">发现新版</span>
+            <span id="sidebarUpdateBadgeText" data-i18n="app.nav.update_badge">发现新版</span>
           </span>
         </button>
       </div>
       <!-- Drawer Collapse/Expand Tab (图2抽屉样式) -->
-      <button id="sidebarCollapseBtn" onclick="toggleSidebarCollapse()" title="收起/展开侧边栏" class="sidebar-drawer-tab" aria-label="收起或展开侧边栏">
+      <button id="sidebarCollapseBtn" onclick="toggleSidebarCollapse()" title="收起/展开侧边栏" data-i18n-title="app.nav.collapse_title" class="sidebar-drawer-tab" aria-label="收起或展开侧边栏">
         <i data-lucide="panel-left-close" id="sidebarCollapseIcon" class="w-3.5 h-3.5"></i>
       </button>
     </aside>
@@ -1232,19 +1239,19 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="space-y-1">
             <div class="inline-flex items-center space-x-2 px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 border border-cyan-500/30 text-[11px] font-mono">
-              <span>首次启动引导</span>
+              <span data-i18n="app.onboarding.badge">首次启动引导</span>
             </div>
-            <h2 class="text-lg font-bold" style="color: var(--ink-primary);">欢迎使用 OhMySkills（纯本地运行，不上报数据）</h2>
-            <p class="text-xs" style="color: var(--ink-secondary);">还没扫描过电脑上的文件。点一下扫描，就能自动找出你装了哪些 AI 助手、有哪些技能和对话记录。</p>
+            <h2 class="text-lg font-bold" style="color: var(--ink-primary);" data-i18n="app.onboarding.title">欢迎使用 OhMySkills（纯本地运行，不上报数据）</h2>
+            <p class="text-xs" style="color: var(--ink-secondary);" data-i18n="app.onboarding.desc">还没扫描过电脑上的文件。点一下扫描，就能自动找出你装了哪些 AI 助手、有哪些技能和对话记录。</p>
           </div>
           <div class="flex flex-wrap items-center gap-2.5">
             <button onclick="runColdStartScan()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold transition flex items-center space-x-1.5 shadow-md">
               <i data-lucide="radar" class="w-4 h-4"></i>
-              <span>扫描本机技能和对话</span>
+              <span data-i18n="app.onboarding.btn_scan">扫描本机技能和对话</span>
             </button>
             <button onclick="runColdStartSync()" class="px-4 py-2 rounded-xl prism-glass-inner border text-xs font-semibold transition flex items-center space-x-1.5" style="border-color: var(--border-subtle); color: var(--ink-primary);">
               <i data-lucide="link" class="w-4 h-4 text-cyan-500"></i>
-              <span>同步技能到各 AI 助手</span>
+              <span data-i18n="app.onboarding.btn_sync">同步技能到各 AI 助手</span>
             </button>
           </div>
         </div>
@@ -1255,12 +1262,12 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="prism-glass-card p-4 flex items-center justify-between cursor-pointer" onclick="selectSidebarNav('skills')">
           <div>
-            <p class="text-xs opacity-75 uppercase tracking-wider font-semibold">本机已安装 AI 助手</p>
+            <p class="text-xs opacity-75 uppercase tracking-wider font-semibold" data-i18n="app.hud.editors_label">本机已安装 AI 助手</p>
             <div class="flex items-baseline space-x-2 mt-1">
               <span id="stat-analytics-editors" class="text-2xl font-extrabold text-sky-600 dark:text-sky-400 tabular-nums">--</span>
-              <span class="text-xs opacity-70 font-medium">个助手</span>
+              <span class="text-xs opacity-70 font-medium" data-i18n="app.hud.editors_unit">个助手</span>
             </div>
-            <p class="text-[11px] opacity-65 mt-1">点击按 AI 助手筛选技能</p>
+            <p class="text-[11px] opacity-65 mt-1" data-i18n="app.hud.editors_sub">点击按 AI 助手筛选技能</p>
           </div>
           <div class="grid grid-cols-2 gap-1.5 p-1.5 prism-glass-inner border" style="background: var(--surface-subtle); border-color: var(--border-subtle);" id="hud-editor-logos">
             <span class="w-6 h-6 flex items-center justify-center"></span>
@@ -1272,12 +1279,12 @@
 
         <div class="prism-glass-card prism-hero-emerald p-4 flex items-center justify-between">
           <div class="min-w-0">
-            <p class="text-xs opacity-75 uppercase tracking-wider font-semibold">累计使用技能</p>
+            <p class="text-xs opacity-75 uppercase tracking-wider font-semibold" data-i18n="app.hud.calls_label">累计使用技能</p>
             <div class="flex items-baseline space-x-2 mt-1">
               <span id="stat-analytics-total" class="text-2xl font-extrabold tabular-nums">--</span>
-              <span class="text-xs text-emerald-600 dark:text-emerald-400 font-medium">次调用</span>
+              <span class="text-xs text-emerald-600 dark:text-emerald-400 font-medium" data-i18n="app.hud.calls_unit">次调用</span>
             </div>
-            <p id="hud-focus-label" class="text-[11px] opacity-65 mt-1 truncate">全部 AI 助手汇总</p>
+            <p id="hud-focus-label" class="text-[11px] opacity-65 mt-1 truncate" data-i18n="app.hud.calls_sub_all">全部 AI 助手汇总</p>
           </div>
           <div class="w-11 h-11 prism-glass-inner relative overflow-hidden border border-emerald-400/35 flex items-center justify-center flex-shrink-0" style="background: rgba(16, 185, 129, 0.10);">
             <svg viewBox="0 0 80 44" class="absolute inset-x-0 bottom-0 w-[200%] h-7 meniscus-wave-track opacity-55 pointer-events-none">
@@ -1290,12 +1297,12 @@
 
         <div class="prism-glass-card p-4 flex items-center justify-between cursor-pointer" onclick="selectSidebarNav('sessions')">
           <div class="min-w-0">
-            <p class="text-xs opacity-75 uppercase tracking-wider font-semibold">已找回对话</p>
+            <p class="text-xs opacity-75 uppercase tracking-wider font-semibold" data-i18n="app.hud.sessions_label">已找回对话</p>
             <div class="flex items-baseline space-x-2 mt-1">
               <span id="stat-analytics-sessions" class="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 tabular-nums">--</span>
-              <span class="text-xs opacity-70 font-medium">段对话</span>
+              <span class="text-xs opacity-70 font-medium" data-i18n="app.hud.sessions_unit">段对话</span>
             </div>
-            <p id="hud-sessions-sub" class="text-[11px] opacity-65 mt-1 truncate">各助手历史对话汇总</p>
+            <p id="hud-sessions-sub" class="text-[11px] opacity-65 mt-1 truncate" data-i18n="app.hud.sessions_sub">各助手历史对话汇总</p>
           </div>
           <div class="w-11 h-11 prism-glass-inner border border-indigo-400/30 flex items-center justify-center flex-shrink-0" style="background: rgba(99, 102, 241, 0.10);">
             <i data-lucide="messages-square" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
@@ -1304,12 +1311,12 @@
 
         <div class="prism-glass-card prism-hero-amber p-4 flex items-center justify-between cursor-pointer" onclick="selectSidebarNav('scans')">
           <div class="min-w-0">
-            <p class="text-xs opacity-75 uppercase tracking-wider font-semibold">本机可用技能</p>
+            <p class="text-xs opacity-75 uppercase tracking-wider font-semibold" data-i18n="app.hud.skills_label">本机可用技能</p>
             <div class="flex items-baseline space-x-2 mt-1">
               <span id="stat-analytics-skills" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">--</span>
-              <span class="text-xs text-amber-600 dark:text-amber-400 font-medium">个技能</span>
+              <span class="text-xs text-amber-600 dark:text-amber-400 font-medium" data-i18n="app.hud.skills_unit">个技能</span>
             </div>
-            <p id="hud-autoscan-pill" class="text-[11px] opacity-70 mt-1 truncate">自动扫描已就绪</p>
+            <p id="hud-autoscan-pill" class="text-[11px] opacity-70 mt-1 truncate" data-i18n="app.hud.autoscan_ready">自动扫描已就绪</p>
           </div>
           <div class="w-11 h-11 prism-glass-inner relative overflow-hidden border border-amber-400/35 flex items-center justify-center flex-shrink-0" style="background: rgba(245, 158, 11, 0.10);">
             <svg viewBox="0 0 80 44" class="absolute inset-x-0 bottom-0 w-[200%] h-7 meniscus-wave-track opacity-55 pointer-events-none">
@@ -1325,22 +1332,22 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
             <div class="flex items-center space-x-2">
-              <h2 class="text-sm font-bold">本机已装 AI 助手</h2>
-              <span id="dashboardFocusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/25">全部 AI 助手</span>
+              <h2 class="text-sm font-bold" data-i18n="app.dash.matrix_title">本机已装 AI 助手</h2>
+              <span id="dashboardFocusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/25" data-i18n="app.dash.matrix_all_badge">全部 AI 助手</span>
             </div>
-            <p class="text-xs opacity-65 mt-0.5">按电脑里装好的 AI 助手分类展示，点一下卡片就能看它常用的技能和最近对话</p>
+            <p class="text-xs opacity-65 mt-0.5" data-i18n="app.dash.matrix_desc">按电脑里装好的 AI 助手分类展示，点一下卡片就能看它常用的技能和最近对话</p>
           </div>
           <div class="flex items-center flex-wrap gap-2 flex-shrink-0">
             <button id="dashboardFocusResetBtn" type="button" onclick="AnalyticsEngine.setDashboardFocusEditor('all')" class="hidden pressable px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-amber-500/35 bg-amber-500/10 text-amber-600 dark:text-amber-300 hover:bg-amber-500/20 transition flex items-center space-x-1">
               <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
-              <span>查看全部助手</span>
+              <span data-i18n="app.dash.btn_view_all">查看全部助手</span>
             </button>
-            <button type="button" onclick="triggerSidebarScan(this)" class="pressable px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition flex items-center space-x-1 hover:border-emerald-500/45" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" title="立即刷新本地技能与会话索引">
+            <button type="button" onclick="triggerSidebarScan(this)" class="pressable px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition flex items-center space-x-1 hover:border-emerald-500/45" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" title="立即刷新本地技能与会话索引" data-i18n-title="app.dash.btn_scan_now_title">
               <i data-lucide="radar" class="w-3.5 h-3.5 text-emerald-500"></i>
-              <span>立即扫描</span>
+              <span data-i18n="app.dash.btn_scan_now">立即扫描</span>
             </button>
             <button type="button" onclick="AnalyticsEngine.jumpDashboardToSkills()" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center space-x-1">
-              <span>在技能库查看</span>
+              <span data-i18n="app.dash.btn_open_skills">在技能库查看</span>
               <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -1355,11 +1362,11 @@
         <section class="lg:col-span-7 prism-glass-card p-5 space-y-3.5">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-bold">高频调用技能排行</h2>
-              <p id="dashboard-top-skills-subtitle" class="text-xs opacity-65 mt-0.5">按全部 AI 助手跨端实际调用频次降序排列，点击可查看详情</p>
+              <h2 class="text-sm font-bold" data-i18n="app.dash.top_skills_title">高频调用技能排行</h2>
+              <p id="dashboard-top-skills-subtitle" class="text-xs opacity-65 mt-0.5" data-i18n="app.dash.top_skills_sub">按全部 AI 助手跨端实际调用频次降序排列，点击可查看详情</p>
             </div>
             <button type="button" onclick="AnalyticsEngine.jumpDashboardToSkills()" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center space-x-1 flex-shrink-0">
-              <span>全部技能</span>
+              <span data-i18n="app.dash.btn_all_skills">全部技能</span>
               <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -1371,11 +1378,11 @@
         <section class="lg:col-span-5 prism-glass-card p-5 space-y-3.5">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h2 class="text-sm font-bold">最近会话活动</h2>
-              <p id="dashboard-recent-sessions-subtitle" class="text-xs opacity-65 mt-0.5">最近活跃的 AI 助手对话记录</p>
+              <h2 class="text-sm font-bold" data-i18n="app.dash.recent_sessions_title">最近会话活动</h2>
+              <p id="dashboard-recent-sessions-subtitle" class="text-xs opacity-65 mt-0.5" data-i18n="app.dash.recent_sessions_sub">最近活跃的 AI 助手对话记录</p>
             </div>
             <button type="button" onclick="AnalyticsEngine.jumpDashboardToSessions()" class="text-xs font-semibold text-purple-600 dark:text-purple-400 hover:underline flex items-center space-x-1 flex-shrink-0">
-              <span>全部会话</span>
+              <span data-i18n="app.dash.btn_all_sessions">全部会话</span>
               <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -1396,19 +1403,19 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b pb-3 gap-2.5" style="border-color: var(--border-subtle);">
           <div class="min-w-0">
             <div class="flex items-center flex-wrap gap-2">
-              <h2 class="text-base sm:text-lg font-bold" style="color: var(--ink-primary);">快速上手：多助手快速接入指南</h2>
-              <span id="guide-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40">快速接入</span>
+              <h2 class="text-base sm:text-lg font-bold" style="color: var(--ink-primary);" data-i18n="app.guide.title">快速上手：多助手快速接入指南</h2>
+              <span id="guide-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40" data-i18n="app.guide.badge">快速接入</span>
             </div>
-            <p class="text-xs mt-0.5" style="color: var(--ink-secondary);">复制通用引导词发给 AI 助手就能直接开始；也可以去左侧「常用场景」里挑一段话直接用。</p>
+            <p class="text-xs mt-0.5" style="color: var(--ink-secondary);" data-i18n="app.guide.desc">复制通用引导词发给 AI 助手就能直接开始；也可以去左侧「常用场景」里挑一段话直接用。</p>
           </div>
           <div class="flex items-center gap-2 flex-shrink-0">
             <button onclick="selectSidebarNav('scenarios')" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-amber-500/40 bg-amber-500/12 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition flex items-center space-x-1">
               <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-              <span>常用场景</span>
+              <span data-i18n="app.guide.btn_scenarios">常用场景</span>
             </button>
-            <button onclick="switchMainTab('faq')" class="px-3 py-1.5 text-xs font-medium rounded-lg border transition hover:border-sky-500/40" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">常见问题</button>
+            <button onclick="switchMainTab('faq')" class="px-3 py-1.5 text-xs font-medium rounded-lg border transition hover:border-sky-500/40" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" data-i18n="app.guide.btn_faq">常见问题</button>
             <button onclick="switchMainTab('skills')" class="pressable px-3.5 py-1.5 text-xs font-bold rounded-lg bg-brand-600 hover:bg-brand-500 text-white transition flex items-center space-x-1 shadow-sm">
-              <span>进入技能库</span>
+              <span data-i18n="app.guide.btn_enter_skills">进入技能库</span>
               <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -1419,41 +1426,41 @@
           <div class="flex items-center justify-between gap-2">
             <div class="font-bold text-xs flex items-center space-x-1.5" style="color: var(--ink-primary);">
               <i data-lucide="compass" class="w-3.5 h-3.5 text-amber-500"></i>
-              <span>能帮你做什么</span>
+              <span data-i18n="app.guide.purpose_title">能帮你做什么</span>
             </div>
-            <span class="text-[11px]" style="color: var(--ink-secondary);">纯本地免费 · 不上传任何记录</span>
+            <span class="text-[11px]" style="color: var(--ink-secondary);" data-i18n="app.guide.purpose_badge">纯本地免费 · 不上传任何记录</span>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 text-xs">
             <div class="p-2.5 rounded-lg border flex items-start space-x-2" style="background: var(--surface-input); border-color: var(--border-subtle);">
               <i data-lucide="layers" class="w-3.5 h-3.5 text-emerald-500 flex-shrink-0 mt-0.5"></i>
-              <div><span class="font-semibold" style="color: var(--ink-primary);">技能一处存好</span><p class="text-[11px] mt-0.5" style="color: var(--ink-secondary);">把技能收在一起整理，不用每个项目重新配置一遍。</p></div>
+              <div><span class="font-semibold" style="color: var(--ink-primary);" data-i18n="app.guide.feat1_title">技能一处存好</span><p class="text-[11px] mt-0.5" style="color: var(--ink-secondary);" data-i18n="app.guide.feat1_desc">把技能收在一起整理，不用每个项目重新配置一遍。</p></div>
             </div>
             <div class="p-2.5 rounded-lg border flex items-start space-x-2" style="background: var(--surface-input); border-color: var(--border-subtle);">
               <i data-lucide="cpu" class="w-3.5 h-3.5 text-sky-500 flex-shrink-0 mt-0.5"></i>
-              <div><span class="font-semibold" style="color: var(--ink-primary);">同步到所有 AI 助手</span><p class="text-[11px] mt-0.5" style="color: var(--ink-secondary);">自动找到 Antigravity、Claude、Codex、Cursor、Qoder 等目录。</p></div>
+              <div><span class="font-semibold" style="color: var(--ink-primary);" data-i18n="app.guide.feat2_title">同步到所有 AI 助手</span><p class="text-[11px] mt-0.5" style="color: var(--ink-secondary);" data-i18n="app.guide.feat2_desc">自动找到 Antigravity、Claude、Codex、Cursor、Qoder 等目录。</p></div>
             </div>
             <div class="p-2.5 rounded-lg border flex items-start space-x-2" style="background: var(--surface-input); border-color: var(--border-subtle);">
               <i data-lucide="history" class="w-3.5 h-3.5 text-indigo-500 flex-shrink-0 mt-0.5"></i>
-              <div><span class="font-semibold" style="color: var(--ink-primary);">历史对话不再丢</span><p class="text-[11px] mt-0.5" style="color: var(--ink-secondary);">把各助手的聊天记录和好用的提示词集中保存，随时搜出来用。</p></div>
+              <div><span class="font-semibold" style="color: var(--ink-primary);" data-i18n="app.guide.feat3_title">历史对话不再丢</span><p class="text-[11px] mt-0.5" style="color: var(--ink-secondary);" data-i18n="app.guide.feat3_desc">把各助手的聊天记录和好用的提示词集中保存，随时搜出来用。</p></div>
             </div>
             <div class="p-2.5 rounded-lg border flex items-start space-x-2" style="background: var(--surface-input); border-color: var(--border-subtle);">
               <i data-lucide="download" class="w-3.5 h-3.5 text-purple-500 flex-shrink-0 mt-0.5"></i>
-              <div><span class="font-semibold" style="color: var(--ink-primary);">缺技能直接去平台找</span><p class="text-[11px] mt-0.5" style="color: var(--ink-secondary);">本机找不到时，让 AI 去公开技能平台搜、检查安全再装到本地。</p></div>
+              <div><span class="font-semibold" style="color: var(--ink-primary);" data-i18n="app.guide.feat4_title">缺技能直接去平台找</span><p class="text-[11px] mt-0.5" style="color: var(--ink-secondary);" data-i18n="app.guide.feat4_desc">本机找不到时，让 AI 去公开技能平台搜、检查安全再装到本地。</p></div>
             </div>
             <div class="p-2.5 rounded-lg border flex items-start space-x-2" style="background: var(--surface-input); border-color: var(--border-subtle);">
               <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-500 flex-shrink-0 mt-0.5"></i>
-              <div><span class="font-semibold" style="color: var(--ink-primary);">纯本地运行更安全</span><p class="text-[11px] mt-0.5" style="color: var(--ink-secondary);">不用注册登录，扫描和记录都在自己电脑里，不上报任何数据。</p></div>
+              <div><span class="font-semibold" style="color: var(--ink-primary);" data-i18n="app.guide.feat5_title">纯本地运行更安全</span><p class="text-[11px] mt-0.5" style="color: var(--ink-secondary);" data-i18n="app.guide.feat5_desc">不用注册登录，扫描和记录都在自己电脑里，不上报任何数据。</p></div>
             </div>
             <button type="button" onclick="openRegistriesModal()" class="p-2.5 rounded-lg border border-emerald-500/35 hover:border-emerald-500 transition flex items-center justify-between gap-2 text-left group" style="background: var(--surface-input);">
               <div class="min-w-0">
                 <div class="flex items-center space-x-1.5 text-emerald-600 dark:text-emerald-400 font-semibold text-xs">
                   <i data-lucide="globe" class="w-3.5 h-3.5 flex-shrink-0"></i>
-                  <span>附加技能平台入口</span>
+                  <span data-i18n="app.guide.hubs_title">附加技能平台入口</span>
                 </div>
                 <p class="text-[11px] truncate mt-0.5" style="color: var(--ink-secondary);">skills.sh · cursor.directory · Smithery</p>
               </div>
               <span class="text-[11px] font-mono text-emerald-600 dark:text-emerald-300 group-hover:translate-x-0.5 transition flex-shrink-0 flex items-center space-x-1">
-                <span>去看看</span>
+                <span data-i18n="app.guide.hubs_cta">去看看</span>
                 <i data-lucide="arrow-right" class="w-3 h-3"></i>
               </span>
             </button>
@@ -1466,28 +1473,28 @@
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div class="flex items-center space-x-1.5 font-mono text-amber-600 dark:text-amber-300 font-bold">
                 <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
-                <span>发给 AI 助手的通用引导词</span>
+                <span data-i18n="app.guide.prompt_title">发给 AI 助手的通用引导词</span>
               </div>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35">复制一次 · 各助手通用</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35" data-i18n="app.guide.prompt_badge">复制一次 · 各助手通用</span>
             </div>
 
             <div id="guidePromptBox" class="p-3.5 rounded-lg border font-mono text-xs select-text leading-relaxed whitespace-pre-wrap" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);"></div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
               <div class="flex items-center space-x-2 text-[11px] font-mono" style="color: var(--ink-secondary);">
-                <span class="text-amber-600 dark:text-amber-300 font-semibold">1. 复制这段话</span>
+                <span class="text-amber-600 dark:text-amber-300 font-semibold" data-i18n="app.guide.step1">1. 复制这段话</span>
                 <span>→</span>
-                <span class="text-sky-600 dark:text-sky-400 font-semibold">2. 粘贴给任意 AI 助手</span>
+                <span class="text-sky-600 dark:text-sky-400 font-semibold" data-i18n="app.guide.step2">2. 粘贴给任意 AI 助手</span>
                 <span>→</span>
-                <span class="text-emerald-600 dark:text-emerald-400 font-semibold">3. 自动检查并开始干活</span>
+                <span class="text-emerald-600 dark:text-emerald-400 font-semibold" data-i18n="app.guide.step3">3. 自动检查并开始干活</span>
               </div>
               <div class="flex items-center space-x-2">
                 <button onclick="copyGuidePrompt()" class="pressable px-3.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs transition flex items-center space-x-1.5 shadow-sm">
                   <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                  <span>复制这段话</span>
+                  <span data-i18n="app.guide.btn_copy">复制这段话</span>
                 </button>
                 <button onclick="copyGuidePromptAndGo()" class="px-3 py-1.5 rounded-lg border font-semibold text-xs transition flex items-center space-x-1 hover:border-emerald-500/40" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">
-                  <span>复制并看技能库</span>
+                  <span data-i18n="app.guide.btn_copy_go">复制并看技能库</span>
                   <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-emerald-500"></i>
                 </button>
               </div>
@@ -1507,20 +1514,20 @@
             <div class="flex items-center flex-wrap gap-2">
               <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40 flex items-center space-x-1">
                 <i data-lucide="sparkles" class="w-3 h-3"></i>
-                <span>常用场景</span>
+                <span data-i18n="app.scenarios.badge">常用场景</span>
               </span>
-              <h2 class="text-base sm:text-lg font-bold" style="color: var(--ink-primary);">挑一个场景直接复制，发给 AI 助手就能用</h2>
+              <h2 class="text-base sm:text-lg font-bold" style="color: var(--ink-primary);" data-i18n="app.scenarios.title">挑一个场景直接复制，发给 AI 助手就能用</h2>
               <span id="guideScenesCountBadge" class="px-2 py-0.5 rounded-full text-[10px] font-mono border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">共 22 条</span>
             </div>
-            <p class="text-xs mt-0.5" style="color: var(--ink-secondary);">覆盖多助手同步、找回历史对话、技能平台找技能、写代码查错与日常办公高频提示词。</p>
+            <p class="text-xs mt-0.5" style="color: var(--ink-secondary);" data-i18n="app.scenarios.desc">覆盖多助手同步、找回历史对话、技能平台找技能、写代码查错与日常办公高频提示词。</p>
           </div>
           <div class="flex items-center gap-2 flex-shrink-0">
             <button onclick="selectSidebarNav('guide')" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-amber-500/40 bg-amber-500/12 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition flex items-center space-x-1">
               <i data-lucide="compass" class="w-3.5 h-3.5"></i>
-              <span>快速接入</span>
+              <span data-i18n="app.scenarios.btn_guide">快速接入</span>
             </button>
             <button onclick="switchMainTab('skills')" class="pressable px-3.5 py-1.5 text-xs font-bold rounded-lg bg-brand-600 hover:bg-brand-500 text-white transition flex items-center space-x-1 shadow-sm">
-              <span>进入技能库</span>
+              <span data-i18n="app.guide.btn_enter_skills">进入技能库</span>
               <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -1539,13 +1546,13 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-              <label class="flex items-center space-x-1.5 text-[11px] cursor-pointer select-none px-2.5 py-1 rounded-lg border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);" title="开启后会在复制的提示词前自动加上「先查本机技能，没有再去平台下载」">
+              <label class="flex items-center space-x-1.5 text-[11px] cursor-pointer select-none px-2.5 py-1 rounded-lg border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);" title="开启后会在复制的提示词前自动加上「先查本机技能，没有再去平台下载」" data-i18n-title="app.scenarios.prefix_title">
                 <input id="guideScenePrefixToggle" type="checkbox" checked onchange="toggleGuideScenePrefix(this.checked)" class="rounded border-slate-400 text-emerald-600 focus:ring-emerald-500/40">
-                <span>自动附带「优先用本机技能，没有再去平台找」</span>
+                <span data-i18n="app.scenarios.prefix_label">自动附带「优先用本机技能，没有再去平台找」</span>
               </label>
               <div class="relative">
                 <i data-lucide="search" class="w-3.5 h-3.5 opacity-50 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                <input id="guideSceneSearchInput" type="text" oninput="filterGuideScenes(this.value)" placeholder="搜场景关键词..." class="pl-8 pr-3 py-1 rounded-lg border text-xs w-44 focus:outline-none focus:ring-2 focus:ring-amber-500/40" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">
+                <input id="guideSceneSearchInput" type="text" oninput="filterGuideScenes(this.value)" placeholder="搜场景关键词..." data-i18n-placeholder="app.scenarios.search_placeholder" class="pl-8 pr-3 py-1 rounded-lg border text-xs w-44 focus:outline-none focus:ring-2 focus:ring-amber-500/40" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">
               </div>
             </div>
           </div>
@@ -1568,9 +1575,9 @@
           <div class="flex flex-col lg:flex-row lg:items-center gap-2.5">
             <div class="relative flex-1 min-w-0">
               <i data-lucide="search" class="w-4 h-4 opacity-50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-              <input type="text" id="skillSearchInput" oninput="handleSkillSearch(this.value)" placeholder="搜索技能名称、触发词、描述、提示词或 AI 助手..." class="w-full prism-glass-inner rounded-xl pl-10 pr-20 py-2 text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border border-white/20 dark:border-slate-700/70" style="background: var(--surface-subtle); color: var(--ink-primary);">
+              <input type="text" id="skillSearchInput" oninput="handleSkillSearch(this.value)" placeholder="搜索技能名称、触发词、描述、提示词或 AI 助手..." data-i18n-placeholder="app.skills.search_placeholder" class="w-full prism-glass-inner rounded-xl pl-10 pr-20 py-2 text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border border-white/20 dark:border-slate-700/70" style="background: var(--surface-subtle); color: var(--ink-primary);">
               <div class="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center space-x-1.5">
-                <button id="skillSearchClearBtn" onclick="clearSkillSearch()" title="清空搜索" class="hidden p-1 rounded-md opacity-60 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition">
+                <button id="skillSearchClearBtn" onclick="clearSkillSearch()" title="清空搜索" data-i18n-title="app.skills.clear_search" class="hidden p-1 rounded-md opacity-60 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition">
                   <i data-lucide="x" class="w-3.5 h-3.5"></i>
                 </button>
                 <span class="px-1.5 py-0.5 rounded text-[10px] font-mono opacity-55 border" style="border-color: var(--border-subtle);">⌘K</span>
@@ -1579,20 +1586,20 @@
 
             <div class="flex items-center flex-wrap gap-2 flex-shrink-0">
               <select id="skillSortSelect" onchange="handleSkillSort(this.value)" class="prism-glass-inner rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border border-white/20 dark:border-slate-700/70" style="background: var(--surface-subtle); color: var(--ink-primary);">
-                <option value="calls_desc">调用次数降序</option>
-                <option value="last_used">最近使用时间</option>
-                <option value="name_asc">技能名称 (A-Z)</option>
+                <option value="calls_desc" data-i18n="app.skills.sort_calls">调用次数降序</option>
+                <option value="last_used" data-i18n="app.skills.sort_recent">最近使用时间</option>
+                <option value="name_asc" data-i18n="app.skills.sort_name">技能名称 (A-Z)</option>
               </select>
 
-              <button id="customScanDirsBtn" onclick="openScanRulesSettingsFromSkills()" title="管理技能扫描目录与配置规则" class="prism-glass-inner px-3 py-2 rounded-xl text-xs font-medium border border-white/20 dark:border-slate-700/70 hover:border-emerald-500/40 transition flex items-center space-x-1.5" style="background: var(--surface-subtle); color: var(--ink-primary);">
+              <button id="customScanDirsBtn" onclick="openScanRulesSettingsFromSkills()" title="管理技能扫描目录与配置规则" data-i18n-title="app.skills.btn_scan_dirs_title" class="prism-glass-inner px-3 py-2 rounded-xl text-xs font-medium border border-white/20 dark:border-slate-700/70 hover:border-emerald-500/40 transition flex items-center space-x-1.5" style="background: var(--surface-subtle); color: var(--ink-primary);">
                 <i data-lucide="folder-cog" class="w-3.5 h-3.5 text-emerald-500"></i>
-                <span>扫描目录</span>
+                <span data-i18n="app.skills.btn_scan_dirs">扫描目录</span>
                 <span id="customScanDirsBadge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">0</span>
               </button>
 
               <button id="skillFilterResetBtn" onclick="resetSkillFilters()" class="hidden px-2.5 py-2 rounded-xl text-xs font-medium border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300 hover:bg-amber-500/20 transition flex items-center space-x-1">
                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                <span>重置</span>
+                <span data-i18n="app.skills.btn_reset">重置</span>
               </button>
             </div>
           </div>
@@ -1604,29 +1611,29 @@
             <span class="hidden sm:inline-block h-4 w-px mx-0.5 opacity-25 flex-shrink-0" style="background: var(--ink-secondary);"></span>
 
             <div class="flex items-center flex-wrap gap-1 flex-shrink-0" id="skillTypeFilterGroup">
-              <span class="text-[11px] opacity-65 font-mono mr-0.5 whitespace-nowrap">来源:</span>
-              <button onclick="setSkillTypeFilter('all')" data-type="all" class="type-filter-btn active px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition text-xs whitespace-nowrap">全部</button>
+              <span class="text-[11px] opacity-65 font-mono mr-0.5 whitespace-nowrap" data-i18n="app.skills.source_label">来源:</span>
+              <button onclick="setSkillTypeFilter('all')" data-type="all" class="type-filter-btn active px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition text-xs whitespace-nowrap" data-i18n="app.skills.source_all">全部</button>
               <button onclick="setSkillTypeFilter('builtin')" data-type="builtin" class="type-filter-btn px-2.5 py-1 rounded-lg font-medium bg-dark-950 text-purple-300 hover:text-white border border-dark-800 transition flex items-center space-x-1 text-xs whitespace-nowrap">
                 <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
-                <span>官方内置</span>
+                <span data-i18n="app.skills.source_builtin">官方内置</span>
               </button>
               <button onclick="setSkillTypeFilter('custom')" data-type="custom" class="type-filter-btn px-2.5 py-1 rounded-lg font-medium bg-dark-950 text-emerald-300 hover:text-white border border-dark-800 transition flex items-center space-x-1 text-xs whitespace-nowrap">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                <span>自定义技能</span>
+                <span data-i18n="app.skills.source_custom">自定义技能</span>
               </button>
             </div>
           </div>
 
           <!-- Row 2b: Domain Filter (Full Wrap, No Truncation) -->
           <div class="pt-2 border-t flex items-center flex-wrap gap-1.5 text-xs" style="border-color: var(--border-subtle);" id="domainFilterTabs">
-            <span class="text-[11px] opacity-65 font-mono mr-0.5 whitespace-nowrap flex-shrink-0">领域:</span>
-            <button onclick="setDomainFilter('all')" data-domain="all" class="domain-tab-btn active px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition whitespace-nowrap">全部领域</button>
-            <button onclick="setDomainFilter('governance')" data-domain="governance" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap">治理与开发底座</button>
-            <button onclick="setDomainFilter('dingtalk')" data-domain="dingtalk" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap">钉钉企业协同</button>
-            <button onclick="setDomainFilter('gstack')" data-domain="gstack" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap">研发质量工作流</button>
-            <button onclick="setDomainFilter('platform')" data-domain="platform" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap">企业平台与服务</button>
-            <button onclick="setDomainFilter('hardware')" data-domain="hardware" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap">AI与设备外设</button>
-            <button onclick="setDomainFilter('efficiency')" data-domain="efficiency" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap">办公效能与图表</button>
+            <span class="text-[11px] opacity-65 font-mono mr-0.5 whitespace-nowrap flex-shrink-0" data-i18n="app.skills.domain_label">领域:</span>
+            <button onclick="setDomainFilter('all')" data-domain="all" class="domain-tab-btn active px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition whitespace-nowrap" data-i18n="app.skills.domain_all">全部领域</button>
+            <button onclick="setDomainFilter('governance')" data-domain="governance" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap" data-i18n="app.skills.domain_governance">治理与开发底座</button>
+            <button onclick="setDomainFilter('dingtalk')" data-domain="dingtalk" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap" data-i18n="app.skills.domain_dingtalk">钉钉企业协同</button>
+            <button onclick="setDomainFilter('gstack')" data-domain="gstack" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap" data-i18n="app.skills.domain_gstack">研发质量工作流</button>
+            <button onclick="setDomainFilter('platform')" data-domain="platform" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap" data-i18n="app.skills.domain_platform">企业平台与服务</button>
+            <button onclick="setDomainFilter('hardware')" data-domain="hardware" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap" data-i18n="app.skills.domain_hardware">AI与设备外设</button>
+            <button onclick="setDomainFilter('efficiency')" data-domain="efficiency" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap" data-i18n="app.skills.domain_efficiency">办公效能与图表</button>
           </div>
 
           <!-- Compact Selected AI Assistant Status Strip (shown when a specific assistant is selected) -->
@@ -1637,9 +1644,9 @@
             <div class="flex items-center space-x-2">
               <div class="text-[11px] text-cyan-600 dark:text-cyan-300/90 font-mono flex items-center space-x-1 px-2 py-1 rounded-lg border border-cyan-500/25 bg-cyan-500/10">
                 <i data-lucide="languages" class="w-3.5 h-3.5 text-cyan-500 dark:text-cyan-400"></i>
-                <span>双语对照</span>
+                <span data-i18n="app.skills.bilingual_badge">双语对照</span>
               </div>
-              <span id="filtered-skills-count" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">共 0 项</span>
+              <span id="filtered-skills-count" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25" data-i18n="app.skills.count_zero">共 0 项</span>
             </div>
             <div id="skillsCatalogPagination" class="flex items-center justify-end"></div>
           </div>
@@ -1666,14 +1673,14 @@
             <div class="relative flex-1 min-w-0 flex items-center gap-2">
               <div class="relative flex-1 min-w-0">
                 <i data-lucide="search" class="w-4 h-4 opacity-50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                <input type="text" id="sessionPromptSearchInput" oninput="handleSessionPromptSearch(this.value)" placeholder="检索提示词、AI 回复内容、技能名称或会话 ID..." class="w-full prism-glass-inner rounded-xl pl-10 pr-8 py-2 text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
-                <button id="sessionSearchClearBtn" onclick="clearSessionSearch()" class="hidden absolute inset-y-0 right-0 pr-2.5 flex items-center opacity-60 hover:opacity-100 transition" title="清空搜索内容">
+                <input type="text" id="sessionPromptSearchInput" oninput="handleSessionPromptSearch(this.value)" placeholder="检索提示词、AI 回复内容、技能名称或会话 ID..." data-i18n-placeholder="app.sessions.search_placeholder" class="w-full prism-glass-inner rounded-xl pl-10 pr-8 py-2 text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
+                <button id="sessionSearchClearBtn" onclick="clearSessionSearch()" class="hidden absolute inset-y-0 right-0 pr-2.5 flex items-center opacity-60 hover:opacity-100 transition" title="清空搜索内容" data-i18n-title="app.skills.clear_search">
                   <i data-lucide="x" class="w-3.5 h-3.5"></i>
                 </button>
               </div>
-              <button id="sessionHasRespToggleBtn" onclick="AnalyticsEngine.toggleHasResponseFilter()" class="flex-shrink-0 px-3 py-2 rounded-xl border text-xs font-mono transition flex items-center space-x-1.5" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);" title="只查看包含 AI 助手回复记录的会话">
+              <button id="sessionHasRespToggleBtn" onclick="AnalyticsEngine.toggleHasResponseFilter()" class="flex-shrink-0 px-3 py-2 rounded-xl border text-xs font-mono transition flex items-center space-x-1.5" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);" title="只查看包含 AI 助手回复记录的会话" data-i18n-title="app.sessions.has_resp_title">
                 <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
-                <span class="hidden md:inline">含AI回复</span>
+                <span class="hidden md:inline" data-i18n="app.sessions.has_resp_btn">含AI回复</span>
               </button>
             </div>
 
@@ -1681,14 +1688,14 @@
               <!-- Multi-Dimension Session Sort Selector (Replaces redundant Tree/Cards Tabs) -->
               <div class="flex items-center space-x-1.5 px-2.5 py-1 rounded-xl border text-xs flex-shrink-0" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
                 <i data-lucide="arrow-up-down" class="w-3.5 h-3.5 text-brand-500"></i>
-                <span class="text-[11px] font-medium opacity-75">排序:</span>
+                <span class="text-[11px] font-medium opacity-75" data-i18n="app.sessions.sort_label">排序:</span>
                 <select id="sessionSortSelect" onchange="AnalyticsEngine.setSessionSortBy(this.value)" class="text-xs font-semibold bg-transparent focus:outline-none cursor-pointer" style="color: var(--ink-primary);">
-                  <option value="time_desc">最新时间优先</option>
-                  <option value="time_asc">最早时间优先</option>
-                  <option value="turns_desc">对话轮次最多</option>
-                  <option value="skills_desc">关联技能最多</option>
-                  <option value="prompt_len_desc">提问内容最长</option>
-                  <option value="response_len_desc">AI 回复最详尽</option>
+                  <option value="time_desc" data-i18n="app.sessions.sort_time_desc">最新时间优先</option>
+                  <option value="time_asc" data-i18n="app.sessions.sort_time_asc">最早时间优先</option>
+                  <option value="turns_desc" data-i18n="app.sessions.sort_turns_desc">对话轮次最多</option>
+                  <option value="skills_desc" data-i18n="app.sessions.sort_skills_desc">关联技能最多</option>
+                  <option value="prompt_len_desc" data-i18n="app.sessions.sort_prompt_len">提问内容最长</option>
+                  <option value="response_len_desc" data-i18n="app.sessions.sort_resp_len">AI 回复最详尽</option>
                 </select>
               </div>
             </div>
@@ -1700,10 +1707,10 @@
             <div id="sessionEditorFilterBar" class="relative flex-shrink-0"></div>
 
             <div class="flex items-center space-x-1.5 flex-shrink-0">
-              <span class="text-[11px] font-mono opacity-65">关联状态:</span>
+              <span class="text-[11px] font-mono opacity-65" data-i18n="app.sessions.assoc_label">关联状态:</span>
               <div class="inline-flex rounded-lg p-1 border text-xs" style="background: var(--surface-subtle); border-color: var(--border-subtle);" id="sessionAssocFilterGroup">
-                <button onclick="AnalyticsEngine.setSessionAssocFilter('all')" data-assoc="all" class="session-assoc-btn active px-2.5 py-0.5 rounded-md font-bold bg-brand-600 text-white transition text-xs">全部</button>
-                <button onclick="AnalyticsEngine.setSessionAssocFilter('associated')" data-assoc="associated" class="session-assoc-btn px-2.5 py-0.5 rounded-md transition text-xs">仅有关联技能</button>
+                <button onclick="AnalyticsEngine.setSessionAssocFilter('all')" data-assoc="all" class="session-assoc-btn active px-2.5 py-0.5 rounded-md font-bold bg-brand-600 text-white transition text-xs" data-i18n="app.sessions.assoc_all">全部</button>
+                <button onclick="AnalyticsEngine.setSessionAssocFilter('associated')" data-assoc="associated" class="session-assoc-btn px-2.5 py-0.5 rounded-md transition text-xs" data-i18n="app.sessions.assoc_only">仅有关联技能</button>
               </div>
             </div>
 
@@ -1712,7 +1719,7 @@
 
           <!-- Row 3: Dedicated Independent Pagination Row -->
           <div class="pt-2.5 border-t flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border-subtle);">
-            <span id="sessions-match-count" class="text-xs font-mono font-medium px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 flex-shrink-0">共匹配 0 条记录</span>
+            <span id="sessions-match-count" class="text-xs font-mono font-medium px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25 flex-shrink-0" data-i18n="app.sessions.match_zero">共匹配 0 条记录</span>
             <div id="sessionsPagination" class="flex items-center justify-end"></div>
           </div>
         </div>
@@ -1744,19 +1751,19 @@
           <div class="inline-flex items-center p-1 rounded-xl border space-x-1" role="tablist" aria-label="扫描记录与设置" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
             <button type="button" role="tab" aria-selected="true" id="scanSubTabHistoryBtn" onclick="switchScanSubTab('history')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-600 text-white shadow-sm transition flex items-center space-x-1.5">
               <i data-lucide="history" class="w-3.5 h-3.5"></i>
-              <span>记录</span>
+              <span data-i18n="app.scans.tab_history">记录</span>
             </button>
             <button type="button" role="tab" aria-selected="false" id="scanSubTabRulesBtn" onclick="switchScanSubTab('rules')" class="px-3.5 py-1.5 rounded-lg text-xs font-medium opacity-75 hover:opacity-100 transition flex items-center space-x-1.5" style="color: var(--ink-primary);">
               <i data-lucide="settings-2" class="w-3.5 h-3.5 text-emerald-500"></i>
-              <span>设置</span>
+              <span data-i18n="app.scans.tab_rules">设置</span>
             </button>
           </div>
-          <span id="autoScanStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">自动扫描已启用</span>
+          <span id="autoScanStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30" data-i18n="app.scans.autoscan_enabled">自动扫描已启用</span>
         </div>
         <div class="flex items-center gap-2 flex-shrink-0">
           <button id="scanNowFromHistoryBtn" onclick="triggerScanFromHistoryTab(this)" class="pressable px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold transition flex items-center space-x-1.5 shadow-sm">
             <i data-lucide="radar" class="w-3.5 h-3.5"></i>
-            <span>立即执行扫描</span>
+            <span data-i18n="app.scans.btn_scan_now">立即执行扫描</span>
           </button>
         </div>
       </section>
@@ -1767,29 +1774,29 @@
         <section class="prism-glass-card oms-sticky-toolbar rounded-2xl p-3.5 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex flex-wrap items-center gap-2 text-xs">
-              <span class="font-semibold mr-1" style="color: var(--ink-secondary);">触发来源:</span>
+              <span class="font-semibold mr-1" style="color: var(--ink-secondary);" data-i18n="app.scans.filter_trigger">触发来源:</span>
               <select id="scanTriggerFilter" onchange="window._scansPage=1;renderScanHistoryView()" class="text-xs rounded-lg px-2.5 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);">
-                <option value="all">全部来源</option>
-                <option value="manual">手动扫描</option>
-                <option value="startup">启动自动</option>
-                <option value="scheduled">定时自动</option>
-                <option value="cli">CLI / 后台服务</option>
+                <option value="all" data-i18n="app.scans.trigger_all">全部来源</option>
+                <option value="manual" data-i18n="app.scans.trigger_manual">手动扫描</option>
+                <option value="startup" data-i18n="app.scans.trigger_startup">启动自动</option>
+                <option value="scheduled" data-i18n="app.scans.trigger_scheduled">定时自动</option>
+                <option value="cli" data-i18n="app.scans.trigger_cli">CLI / 后台服务</option>
               </select>
-              <span class="font-semibold ml-2 mr-1" style="color: var(--ink-secondary);">状态:</span>
+              <span class="font-semibold ml-2 mr-1" style="color: var(--ink-secondary);" data-i18n="app.scans.filter_status">状态:</span>
               <select id="scanStatusFilter" onchange="window._scansPage=1;renderScanHistoryView()" class="text-xs rounded-lg px-2.5 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);">
-                <option value="all">全部状态</option>
-                <option value="success">成功</option>
-                <option value="partial">部分警告</option>
-                <option value="failed">失败</option>
+                <option value="all" data-i18n="app.scans.status_all">全部状态</option>
+                <option value="success" data-i18n="app.scans.status_success">成功</option>
+                <option value="partial" data-i18n="app.scans.status_partial">部分警告</option>
+                <option value="failed" data-i18n="app.scans.status_failed">失败</option>
               </select>
             </div>
             <button id="clearScanHistoryBtn" onclick="clearAllScanHistory()" class="pressable px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition flex items-center space-x-1.5 hover:border-rose-500/40 hover:text-rose-500" style="border-color: var(--border-subtle); color: var(--ink-secondary);">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-              <span>清空记录</span>
+              <span data-i18n="app.scans.btn_clear">清空记录</span>
             </button>
           </div>
           <div class="pt-2.5 border-t flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border-subtle);">
-            <div id="scanHistoryCountLabel" class="text-xs font-mono px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-300 border border-sky-500/25">共 0 条记录</div>
+            <div id="scanHistoryCountLabel" class="text-xs font-mono px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-300 border border-sky-500/25" data-i18n="app.scans.count_zero">共 0 条记录</div>
             <div id="scansPagination" class="flex items-center justify-end"></div>
           </div>
         </section>
@@ -1805,31 +1812,31 @@
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
             <label class="flex items-center justify-between px-3.5 py-2.5 rounded-xl border cursor-pointer" style="border-color: var(--border-subtle); background: var(--glass-neutral-bg);">
               <div class="space-y-0.5">
-                <div class="text-xs font-semibold" style="color: var(--ink-primary);">开启自动扫描</div>
-                <div class="text-[11px]" style="color: var(--ink-secondary);">按设定周期在后台自动增量扫描</div>
+                <div class="text-xs font-semibold" style="color: var(--ink-primary);" data-i18n="app.scans.auto_enable_title">开启自动扫描</div>
+                <div class="text-[11px]" style="color: var(--ink-secondary);" data-i18n="app.scans.auto_enable_desc">按设定周期在后台自动增量扫描</div>
               </div>
               <input type="checkbox" id="autoScanEnabledToggle" onchange="saveAutoScanSettingsFromUI()" class="w-4 h-4 accent-sky-500 cursor-pointer" />
             </label>
 
             <label class="flex items-center justify-between px-3.5 py-2.5 rounded-xl border cursor-pointer" style="border-color: var(--border-subtle); background: var(--glass-neutral-bg);">
               <div class="space-y-0.5">
-                <div class="text-xs font-semibold" style="color: var(--ink-primary);">启动时自动扫描</div>
-                <div class="text-[11px]" style="color: var(--ink-secondary);">打开工作台后静默执行一次扫描</div>
+                <div class="text-xs font-semibold" style="color: var(--ink-primary);" data-i18n="app.scans.auto_startup_title">启动时自动扫描</div>
+                <div class="text-[11px]" style="color: var(--ink-secondary);" data-i18n="app.scans.auto_startup_desc">打开工作台后静默执行一次扫描</div>
               </div>
               <input type="checkbox" id="autoScanStartupToggle" onchange="saveAutoScanSettingsFromUI()" class="w-4 h-4 accent-sky-500 cursor-pointer" />
             </label>
 
             <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl border gap-3" style="border-color: var(--border-subtle); background: var(--glass-neutral-bg);">
               <div class="space-y-0.5 min-w-0">
-                <div class="text-xs font-semibold" style="color: var(--ink-primary);">定时扫描周期</div>
-                <div id="lastAutoScanLabel" class="text-[11px] truncate" style="color: var(--ink-secondary);">上次自动扫描: -</div>
+                <div class="text-xs font-semibold" style="color: var(--ink-primary);" data-i18n="app.scans.auto_interval_title">定时扫描周期</div>
+                <div id="lastAutoScanLabel" class="text-[11px] truncate" style="color: var(--ink-secondary);" data-i18n="app.scans.auto_last_default">上次自动扫描: -</div>
               </div>
               <select id="autoScanIntervalSelect" onchange="saveAutoScanSettingsFromUI()" class="text-xs font-mono rounded-lg px-2.5 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);">
-                <option value="0">仅手动/启动</option>
-                <option value="15">每 15 分钟</option>
-                <option value="30">每 30 分钟</option>
-                <option value="60">每 1 小时</option>
-                <option value="180">每 3 小时</option>
+                <option value="0" data-i18n="app.scans.interval_0">仅手动/启动</option>
+                <option value="15" data-i18n="app.scans.interval_15">每 15 分钟</option>
+                <option value="30" data-i18n="app.scans.interval_30">每 30 分钟</option>
+                <option value="60" data-i18n="app.scans.interval_60">每 1 小时</option>
+                <option value="180" data-i18n="app.scans.interval_180">每 3 小时</option>
               </select>
             </div>
           </div>
@@ -1841,15 +1848,15 @@
               <div class="flex items-center flex-wrap gap-2">
                 <div class="flex items-center space-x-1.5">
                   <i data-lucide="sliders-horizontal" class="w-4 h-4 text-sky-500"></i>
-                  <h3 class="text-xs sm:text-sm font-bold" style="color: var(--ink-primary);">全局默认规则</h3>
+                  <h3 class="text-xs sm:text-sm font-bold" style="color: var(--ink-primary);" data-i18n="app.scans.global_rules_title">全局默认规则</h3>
                 </div>
-                <span class="text-[11px]" style="color: var(--ink-secondary);">未单独覆写的目录默认继承以下策略</span>
+                <span class="text-[11px]" style="color: var(--ink-secondary);" data-i18n="app.scans.global_rules_desc">未单独覆写的目录默认继承以下策略</span>
               </div>
               <div class="flex items-center flex-wrap gap-2">
-                <button type="button" onclick="saveScanRulesFromUI(false)" class="px-3 py-1.5 rounded-lg border text-[11px] font-semibold transition hover:border-emerald-500/45" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">保存规则</button>
+                <button type="button" onclick="saveScanRulesFromUI(false)" class="px-3 py-1.5 rounded-lg border text-[11px] font-semibold transition hover:border-emerald-500/45" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" data-i18n="app.scans.btn_save_rules">保存规则</button>
                 <button type="button" onclick="saveScanRulesFromUI(true)" class="pressable px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition flex items-center space-x-1 shadow-sm">
                   <i data-lucide="refresh-cw" class="w-3 h-3"></i>
-                  <span>保存并立即扫描</span>
+                  <span data-i18n="app.scans.btn_save_and_scan">保存并立即扫描</span>
                 </button>
               </div>
             </div>
@@ -1858,21 +1865,21 @@
               <!-- Global Default Rules -->
               <div class="p-3 rounded-xl border grid grid-cols-1 md:grid-cols-3 gap-3" style="background: var(--glass-neutral-bg); border-color: var(--border-subtle);">
                 <label class="space-y-1">
-                  <span class="text-[11px] font-semibold block" style="color: var(--ink-secondary);">全局默认递归深度</span>
+                  <span class="text-[11px] font-semibold block" style="color: var(--ink-secondary);" data-i18n="app.scans.default_depth">全局默认递归深度</span>
                   <select id="scanDefaultMaxDepth" onchange="updateDefaultScanRuleDraft()" class="w-full text-xs font-mono rounded-lg px-2.5 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);">
-                    <option value="0">0（仅当前目录）</option>
-                    <option value="1">1 层子目录</option>
-                    <option value="2">2 层子目录（默认）</option>
-                    <option value="3">3 层子目录</option>
-                    <option value="4">4 层子目录</option>
+                    <option value="0" data-i18n="app.scans.depth_0">0（仅当前目录）</option>
+                    <option value="1" data-i18n="app.scans.depth_1">1 层子目录</option>
+                    <option value="2" data-i18n="app.scans.depth_2">2 层子目录（默认）</option>
+                    <option value="3" data-i18n="app.scans.depth_3">3 层子目录</option>
+                    <option value="4" data-i18n="app.scans.depth_4">4 层子目录</option>
                   </select>
                 </label>
                 <label class="space-y-1">
-                  <span class="text-[11px] font-semibold block" style="color: var(--ink-secondary);">全局匹配模式（逗号分隔）</span>
+                  <span class="text-[11px] font-semibold block" style="color: var(--ink-secondary);" data-i18n="app.scans.default_patterns">全局匹配模式（逗号分隔）</span>
                   <input type="text" id="scanDefaultPatterns" oninput="updateDefaultScanRuleDraft()" placeholder="SKILL.md, *.md" class="w-full text-xs font-mono rounded-lg px-2.5 py-1.5 border bg-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500/35" style="border-color: var(--border-subtle); color: var(--ink-primary);" />
                 </label>
                 <label class="space-y-1">
-                  <span class="text-[11px] font-semibold block" style="color: var(--ink-secondary);">全局排除目录（逗号分隔）</span>
+                  <span class="text-[11px] font-semibold block" style="color: var(--ink-secondary);" data-i18n="app.scans.default_excludes">全局排除目录（逗号分隔）</span>
                   <input type="text" id="scanDefaultExcludes" oninput="updateDefaultScanRuleDraft()" placeholder=".git, node_modules, target, dist, .planning" class="w-full text-xs font-mono rounded-lg px-2.5 py-1.5 border bg-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500/35" style="border-color: var(--border-subtle); color: var(--ink-primary);" />
                 </label>
               </div>
@@ -1883,16 +1890,16 @@
                   <div class="flex items-center flex-wrap gap-2">
                     <div class="flex items-center space-x-1.5">
                       <i data-lucide="folder-cog" class="w-4 h-4 text-emerald-500"></i>
-                      <h3 class="text-xs sm:text-sm font-bold" style="color: var(--ink-primary);">扫描目录列表</h3>
+                      <h3 class="text-xs sm:text-sm font-bold" style="color: var(--ink-primary);" data-i18n="app.scans.dir_list_title">扫描目录列表</h3>
                     </div>
-                    <span id="scanRulesSummaryBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/25">加载中...</span>
+                    <span id="scanRulesSummaryBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/25" data-i18n="app.scans.loading">加载中...</span>
                   </div>
                   <div class="flex items-center flex-wrap gap-2">
-                    <button type="button" onclick="toggleAllScanRulesEnabled(true)" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-medium transition hover:border-emerald-500/45" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">全部开启</button>
-                    <button type="button" onclick="toggleAllScanRulesEnabled(false)" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-medium transition hover:border-rose-500/40" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">全部停用</button>
+                    <button type="button" onclick="toggleAllScanRulesEnabled(true)" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-medium transition hover:border-emerald-500/45" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);" data-i18n="app.scans.btn_enable_all">全部开启</button>
+                    <button type="button" onclick="toggleAllScanRulesEnabled(false)" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-medium transition hover:border-rose-500/40" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);" data-i18n="app.scans.btn_disable_all">全部停用</button>
                     <button type="button" onclick="openScanRuleAddModal()" class="pressable px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition flex items-center space-x-1 shadow-sm">
                       <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
-                      <span>添加自定义目录</span>
+                      <span data-i18n="app.scans.btn_add_dir">添加自定义目录</span>
                     </button>
                   </div>
                 </div>
@@ -1901,8 +1908,8 @@
                 <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 p-2.5 rounded-xl border" style="background: var(--glass-neutral-bg); border-color: var(--border-subtle);">
                   <div class="relative flex-1 min-w-0">
                     <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 opacity-50 pointer-events-none"></i>
-                    <input type="text" id="scanRulesSearchInput" oninput="setScanRulesSearchQuery(this.value)" placeholder="搜索目录名称、路径或 AI 助手..." class="w-full rounded-lg pl-8 pr-8 py-1.5 text-xs border bg-transparent focus:outline-none focus:ring-2 focus:ring-sky-500/35" style="border-color: var(--border-subtle); color: var(--ink-primary);" />
-                    <button type="button" id="scanRulesSearchClearBtn" onclick="setScanRulesSearchQuery('')" title="清空搜索" class="hidden absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded opacity-60 hover:opacity-100 transition">
+                    <input type="text" id="scanRulesSearchInput" oninput="setScanRulesSearchQuery(this.value)" placeholder="搜索目录名称、路径或 AI 助手..." data-i18n-placeholder="app.scans.search_dirs_placeholder" class="w-full rounded-lg pl-8 pr-8 py-1.5 text-xs border bg-transparent focus:outline-none focus:ring-2 focus:ring-sky-500/35" style="border-color: var(--border-subtle); color: var(--ink-primary);" />
+                    <button type="button" id="scanRulesSearchClearBtn" onclick="setScanRulesSearchQuery('')" title="清空搜索" data-i18n-title="app.skills.clear_search" class="hidden absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded opacity-60 hover:opacity-100 transition">
                       <i data-lucide="x" class="w-3.5 h-3.5"></i>
                     </button>
                   </div>
@@ -1931,21 +1938,21 @@
         <div class="flex flex-col lg:flex-row lg:items-center justify-between border-b pb-3 gap-3" style="border-color: var(--border-subtle);">
           <div class="space-y-2 max-w-3xl">
             <div class="flex items-center space-x-2">
-              <span class="px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/30 text-xs font-mono font-bold uppercase">常见问题与解答 · FAQ</span>
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30">持续更新</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/30 text-xs font-mono font-bold uppercase" data-i18n="app.faq.badge">常见问题与解答 · FAQ</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30" data-i18n="app.faq.badge_live">持续更新</span>
             </div>
-            <h2 class="text-xl sm:text-2xl font-bold" style="color: var(--ink-primary);">常用问题解答 (FAQ)</h2>
-            <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--ink-secondary);">
+            <h2 class="text-xl sm:text-2xl font-bold" style="color: var(--ink-primary);" data-i18n="app.faq.title">常用问题解答 (FAQ)</h2>
+            <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--ink-secondary);" data-i18n="app.faq.subtitle">
               关于 OhMySkills 的使用流程、多端支持、全局管理及安全保障的常见疑问解答。
             </p>
           </div>
           <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2 flex-shrink-0">
             <button onclick="switchMainTab('guide')" class="px-3.5 py-1.5 text-xs font-medium rounded-xl border transition flex items-center space-x-1.5 hover:border-sky-500/40" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
               <i data-lucide="compass" class="w-3.5 h-3.5 text-sky-500"></i>
-              <span>返回快速上手</span>
+              <span data-i18n="app.faq.btn_back_guide">返回快速上手</span>
             </button>
             <button onclick="switchMainTab('skills')" class="pressable px-4 py-2 text-xs font-bold rounded-xl bg-brand-600 hover:bg-brand-500 text-white shadow-sm transition flex items-center space-x-1.5">
-              <span>进入技能库</span>
+              <span data-i18n="app.guide.btn_enter_skills">进入技能库</span>
               <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -1956,9 +1963,9 @@
           <div class="p-4 rounded-xl border space-y-2 hover:border-sky-500/40 transition" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
             <div class="flex items-center space-x-2 font-bold text-sm" style="color: var(--ink-primary);">
               <span class="text-sky-600 dark:text-sky-400 font-mono">Q1:</span>
-              <span>需要付费、注册账号，或者懂命令行吗？</span>
+              <span data-i18n="app.faq.q1">需要付费、注册账号，或者懂命令行吗？</span>
             </div>
-            <p class="leading-relaxed" style="color: var(--ink-secondary);">
+            <p class="leading-relaxed" style="color: var(--ink-secondary);" data-i18n="app.faq.a1">
               都不用。软件对个人和团队内部使用永久免费，打开即用，不用注册登录，扫描、同步技能、查对话记录都可以点鼠标完成。
             </p>
           </div>
@@ -1966,9 +1973,9 @@
           <div class="p-4 rounded-xl border space-y-2 hover:border-sky-500/40 transition" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
             <div class="flex items-center space-x-2 font-bold text-sm" style="color: var(--ink-primary);">
               <span class="text-sky-600 dark:text-sky-400 font-mono">Q2:</span>
-              <span>平时用 AI 助手时，需要一直开着这个桌面端吗？</span>
+              <span data-i18n="app.faq.q2">平时用 AI 助手时，需要一直开着这个桌面端吗？</span>
             </div>
-            <p class="leading-relaxed" style="color: var(--ink-secondary);">
+            <p class="leading-relaxed" style="color: var(--ink-secondary);" data-i18n="app.faq.a2">
               不需要。同步好之后，关掉这个窗口也不影响 Cursor、Claude、Codex 等 AI 助手照常使用你的技能；需要找历史对话或下载新技能时再打开就行。
             </p>
           </div>
@@ -1976,9 +1983,9 @@
           <div class="p-4 rounded-xl border space-y-2 hover:border-sky-500/40 transition" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
             <div class="flex items-center space-x-2 font-bold text-sm" style="color: var(--ink-primary);">
               <span class="text-sky-600 dark:text-sky-400 font-mono">Q3:</span>
-              <span>同步技能的时候，会把我原本自己写的东西覆盖掉吗？</span>
+              <span data-i18n="app.faq.q3">同步技能的时候，会把我原本自己写的东西覆盖掉吗？</span>
             </div>
-            <p class="leading-relaxed" style="color: var(--ink-secondary);">
+            <p class="leading-relaxed" style="color: var(--ink-secondary);" data-i18n="app.faq.a3">
               不会。如果某个 AI 助手里已经放了你自己的独立技能目录，同步会跳过它；遇到同名或旧链接冲突，也会先自动备份到本机备份文件夹里。
             </p>
           </div>
@@ -1986,9 +1993,9 @@
           <div class="p-4 rounded-xl border space-y-2 hover:border-sky-500/40 transition" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
             <div class="flex items-center space-x-2 font-bold text-sm" style="color: var(--ink-primary);">
               <span class="text-sky-600 dark:text-sky-400 font-mono">Q4:</span>
-              <span>我不记得技能叫什么名字，怎么让 AI 助手帮我用？</span>
+              <span data-i18n="app.faq.q4">我不记得技能叫什么名字，怎么让 AI 助手帮我用？</span>
             </div>
-            <p class="leading-relaxed" style="color: var(--ink-secondary);">
+            <p class="leading-relaxed" style="color: var(--ink-secondary);" data-i18n="app.faq.a4">
               不用背名字。直接说你要办什么事（比如「帮我写周报」「把会议记录整理成待办」），或者去「快速上手 → 常用场景」里复制一段话发给 AI 助手，它会自己找最合适的那一个。
             </p>
           </div>
@@ -1996,9 +2003,9 @@
           <div class="p-4 rounded-xl border space-y-2 hover:border-sky-500/40 transition" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
             <div class="flex items-center space-x-2 font-bold text-sm" style="color: var(--ink-primary);">
               <span class="text-sky-600 dark:text-sky-400 font-mono">Q5:</span>
-              <span>我的对话记录和私有技能会传到外部服务器吗？</span>
+              <span data-i18n="app.faq.q5">我的对话记录和私有技能会传到外部服务器吗？</span>
             </div>
-            <p class="leading-relaxed" style="color: var(--ink-secondary);">
+            <p class="leading-relaxed" style="color: var(--ink-secondary);" data-i18n="app.faq.a5">
               不会。软件 100% 在你的电脑本地运行，没有任何云端服务器或统计上报。源码在 GitHub 公开（BSL 1.1 协议，2030 年转为 Apache 2.0），随时可查。
             </p>
           </div>
@@ -2006,9 +2013,9 @@
           <div class="p-4 rounded-xl border space-y-2 hover:border-sky-500/40 transition" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
             <div class="flex items-center space-x-2 font-bold text-sm" style="color: var(--ink-primary);">
               <span class="text-sky-600 dark:text-sky-400 font-mono">Q6:</span>
-              <span>电脑里没有现成技能，怎么去技能平台找新的？</span>
+              <span data-i18n="app.faq.q6">电脑里没有现成技能，怎么去技能平台找新的？</span>
             </div>
-            <p class="leading-relaxed" style="color: var(--ink-secondary);">
+            <p class="leading-relaxed" style="color: var(--ink-secondary);" data-i18n="app.faq.a6">
               可以从「快速上手」点开技能平台（skills.sh、cursor.directory、Smithery），也可以直接复制带平台检索的引导词发给 AI 助手，让它帮你在网上找高口碑技能、先查安全再装进本机。
             </p>
           </div>
@@ -2016,9 +2023,9 @@
           <div class="p-4 rounded-xl border space-y-2 hover:border-sky-500/40 transition" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
             <div class="flex items-center space-x-2 font-bold text-sm" style="color: var(--ink-primary);">
               <span class="text-sky-600 dark:text-sky-400 font-mono">Q7:</span>
-              <span>支持哪些 AI 助手？历史对话都能找回来吗？</span>
+              <span data-i18n="app.faq.q7">支持哪些 AI 助手？历史对话都能找回来吗？</span>
             </div>
-            <p class="leading-relaxed" style="color: var(--ink-secondary);">
+            <p class="leading-relaxed" style="color: var(--ink-secondary);" data-i18n="app.faq.a7">
               已覆盖 Antigravity、Claude Code、Cursor、Codex、Windsurf、VS Code Copilot、Trae、Qoder、Zed 等 40 多款常见 AI 助手的技能同步；其中对话记录目前支持本地汇总 Antigravity、Claude Code、Codex 与 Qoder。
             </p>
           </div>
@@ -2026,9 +2033,9 @@
           <div class="p-4 rounded-xl border space-y-2 hover:border-sky-500/40 transition" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
             <div class="flex items-center space-x-2 font-bold text-sm" style="color: var(--ink-primary);">
               <span class="text-sky-600 dark:text-sky-400 font-mono">Q8:</span>
-              <span>新加了技能或改了内容，怎么同步到其他助手？</span>
+              <span data-i18n="app.faq.q8">新加了技能或改了内容，怎么同步到其他助手？</span>
             </div>
-            <p class="leading-relaxed" style="color: var(--ink-secondary);">
+            <p class="leading-relaxed" style="color: var(--ink-secondary);" data-i18n="app.faq.a8">
               回到软件点一下「立即扫描」，再点「同步本机 AI 助手」就能把最新改动对齐到各助手；也可以在「扫描记录」里打开定时自动扫描，省得每次手动点。
             </p>
           </div>
@@ -2038,10 +2045,10 @@
         <div class="flex flex-col sm:flex-row items-center justify-between pt-5 border-t gap-3 text-xs" style="border-color: var(--border-subtle); color: var(--ink-secondary);">
           <button onclick="switchMainTab('guide')" class="px-4 py-2 rounded-xl border transition flex items-center space-x-1.5 hover:border-sky-500/40" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
             <i data-lucide="compass" class="w-4 h-4 text-sky-500"></i>
-            <span>查看快速上手引导</span>
+            <span data-i18n="app.faq.btn_view_guide">查看快速上手引导</span>
           </button>
           <button onclick="switchMainTab('skills')" class="pressable px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold transition flex items-center space-x-1.5 shadow-sm">
-            <span>进入技能库</span>
+            <span data-i18n="app.guide.btn_enter_skills">进入技能库</span>
             <i data-lucide="arrow-right" class="w-4 h-4"></i>
           </button>
         </div>
@@ -2056,8 +2063,8 @@
         <!-- Top Centered Segmented Pill -->
         <div class="flex justify-center">
           <div class="oms-segmented-pill" role="tablist" aria-label="关于与更新分段切换">
-            <button type="button" id="aboutSegBtnInfo" onclick="switchAboutSubTab('info')" class="oms-segmented-btn active">关于</button>
-            <button type="button" id="aboutSegBtnHistory" onclick="switchAboutSubTab('history')" class="oms-segmented-btn">更新记录</button>
+            <button type="button" id="aboutSegBtnInfo" onclick="switchAboutSubTab('info')" class="oms-segmented-btn active" data-i18n="app.about.tab_info">关于</button>
+            <button type="button" id="aboutSegBtnHistory" onclick="switchAboutSubTab('history')" class="oms-segmented-btn" data-i18n="app.about.tab_history">更新记录</button>
           </div>
         </div>
 
@@ -2082,16 +2089,16 @@
               <span id="aboutCurrentVersion" class="font-mono text-xs font-semibold px-3 py-1 rounded-full border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">v0.3.2</span>
               <button type="button" id="aboutCheckUpdateBtn" onclick="triggerManualUpdateCheck()" class="pressable inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition hover:border-emerald-500/45" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
                 <i data-lucide="refresh-cw" id="aboutCheckUpdateIcon" class="w-3.5 h-3.5 text-emerald-500"></i>
-                <span>检查更新</span>
+                <span data-i18n="app.about.btn_check_update">检查更新</span>
               </button>
             </div>
 
-            <p class="text-xs" style="color: var(--ink-secondary);">AI Agent 规则与技能治理工作台</p>
+            <p class="text-xs" style="color: var(--ink-secondary);" data-i18n="app.about.tagline">AI Agent 规则与技能治理工作台</p>
             <div id="aboutUpdateStatusText" class="text-[11px] font-medium px-3 py-1 rounded-full hidden" style="background: var(--surface-subtle); color: var(--ink-secondary);"></div>
 
             <div id="aboutSkippedBanner" class="hidden items-center space-x-2 px-3 py-1 rounded-full text-[11px] border" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
-              <span class="opacity-80">已跳过版本 <span id="aboutSkippedVerText" class="font-mono font-bold"></span></span>
-              <button type="button" onclick="clearSkippedVersion()" class="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">取消跳过</button>
+              <span class="opacity-80"><span data-i18n="app.about.skipped_prefix">已跳过版本</span> <span id="aboutSkippedVerText" class="font-mono font-bold"></span></span>
+              <button type="button" onclick="clearSkippedVersion()" class="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline" data-i18n="app.about.btn_unskip">取消跳过</button>
             </div>
           </div>
 
@@ -2099,20 +2106,20 @@
           <div class="oms-grouped-card">
             <div class="oms-grouped-row">
               <div class="min-w-0 space-y-0.5">
-                <div class="text-[13px] font-semibold" style="color: var(--ink-primary);">命令行工具 (ohmyskills)</div>
-                <div class="text-xs" style="color: var(--ink-secondary);">通过 CLI 极速索引本地技能冷库、多端分发或一键升级客户端</div>
+                <div class="text-[13px] font-semibold" style="color: var(--ink-primary);" data-i18n="app.about.cli_title">命令行工具 (ohmyskills)</div>
+                <div class="text-xs" style="color: var(--ink-secondary);" data-i18n="app.about.cli_desc">通过 CLI 极速索引本地技能冷库、多端分发或一键升级客户端</div>
               </div>
               <div class="flex items-center space-x-2 flex-shrink-0">
-                <button type="button" onclick="copyCliUpgradeCommand()" class="pressable px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow-sm transition">复制安装命令</button>
+                <button type="button" onclick="copyCliUpgradeCommand()" class="pressable px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow-sm transition" data-i18n="app.about.btn_copy_cli">复制安装命令</button>
               </div>
             </div>
 
             <div class="oms-grouped-row">
               <div class="min-w-0 space-y-0.5">
-                <div class="text-[13px] font-semibold" style="color: var(--ink-primary);">启动时自动检查更新</div>
-                <div class="text-xs" style="color: var(--ink-secondary);">定期比对 GitHub Releases 正式版（4 小时冷却期），发现新版时在侧栏提示</div>
+                <div class="text-[13px] font-semibold" style="color: var(--ink-primary);" data-i18n="app.about.autocheck_title">启动时自动检查更新</div>
+                <div class="text-xs" style="color: var(--ink-secondary);" data-i18n="app.about.autocheck_desc">定期比对 GitHub Releases 正式版（4 小时冷却期），发现新版时在侧栏提示</div>
               </div>
-              <label class="oms-switch" title="启动时自动检查更新">
+              <label class="oms-switch" title="启动时自动检查更新" data-i18n-title="app.about.autocheck_title">
                 <input type="checkbox" id="aboutAutoCheckToggle" onchange="toggleAutoUpdateCheck(this.checked)">
                 <span class="oms-switch-track"><span class="oms-switch-thumb"></span></span>
               </label>
@@ -2120,18 +2127,18 @@
 
             <div class="oms-grouped-row">
               <div class="min-w-0 space-y-0.5">
-                <div class="text-[13px] font-semibold" style="color: var(--ink-primary);">自定义技能扫描目录</div>
-                <div class="text-xs" style="color: var(--ink-secondary);">除默认技能冷库外，可追加项目目录（持久化至 ~/.ohmyskills/scan_dirs.json）</div>
+                <div class="text-[13px] font-semibold" style="color: var(--ink-primary);" data-i18n="app.about.scandirs_title">自定义技能扫描目录</div>
+                <div class="text-xs" style="color: var(--ink-secondary);" data-i18n="app.about.scandirs_desc">除默认技能冷库外，可追加项目目录（持久化至 ~/.ohmyskills/scan_dirs.json）</div>
               </div>
-              <button type="button" onclick="openCustomScanDirsModal()" class="pressable px-3 py-1.5 rounded-lg text-xs font-medium border transition hover:border-emerald-500/40 flex-shrink-0" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">管理目录</button>
+              <button type="button" onclick="openCustomScanDirsModal()" class="pressable px-3 py-1.5 rounded-lg text-xs font-medium border transition hover:border-emerald-500/40 flex-shrink-0" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" data-i18n="app.about.btn_manage_dirs">管理目录</button>
             </div>
 
             <div class="oms-grouped-row">
               <div class="min-w-0 space-y-0.5">
-                <div class="text-[13px] font-semibold" style="color: var(--ink-primary);">更新源与最近检测</div>
-                <div id="aboutLastCheckedMeta" class="text-xs font-mono" style="color: var(--ink-secondary);">GitHub: aquarkgn/ohmyskills · 尚未检测</div>
+                <div class="text-[13px] font-semibold" style="color: var(--ink-primary);" data-i18n="app.about.source_title">更新源与最近检测</div>
+                <div id="aboutLastCheckedMeta" class="text-xs font-mono" style="color: var(--ink-secondary);" data-i18n="app.about.source_default">GitHub: aquarkgn/ohmyskills · 尚未检测</div>
               </div>
-              <a href="https://github.com/aquarkgn/ohmyskills/releases" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg text-xs font-medium border transition hover:border-sky-500/40 flex-shrink-0" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">查看 Releases</a>
+              <a href="https://github.com/aquarkgn/ohmyskills/releases" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg text-xs font-medium border transition hover:border-sky-500/40 flex-shrink-0" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" data-i18n="app.about.btn_view_releases">查看 Releases</a>
             </div>
           </div>
 
@@ -2139,26 +2146,26 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <a href="https://github.com/aquarkgn" target="_blank" rel="noopener noreferrer" class="oms-grid-card p-5 flex flex-col items-center justify-center text-center space-y-1.5">
               <i data-lucide="user" class="w-4 h-4 opacity-70"></i>
-              <div class="text-[13px] font-semibold" style="color: var(--ink-primary);">主作者</div>
+              <div class="text-[13px] font-semibold" style="color: var(--ink-primary);" data-i18n="app.about.card_author">主作者</div>
               <div class="text-xs font-mono" style="color: var(--ink-secondary);">aquarkgn</div>
             </a>
 
             <a href="https://github.com/aquarkgn/ohmyskills" target="_blank" rel="noopener noreferrer" class="oms-grid-card p-5 flex flex-col items-center justify-center text-center space-y-1.5">
               <i data-lucide="github" class="w-4 h-4 opacity-70"></i>
-              <div class="text-[13px] font-semibold" style="color: var(--ink-primary);">开源仓库</div>
+              <div class="text-[13px] font-semibold" style="color: var(--ink-primary);" data-i18n="app.about.card_repo">开源仓库</div>
               <div class="text-xs font-mono" style="color: var(--ink-secondary);">aquarkgn/ohmyskills</div>
             </a>
 
             <button type="button" onclick="switchAboutSubTab('history')" class="oms-grid-card p-5 flex flex-col items-center justify-center text-center space-y-1.5 w-full">
               <i data-lucide="history" class="w-4 h-4 opacity-70"></i>
-              <div class="text-[13px] font-semibold" style="color: var(--ink-primary);">版本演进</div>
-              <div class="text-xs" style="color: var(--ink-secondary);">查看历史 Release 与变更摘要</div>
+              <div class="text-[13px] font-semibold" style="color: var(--ink-primary);" data-i18n="app.about.card_history">版本演进</div>
+              <div class="text-xs" style="color: var(--ink-secondary);" data-i18n="app.about.card_history_desc">查看历史 Release 与变更摘要</div>
             </button>
 
             <a href="https://github.com/aquarkgn/ohmyskills/issues" target="_blank" rel="noopener noreferrer" class="oms-grid-card p-5 flex flex-col items-center justify-center text-center space-y-1.5">
               <i data-lucide="message-square" class="w-4 h-4 opacity-70"></i>
-              <div class="text-[13px] font-semibold" style="color: var(--ink-primary);">意见反馈</div>
-              <div class="text-xs" style="color: var(--ink-secondary);">报告问题或提交功能建议</div>
+              <div class="text-[13px] font-semibold" style="color: var(--ink-primary);" data-i18n="app.about.card_feedback">意见反馈</div>
+              <div class="text-xs" style="color: var(--ink-secondary);" data-i18n="app.about.card_feedback_desc">报告问题或提交功能建议</div>
             </a>
           </div>
         </div>
@@ -2167,20 +2174,20 @@
         <div id="aboutSubViewHistory" class="hidden space-y-4">
           <div class="flex items-center justify-between">
             <div>
-              <h3 class="text-sm font-bold" style="color: var(--ink-primary);">GitHub Releases 更新记录</h3>
-              <p class="text-xs" style="color: var(--ink-secondary);">同步自 aquarkgn/ohmyskills 正式发布列表</p>
+              <h3 class="text-sm font-bold" style="color: var(--ink-primary);" data-i18n="app.about.history_title">GitHub Releases 更新记录</h3>
+              <p class="text-xs" style="color: var(--ink-secondary);" data-i18n="app.about.history_sub">同步自 aquarkgn/ohmyskills 正式发布列表</p>
             </div>
             <div class="flex items-center space-x-2">
               <button type="button" onclick="loadReleaseHistoryIntoAboutModal(true)" class="px-3 py-1.5 rounded-lg text-xs font-medium border transition hover:border-emerald-500/40 flex items-center space-x-1.5" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                <span>重新加载</span>
+                <span data-i18n="app.about.btn_reload">重新加载</span>
               </button>
-              <a href="https://github.com/aquarkgn/ohmyskills/releases" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition">前往 GitHub</a>
+              <a href="https://github.com/aquarkgn/ohmyskills/releases" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition" data-i18n="app.about.btn_github">前往 GitHub</a>
             </div>
           </div>
 
           <div id="aboutReleaseHistoryList" class="space-y-3 text-xs">
-            <div class="p-6 rounded-2xl text-center opacity-75" style="background: var(--surface-subtle); border: 1px solid var(--border-subtle);">点击「更新记录」自动加载远端 Release 历史</div>
+            <div class="p-6 rounded-2xl text-center opacity-75" style="background: var(--surface-subtle); border: 1px solid var(--border-subtle);" data-i18n="app.about.history_placeholder">点击「更新记录」自动加载远端 Release 历史</div>
           </div>
         </div>
 
@@ -2211,14 +2218,14 @@
       <div id="popover-desc-container" class="space-y-2">
         <div>
           <div class="flex items-center justify-between mb-1">
-            <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">功能描述 (Description)</p>
+            <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider" data-i18n="app.popover.desc_label">功能描述 (Description)</p>
             <span id="popover-trans-badge" class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20"></span>
           </div>
           <p id="popover-skill-desc" class="text-slate-200 leading-relaxed bg-dark-950 p-2.5 rounded-lg border border-dark-800"></p>
         </div>
         <div id="popover-original-block" class="hidden bg-dark-900/60 p-2.5 rounded-lg border border-dark-800/80 space-y-1">
           <div class="flex items-center justify-between text-[10px] text-slate-500 font-mono">
-            <span>定义原文 (Original)</span>
+            <span data-i18n="app.popover.raw_label">定义原文 (Original)</span>
             <span class="text-slate-600">Raw Specification</span>
           </div>
           <p id="popover-original-desc" class="text-slate-400 text-xs leading-relaxed font-sans"></p>
@@ -2226,14 +2233,14 @@
       </div>
 
       <div id="popover-triggers-section">
-        <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1">触发关键词 (Triggers)</p>
+        <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1" data-i18n="app.popover.triggers_label">触发关键词 (Triggers)</p>
         <div id="popover-skill-triggers" class="flex flex-wrap gap-1.5"></div>
       </div>
 
       <div id="popover-prompts-section">
         <div class="flex items-center justify-between mb-1.5">
-          <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">可执行提示词 (Click to Copy)</p>
-          <span class="text-[10px] text-emerald-400">点击直接复制</span>
+          <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider" data-i18n="app.popover.prompts_label">可执行提示词 (Click to Copy)</p>
+          <span class="text-[10px] text-emerald-400" data-i18n="app.popover.click_copy">点击直接复制</span>
         </div>
         <div id="popover-skill-prompts" class="space-y-2"></div>
       </div>
@@ -2244,11 +2251,11 @@
           <span id="popover-fullprompt-count" class="text-emerald-400 font-semibold">共 0 字</span>
           <button id="popover-fullprompt-copy-btn" class="px-2.5 py-1 rounded bg-brand-600 hover:bg-brand-500 text-white font-mono text-xs transition flex items-center space-x-1">
             <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-            <span>复制提示词全文</span>
+            <span data-i18n="app.popover.copy_full_prompt">复制提示词全文</span>
           </button>
         </div>
         <div>
-          <span class="text-slate-500 font-mono text-[10px] block mb-1">提示词内容 (PROMPT CONTENT):</span>
+          <span class="text-slate-500 font-mono text-[10px] block mb-1" data-i18n="app.popover.prompt_content_label">提示词内容 (PROMPT CONTENT):</span>
           <div id="popover-fullprompt-body" class="p-3.5 rounded-xl bg-dark-950 border border-dark-800/80 text-slate-200 text-xs leading-relaxed select-text formatted-markdown max-h-[60vh] overflow-y-auto"></div>
         </div>
       </div>
@@ -2261,12 +2268,12 @@
             <div id="popover-response-skills" class="flex flex-wrap items-center gap-1"></div>
           </div>
           <div class="flex items-center gap-1.5 flex-shrink-0">
-            <button id="popover-response-prev-btn" type="button" class="hidden pressable px-2.5 py-1 rounded-lg border text-[11px] font-mono whitespace-nowrap shrink-0 transition flex items-center space-x-1 hover:border-emerald-500/45" style="background: var(--surface-card); border-color: var(--border-subtle); color: var(--ink-primary);" title="上一轮对话">
+            <button id="popover-response-prev-btn" type="button" class="hidden pressable px-2.5 py-1 rounded-lg border text-[11px] font-mono whitespace-nowrap shrink-0 transition flex items-center space-x-1 hover:border-emerald-500/45" style="background: var(--surface-card); border-color: var(--border-subtle); color: var(--ink-primary);" title="上一轮对话" data-i18n-title="app.popover.prev_turn">
               <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
-              <span>上一轮</span>
+              <span data-i18n="app.popover.prev_turn">上一轮</span>
             </button>
-            <button id="popover-response-next-btn" type="button" class="hidden pressable px-2.5 py-1 rounded-lg border text-[11px] font-mono whitespace-nowrap shrink-0 transition flex items-center space-x-1 hover:border-emerald-500/45" style="background: var(--surface-card); border-color: var(--border-subtle); color: var(--ink-primary);" title="下一轮对话">
-              <span>下一轮</span>
+            <button id="popover-response-next-btn" type="button" class="hidden pressable px-2.5 py-1 rounded-lg border text-[11px] font-mono whitespace-nowrap shrink-0 transition flex items-center space-x-1 hover:border-emerald-500/45" style="background: var(--surface-card); border-color: var(--border-subtle); color: var(--ink-primary);" title="下一轮对话" data-i18n-title="app.popover.next_turn">
+              <span data-i18n="app.popover.next_turn">下一轮</span>
               <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -2276,12 +2283,12 @@
           <div class="flex items-center justify-between gap-2 px-3.5 py-2 border-b bg-indigo-500/[0.07] dark:bg-indigo-950/30" style="border-color: var(--border-subtle);">
             <div class="flex items-center gap-2 min-w-0">
               <span class="w-2 h-2 rounded-full bg-indigo-500 flex-shrink-0"></span>
-              <span class="text-[11px] font-mono font-bold text-indigo-700 dark:text-indigo-300 whitespace-nowrap">用户提问</span>
+              <span class="text-[11px] font-mono font-bold text-indigo-700 dark:text-indigo-300 whitespace-nowrap" data-i18n="app.popover.user_prompt">用户提问</span>
               <span id="popover-response-prompt-count" class="text-[10px] font-mono opacity-75 whitespace-nowrap" style="color: var(--ink-secondary);">0 字</span>
             </div>
             <button id="popover-response-copy-prompt-btn" type="button" class="pressable px-2.5 py-1 rounded-lg border text-[11px] font-mono whitespace-nowrap shrink-0 transition flex items-center space-x-1 hover:border-indigo-500/45" style="background: var(--surface-card); border-color: var(--border-subtle); color: var(--ink-primary);">
               <i data-lucide="copy" class="w-3 h-3 text-indigo-500"></i>
-              <span>复制提问</span>
+              <span data-i18n="app.popover.copy_prompt">复制提问</span>
             </button>
           </div>
           <div id="popover-response-prompt-body" class="p-4 text-[13px] leading-relaxed select-text formatted-markdown overflow-x-auto max-h-[28vh] overflow-y-auto" style="color: var(--ink-primary);"></div>
@@ -2292,12 +2299,12 @@
           <div class="flex items-center justify-between gap-2 px-3.5 py-2 border-b bg-emerald-500/[0.08] dark:bg-emerald-950/25" style="border-color: var(--border-subtle);">
             <div class="flex items-center gap-2 min-w-0">
               <span class="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0"></span>
-              <span class="text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">AI 助手回答</span>
+              <span class="text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap" data-i18n="app.popover.ai_reply">AI 助手回答</span>
               <span id="popover-response-answer-count" class="text-[10px] font-mono opacity-75 whitespace-nowrap" style="color: var(--ink-secondary);">0 字</span>
             </div>
             <button id="popover-response-copy-btn" type="button" class="pressable px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-[11px] font-semibold whitespace-nowrap shrink-0 transition flex items-center space-x-1 shadow-sm">
               <i data-lucide="copy" class="w-3 h-3"></i>
-              <span>复制完整回答</span>
+              <span data-i18n="app.popover.copy_reply">复制完整回答</span>
             </button>
           </div>
           <div id="popover-response-body" class="p-4 sm:p-5 text-[13px] leading-relaxed select-text formatted-markdown overflow-x-auto" style="color: var(--ink-primary);"></div>
@@ -2316,8 +2323,8 @@
             <i data-lucide="globe" class="w-4 h-4"></i>
           </div>
           <div>
-            <h3 class="text-base font-bold" style="color: var(--ink-primary);">全球主流 Agent Skills 平台生态</h3>
-            <p class="text-xs" style="color: var(--ink-secondary);">OhMySkills 原生支持自动检索、索引与一键装配的权威技能来源</p>
+            <h3 class="text-base font-bold" style="color: var(--ink-primary);" data-i18n="app.modal.registries_title">全球主流 Agent Skills 平台生态</h3>
+            <p class="text-xs" style="color: var(--ink-secondary);" data-i18n="app.modal.registries_desc">OhMySkills 原生支持自动检索、索引与一键装配的权威技能来源</p>
           </div>
         </div>
         <button onclick="closeRegistriesModal()" class="p-1.5 rounded-lg opacity-65 hover:opacity-100 transition" style="background: var(--surface-subtle);">
@@ -2330,7 +2337,7 @@
       </div>
 
       <div class="pt-3 border-t flex justify-end" style="border-color: var(--border-subtle);">
-        <button onclick="closeRegistriesModal()" class="px-4 py-1.5 rounded-lg prism-glass-inner border text-xs font-bold transition" style="border-color: var(--border-subtle); color: var(--ink-primary);">
+        <button onclick="closeRegistriesModal()" class="px-4 py-1.5 rounded-lg prism-glass-inner border text-xs font-bold transition" style="border-color: var(--border-subtle); color: var(--ink-primary);" data-i18n="app.modal.close">
           关闭
         </button>
       </div>
@@ -2346,7 +2353,7 @@
           <div class="w-7 h-7 rounded-lg flex items-center justify-center p-1 shadow-sm" style="background: linear-gradient(135deg, #0ea5e9, #10b981);">
             <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
           </div>
-          <h3 class="text-[15px] font-bold tracking-tight">发现新版本</h3>
+          <h3 class="text-[15px] font-bold tracking-tight" data-i18n="app.modal.update_title">发现新版本</h3>
         </div>
         <button type="button" onclick="closeUpdatePromptModal()" class="p-1.5 rounded-lg opacity-65 hover:opacity-100 transition" style="background: var(--surface-subtle);">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -2361,32 +2368,32 @@
             <span id="updatePromptDate" class="text-[11px] font-mono opacity-60"></span>
           </div>
           <p class="text-xs" style="color: var(--ink-secondary);">
-            当前版本 <span id="updatePromptCurrentVer" class="font-mono font-semibold">v0.3.2</span>，新版本已可用。
+            <span id="updatePromptCurrentVerLabel">当前版本 <span id="updatePromptCurrentVer" class="font-mono font-semibold">v0.3.2</span>，新版本已可用。</span>
           </p>
         </div>
 
         <div class="border-t pt-3.5 space-y-2" style="border-color: var(--border-subtle);">
-          <div class="text-xs font-bold" style="color: var(--ink-primary);">更新内容</div>
+          <div class="text-xs font-bold" style="color: var(--ink-primary);" data-i18n="app.modal.update_notes">更新内容</div>
           <div id="updatePromptNotes" class="oms-markdown-body max-h-60 overflow-y-auto scroll-contain pr-1"></div>
         </div>
 
         <div class="px-3 py-2.5 rounded-xl flex items-center justify-between gap-2 text-[11px]" style="background: var(--surface-subtle); border: 1px solid var(--border-subtle);">
           <code id="updateCliCommandText" class="font-mono opacity-80 truncate select-all">curl -fsSL https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh | bash</code>
-          <button type="button" onclick="copyCliUpgradeCommand()" class="px-2 py-1 rounded-md font-semibold text-sky-600 dark:text-sky-400 hover:bg-sky-500/10 transition flex-shrink-0">复制 CLI</button>
+          <button type="button" onclick="copyCliUpgradeCommand()" class="px-2 py-1 rounded-md font-semibold text-sky-600 dark:text-sky-400 hover:bg-sky-500/10 transition flex-shrink-0" data-i18n="app.modal.copy_cli">复制 CLI</button>
         </div>
       </div>
 
       <!-- Footer -->
       <div class="px-6 py-3.5 border-t flex items-center justify-end space-x-2.5 flex-shrink-0" style="border-color: var(--border-subtle); background: var(--surface-subtle);">
-        <button type="button" onclick="closeUpdatePromptModal()" class="px-4 py-1.5 rounded-lg text-xs font-semibold border transition hover:opacity-100 opacity-85" style="background: var(--glass-neutral-bg); border-color: var(--border-subtle);">
+        <button type="button" onclick="closeUpdatePromptModal()" class="px-4 py-1.5 rounded-lg text-xs font-semibold border transition hover:opacity-100 opacity-85" style="background: var(--glass-neutral-bg); border-color: var(--border-subtle);" data-i18n="app.modal.cancel">
           取消
         </button>
-        <button type="button" onclick="skipDetectedVersion()" class="px-4 py-1.5 rounded-lg text-xs font-semibold border transition hover:opacity-100 opacity-85" style="background: var(--glass-neutral-bg); border-color: var(--border-subtle);">
+        <button type="button" onclick="skipDetectedVersion()" class="px-4 py-1.5 rounded-lg text-xs font-semibold border transition hover:opacity-100 opacity-85" style="background: var(--glass-neutral-bg); border-color: var(--border-subtle);" data-i18n="app.modal.skip_version">
           跳过此版本
         </button>
         <a id="updatePromptDownloadBtn" href="https://github.com/aquarkgn/ohmyskills/releases/latest" target="_blank" rel="noopener noreferrer" class="pressable px-4 py-1.5 rounded-lg text-white text-xs font-bold transition inline-flex items-center space-x-1.5 shadow-sm" style="background: linear-gradient(135deg, #2563eb, #0d9488);">
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
-          <span>立即更新</span>
+          <span data-i18n="app.modal.update_now">立即更新</span>
         </a>
       </div>
     </div>
@@ -2401,8 +2408,8 @@
             <i data-lucide="folder-plus" class="w-4.5 h-4.5"></i>
           </div>
           <div>
-            <h3 class="text-base font-bold">自定义技能扫描目录</h3>
-            <p class="text-xs" style="color: var(--ink-secondary);">除默认技能冷库外，可追加本机项目或自定义目录（支持 SKILL.md 与 .md）</p>
+            <h3 class="text-base font-bold" data-i18n="app.modal.scandirs_title">自定义技能扫描目录</h3>
+            <p class="text-xs" style="color: var(--ink-secondary);" data-i18n="app.modal.scandirs_desc">除默认技能冷库外，可追加本机项目或自定义目录（支持 SKILL.md 与 .md）</p>
           </div>
         </div>
         <button onclick="closeCustomScanDirsModal()" class="p-1.5 rounded-lg opacity-70 hover:opacity-100 transition" style="background: var(--surface-subtle);">
@@ -2411,12 +2418,12 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <input type="text" id="customScanDirInput" placeholder="输入目录路径，如 ~/Project/my-skills 或 /Users/.../skills" class="flex-1 min-w-0 rounded-xl px-3 py-2 text-xs font-mono border focus:outline-none focus:ring-2 focus:ring-emerald-500/40" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addCustomScanDirFromInput(); }">
+        <input type="text" id="customScanDirInput" placeholder="输入目录路径，如 ~/Project/my-skills 或 /Users/.../skills" data-i18n-placeholder="app.modal.scandirs_placeholder" class="flex-1 min-w-0 rounded-xl px-3 py-2 text-xs font-mono border focus:outline-none focus:ring-2 focus:ring-emerald-500/40" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addCustomScanDirFromInput(); }">
         <button type="button" onclick="browseCustomScanDir()" class="px-3 py-2 rounded-xl text-xs font-medium border hover:border-sky-500/40 transition flex items-center space-x-1 flex-shrink-0" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
           <i data-lucide="folder-open" class="w-3.5 h-3.5 text-sky-500"></i>
-          <span>浏览</span>
+          <span data-i18n="app.modal.browse">浏览</span>
         </button>
-        <button type="button" onclick="addCustomScanDirFromInput()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-white transition flex-shrink-0">
+        <button type="button" onclick="addCustomScanDirFromInput()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-white transition flex-shrink-0" data-i18n="app.modal.add">
           添加
         </button>
       </div>
@@ -2426,12 +2433,12 @@
       </div>
 
       <div class="pt-3 border-t flex items-center justify-between gap-2" style="border-color: var(--border-subtle);">
-        <span class="text-[11px] opacity-65 font-mono">配置持久化至 ~/.ohmyskills/scan_dirs.json</span>
+        <span class="text-[11px] opacity-65 font-mono" data-i18n="app.modal.scandirs_persist">配置持久化至 ~/.ohmyskills/scan_dirs.json</span>
         <div class="flex items-center space-x-2">
-          <button type="button" onclick="closeCustomScanDirsModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle);">取消</button>
+          <button type="button" onclick="closeCustomScanDirsModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle);" data-i18n="app.modal.cancel">取消</button>
           <button type="button" id="saveCustomScanDirsBtn" onclick="saveAndScanCustomDirs()" class="pressable px-4 py-2 rounded-xl text-xs font-bold bg-brand-600 hover:bg-brand-500 text-white shadow-sm transition flex items-center space-x-1.5">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            <span>保存并立即扫描</span>
+            <span data-i18n="app.scans.btn_save_and_scan">保存并立即扫描</span>
           </button>
         </div>
       </div>
@@ -2447,8 +2454,8 @@
             <i data-lucide="folder-plus" class="w-4.5 h-4.5"></i>
           </div>
           <div>
-            <h3 class="text-base font-bold">添加自定义扫描目录</h3>
-            <p class="text-xs" style="color: var(--ink-secondary);">选择本地目录并指定独立递归深度，添加后点击「保存规则」生效</p>
+            <h3 class="text-base font-bold" data-i18n="app.modal.add_rule_title">添加自定义扫描目录</h3>
+            <p class="text-xs" style="color: var(--ink-secondary);" data-i18n="app.modal.add_rule_desc">选择本地目录并指定独立递归深度，添加后点击「保存规则」生效</p>
           </div>
         </div>
         <button type="button" onclick="closeScanRuleAddModal()" class="p-1.5 rounded-lg opacity-70 hover:opacity-100 transition" style="background: var(--surface-subtle);">
@@ -2458,48 +2465,48 @@
 
       <div class="space-y-3">
         <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
-          <span class="opacity-65">常用目录:</span>
+          <span class="opacity-65" data-i18n="app.modal.common_dirs">常用目录:</span>
           <button type="button" onclick="prefillScanRuleCustomDir('~/Project')" class="px-2 py-0.5 rounded-md border font-mono hover:border-emerald-500/50 transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">~/Project</button>
           <button type="button" onclick="prefillScanRuleCustomDir('~/.agents/skills')" class="px-2 py-0.5 rounded-md border font-mono hover:border-emerald-500/50 transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">~/.agents/skills</button>
           <button type="button" onclick="prefillScanRuleCustomDir('~/Skills')" class="px-2 py-0.5 rounded-md border font-mono hover:border-emerald-500/50 transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">~/Skills</button>
         </div>
 
         <div class="space-y-1">
-          <span class="text-[11px] font-semibold block" style="color: var(--ink-secondary);">目录路径</span>
+          <span class="text-[11px] font-semibold block" style="color: var(--ink-secondary);" data-i18n="app.modal.dir_path">目录路径</span>
           <div class="flex items-center gap-2">
             <button type="button" onclick="browseScanRuleDir()" class="px-3 py-2 rounded-xl text-xs font-semibold border hover:border-sky-500/50 transition flex items-center space-x-1.5 flex-shrink-0" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
               <i data-lucide="folder-open" class="w-3.5 h-3.5 text-sky-500"></i>
-              <span>选择目录</span>
+              <span data-i18n="app.modal.choose_dir">选择目录</span>
             </button>
-            <input type="text" id="scanRuleAddDirInput" placeholder="点击左侧选择目录，或输入如 ~/Project/my-skills" class="flex-1 min-w-0 rounded-xl px-3 py-2 text-xs font-mono border focus:outline-none focus:ring-2 focus:ring-emerald-500/40" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addScanRuleCustomDir(); }" />
+            <input type="text" id="scanRuleAddDirInput" placeholder="点击左侧选择目录，或输入如 ~/Project/my-skills" data-i18n-placeholder="app.modal.add_rule_placeholder" class="flex-1 min-w-0 rounded-xl px-3 py-2 text-xs font-mono border focus:outline-none focus:ring-2 focus:ring-emerald-500/40" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addScanRuleCustomDir(); }" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
           <label class="space-y-1">
-            <span class="text-[11px] font-semibold block" style="color: var(--ink-secondary);">扫描深度选项</span>
+            <span class="text-[11px] font-semibold block" style="color: var(--ink-secondary);" data-i18n="app.modal.depth_option">扫描深度选项</span>
             <select id="scanRuleAddDepthSelect" class="w-full text-xs font-mono rounded-xl px-2.5 py-2 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);">
-              <option value="default">跟随全局默认</option>
-              <option value="0">0（仅当前目录）</option>
-              <option value="1">1 层子目录</option>
-              <option value="2">2 层子目录</option>
-              <option value="3">3 层子目录</option>
-              <option value="4">4 层子目录</option>
+              <option value="default" data-i18n="app.modal.depth_follow">跟随全局默认</option>
+              <option value="0" data-i18n="app.scans.depth_0">0（仅当前目录）</option>
+              <option value="1" data-i18n="app.scans.depth_1">1 层子目录</option>
+              <option value="2" data-i18n="app.scans.depth_2">2 层子目录</option>
+              <option value="3" data-i18n="app.scans.depth_3">3 层子目录</option>
+              <option value="4" data-i18n="app.scans.depth_4">4 层子目录</option>
             </select>
           </label>
 
           <label class="inline-flex items-center justify-between cursor-pointer select-none px-3 py-2 rounded-xl border text-xs" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
-            <span class="text-[11px] font-medium">参与自动扫描</span>
+            <span class="text-[11px] font-medium" data-i18n="app.modal.auto_include">参与自动扫描</span>
             <input type="checkbox" id="scanRuleAddAutoToggle" checked class="w-3.5 h-3.5 accent-sky-500 cursor-pointer" />
           </label>
         </div>
       </div>
 
       <div class="pt-3 border-t flex items-center justify-end gap-2" style="border-color: var(--border-subtle);">
-        <button type="button" onclick="closeScanRuleAddModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle);">取消</button>
+        <button type="button" onclick="closeScanRuleAddModal()" class="px-3.5 py-2 rounded-xl text-xs font-medium border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle);" data-i18n="app.modal.cancel">取消</button>
         <button type="button" onclick="addScanRuleCustomDir()" class="pressable px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center space-x-1.5 shadow-sm">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-          <span>确认添加</span>
+          <span data-i18n="app.modal.confirm_add">确认添加</span>
         </button>
       </div>
     </div>
@@ -2512,7 +2519,7 @@
         <div class="min-w-0">
           <div class="flex items-center space-x-2">
             <i data-lucide="radar" class="w-4 h-4 text-sky-500 flex-shrink-0"></i>
-            <h3 id="scanDetailTitle" class="text-sm font-bold truncate" style="color: var(--ink-primary);">扫描记录详情</h3>
+            <h3 id="scanDetailTitle" class="text-sm font-bold truncate" style="color: var(--ink-primary);" data-i18n="app.modal.scan_detail_title">扫描记录详情</h3>
             <span id="scanDetailStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold"></span>
           </div>
           <p id="scanDetailSubtitle" class="text-[11px] font-mono mt-0.5 truncate" style="color: var(--ink-secondary);"></p>
@@ -2520,7 +2527,7 @@
         <div class="flex items-center space-x-2 flex-shrink-0">
           <button type="button" onclick="copyCurrentScanRecordJson()" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition flex items-center space-x-1 hover:border-sky-500/40" style="border-color: var(--border-subtle); color: var(--ink-secondary);">
             <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-            <span>复制 JSON</span>
+            <span data-i18n="app.modal.copy_json">复制 JSON</span>
           </button>
           <button type="button" onclick="closeScanDetailModal()" class="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 transition" style="color: var(--ink-secondary);">
             <i data-lucide="x" class="w-4 h-4"></i>
@@ -2536,13 +2543,13 @@
     <div class="prism-modal-sheet max-w-5xl w-full max-h-[90dvh] flex flex-col overflow-hidden relative" style="color: var(--ink-primary);">
       <div class="flex items-center justify-between gap-3 px-4 py-3 border-b flex-shrink-0" style="border-color: var(--border-subtle); background: var(--surface-subtle);">
         <div class="min-w-0 flex-1">
-          <div id="imageLightboxTitle" class="text-xs font-mono font-bold truncate" style="color: var(--ink-primary);">图片预览</div>
+          <div id="imageLightboxTitle" class="text-xs font-mono font-bold truncate" style="color: var(--ink-primary);" data-i18n="app.modal.lightbox_title">图片预览</div>
           <div id="imageLightboxPath" class="text-[10px] font-mono opacity-65 truncate mt-0.5" style="color: var(--ink-secondary);"></div>
         </div>
         <div class="flex items-center space-x-2 flex-shrink-0">
           <button id="imageLightboxCopyPathBtn" type="button" class="pressable px-2.5 py-1 rounded-lg border text-[11px] font-mono whitespace-nowrap transition flex items-center space-x-1 hover:border-emerald-500/45" style="background: var(--surface-card); border-color: var(--border-subtle); color: var(--ink-primary);">
             <i data-lucide="copy" class="w-3 h-3"></i>
-            <span>复制路径</span>
+            <span data-i18n="app.modal.copy_path">复制路径</span>
           </button>
           <button type="button" onclick="if (typeof closeImageLightbox === 'function') closeImageLightbox()" class="pressable p-1.5 rounded-lg hover:bg-emerald-500/10 transition flex items-center justify-center" title="关闭 (ESC)">
             <i data-lucide="x" class="w-4 h-4"></i>
@@ -2704,11 +2711,12 @@
       const root = document.documentElement;
       const icon = document.getElementById('themeToggleIcon');
       const text = document.getElementById('themeToggleText');
+      const tFn = (k, fb) => (typeof I18n !== 'undefined' && I18n.t) ? I18n.t(k) : fb;
       if (theme === 'light') {
         root.classList.remove('dark');
         root.classList.add('light');
         root.setAttribute('data-theme', 'light');
-        if (text) text.textContent = '日光柔光';
+        if (text) text.textContent = tFn('app.nav.theme_light', '日光柔光');
         if (icon) {
           icon.setAttribute('data-lucide', 'sun');
           icon.className = 'w-4 h-4 flex-shrink-0 text-amber-500';
@@ -2717,7 +2725,7 @@
         root.classList.remove('light');
         root.classList.add('dark');
         root.setAttribute('data-theme', 'dark');
-        if (text) text.textContent = '暗夜 Mica';
+        if (text) text.textContent = tFn('app.nav.theme_dark', '暗夜 Mica');
         if (icon) {
           icon.setAttribute('data-lucide', 'moon');
           icon.className = 'w-4 h-4 flex-shrink-0 text-sky-400';
@@ -2787,6 +2795,23 @@
       if (btn) btn.classList.add("hidden");
     }
 
+    function toggleAppLanguage() {
+      if (typeof I18n === 'undefined') return;
+      const next = I18n.getLang() === 'zh' ? 'en' : 'zh';
+      I18n.setLanguage(next);
+    }
+
+    window.addEventListener('ohmyskills:langchange', () => {
+      applyTheme(getStoredTheme());
+      if (typeof rerenderAppForLanguage === 'function') {
+        rerenderAppForLanguage();
+      }
+    });
+
+    const defaultAppLang = (typeof navigator !== 'undefined' && navigator.language && navigator.language.toLowerCase().startsWith('zh')) ? 'zh' : 'en';
+    if (typeof I18n !== 'undefined' && I18n.init) {
+      I18n.init(defaultAppLang);
+    }
     applyTheme(getStoredTheme());
     requestAnimationFrame(() => {
       const activeNav = document.querySelector('.sidebar-item.active');

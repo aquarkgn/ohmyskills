@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.3.7",
-  "tag": "v0.3.7",
+  "version": "0.3.8",
+  "tag": "v0.3.8",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-13",
   "releases": [
+    {
+      "version": "0.3.8",
+      "tag_name": "v0.3.8",
+      "name": "v0.3.8",
+      "published_at": "2026-12-13",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.3.8",
+      "source": "bundled_changelog",
+      "body": "- Add full English/Chinese language switching to the Tauri desktop app (`web/app/app.html`, `web/shared/i18n.js`, `web/shared/analytics.js`, `web/shared/bridge.js`) with a sidebar bottom toggle (`#langToggleBtn`) and automatic system-locale detection on first launch.\n- Add `app.*` desktop dictionary entries, `ohmyskills:langchange` event hook, `data-i18n-title`/`data-i18n-aria-label` support, bilingual skill card descriptions via `SkillTranslator`, and English translations for the Quick Start guide and all 22 Common Scenarios."
+    },
     {
       "version": "0.3.7",
       "tag_name": "v0.3.7",

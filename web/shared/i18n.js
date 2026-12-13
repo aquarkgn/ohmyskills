@@ -297,7 +297,288 @@ const I18N_TRANSLATIONS = {
     "alert.autofix_success": "Auto-Fix Complete! Resolved {count} rule issues. Health upgraded to {grade} ({score}/100)!",
     "alert.saved_preset": "Workspace preset '{name}' saved successfully!",
     "alert.prompt_copied": "Copied instructions for '{name}' to clipboard!",
-    "alert.enter_preset_name": "Enter a name for this workspace preset:"
+    "alert.enter_preset_name": "Enter a name for this workspace preset:",
+
+    // Desktop App (app.html)
+    "app.page.title": "OhMySkills - Local AI Skills & Chat History Workbench",
+    "app.brand.subtitle": "Spatial Liquid Optical Workbench",
+    "app.nav.dashboard": "Overview",
+    "app.nav.skills": "Skills Catalog",
+    "app.nav.sessions": "Chat History",
+    "app.nav.scans": "Scan History",
+    "app.nav.guide": "Quick Start",
+    "app.nav.guide_badge": "Setup",
+    "app.nav.guide_title": "Quick Start (Fast Integration)",
+    "app.nav.scenarios": "Common Scenarios",
+    "app.nav.scenarios_badge": "Top",
+    "app.nav.scenarios_title": "Common Scenarios (1-Click Copy Prompts)",
+    "app.nav.faq": "FAQ",
+    "app.nav.theme_title": "Switch Theme",
+    "app.nav.theme_light": "Daylight",
+    "app.nav.theme_dark": "Obsidian Mica",
+    "app.nav.language": "Language",
+    "app.nav.language_title": "Switch Language (中文 / English)",
+    "app.nav.settings": "Settings",
+    "app.nav.settings_title": "Settings, Version & Updates",
+    "app.nav.update_badge": "Update",
+    "app.nav.collapse_title": "Collapse / Expand Sidebar",
+
+    "app.onboarding.badge": "First-Run Onboarding",
+    "app.onboarding.title": "Welcome to OhMySkills (100% Local, Zero Upload)",
+    "app.onboarding.desc": "No local files have been scanned yet. Run a quick scan to auto-detect installed AI assistants, skills, and chat logs.",
+    "app.onboarding.btn_scan": "Scan Local Skills & Chats",
+    "app.onboarding.btn_sync": "Sync Skills to Assistants",
+
+    "app.hud.editors_label": "Installed AI Assistants",
+    "app.hud.editors_unit": "assistants",
+    "app.hud.editors_sub": "Click to filter skills by assistant",
+    "app.hud.calls_label": "Total Skill Invocations",
+    "app.hud.calls_unit": "calls",
+    "app.hud.calls_sub_all": "All AI assistants combined",
+    "app.hud.sessions_label": "Recovered Conversations",
+    "app.hud.sessions_unit": "chats",
+    "app.hud.sessions_sub": "Cross-assistant chat history",
+    "app.hud.skills_label": "Available Local Skills",
+    "app.hud.skills_unit": "skills",
+    "app.hud.autoscan_ready": "Auto-scan ready",
+
+    "app.dash.matrix_title": "Installed AI Assistants",
+    "app.dash.matrix_all_badge": "All AI Assistants",
+    "app.dash.matrix_desc": "Grouped by AI assistants found on this machine. Click any card to inspect its top skills and recent chats.",
+    "app.dash.btn_view_all": "View All Assistants",
+    "app.dash.btn_scan_now": "Scan Now",
+    "app.dash.btn_scan_now_title": "Refresh local skills and chat index immediately",
+    "app.dash.btn_open_skills": "Open in Catalog",
+    "app.dash.top_skills_title": "Most Used Skills",
+    "app.dash.top_skills_sub": "Ranked by real cross-assistant usage frequency. Click for details.",
+    "app.dash.btn_all_skills": "All Skills",
+    "app.dash.recent_sessions_title": "Recent Chat Activity",
+    "app.dash.recent_sessions_sub": "Latest active conversations across AI assistants",
+    "app.dash.btn_all_sessions": "All Chats",
+
+    "app.guide.title": "Quick Start: Multi-Assistant Integration",
+    "app.guide.badge": "Quick Setup",
+    "app.guide.desc": "Copy the universal prompt below to any AI assistant, or pick a ready-made prompt from Common Scenarios.",
+    "app.guide.btn_scenarios": "Common Scenarios",
+    "app.guide.btn_faq": "FAQ",
+    "app.guide.btn_enter_skills": "Open Skills Catalog",
+    "app.guide.purpose_title": "What It Does",
+    "app.guide.purpose_badge": "Free & Local · Zero Upload",
+    "app.guide.feat1_title": "Store Skills in One Place",
+    "app.guide.feat1_desc": "Organize skills once instead of reconfiguring every project.",
+    "app.guide.feat2_title": "Sync to All AI Assistants",
+    "app.guide.feat2_desc": "Auto-detects Antigravity, Claude, Codex, Cursor, Qoder, and more.",
+    "app.guide.feat3_title": "Never Lose Past Chats",
+    "app.guide.feat3_desc": "Index chat logs and working prompts across assistants for instant search.",
+    "app.guide.feat4_title": "Discover Missing Skills",
+    "app.guide.feat4_desc": "Let your AI search public skill hubs, audit safety, and install locally.",
+    "app.guide.feat5_title": "Safe & 100% Offline",
+    "app.guide.feat5_desc": "No account or login needed. All scans and logs stay on your drive.",
+    "app.guide.hubs_title": "Built-In Skill Hubs",
+    "app.guide.hubs_cta": "Explore",
+    "app.guide.prompt_title": "Universal Prompt for Any AI Assistant",
+    "app.guide.prompt_badge": "Copy Once · Works Everywhere",
+    "app.guide.step1": "1. Copy this prompt",
+    "app.guide.step2": "2. Paste into any AI assistant",
+    "app.guide.step3": "3. Auto-check & start working",
+    "app.guide.btn_copy": "Copy Prompt",
+    "app.guide.btn_copy_go": "Copy & Open Catalog",
+
+    "app.scenarios.badge": "Common Scenarios",
+    "app.scenarios.title": "Pick a scenario, copy the prompt, and paste into any AI assistant",
+    "app.scenarios.count": "{count} prompts",
+    "app.scenarios.desc": "Covers multi-assistant sync, chat recovery, skill hubs, debugging, and daily office workflows.",
+    "app.scenarios.btn_guide": "Quick Setup",
+    "app.scenarios.cat_all": "All ({count})",
+    "app.scenarios.cat_sync": "Sync ({count})",
+    "app.scenarios.cat_history": "History ({count})",
+    "app.scenarios.cat_download": "Skill Hubs ({count})",
+    "app.scenarios.cat_dev": "Coding ({count})",
+    "app.scenarios.cat_office": "Office ({count})",
+    "app.scenarios.prefix_label": "Auto-prepend \"Check local skills first, then search hubs\"",
+    "app.scenarios.prefix_title": "When enabled, prepends a local-first lookup instruction to copied prompts",
+    "app.scenarios.search_placeholder": "Search scenarios...",
+
+    "app.skills.search_placeholder": "Search skill name, triggers, description, prompt, or AI assistant...",
+    "app.skills.clear_search": "Clear search",
+    "app.skills.sort_calls": "Most Used",
+    "app.skills.sort_recent": "Recently Used",
+    "app.skills.sort_name": "Name (A-Z)",
+    "app.skills.btn_scan_dirs": "Scan Folders",
+    "app.skills.btn_scan_dirs_title": "Manage skill scan directories and rules",
+    "app.skills.btn_reset": "Reset",
+    "app.skills.source_label": "Source:",
+    "app.skills.source_all": "All",
+    "app.skills.source_builtin": "Built-in",
+    "app.skills.source_custom": "Custom",
+    "app.skills.domain_label": "Domain:",
+    "app.skills.domain_all": "All Domains",
+    "app.skills.domain_governance": "Governance & Dev",
+    "app.skills.domain_dingtalk": "DingTalk Collab",
+    "app.skills.domain_gstack": "Engineering Workflow",
+    "app.skills.domain_platform": "Enterprise Platform",
+    "app.skills.domain_hardware": "AI & Peripherals",
+    "app.skills.domain_efficiency": "Office & Diagrams",
+    "app.skills.bilingual_badge": "Bilingual",
+    "app.skills.count_zero": "0 items",
+
+    "app.sessions.search_placeholder": "Search prompts, AI replies, skill names, or session ID...",
+    "app.sessions.has_resp_btn": "With Reply",
+    "app.sessions.has_resp_title": "Show only conversations that include AI assistant replies",
+    "app.sessions.sort_label": "Sort:",
+    "app.sessions.sort_time_desc": "Newest First",
+    "app.sessions.sort_time_asc": "Oldest First",
+    "app.sessions.sort_turns_desc": "Most Turns",
+    "app.sessions.sort_skills_desc": "Most Skills",
+    "app.sessions.sort_prompt_len": "Longest Prompt",
+    "app.sessions.sort_resp_len": "Longest Reply",
+    "app.sessions.assoc_label": "Link Status:",
+    "app.sessions.assoc_all": "All",
+    "app.sessions.assoc_only": "With Skills Only",
+    "app.sessions.match_zero": "0 matches",
+
+    "app.scans.tab_history": "History",
+    "app.scans.tab_rules": "Settings",
+    "app.scans.autoscan_enabled": "Auto-Scan Enabled",
+    "app.scans.btn_scan_now": "Scan Now",
+    "app.scans.filter_trigger": "Trigger:",
+    "app.scans.trigger_all": "All Sources",
+    "app.scans.trigger_manual": "Manual",
+    "app.scans.trigger_startup": "Startup",
+    "app.scans.trigger_scheduled": "Scheduled",
+    "app.scans.trigger_cli": "CLI / Daemon",
+    "app.scans.filter_status": "Status:",
+    "app.scans.status_all": "All Statuses",
+    "app.scans.status_success": "Success",
+    "app.scans.status_partial": "Partial Warning",
+    "app.scans.status_failed": "Failed",
+    "app.scans.btn_clear": "Clear History",
+    "app.scans.count_zero": "0 records",
+    "app.scans.auto_enable_title": "Enable Auto-Scan",
+    "app.scans.auto_enable_desc": "Run incremental scans in background on schedule",
+    "app.scans.auto_startup_title": "Scan on Startup",
+    "app.scans.auto_startup_desc": "Run a silent scan when the workbench opens",
+    "app.scans.auto_interval_title": "Scan Interval",
+    "app.scans.auto_last_default": "Last auto-scan: -",
+    "app.scans.interval_0": "Manual / Startup Only",
+    "app.scans.interval_15": "Every 15 min",
+    "app.scans.interval_30": "Every 30 min",
+    "app.scans.interval_60": "Every 1 hour",
+    "app.scans.interval_180": "Every 3 hours",
+    "app.scans.global_rules_title": "Global Default Rules",
+    "app.scans.global_rules_desc": "Directories without custom overrides inherit these defaults",
+    "app.scans.btn_save_rules": "Save Rules",
+    "app.scans.btn_save_and_scan": "Save & Scan Now",
+    "app.scans.default_depth": "Default Max Depth",
+    "app.scans.depth_0": "0 (Current folder only)",
+    "app.scans.depth_1": "1 level deep",
+    "app.scans.depth_2": "2 levels deep (Default)",
+    "app.scans.depth_3": "3 levels deep",
+    "app.scans.depth_4": "4 levels deep",
+    "app.scans.default_patterns": "Match Patterns (comma-separated)",
+    "app.scans.default_excludes": "Excluded Folders (comma-separated)",
+    "app.scans.dir_list_title": "Scan Directories",
+    "app.scans.loading": "Loading...",
+    "app.scans.btn_enable_all": "Enable All",
+    "app.scans.btn_disable_all": "Disable All",
+    "app.scans.btn_add_dir": "Add Custom Folder",
+    "app.scans.search_dirs_placeholder": "Search folder name, path, or AI assistant...",
+
+    "app.faq.badge": "FAQ",
+    "app.faq.badge_live": "Updated",
+    "app.faq.title": "Frequently Asked Questions (FAQ)",
+    "app.faq.subtitle": "Answers about OhMySkills workflow, multi-assistant sync, local governance, and privacy.",
+    "app.faq.btn_back_guide": "Back to Quick Start",
+    "app.faq.q1": "Do I need to pay, create an account, or use the terminal?",
+    "app.faq.a1": "No. It is free forever for personal and internal team use. No login required—scanning, syncing, and searching chats all work via point-and-click.",
+    "app.faq.q2": "Do I need to keep the desktop app open while using my AI assistants?",
+    "app.faq.a2": "No. Once synced, Cursor, Claude Code, Codex, and other assistants use your skills directly even when this window is closed.",
+    "app.faq.q3": "Will syncing overwrite my own custom skills?",
+    "app.faq.a3": "No. Existing independent skill directories are skipped, and conflicting links or names are backed up locally before changes.",
+    "app.faq.q4": "What if I forget a skill's exact name?",
+    "app.faq.a4": "Just describe what you need (e.g. 'write my weekly report') or copy a prompt from Quick Start → Common Scenarios. Your assistant will pick the right skill.",
+    "app.faq.q5": "Are my chats or private skills uploaded anywhere?",
+    "app.faq.a5": "Never. Everything runs 100% locally on your machine with zero cloud servers or telemetry. Source code is public on GitHub under BSL 1.1 (converts to Apache 2.0 in 2030).",
+    "app.faq.q6": "How do I find new skills if none match locally?",
+    "app.faq.a6": "Browse built-in hubs (skills.sh, cursor.directory, Smithery) from Quick Start, or let your AI assistant search, verify safety, and install locally.",
+    "app.faq.q7": "Which AI assistants and chat logs are supported?",
+    "app.faq.a7": "Skill sync supports 40+ assistants including Antigravity, Claude Code, Cursor, Codex, Windsurf, Copilot, Trae, Qoder, and Zed. Chat history indexing supports Antigravity, Claude Code, Codex, and Qoder.",
+    "app.faq.q8": "How do I sync newly added or edited skills?",
+    "app.faq.a8": "Click 'Scan Now' and then sync to assistants, or enable scheduled auto-scan under Scan History → Settings.",
+    "app.faq.btn_view_guide": "View Quick Start Guide",
+
+    "app.about.tab_info": "About",
+    "app.about.tab_history": "Release Notes",
+    "app.about.btn_check_update": "Check for Updates",
+    "app.about.tagline": "AI Agent Rules & Skills Governance Workbench",
+    "app.about.skipped_prefix": "Skipped version",
+    "app.about.btn_unskip": "Unskip",
+    "app.about.cli_title": "Command Line Tool (ohmyskills)",
+    "app.about.cli_desc": "Index local skill vaults, sync across assistants, or upgrade via CLI",
+    "app.about.btn_copy_cli": "Copy Install Command",
+    "app.about.autocheck_title": "Check for Updates on Startup",
+    "app.about.autocheck_desc": "Periodically checks GitHub Releases (4h cooldown) and notifies in the sidebar",
+    "app.about.scandirs_title": "Custom Skill Scan Folders",
+    "app.about.scandirs_desc": "Add project folders alongside the default vault (saved to ~/.ohmyskills/scan_dirs.json)",
+    "app.about.btn_manage_dirs": "Manage Folders",
+    "app.about.source_title": "Update Source & Last Check",
+    "app.about.source_default": "GitHub: aquarkgn/ohmyskills · Not checked yet",
+    "app.about.btn_view_releases": "View Releases",
+    "app.about.card_author": "Author",
+    "app.about.card_repo": "Repository",
+    "app.about.card_history": "Version History",
+    "app.about.card_history_desc": "Browse past releases and changelogs",
+    "app.about.card_feedback": "Feedback",
+    "app.about.card_feedback_desc": "Report bugs or request features",
+    "app.about.history_title": "GitHub Releases History",
+    "app.about.history_sub": "Synced from aquarkgn/ohmyskills official releases",
+    "app.about.btn_reload": "Reload",
+    "app.about.btn_github": "Open GitHub",
+    "app.about.history_placeholder": "Click 'Release Notes' to load remote release history",
+
+    "app.popover.desc_label": "Description",
+    "app.popover.raw_label": "Original Specification",
+    "app.popover.triggers_label": "Triggers",
+    "app.popover.prompts_label": "Executable Prompts (Click to Copy)",
+    "app.popover.click_copy": "Click to copy",
+    "app.popover.copy_full_prompt": "Copy Full Prompt",
+    "app.popover.prompt_content_label": "PROMPT CONTENT:",
+    "app.popover.prev_turn": "Prev Turn",
+    "app.popover.next_turn": "Next Turn",
+    "app.popover.user_prompt": "User Prompt",
+    "app.popover.copy_prompt": "Copy Prompt",
+    "app.popover.ai_reply": "AI Assistant Reply",
+    "app.popover.copy_reply": "Copy Full Reply",
+
+    "app.modal.close": "Close",
+    "app.modal.cancel": "Cancel",
+    "app.modal.add": "Add",
+    "app.modal.browse": "Browse",
+    "app.modal.registries_title": "Global Agent Skills Ecosystem",
+    "app.modal.registries_desc": "Trusted skill registries natively supported for search, indexing, and 1-click install",
+    "app.modal.update_title": "Update Available",
+    "app.modal.update_notes": "Release Notes",
+    "app.modal.copy_cli": "Copy CLI",
+    "app.modal.skip_version": "Skip This Version",
+    "app.modal.update_now": "Update Now",
+    "app.modal.scandirs_title": "Custom Skill Scan Folders",
+    "app.modal.scandirs_desc": "Add local project or custom directories alongside the default vault (SKILL.md & .md)",
+    "app.modal.scandirs_placeholder": "Enter folder path, e.g. ~/Project/my-skills or /Users/.../skills",
+    "app.modal.scandirs_persist": "Saved to ~/.ohmyskills/scan_dirs.json",
+    "app.modal.add_rule_title": "Add Custom Scan Folder",
+    "app.modal.add_rule_desc": "Choose a local folder and recursion depth, then click 'Save Rules' to apply",
+    "app.modal.common_dirs": "Common folders:",
+    "app.modal.dir_path": "Folder Path",
+    "app.modal.choose_dir": "Choose Folder",
+    "app.modal.add_rule_placeholder": "Click Choose Folder or enter e.g. ~/Project/my-skills",
+    "app.modal.depth_option": "Scan Depth",
+    "app.modal.depth_follow": "Follow Global Default",
+    "app.modal.auto_include": "Include in Auto-Scan",
+    "app.modal.confirm_add": "Add Folder",
+    "app.modal.scan_detail_title": "Scan Record Details",
+    "app.modal.copy_json": "Copy JSON",
+    "app.modal.lightbox_title": "Image Preview",
+    "app.modal.copy_path": "Copy Path"
   },
 
   zh: {
@@ -592,19 +873,303 @@ const I18N_TRANSLATIONS = {
     "alert.autofix_success": "自愈完成！成功修复 {count} 处规则冲突与膨胀，健康评级升级为 {grade} ({score}/100)！",
     "alert.saved_preset": "工作区预设 '{name}' 已保存成功！",
     "alert.prompt_copied": "已复制规则 '{name}' 正文至剪贴板！",
-    "alert.enter_preset_name": "请输入该工作区预设名称:"
+    "alert.enter_preset_name": "请输入该工作区预设名称:",
+
+    // Desktop App (app.html)
+    "app.page.title": "OhMySkills - AI 技能与会话调用本地控制台 • Local Workbench",
+    "app.brand.subtitle": "空间液态光学工作台",
+    "app.nav.dashboard": "概览仪表盘",
+    "app.nav.skills": "技能库",
+    "app.nav.sessions": "对话历史",
+    "app.nav.scans": "扫描记录",
+    "app.nav.guide": "快速上手",
+    "app.nav.guide_badge": "接入",
+    "app.nav.guide_title": "快速上手（快速接入）",
+    "app.nav.scenarios": "常用场景",
+    "app.nav.scenarios_badge": "推荐",
+    "app.nav.scenarios_title": "常用场景（直接复制提示词）",
+    "app.nav.faq": "常见问题",
+    "app.nav.theme_title": "切换主题",
+    "app.nav.theme_light": "日光柔光",
+    "app.nav.theme_dark": "暗夜 Mica",
+    "app.nav.language": "界面语言",
+    "app.nav.language_title": "切换界面语言 (中文 / English)",
+    "app.nav.settings": "设置",
+    "app.nav.settings_title": "设置、版本与检查更新",
+    "app.nav.update_badge": "发现新版",
+    "app.nav.collapse_title": "收起/展开侧边栏",
+
+    "app.onboarding.badge": "首次启动引导",
+    "app.onboarding.title": "欢迎使用 OhMySkills（纯本地运行，不上报数据）",
+    "app.onboarding.desc": "还没扫描过电脑上的文件。点一下扫描，就能自动找出你装了哪些 AI 助手、有哪些技能和对话记录。",
+    "app.onboarding.btn_scan": "扫描本机技能和对话",
+    "app.onboarding.btn_sync": "同步技能到各 AI 助手",
+
+    "app.hud.editors_label": "本机已安装 AI 助手",
+    "app.hud.editors_unit": "个助手",
+    "app.hud.editors_sub": "点击按 AI 助手筛选技能",
+    "app.hud.calls_label": "累计使用技能",
+    "app.hud.calls_unit": "次调用",
+    "app.hud.calls_sub_all": "全部 AI 助手汇总",
+    "app.hud.sessions_label": "已找回对话",
+    "app.hud.sessions_unit": "段对话",
+    "app.hud.sessions_sub": "各助手历史对话汇总",
+    "app.hud.skills_label": "本机可用技能",
+    "app.hud.skills_unit": "个技能",
+    "app.hud.autoscan_ready": "自动扫描已就绪",
+
+    "app.dash.matrix_title": "本机已装 AI 助手",
+    "app.dash.matrix_all_badge": "全部 AI 助手",
+    "app.dash.matrix_desc": "按电脑里装好的 AI 助手分类展示，点一下卡片就能看它常用的技能和最近对话",
+    "app.dash.btn_view_all": "查看全部助手",
+    "app.dash.btn_scan_now": "立即扫描",
+    "app.dash.btn_scan_now_title": "立即刷新本地技能与会话索引",
+    "app.dash.btn_open_skills": "在技能库查看",
+    "app.dash.top_skills_title": "高频调用技能排行",
+    "app.dash.top_skills_sub": "按全部 AI 助手跨端实际调用频次降序排列，点击可查看详情",
+    "app.dash.btn_all_skills": "全部技能",
+    "app.dash.recent_sessions_title": "最近会话活动",
+    "app.dash.recent_sessions_sub": "最近活跃的 AI 助手对话记录",
+    "app.dash.btn_all_sessions": "全部会话",
+
+    "app.guide.title": "快速上手：多助手快速接入指南",
+    "app.guide.badge": "快速接入",
+    "app.guide.desc": "复制通用引导词发给 AI 助手就能直接开始；也可以去左侧「常用场景」里挑一段话直接用。",
+    "app.guide.btn_scenarios": "常用场景",
+    "app.guide.btn_faq": "常见问题",
+    "app.guide.btn_enter_skills": "进入技能库",
+    "app.guide.purpose_title": "能帮你做什么",
+    "app.guide.purpose_badge": "纯本地免费 · 不上传任何记录",
+    "app.guide.feat1_title": "技能一处存好",
+    "app.guide.feat1_desc": "把技能收在一起整理，不用每个项目重新配置一遍。",
+    "app.guide.feat2_title": "同步到所有 AI 助手",
+    "app.guide.feat2_desc": "自动找到 Antigravity、Claude、Codex、Cursor、Qoder 等目录。",
+    "app.guide.feat3_title": "历史对话不再丢",
+    "app.guide.feat3_desc": "把各助手的聊天记录和好用的提示词集中保存，随时搜出来用。",
+    "app.guide.feat4_title": "缺技能直接去平台找",
+    "app.guide.feat4_desc": "本机找不到时，让 AI 去公开技能平台搜、检查安全再装到本地。",
+    "app.guide.feat5_title": "纯本地运行更安全",
+    "app.guide.feat5_desc": "不用注册登录，扫描和记录都在自己电脑里，不上报任何数据。",
+    "app.guide.hubs_title": "附加技能平台入口",
+    "app.guide.hubs_cta": "去看看",
+    "app.guide.prompt_title": "发给 AI 助手的通用引导词",
+    "app.guide.prompt_badge": "复制一次 · 各助手通用",
+    "app.guide.step1": "1. 复制这段话",
+    "app.guide.step2": "2. 粘贴给任意 AI 助手",
+    "app.guide.step3": "3. 自动检查并开始干活",
+    "app.guide.btn_copy": "复制这段话",
+    "app.guide.btn_copy_go": "复制并看技能库",
+
+    "app.scenarios.badge": "常用场景",
+    "app.scenarios.title": "挑一个场景直接复制，发给 AI 助手就能用",
+    "app.scenarios.count": "共 {count} 条",
+    "app.scenarios.desc": "覆盖多助手同步、找回历史对话、技能平台找技能、写代码查错与日常办公高频提示词。",
+    "app.scenarios.btn_guide": "快速接入",
+    "app.scenarios.cat_all": "全部场景 ({count})",
+    "app.scenarios.cat_sync": "多助手同步 ({count})",
+    "app.scenarios.cat_history": "找回对话 ({count})",
+    "app.scenarios.cat_download": "技能平台 ({count})",
+    "app.scenarios.cat_dev": "写代码查错 ({count})",
+    "app.scenarios.cat_office": "日常办公 ({count})",
+    "app.scenarios.prefix_label": "自动附带「优先用本机技能，没有再去平台找」",
+    "app.scenarios.prefix_title": "开启后会在复制的提示词前自动加上「先查本机技能，没有再去平台下载」",
+    "app.scenarios.search_placeholder": "搜场景关键词...",
+
+    "app.skills.search_placeholder": "搜索技能名称、触发词、描述、提示词或 AI 助手...",
+    "app.skills.clear_search": "清空搜索",
+    "app.skills.sort_calls": "调用次数降序",
+    "app.skills.sort_recent": "最近使用时间",
+    "app.skills.sort_name": "技能名称 (A-Z)",
+    "app.skills.btn_scan_dirs": "扫描目录",
+    "app.skills.btn_scan_dirs_title": "管理技能扫描目录与配置规则",
+    "app.skills.btn_reset": "重置",
+    "app.skills.source_label": "来源:",
+    "app.skills.source_all": "全部",
+    "app.skills.source_builtin": "官方内置",
+    "app.skills.source_custom": "自定义技能",
+    "app.skills.domain_label": "领域:",
+    "app.skills.domain_all": "全部领域",
+    "app.skills.domain_governance": "治理与开发底座",
+    "app.skills.domain_dingtalk": "钉钉企业协同",
+    "app.skills.domain_gstack": "研发质量工作流",
+    "app.skills.domain_platform": "企业平台与服务",
+    "app.skills.domain_hardware": "AI与设备外设",
+    "app.skills.domain_efficiency": "办公效能与图表",
+    "app.skills.bilingual_badge": "双语对照",
+    "app.skills.count_zero": "共 0 项",
+
+    "app.sessions.search_placeholder": "检索提示词、AI 回复内容、技能名称或会话 ID...",
+    "app.sessions.has_resp_btn": "含AI回复",
+    "app.sessions.has_resp_title": "只查看包含 AI 助手回复记录的会话",
+    "app.sessions.sort_label": "排序:",
+    "app.sessions.sort_time_desc": "最新时间优先",
+    "app.sessions.sort_time_asc": "最早时间优先",
+    "app.sessions.sort_turns_desc": "对话轮次最多",
+    "app.sessions.sort_skills_desc": "关联技能最多",
+    "app.sessions.sort_prompt_len": "提问内容最长",
+    "app.sessions.sort_resp_len": "AI 回复最详尽",
+    "app.sessions.assoc_label": "关联状态:",
+    "app.sessions.assoc_all": "全部",
+    "app.sessions.assoc_only": "仅有关联技能",
+    "app.sessions.match_zero": "共匹配 0 条记录",
+
+    "app.scans.tab_history": "记录",
+    "app.scans.tab_rules": "设置",
+    "app.scans.autoscan_enabled": "自动扫描已启用",
+    "app.scans.btn_scan_now": "立即执行扫描",
+    "app.scans.filter_trigger": "触发来源:",
+    "app.scans.trigger_all": "全部来源",
+    "app.scans.trigger_manual": "手动扫描",
+    "app.scans.trigger_startup": "启动自动",
+    "app.scans.trigger_scheduled": "定时自动",
+    "app.scans.trigger_cli": "CLI / 后台服务",
+    "app.scans.filter_status": "状态:",
+    "app.scans.status_all": "全部状态",
+    "app.scans.status_success": "成功",
+    "app.scans.status_partial": "部分警告",
+    "app.scans.status_failed": "失败",
+    "app.scans.btn_clear": "清空记录",
+    "app.scans.count_zero": "共 0 条记录",
+    "app.scans.auto_enable_title": "开启自动扫描",
+    "app.scans.auto_enable_desc": "按设定周期在后台自动增量扫描",
+    "app.scans.auto_startup_title": "启动时自动扫描",
+    "app.scans.auto_startup_desc": "打开工作台后静默执行一次扫描",
+    "app.scans.auto_interval_title": "定时扫描周期",
+    "app.scans.auto_last_default": "上次自动扫描: -",
+    "app.scans.interval_0": "仅手动/启动",
+    "app.scans.interval_15": "每 15 分钟",
+    "app.scans.interval_30": "每 30 分钟",
+    "app.scans.interval_60": "每 1 小时",
+    "app.scans.interval_180": "每 3 小时",
+    "app.scans.global_rules_title": "全局默认规则",
+    "app.scans.global_rules_desc": "未单独覆写的目录默认继承以下策略",
+    "app.scans.btn_save_rules": "保存规则",
+    "app.scans.btn_save_and_scan": "保存并立即扫描",
+    "app.scans.default_depth": "全局默认递归深度",
+    "app.scans.depth_0": "0（仅当前目录）",
+    "app.scans.depth_1": "1 层子目录",
+    "app.scans.depth_2": "2 层子目录（默认）",
+    "app.scans.depth_3": "3 层子目录",
+    "app.scans.depth_4": "4 层子目录",
+    "app.scans.default_patterns": "全局匹配模式（逗号分隔）",
+    "app.scans.default_excludes": "全局排除目录（逗号分隔）",
+    "app.scans.dir_list_title": "扫描目录列表",
+    "app.scans.loading": "加载中...",
+    "app.scans.btn_enable_all": "全部开启",
+    "app.scans.btn_disable_all": "全部停用",
+    "app.scans.btn_add_dir": "添加自定义目录",
+    "app.scans.search_dirs_placeholder": "搜索目录名称、路径或 AI 助手...",
+
+    "app.faq.badge": "常见问题与解答 · FAQ",
+    "app.faq.badge_live": "持续更新",
+    "app.faq.title": "常用问题解答 (FAQ)",
+    "app.faq.subtitle": "关于 OhMySkills 的使用流程、多端支持、全局管理及安全保障的常见疑问解答。",
+    "app.faq.btn_back_guide": "返回快速上手",
+    "app.faq.q1": "需要付费、注册账号，或者懂命令行吗？",
+    "app.faq.a1": "都不用。软件对个人和团队内部使用永久免费，打开即用，不用注册登录，扫描、同步技能、查对话记录都可以点鼠标完成。",
+    "app.faq.q2": "平时用 AI 助手时，需要一直开着这个桌面端吗？",
+    "app.faq.a2": "不需要。同步好之后，关掉这个窗口也不影响 Cursor、Claude、Codex 等 AI 助手照常使用你的技能；需要找历史对话或下载新技能时再打开就行。",
+    "app.faq.q3": "同步技能的时候，会把我原本自己写的东西覆盖掉吗？",
+    "app.faq.a3": "不会。如果某个 AI 助手里已经放了你自己的独立技能目录，同步会跳过它；遇到同名或旧链接冲突，也会先自动备份到本机备份文件夹里。",
+    "app.faq.q4": "我不记得技能叫什么名字，怎么让 AI 助手帮我用？",
+    "app.faq.a4": "不用背名字。直接说你要办什么事（比如「帮我写周报」「把会议记录整理成待办」），或者去「快速上手 → 常用场景」里复制一段话发给 AI 助手，它会自己找最合适的那一个。",
+    "app.faq.q5": "我的对话记录和私有技能会传到外部服务器吗？",
+    "app.faq.a5": "不会。软件 100% 在你的电脑本地运行，没有任何云端服务器或统计上报。源码在 GitHub 公开（BSL 1.1 协议，2030 年转为 Apache 2.0），随时可查。",
+    "app.faq.q6": "电脑里没有现成技能，怎么去技能平台找新的？",
+    "app.faq.a6": "可以从「快速上手」点开技能平台（skills.sh、cursor.directory、Smithery），也可以直接复制带平台检索的引导词发给 AI 助手，让它帮你在网上找高口碑技能、先查安全再装进本机。",
+    "app.faq.q7": "支持哪些 AI 助手？历史对话都能找回来吗？",
+    "app.faq.a7": "已覆盖 Antigravity、Claude Code、Cursor、Codex、Windsurf、VS Code Copilot、Trae、Qoder、Zed 等 40 多款常见 AI 助手的技能同步；其中对话记录目前支持本地汇总 Antigravity、Claude Code、Codex 与 Qoder。",
+    "app.faq.q8": "新加了技能或改了内容，怎么同步到其他助手？",
+    "app.faq.a8": "回到软件点一下「立即扫描」，再点「同步本机 AI 助手」就能把最新改动对齐到各助手；也可以在「扫描记录」里打开定时自动扫描，省得每次手动点。",
+    "app.faq.btn_view_guide": "查看快速上手引导",
+
+    "app.about.tab_info": "关于",
+    "app.about.tab_history": "更新记录",
+    "app.about.btn_check_update": "检查更新",
+    "app.about.tagline": "AI Agent 规则与技能治理工作台",
+    "app.about.skipped_prefix": "已跳过版本",
+    "app.about.btn_unskip": "取消跳过",
+    "app.about.cli_title": "命令行工具 (ohmyskills)",
+    "app.about.cli_desc": "通过 CLI 极速索引本地技能冷库、多端分发或一键升级客户端",
+    "app.about.btn_copy_cli": "复制安装命令",
+    "app.about.autocheck_title": "启动时自动检查更新",
+    "app.about.autocheck_desc": "定期比对 GitHub Releases 正式版（4 小时冷却期），发现新版时在侧栏提示",
+    "app.about.scandirs_title": "自定义技能扫描目录",
+    "app.about.scandirs_desc": "除默认技能冷库外，可追加项目目录（持久化至 ~/.ohmyskills/scan_dirs.json）",
+    "app.about.btn_manage_dirs": "管理目录",
+    "app.about.source_title": "更新源与最近检测",
+    "app.about.source_default": "GitHub: aquarkgn/ohmyskills · 尚未检测",
+    "app.about.btn_view_releases": "查看 Releases",
+    "app.about.card_author": "主作者",
+    "app.about.card_repo": "开源仓库",
+    "app.about.card_history": "版本演进",
+    "app.about.card_history_desc": "查看历史 Release 与变更摘要",
+    "app.about.card_feedback": "意见反馈",
+    "app.about.card_feedback_desc": "报告问题或提交功能建议",
+    "app.about.history_title": "GitHub Releases 更新记录",
+    "app.about.history_sub": "同步自 aquarkgn/ohmyskills 正式发布列表",
+    "app.about.btn_reload": "重新加载",
+    "app.about.btn_github": "前往 GitHub",
+    "app.about.history_placeholder": "点击「更新记录」自动加载远端 Release 历史",
+
+    "app.popover.desc_label": "功能描述 (Description)",
+    "app.popover.raw_label": "定义原文 (Original)",
+    "app.popover.triggers_label": "触发关键词 (Triggers)",
+    "app.popover.prompts_label": "可执行提示词 (Click to Copy)",
+    "app.popover.click_copy": "点击直接复制",
+    "app.popover.copy_full_prompt": "复制提示词全文",
+    "app.popover.prompt_content_label": "提示词内容 (PROMPT CONTENT):",
+    "app.popover.prev_turn": "上一轮",
+    "app.popover.next_turn": "下一轮",
+    "app.popover.user_prompt": "用户提问",
+    "app.popover.copy_prompt": "复制提问",
+    "app.popover.ai_reply": "AI 助手回答",
+    "app.popover.copy_reply": "复制完整回答",
+
+    "app.modal.close": "关闭",
+    "app.modal.cancel": "取消",
+    "app.modal.add": "添加",
+    "app.modal.browse": "浏览",
+    "app.modal.registries_title": "全球主流 Agent Skills 平台生态",
+    "app.modal.registries_desc": "OhMySkills 原生支持自动检索、索引与一键装配的权威技能来源",
+    "app.modal.update_title": "发现新版本",
+    "app.modal.update_notes": "更新内容",
+    "app.modal.copy_cli": "复制 CLI",
+    "app.modal.skip_version": "跳过此版本",
+    "app.modal.update_now": "立即更新",
+    "app.modal.scandirs_title": "自定义技能扫描目录",
+    "app.modal.scandirs_desc": "除默认技能冷库外，可追加本机项目或自定义目录（支持 SKILL.md 与 .md）",
+    "app.modal.scandirs_placeholder": "输入目录路径，如 ~/Project/my-skills 或 /Users/.../skills",
+    "app.modal.scandirs_persist": "配置持久化至 ~/.ohmyskills/scan_dirs.json",
+    "app.modal.add_rule_title": "添加自定义扫描目录",
+    "app.modal.add_rule_desc": "选择本地目录并指定独立递归深度，添加后点击「保存规则」生效",
+    "app.modal.common_dirs": "常用目录:",
+    "app.modal.dir_path": "目录路径",
+    "app.modal.choose_dir": "选择目录",
+    "app.modal.add_rule_placeholder": "点击左侧选择目录，或输入如 ~/Project/my-skills",
+    "app.modal.depth_option": "扫描深度选项",
+    "app.modal.depth_follow": "跟随全局默认",
+    "app.modal.auto_include": "参与自动扫描",
+    "app.modal.confirm_add": "确认添加",
+    "app.modal.scan_detail_title": "扫描记录详情",
+    "app.modal.copy_json": "复制 JSON",
+    "app.modal.lightbox_title": "图片预览",
+    "app.modal.copy_path": "复制路径"
   }
 };
 
 const I18n = {
   currentLang: 'en',
 
-  init() {
-    let savedLang = 'en';
+  init(defaultLang = 'en') {
+    let savedLang = defaultLang;
     try {
-      savedLang = localStorage.getItem('ohmyskills_lang') || 'en';
+      const stored = localStorage.getItem('ohmyskills_lang');
+      if (stored && ['en', 'zh'].includes(stored)) {
+        savedLang = stored;
+      }
     } catch (e) {
-      savedLang = 'en';
+      savedLang = defaultLang;
     }
     this.setLanguage(savedLang, false);
   },
@@ -634,33 +1199,42 @@ const I18n = {
     if (typeof renderPublicRegistries === 'function') renderPublicRegistries();
     if (typeof renderRecentSkillsBar === 'function') renderRecentSkillsBar();
     if (typeof updateEditorTargetDisplay === 'function') updateEditorTargetDisplay();
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('ohmyskills:langchange', { detail: { lang } }));
+    }
   },
 
   updateLanguageToggles() {
+    const pill = document.getElementById('langTogglePill');
+    if (pill) {
+      pill.textContent = this.currentLang === 'zh' ? '中文' : 'EN';
+    }
+
     const btnEn = document.getElementById('lang-toggle-en');
     const btnZh = document.getElementById('lang-toggle-zh');
 
-    if (!btnEn || !btnZh) return;
+    if (btnEn && btnZh) {
+      const isAcidTheme = document.documentElement.classList.contains('dark');
+      const activeCls = isAcidTheme
+        ? "px-2 py-1 rounded-md text-[#1a1a1a] bg-[#d1fe17] font-bold transition"
+        : "px-2 py-0.5 rounded text-white bg-brand-600 font-bold shadow-sm transition";
+      const inactiveCls = isAcidTheme
+        ? "px-2 py-1 rounded-md text-[#a2a3a5] hover:text-white transition"
+        : "px-2 py-0.5 rounded text-slate-400 hover:text-slate-200 transition";
 
-    const isAcidTheme = document.documentElement.classList.contains('dark');
-    const activeCls = isAcidTheme
-      ? "px-2 py-1 rounded-md text-[#1a1a1a] bg-[#d1fe17] font-bold transition"
-      : "px-2 py-0.5 rounded text-white bg-brand-600 font-bold shadow-sm transition";
-    const inactiveCls = isAcidTheme
-      ? "px-2 py-1 rounded-md text-[#a2a3a5] hover:text-white transition"
-      : "px-2 py-0.5 rounded text-slate-400 hover:text-slate-200 transition";
-
-    if (this.currentLang === 'en') {
-      btnEn.className = activeCls;
-      btnZh.className = inactiveCls;
-    } else {
-      btnZh.className = activeCls;
-      btnEn.className = inactiveCls;
+      if (this.currentLang === 'en') {
+        btnEn.className = activeCls;
+        btnZh.className = inactiveCls;
+      } else {
+        btnZh.className = activeCls;
+        btnEn.className = inactiveCls;
+      }
     }
 
     document.documentElement.lang = this.currentLang === 'zh' ? 'zh-CN' : 'en';
-    const pageTitle = this.t('page.title');
-    if (pageTitle && pageTitle !== 'page.title') {
+    const titleKey = (document.body && document.body.getAttribute('data-i18n-page-title')) || 'page.title';
+    const pageTitle = this.t(titleKey);
+    if (pageTitle && pageTitle !== titleKey) {
       document.title = pageTitle;
     }
   },
@@ -698,6 +1272,22 @@ const I18n = {
       const key = el.getAttribute('data-i18n-placeholder');
       if (key) {
         el.setAttribute('placeholder', this.t(key));
+      }
+    });
+
+    // 4. Title attributes (useful for collapsed sidebar tooltips)
+    document.querySelectorAll('[data-i18n-title]').forEach(el => {
+      const key = el.getAttribute('data-i18n-title');
+      if (key) {
+        el.setAttribute('title', this.t(key));
+      }
+    });
+
+    // 5. Aria labels
+    document.querySelectorAll('[data-i18n-aria-label]').forEach(el => {
+      const key = el.getAttribute('data-i18n-aria-label');
+      if (key) {
+        el.setAttribute('aria-label', this.t(key));
       }
     });
   }

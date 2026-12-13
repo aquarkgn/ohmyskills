@@ -9,6 +9,11 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.3.8] - 2026-12-13
+
+- Add full English/Chinese language switching to the Tauri desktop app (`web/app/app.html`, `web/shared/i18n.js`, `web/shared/analytics.js`, `web/shared/bridge.js`) with a sidebar bottom toggle (`#langToggleBtn`) and automatic system-locale detection on first launch.
+- Add `app.*` desktop dictionary entries, `ohmyskills:langchange` event hook, `data-i18n-title`/`data-i18n-aria-label` support, bilingual skill card descriptions via `SkillTranslator`, and English translations for the Quick Start guide and all 22 Common Scenarios.
+
 ## [0.3.7] - 2026-12-13
 
 - Increase information density in the Session Detail Q&A turns list (`web/shared/analytics.js`) by disabling inline expansion and rendering compact single-line question/answer previews with click-to-open side drawer inspection.
