@@ -59,7 +59,7 @@
       const container = document.getElementById('changelog-timeline');
       if (!container || !Array.isArray(releases) || releases.length === 0) return;
       container.innerHTML = releases.map((rel, idx) => {
-        const tag = String(rel.tag_name || rel.name || 'v0.3.2');
+        const tag = String(rel.tag_name || rel.name || 'v0.3.7');
         const dateStr = rel.published_at ? String(rel.published_at).slice(0, 10) : '';
         const body = String(rel.body || '').trim() || 'Multi-architecture CLI & Desktop release.';
         const formatMdLine = (rawLine) => {
