@@ -62,6 +62,8 @@ pub struct SessionInvocation {
     pub id: String,
     pub editor: String,       // "antigravity" | "claude" | "codex" | "qoder" | "cursor"
     pub session_id: String,
+    #[serde(default)]
+    pub session_title: String,
     pub timestamp: i64,       // Unix timestamp in seconds
     pub formatted_time: String,// e.g. "2026-10-26 14:35:41"
     pub user_input: String,
@@ -103,6 +105,8 @@ pub struct SessionMessageItem {
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct SessionGroup {
     pub session_id: String,
+    #[serde(default)]
+    pub session_title: String,
     pub editor: String,
     pub start_time: i64,
     pub formatted_start_time: String,

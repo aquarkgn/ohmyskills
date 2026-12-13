@@ -9,6 +9,13 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.3.6] - 2026-12-13
+
+- Reposition landing page (`web/landing/index.html` and `web/shared/i18n.js`) around multi-assistant skill sync, local chat history search, built-in skill hub downloads, and zero-upload local privacy with plain-language EN/ZH copy, a new pain-points section, a 2x2 core capabilities grid, and an expanded 5-item FAQ.
+- Overhaul desktop onboarding, dashboard, FAQ (`web/app/app.html`), and quickstart scenarios (`web/shared/analytics.js`) for general users: unified terminology, rewrote `GUIDE_UNIVERSAL_PROMPT_TEXT`, reorganized `GUIDE_COMMON_SCENES` into 22 prompts (`sync`, `history`, `download`, `dev`, `office`), and removed `[未实现预览]` preview tags.
+- Add `session_title` field and `normalize_session_title` / `derive_session_title` helpers across Antigravity, Claude Code, Codex, and Qoder session scanners (`src/crates/ohmyskills-core/src/models.rs` and `scanner/`).
+- Expand static PNG editor icon assets in `web/assets/editors/` and update `OFFICIAL_EDITOR_ICON_ASSETS` in `web/shared/editors.js`.
+
 ## [0.3.5] - 2026-12-13
 
 - Fix `matchesEditorFilter` in Skills Catalog so selecting an AI assistant only shows skills invoked in that assistant or built-in to it, instead of showing all custom skills whenever the assistant is installed.

@@ -2404,7 +2404,7 @@ const AnalyticsEngine = (() => {
       groups = groups.filter(g => {
         const groupSkills = (g.skills_used || []).join(' ');
         const messagesText = (g.messages || []).map(m => `${m.user_prompt || ''} ${m.assistant_response || ''} ${m.matched_skill || ''}`).join(' ');
-        const fullContent = `${g.session_id || ''} ${groupSkills} ${messagesText}`.toLowerCase();
+        const fullContent = `${g.session_title || ''} ${g.session_id || ''} ${groupSkills} ${messagesText}`.toLowerCase();
         return queryWords.every(w => fullContent.includes(w));
       });
     }
@@ -2478,6 +2478,9 @@ const AnalyticsEngine = (() => {
 
       const cleanedFirst = sanitizePromptText((g.messages && g.messages[0] && g.messages[0].user_prompt) || '');
       const firstPromptPreview = cleanedFirst.replace(/\s+/g, ' ').slice(0, 120);
+      const rawSessionTitle = String(g.session_title || '').trim();
+      const sessionTitle = rawSessionTitle || firstPromptPreview.slice(0, 60) || g.session_id;
+      const showSubPreview = Boolean(firstPromptPreview && firstPromptPreview !== sessionTitle && !sessionTitle.startsWith(firstPromptPreview.slice(0, 30)));
       const openSessionAct = registerAction('openSession', { sessionId: g.session_id });
       const copyIdAct = registerAction('copy', { text: g.session_id });
 
@@ -2506,7 +2509,10 @@ const AnalyticsEngine = (() => {
                   ${skillsBadges}
                 </div>
               </div>
-              ${firstPromptPreview ? `
+              <div class="text-[13px] font-semibold truncate" style="color: var(--ink-primary);" title="${escapeHtml(sessionTitle)}">
+                ${escapeHtml(sessionTitle)}
+              </div>
+              ${showSubPreview ? `
                 <div class="text-xs text-slate-400 truncate font-mono">
                   ${escapeHtml(firstPromptPreview)}
                 </div>
@@ -2889,6 +2895,8 @@ const AnalyticsEngine = (() => {
       ? g.skills_used.map(s => `<button type="button" data-oms-action="${registerAction('jumpToSkill', { skill: s })}" data-oms-stop="1" title="点击跳转到技能库搜索并查看详情" class="px-1.5 py-0.5 rounded bg-brand-500/15 hover:bg-brand-500/30 text-brand-300 font-mono text-[10px] font-semibold border border-brand-500/25 transition cursor-pointer">${escapeHtml(s)}</button>`).join("")
       : ``;
 
+    const sessionTitle = String(g.session_title || '').trim();
+
     detailContainer.innerHTML = `
       <div class="prism-surface-card rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2 min-w-0">
@@ -2900,6 +2908,7 @@ const AnalyticsEngine = (() => {
             ${editorLogo}
             <span>${escapeHtml(editorLabel)}</span>
           </span>
+          ${sessionTitle ? `<span class="text-xs font-bold truncate max-w-[320px]" style="color: var(--ink-primary);" title="${escapeHtml(sessionTitle)}">${escapeHtml(sessionTitle)}</span>` : ''}
           <span class="text-xs font-mono text-slate-300">${escapeHtml(g.formatted_last_time)}</span>
           <span class="text-[11px] font-mono text-purple-300">${g.message_count} 轮</span>
           ${skillsBadges ? `<div class="flex items-center gap-1 flex-wrap">${skillsBadges}</div>` : ''}
@@ -3062,292 +3071,267 @@ const AnalyticsEngine = (() => {
   };
 })();
 
-// Global Universal Onboarding Guide Prompts (Multi-Situation)
+const GUIDE_UNIVERSAL_PROMPT_TEXT = `请帮我检查电脑上已经装好的技能和 AI 助手同步情况，之后按下面顺序配合我干活：
+1. 【先检查同步】确认我当前用的 AI 助手已经连上 OhMySkills 的本机技能库。如果还有本地技能没同步过来，先列出清单让我确认，再同步好（不会覆盖我原本自己写的文件）。
+2. 【优先用现成的】听完我的需求后，先翻一下我电脑里已经有的技能，有能用的就直接照着做。
+3. 【没有就去平台找】如果本机没有现成技能，帮我去 skills.sh、cursor.directory、Smithery 或 GitHub 找评价高、近期还在更新的开源技能，挑出 2 个对比优缺点并检查脚本安不安全，我确认后再下载到本机并同步给所有 AI 助手。
+4. 【做完留下来】如果这次摸索出一套以后还会重复用的做法，问我一句要不要存成新技能，方便我下次换别的 AI 助手时直接接着用。
+
+请先告诉我你现在能看到哪些本地技能，我准备好发任务了。`;
+
+// 兼容旧引用：保留 GUIDE_PROMPT_MODES 映射到通用接入提示词
 const GUIDE_PROMPT_MODES = {
   init: {
     id: 'init',
-    label: '首次初始化',
-    hint: '— 适用首次使用或环境自检',
-    text: `请先检查本机 OhMySkills CLI 与技能纳管状态（可执行 ohmyskills status 或 which ohmyskills）：
-1. 若未安装 CLI 或未配置全局规则，请先给出并执行对应系统的安装/初始化命令，运行 ohmyskills scan 扫描本机技能冷库；
-2. 若已安装但多端目录未对齐，请运行 ohmyskills sync --dry-run 预览同步差异，确认安全后再同步到当前助手；
-3. 若环境已就绪，请简述当前已纳管的核心技能数量，并询问我今天要完成的任务：
-   - 若本地已有对应技能，直接匹配并按规范执行；
-   - 若本地暂无合适技能，优先检索开源技能生态并推荐最优方案后再安装执行。`
-  },
-  sync: {
-    id: 'sync',
-    label: '多端同步对齐',
-    hint: '— 适用多助手目录软链与版本排查',
-    text: `请帮我排查本机各 AI 助手（Cursor、Claude Code、Codex、Antigravity、Qoder 等）的技能目录同步状态：
-1. 执行 ohmyskills status 与 ohmyskills sync --dry-run，列出当前已连接端、未同步技能及潜在冲突；
-2. 不要直接覆盖我自定义的本地技能；如有同名差异或失效软链，先逐项说明再让我确认；
-3. 确认后执行同步并运行 ohmyskills scan 刷新本地工作台索引。`
-  },
-  discover: {
-    id: 'discover',
-    label: '找最优技能',
-    hint: '— 适用按需求先查本地再搜全网生态',
-    text: `我要完成一个新的业务/开发/创作需求，请按以下顺序帮我匹配最合适的技能（Skill）：
-1. 先在本机 OhMySkills 技能冷库中检索（可执行 ohmyskills search 或查本地技能列表），如果有高匹配度技能直接列出名称、适用场景与触发方式；
-2. 如果本地没有合适技能，请联动开源技能平台（如 skills.sh、Smithery、cursor.directory、GitHub）检索评分和活跃度最高的方案，对比优缺点后给出 Top 2 推荐；
-3. 在我确认后，安全安装到本机技能冷库并同步到当前助手，随后直接开始执行我的需求。`
-  },
-  orchestrate: {
-    id: 'orchestrate',
-    label: '复杂任务编排',
-    hint: '— 适用跨步骤任务拆解与多技能协同',
-    text: `接下来我有一个跨步骤的复杂目标，请不要直接硬写代码或凭空输出，而是先做技能编排：
-1. 拆解任务的关键阶段与交付物，明确每一步需要的能力；
-2. 从本地 OhMySkills 冷库中为每个阶段匹配最合适的现有技能并读取其 SKILL.md 规范；
-3. 严格按技能规范分步执行、保留关键验证证据，若中途缺少某项能力再提示我补充安装。`
-  },
-  create: {
-    id: 'create',
-    label: '沉淀新技能',
-    hint: '— 适用把当前流程固化为可复用 SKILL.md',
-    text: `请把我们刚刚摸索出来的工作流（或我接下来描述的固定流程）沉淀为一个标准的 OhMySkills 本地技能：
-1. 按照标准 SKILL.md 规范生成技能名称、清晰的触发条件（description）、输入输出约束与执行步骤；
-2. 保存到本机默认技能冷库目录，并检查目录结构与前置依赖是否完整；
-3. 运行 ohmyskills scan 与 ohmyskills sync --dry-run 验证新技能已被正确纳管且可跨端调用。`
+    label: '一键通用引导',
+    hint: '— 一段话搞定本地检查、平台找技能与多助手同步',
+    text: GUIDE_UNIVERSAL_PROMPT_TEXT
   }
 };
 
-const GUIDE_PROMPT_TEXT = GUIDE_PROMPT_MODES.init.text;
+const GUIDE_PROMPT_TEXT = GUIDE_UNIVERSAL_PROMPT_TEXT;
 
 const GUIDE_COMMON_SCENES = [
-  // 日常办公 (8)
+  // 多助手同步 (4)
   {
-    id: 'office-weekly-report',
-    category: 'office',
-    categoryLabel: '日常办公',
-    title: '日报周报自动汇总',
-    tags: ['高频', '办公'],
-    prompt: '帮我找一个最好用的日报周报生成技能，结合我本周 Git 提交记录与沟通纪要，自动输出结构化周报与下周计划。'
+    id: 'sync-new-assistant',
+    category: 'sync',
+    categoryLabel: '多助手同步',
+    title: '新装了 AI 助手，把以前的技能带过去',
+    tags: ['刚装软件', '同步'],
+    prompt: '我刚装了一个新的 AI 助手，请帮我查看电脑里已经整理好的技能，先预览一遍同步清单，确认不会覆盖原来已有的配置后，把所有技能同步到这个新助手里。'
   },
+  {
+    id: 'sync-troubleshoot',
+    category: 'sync',
+    categoryLabel: '多助手同步',
+    title: '技能在这个助手能用、另一个没反应',
+    tags: ['排查', '修复'],
+    prompt: '帮我查一下「{技能名称}」为什么在当前 AI 助手里没生效：看看它的存放路径对不对、触发说明清不清楚，检查完直接告诉我怎么修，或者帮我修复对齐。'
+  },
+  {
+    id: 'sync-dedup-cleanup',
+    category: 'sync',
+    categoryLabel: '多助手同步',
+    title: '本机多个文件夹有重复技能，合并整理',
+    tags: ['去重', '清理'],
+    prompt: '帮我扫一遍电脑里各个 AI 助手的技能目录，找出名字相同、版本不一样或者链接已经失效的技能，列出来让我看看哪个是最新版的，先备份旧文件再只留一份标准版。'
+  },
+  {
+    id: 'sync-backup-restore',
+    category: 'sync',
+    categoryLabel: '多助手同步',
+    title: '先备份再统一对齐全部助手的技能',
+    tags: ['安全备份', '全端'],
+    prompt: '准备把我本地所有的技能统一同步给本机所有 AI 助手。请先预览有哪些差异，帮我确认已有备份，再执行对齐，保证不会误删任何原有文件夹。'
+  },
+
+  // 找回对话 (4)
+  {
+    id: 'history-find-prompt',
+    category: 'history',
+    categoryLabel: '找回对话',
+    title: '找回以前在别的助手里用过的好提示词',
+    tags: ['找记录', '复用'],
+    prompt: '我之前在别的 AI 助手里用「{关键词或任务名称}」跑通过一套不错的方法，但现在找不到了。请帮我结合 OhMySkills 对话记录里导出的内容或本地历史日志，把当时管用的提问方式提炼出来，改写成今天能直接用的模板。'
+  },
+  {
+    id: 'history-save-as-skill',
+    category: 'history',
+    categoryLabel: '找回对话',
+    title: '把刚才聊顺的步骤存成技能，全助手共用',
+    tags: ['沉淀', '存技能'],
+    prompt: '把我们刚才（或下面这段历史对话里）反复试出来的正确步骤、注意事项和检查清单，整理成一个标准的 SKILL.md 技能存进本机技能库，并同步给我的其他 AI 助手。'
+  },
+  {
+    id: 'history-handoff-context',
+    category: 'history',
+    categoryLabel: '找回对话',
+    title: '换另一个 AI 助手接着干，生成简短交接',
+    tags: ['换助手', '交接'],
+    prompt: '现在要换到另一个 AI 助手继续处理手头的任务。请把目前改过哪些文件、排除了哪些错误原因、还卡在哪一步以及接下来要验证什么，写成 300 字以内的交接说明，方便我直接复制过去接着做。'
+  },
+  {
+    id: 'history-weekly-summary',
+    category: 'history',
+    categoryLabel: '找回对话',
+    title: '汇总这周在不同助手里做完的事情',
+    tags: ['周报', '复盘'],
+    prompt: '结合我这周的本地代码提交记录，以及本机各个 AI 助手最近几天的对话主题，按项目帮我整理一份周报：这周做完了什么、解决了什么问题、下周准备做什么。'
+  },
+
+  // 技能平台 (4)
+  {
+    id: 'download-discover-install',
+    category: 'download',
+    categoryLabel: '技能平台',
+    title: '本地没有这个能力，去技能平台找并装好',
+    tags: ['热门', '找技能'],
+    prompt: '我想实现「{具体需求，比如整理发票、写接口测试}」。先查查我电脑里有没有现成技能；没有的话，帮我去 skills.sh、cursor.directory、Smithery 和 GitHub 找用的人多、最近有更新的开源技能，对比 2 个候选后下载到本机并同步给所有 AI 助手。'
+  },
+  {
+    id: 'download-security-check',
+    category: 'download',
+    categoryLabel: '技能平台',
+    title: '网上下载的技能，启用前先查安不安全',
+    tags: ['防偷传', '安全'],
+    prompt: '在正式启用这个新下载的技能前，先帮我检查里面的说明和附带脚本：有没有删文件、改系统关键设置、读取本机密码密钥或者偷偷往外部网站发数据的代码，确认安全后再同步给其他助手。'
+  },
+  {
+    id: 'download-github-import',
+    category: 'download',
+    categoryLabel: '技能平台',
+    title: '把别人分享的 GitHub 技能链接装进本机',
+    tags: ['GitHub', '导入'],
+    prompt: '请帮我把这个开源技能地址导入电脑的技能库，检查里面的 SKILL.md 和附属脚本是否完整、安全，确认没问题后刷新本地列表并同步到我常用的 AI 助手：{贴入链接}'
+  },
+  {
+    id: 'download-batch-update',
+    category: 'download',
+    categoryLabel: '技能平台',
+    title: '看看以前下载的开源技能有没有新版',
+    tags: ['检查更新', '维护'],
+    prompt: '帮我查一下本机技能库里从开源平台下载来的技能，对比原仓库最近有没有修 Bug 或更新说明，先列出变动摘要给我看，我确认后再更新并重新同步。'
+  },
+
+  // 写代码查错 (4)
+  {
+    id: 'dev-project-setup',
+    category: 'dev',
+    categoryLabel: '写代码查错',
+    title: '新建或接手项目，配好匹配的编码规范',
+    tags: ['规范', '项目'],
+    prompt: '帮我看看当前项目用了哪些技术栈，从我本机已有的技能里挑出最匹配的一套规范，避免把不相干的规则全塞进对话框里影响回答质量。'
+  },
+  {
+    id: 'dev-debug-root-cause',
+    category: 'dev',
+    categoryLabel: '写代码查错',
+    title: '遇到报错，按本地排障技能定位真实原因',
+    tags: ['修 Bug', '排查'],
+    prompt: '下面这个报错总是修不干净。先查查本机有没有调试或排障类技能，按步骤找出真正出问题的代码位置和触发条件，给出最小修改方案并帮我跑命令验证。'
+  },
+  {
+    id: 'dev-code-review',
+    category: 'dev',
+    categoryLabel: '写代码查错',
+    title: '提交代码前做一次风险检查和漏测提醒',
+    tags: ['检查', '质量'],
+    prompt: '用本机的代码审查技能帮我过一遍刚改完的内容：有没有重复逻辑、边界情况漏判、敏感信息泄露风险，以及还需要补哪几条最直接的测试。'
+  },
+  {
+    id: 'dev-repo-tour',
+    category: 'dev',
+    categoryLabel: '写代码查错',
+    title: '快速看懂一个陌生项目的结构',
+    tags: ['读源码', '上手'],
+    prompt: '我刚打开一个陌生代码库，帮我用简洁的大白话梳理出它的目录分工、核心启动入口、数据流向以及本地怎么跑起来。'
+  },
+
+  // 日常办公 (6)
   {
     id: 'office-meeting-minutes',
     category: 'office',
     categoryLabel: '日常办公',
-    title: '会议纪要提炼待办',
-    tags: ['会议', '协作'],
-    prompt: '帮我匹配一个会议纪要整理技能，把下面这段会议逐字稿提炼成结论、待办事项（含负责人与截止时间）和风险点。'
-  },
-  {
-    id: 'office-excel-clean',
-    category: 'office',
-    categoryLabel: '日常办公',
-    title: 'Excel/CSV 清洗与图表',
-    tags: ['数据', '报表'],
-    prompt: '帮我找一个表格数据处理技能，对本地 Excel/CSV 文件进行去重、异常值清洗、透视汇总，并生成可视化统计图表。'
+    title: '会议录音文字整理出结论和待办',
+    tags: ['会议', '待办'],
+    prompt: '把下面这段零散的会议记录整理成三部分：已经拍板的结论、接下来谁在什么时候前要做什么待办、以及需要提前留意的风险。'
   },
   {
     id: 'office-pdf-summary',
     category: 'office',
     categoryLabel: '日常办公',
-    title: '长文档/PDF 核心提炼',
-    tags: ['文档', '阅读'],
-    prompt: '请调用文档分析技能，快速阅读这份长 PDF/合同/行业报告，输出 500 字核心摘要、关键数据表和潜在风险条款。'
+    title: '长文档、合同或行业报告快速抓重点',
+    tags: ['文档', '提炼'],
+    prompt: '快速读完下面这份长文档或合同，用 500 字以内告诉我核心讲了什么、有哪些关键数字对比，以及容易踩坑的条款。'
   },
   {
-    id: 'office-ppt-outline',
+    id: 'office-excel-clean',
     category: 'office',
     categoryLabel: '日常办公',
-    title: 'PPT 大纲与演讲稿生成',
-    tags: ['汇报', '演示'],
-    prompt: '帮我找一个 PPT 制作与排版技能，根据我的方案文档生成每页标题、核心要点、配图建议与逐页演讲备注。'
+    title: 'Excel / CSV 表格去重清洗并画统计图',
+    tags: ['表格', '图表'],
+    prompt: '帮我处理这份本地 Excel 或 CSV 数据：去掉重复行和明显异常值，按我需要的维度汇总统计，并输出一张清晰好懂的图表。'
   },
   {
     id: 'office-email-polish',
     category: 'office',
     categoryLabel: '日常办公',
-    title: '商务邮件润色与翻译',
-    tags: ['沟通', '文案'],
-    prompt: '请使用专业商务沟通技能，把这段口语草稿改写为得体、简洁且有明确行动号召的英文/中文商务邮件。'
+    title: '把口语草稿改成得体的工作邮件',
+    tags: ['邮件', '润色'],
+    prompt: '把我下面写的这几句大白话草稿，改写为一封客气、干脆、不啰嗦的中文或英文工作邮件，让对方一眼看懂接下来要配合做什么。'
   },
   {
-    id: 'office-mermaid-diagram',
+    id: 'office-video-script',
     category: 'office',
     categoryLabel: '日常办公',
-    title: '流程图与架构图一键生成',
-    tags: ['图表', 'Mermaid'],
-    prompt: '帮我调用 Mermaid 图表生成技能，把下面这段业务审批/系统调用逻辑绘制成清晰的中文流程图并导出图片。'
+    title: '写短视频口播稿和画面分镜提示',
+    tags: ['短视频', '脚本'],
+    prompt: '围绕这个主题帮我写一份短视频脚本：前 3 秒怎么留住人、逐字怎么念才像平时说话、以及每一段画面上放什么内容。'
   },
   {
-    id: 'office-file-organize',
+    id: 'office-image-cover',
     category: 'office',
     categoryLabel: '日常办公',
-    title: '本地文件批量归档重命名',
-    tags: ['整理', '效率'],
-    prompt: '帮我找一个安全的本地文件整理技能，先预览再按日期与类型对下载目录中的杂乱文件进行批量重命名和分类归档。'
-  },
-
-  // 视频制作 (8)
-  {
-    id: 'video-editor-assistant',
-    category: 'video',
-    categoryLabel: '视频制作',
-    title: '视频剪辑助手工具技能',
-    tags: ['热门', '剪辑'],
-    prompt: '帮我找一个最好用的视频剪辑助手工具技能，支持自动识别字幕、粗剪静音片段并导出高画质成片。'
-  },
-  {
-    id: 'video-short-script',
-    category: 'video',
-    categoryLabel: '视频制作',
-    title: '短视频口播文案与分镜',
-    tags: ['脚本', '口播'],
-    prompt: '帮我找一个短视频脚本创作技能，围绕这个主题写出包含黄金 3 秒开头、口播逐字稿与分镜画面提示的完整脚本。'
-  },
-  {
-    id: 'video-highlight-clip',
-    category: 'video',
-    categoryLabel: '视频制作',
-    title: '长视频切片与竖屏适配',
-    tags: ['切片', '二创'],
-    prompt: '请推荐或调用视频切片技能，从长视频中自动识别高光片段，裁剪为 9:16 竖屏短视频并加上顶部大字标题。'
-  },
-  {
-    id: 'video-ffmpeg-batch',
-    category: 'video',
-    categoryLabel: '视频制作',
-    title: '视频批量压缩转码去水印',
-    tags: ['FFmpeg', '批量'],
-    prompt: '帮我找一个基于 FFmpeg 的视频批处理技能，把文件夹里的视频无损/高画质压缩、统一转码为 MP4 并去除指定区域水印。'
-  },
-  {
-    id: 'video-summary-transcript',
-    category: 'video',
-    categoryLabel: '视频制作',
-    title: '视频内容总结与逐字稿提取',
-    tags: ['字幕', '总结'],
-    prompt: '帮我找一个音视频转写与总结技能，提取这段视频的完整语音逐字稿、按章节生成时间轴摘要和核心金句。'
-  },
-  {
-    id: 'video-bilingual-sub',
-    category: 'video',
-    categoryLabel: '视频制作',
-    title: '双语字幕翻译与时间轴压制',
-    tags: ['翻译', '字幕'],
-    prompt: '请调用视频字幕处理技能，将 SRT 字幕翻译成地道中文并保持时间轴精准对齐，最后压制成硬字幕视频。'
-  },
-  {
-    id: 'video-demo-recording',
-    category: 'video',
-    categoryLabel: '视频制作',
-    title: '产品演示录屏精剪与高亮',
-    tags: ['录屏', '演示'],
-    prompt: '帮我找一个产品演示视频处理技能，对录屏视频自动加速冗余等待画面、放大关键点击区域并配上一层流畅转场。'
-  },
-  {
-    id: 'video-tts-bgm',
-    category: 'video',
-    categoryLabel: '视频制作',
-    title: 'AI 配音与 BGM 踩点降噪',
-    tags: ['音频', '配音'],
-    prompt: '帮我找一个视频音频后期技能，为口播画面生成自然人声配音，自动压低背景音乐音量（闪避）并做人声降噪处理。'
-  },
-
-  // 图片处理 (8)
-  {
-    id: 'image-cover-poster',
-    category: 'image',
-    categoryLabel: '图片处理',
-    title: '小红书封面与电商主图生成',
-    tags: ['热门', '设计'],
-    prompt: '帮我找一个最好用的封面与海报生成技能，根据商品卖点或文章标题直接生成高点击率的小红书封面/电商主图。'
-  },
-  {
-    id: 'image-remove-bg',
-    category: 'image',
-    categoryLabel: '图片处理',
-    title: '智能抠图去背景与白底精修',
-    tags: ['抠图', '电商'],
-    prompt: '帮我找一个本地/开源图片抠图技能，批量去除产品图或人像背景，保留发丝边缘细节并导出透明 PNG 或纯白底图。'
-  },
-  {
-    id: 'image-upscale-restore',
-    category: 'image',
-    categoryLabel: '图片处理',
-    title: '图片无损放大与画质增强',
-    tags: ['超分', '修复'],
-    prompt: '请推荐并调用图像超分增强技能，把这张模糊的低分辨率图片无损放大 2-4 倍，修复噪点与文字边缘清晰度。'
-  },
-  {
-    id: 'image-to-code',
-    category: 'image',
-    categoryLabel: '图片处理',
-    title: 'UI 设计稿/截图转前端代码',
-    tags: ['前端', '还原'],
-    prompt: '帮我调用 UI 视觉还原技能，把这张页面设计稿截图精准还原为响应式 HTML/Tailwind CSS 代码，保留细节光影与排版。'
-  },
-  {
-    id: 'image-batch-watermark',
-    category: 'image',
-    categoryLabel: '图片处理',
-    title: '批量裁切压缩与统一水印',
-    tags: ['批量', '工具'],
-    prompt: '帮我找一个批量图片处理技能，把整个目录的图片统一按 16:9 裁切、转换为 WebP 压缩体积并在右下角加上半透明水印。'
-  },
-  {
-    id: 'image-ocr-table',
-    category: 'image',
-    categoryLabel: '图片处理',
-    title: '截图/扫描件 OCR 转表格',
-    tags: ['OCR', '识别'],
-    prompt: '请调用高精 OCR 识别技能，把这张发票/表格截图中的文字和数据完整提取出来，整理为可直接复制的 Markdown/CSV 表格。'
-  },
-  {
-    id: 'image-ai-prompt',
-    category: 'image',
-    categoryLabel: '图片处理',
-    title: 'AI 绘图提示词扩写与生图',
-    tags: ['生图', 'Prompt'],
-    prompt: '帮我找一个 AI 生图提示词优化技能，把我的简单画面想法扩写成专业的中英文绘图 Prompt（含光影、构图与镜头参数）并出图。'
-  },
-  {
-    id: 'image-multi-ratio',
-    category: 'image',
-    categoryLabel: '图片处理',
-    title: '海报多平台尺寸自适应延展',
-    tags: ['适配', '延展'],
-    prompt: '帮我找一个图片智能延展与尺寸适配技能，把这张横版主视觉海报自适应延展为朋友圈方图、公众号头图和手机竖屏海报。'
+    title: '抠图去背景或整理封面海报文案',
+    tags: ['图片', '封面'],
+    prompt: '找一个本地或开源图片处理技能，帮我把产品图背景去掉导出透明底，或者根据这组卖点生成高点击率的封面标题和排版建议。'
   }
 ];
 
+let _activeGuideTab = 'quickstart';
 let _activeGuideMode = 'init';
 let _activeGuideSceneCat = 'all';
 let _guideSceneSearch = '';
-let _guideSceneIncludePrefix = false;
+let _guideSceneIncludePrefix = true;
+
+const GUIDE_OHMYSKILLS_PREFIX = '请先确认我电脑上已经整理好的本地技能，有现成的就直接用；如果没有，再去技能平台找评分高、安全的新技能下载到本地并同步给所有 AI 助手：';
+
+function switchGuideMainTab(tabName) {
+  _activeGuideTab = tabName === 'scenarios' ? 'scenarios' : 'quickstart';
+  const quickPanel = document.getElementById('guide-panel-quickstart');
+  const scenPanel = document.getElementById('guide-panel-scenarios');
+  const quickBtn = document.getElementById('guide-tab-btn-quickstart');
+  const scenBtn = document.getElementById('guide-tab-btn-scenarios');
+
+  if (quickPanel) quickPanel.classList.toggle('hidden', _activeGuideTab !== 'quickstart');
+  if (scenPanel) scenPanel.classList.toggle('hidden', _activeGuideTab !== 'scenarios');
+
+  const activeCls = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-600 text-white shadow-sm transition flex items-center space-x-1.5';
+  const idleCls = 'px-3.5 py-1.5 rounded-lg text-xs font-medium border transition flex items-center space-x-1.5 hover:border-emerald-500/40';
+
+  if (quickBtn) {
+    if (_activeGuideTab === 'quickstart') {
+      quickBtn.className = activeCls;
+      quickBtn.removeAttribute('style');
+    } else {
+      quickBtn.className = idleCls;
+      quickBtn.setAttribute('style', 'background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);');
+    }
+  }
+  if (scenBtn) {
+    if (_activeGuideTab === 'scenarios') {
+      scenBtn.className = activeCls;
+      scenBtn.removeAttribute('style');
+    } else {
+      scenBtn.className = idleCls;
+      scenBtn.setAttribute('style', 'background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);');
+    }
+  }
+}
 
 function getActiveGuidePromptText() {
-  const mode = GUIDE_PROMPT_MODES[_activeGuideMode] || GUIDE_PROMPT_MODES.init;
-  return mode.text;
+  return GUIDE_UNIVERSAL_PROMPT_TEXT;
 }
 
 function selectGuidePromptMode(modeId) {
-  if (!GUIDE_PROMPT_MODES[modeId]) return;
-  _activeGuideMode = modeId;
+  _activeGuideMode = modeId || 'init';
   renderGuidePromptMode();
 }
 
 function renderGuidePromptMode() {
-  const mode = GUIDE_PROMPT_MODES[_activeGuideMode] || GUIDE_PROMPT_MODES.init;
   const box = document.getElementById('guidePromptBox');
-  const hint = document.getElementById('guidePromptModeHint');
-  if (box) box.textContent = mode.text;
-  if (hint) hint.textContent = mode.hint;
-
-  document.querySelectorAll('.guide-mode-btn').forEach(btn => {
-    const isActive = btn.getAttribute('data-guide-mode') === mode.id;
-    if (isActive) {
-      btn.className = 'guide-mode-btn active px-2.5 py-1 rounded-lg text-xs font-semibold bg-brand-600 text-white shadow-sm transition';
-      btn.removeAttribute('style');
-    } else {
-      btn.className = 'guide-mode-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition hover:border-emerald-500/40';
-      btn.setAttribute('style', 'background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);');
-    }
-  });
+  if (box) box.textContent = GUIDE_UNIVERSAL_PROMPT_TEXT;
 }
 
 function setGuideSceneCategory(cat) {
@@ -3362,12 +3346,13 @@ function filterGuideScenes(query) {
 
 function toggleGuideScenePrefix(checked) {
   _guideSceneIncludePrefix = Boolean(checked);
+  renderGuideCommonScenes();
 }
 
 function getGuideSceneCopyText(scene) {
   if (!scene) return '';
   if (!_guideSceneIncludePrefix) return scene.prompt;
-  return `请先确认本机 OhMySkills 已就绪（未就绪则运行 ohmyskills scan），再优先检索本地冷库与全球开源技能生态完成以下需求：\n${scene.prompt}`;
+  return `${GUIDE_OHMYSKILLS_PREFIX}\n${scene.prompt}`;
 }
 
 function copyGuideScenePrompt(sceneId, btnEl) {
@@ -3416,14 +3401,16 @@ function renderGuideCommonScenes() {
   }
 
   if (filtered.length === 0) {
-    grid.innerHTML = `<div class="col-span-full p-6 rounded-xl border text-center text-xs" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">未找到匹配的常用场景，可清空搜索词或切换分类查看全部 24 个高频提示词。</div>`;
+    grid.innerHTML = `<div class="col-span-full p-6 rounded-xl border text-center text-xs" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">未找到匹配的常用场景，可清空搜索词或切换分类查看全部 ${GUIDE_COMMON_SCENES.length} 个高频提示词。</div>`;
     return;
   }
 
   const catColorMap = {
-    office: 'bg-sky-500/12 text-sky-600 dark:text-sky-300 border-sky-500/30',
-    video: 'bg-amber-500/12 text-amber-600 dark:text-amber-300 border-amber-500/30',
-    image: 'bg-purple-500/12 text-purple-600 dark:text-purple-300 border-purple-500/30'
+    sync: 'bg-sky-500/12 text-sky-600 dark:text-sky-300 border-sky-500/30',
+    history: 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 border-indigo-500/30',
+    download: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300 border-emerald-500/30',
+    dev: 'bg-amber-500/12 text-amber-600 dark:text-amber-300 border-amber-500/30',
+    office: 'bg-purple-500/12 text-purple-600 dark:text-purple-300 border-purple-500/30'
   };
 
   grid.innerHTML = filtered.map(scene => {
@@ -3445,7 +3432,7 @@ function renderGuideCommonScenes() {
         <div class="flex items-center justify-end pt-1 border-t" style="border-color: var(--border-subtle);">
           <button type="button" onclick="copyGuideScenePrompt('${scene.id}', this)" class="pressable px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition flex items-center space-x-1 hover:border-emerald-500/50 hover:text-emerald-600 dark:hover:text-emerald-300" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">
             <i data-lucide="copy" class="w-3 h-3 text-emerald-500"></i>
-            <span data-copy-label>复制场景提示词</span>
+            <span data-copy-label>复制这段提示词</span>
           </button>
         </div>
       </div>
@@ -3458,6 +3445,7 @@ function renderGuideCommonScenes() {
 }
 
 function renderGuideWorkspace() {
+  switchGuideMainTab(_activeGuideTab);
   renderGuidePromptMode();
   renderGuideCommonScenes();
 }
@@ -4494,6 +4482,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   window.GUIDE_PROMPT_TEXT = GUIDE_PROMPT_TEXT;
   window.GUIDE_PROMPT_MODES = GUIDE_PROMPT_MODES;
   window.GUIDE_COMMON_SCENES = GUIDE_COMMON_SCENES;
+  window.switchGuideMainTab = switchGuideMainTab;
   window.selectGuidePromptMode = selectGuidePromptMode;
   window.setGuideSceneCategory = setGuideSceneCategory;
   window.filterGuideScenes = filterGuideScenes;
@@ -4540,6 +4529,8 @@ let _activeScanDetailRecord = null;
 let _scanRulesDraft = null;
 let _scanRulesOverrideEditingIdx = -1;
 let _scanRulesPanelCollapsed = false;
+let _scanRulesSearchQuery = '';
+let _scanRulesFilterType = 'all';
 
 function cloneScanRulesConfig(cfg) {
   const def = (cfg && cfg.default_rule) || {};
@@ -4751,6 +4742,62 @@ function renderScanRuleDirCard(item, idx, def, esc) {
   `;
 }
 
+function setScanRulesSearchQuery(val) {
+  _scanRulesSearchQuery = String(val || '');
+  const inp = document.getElementById('scanRulesSearchInput');
+  if (inp && inp.value !== _scanRulesSearchQuery) {
+    inp.value = _scanRulesSearchQuery;
+  }
+  const clearBtn = document.getElementById('scanRulesSearchClearBtn');
+  if (clearBtn) {
+    clearBtn.classList.toggle('hidden', !_scanRulesSearchQuery.trim());
+  }
+  renderScanRulesDirList();
+}
+
+function setScanRulesFilterType(type) {
+  _scanRulesFilterType = type || 'all';
+  renderScanRulesDirList();
+}
+
+function resetScanRulesSearchAndFilter() {
+  _scanRulesSearchQuery = '';
+  _scanRulesFilterType = 'all';
+  const inp = document.getElementById('scanRulesSearchInput');
+  if (inp) inp.value = '';
+  const clearBtn = document.getElementById('scanRulesSearchClearBtn');
+  if (clearBtn) clearBtn.classList.add('hidden');
+  renderScanRulesDirList();
+}
+
+function renderScanRulesFilterPills() {
+  const pillsEl = document.getElementById('scanRulesFilterPills');
+  if (!pillsEl || !_scanRulesDraft) return;
+  const dirs = _scanRulesDraft.directories || [];
+  const counts = {
+    all: dirs.length,
+    custom: dirs.filter(d => d.kind === 'custom').length,
+    assistant: dirs.filter(d => d.kind !== 'custom').length,
+    enabled: dirs.filter(d => d.enabled !== false).length,
+    disabled: dirs.filter(d => d.enabled === false).length
+  };
+  const items = [
+    { key: 'all', label: '全部', count: counts.all },
+    { key: 'custom', label: '自定义', count: counts.custom },
+    { key: 'assistant', label: '默认/助手', count: counts.assistant },
+    { key: 'enabled', label: '已启用', count: counts.enabled },
+    { key: 'disabled', label: '已停用', count: counts.disabled }
+  ];
+  pillsEl.innerHTML = items.map(it => {
+    const active = _scanRulesFilterType === it.key;
+    const cls = active
+      ? 'bg-sky-600 text-white border-sky-600 shadow-sm font-semibold'
+      : 'hover:border-sky-500/45 font-medium opacity-80 hover:opacity-100';
+    const style = active ? '' : 'background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);';
+    return `<button type="button" onclick="setScanRulesFilterType('${it.key}')" class="px-2.5 py-1 rounded-lg border transition flex items-center space-x-1 ${cls}" style="${style}"><span>${it.label}</span><span class="font-mono text-[10px] opacity-80">${it.count}</span></button>`;
+  }).join('');
+}
+
 function renderScanRulesDirList() {
   const listEl = document.getElementById('scanRulesDirList');
   if (!listEl || !_scanRulesDraft) return;
@@ -4758,14 +4805,31 @@ function renderScanRulesDirList() {
   const dirs = _scanRulesDraft.directories || [];
   const def = _scanRulesDraft.default_rule || {};
 
+  renderScanRulesFilterPills();
+
   if (!dirs.length) {
-    listEl.innerHTML = `<div class="p-4 text-center text-xs opacity-60 rounded-xl border border-dashed" style="border-color: var(--border-subtle);">暂无扫描目录，请使用上方目录选项添加</div>`;
+    listEl.innerHTML = `<div class="p-4 text-center text-xs opacity-70 rounded-xl border border-dashed space-y-2" style="border-color: var(--border-subtle);"><div>暂无扫描目录</div><button type="button" onclick="openScanRuleAddModal()" class="inline-flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition"><i data-lucide="folder-plus" class="w-3.5 h-3.5"></i><span>添加自定义目录</span></button></div>`;
+    if (typeof refreshIcons === 'function') refreshIcons(listEl);
     return;
   }
+
+  const query = _scanRulesSearchQuery.trim().toLowerCase();
+  const matchesFilter = (item) => {
+    if (_scanRulesFilterType === 'custom' && item.kind !== 'custom') return false;
+    if (_scanRulesFilterType === 'assistant' && item.kind === 'custom') return false;
+    if (_scanRulesFilterType === 'enabled' && item.enabled === false) return false;
+    if (_scanRulesFilterType === 'disabled' && item.enabled !== false) return false;
+    if (query) {
+      const hay = `${item.label || ''} ${item.path || ''} ${item.editor_id || ''} ${item.kind || ''}`.toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
+    return true;
+  };
 
   const customEntries = [];
   const builtinEntries = [];
   dirs.forEach((item, idx) => {
+    if (!matchesFilter(item)) return;
     if (item.kind === 'custom') {
       customEntries.push({ item, idx });
     } else {
@@ -4777,7 +4841,20 @@ function renderScanRulesDirList() {
     return a.item.kind === 'default_catalog' ? -1 : 1;
   });
 
-  const customHtml = `
+  if ((query || _scanRulesFilterType !== 'all') && !customEntries.length && !builtinEntries.length) {
+    listEl.innerHTML = `
+      <div class="p-6 text-center rounded-xl border border-dashed space-y-2.5" style="border-color: var(--border-subtle);">
+        <div class="text-xs opacity-75">没有找到匹配「${esc(_scanRulesSearchQuery || _scanRulesFilterType)}」的扫描目录</div>
+        <button type="button" onclick="resetScanRulesSearchAndFilter()" class="px-3 py-1.5 rounded-lg border text-[11px] font-medium hover:border-sky-500/45 transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">清除搜索与筛选</button>
+      </div>
+    `;
+    return;
+  }
+
+  const showCustomSection = _scanRulesFilterType !== 'assistant' && (!query || customEntries.length > 0);
+  const showBuiltinSection = _scanRulesFilterType !== 'custom' && (!query || builtinEntries.length > 0);
+
+  const customHtml = showCustomSection ? `
     <div class="space-y-2">
       <div class="flex items-center justify-between px-1">
         <div class="flex items-center space-x-2">
@@ -4789,13 +4866,13 @@ function renderScanRulesDirList() {
       </div>
       ${customEntries.length
         ? customEntries.map(({ item, idx }) => renderScanRuleDirCard(item, idx, def, esc)).join('')
-        : `<div class="p-3.5 text-center text-xs opacity-65 rounded-xl border border-dashed" style="border-color: var(--border-subtle);">尚未添加自定义目录，请在上方「目录路径」选择目录并设定「扫描深度选项」后添加</div>`
+        : `<div class="p-3.5 text-center text-xs opacity-75 rounded-xl border border-dashed flex flex-col sm:flex-row items-center justify-center gap-2" style="border-color: var(--border-subtle);"><span>尚未添加自定义目录</span><button type="button" onclick="openScanRuleAddModal()" class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-emerald-600/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/25 text-[11px] font-semibold transition"><i data-lucide="plus" class="w-3 h-3"></i><span>添加自定义目录</span></button></div>`
       }
     </div>
-  `;
+  ` : '';
 
-  const builtinHtml = `
-    <div class="space-y-2 pt-2 border-t" style="border-color: var(--border-subtle);">
+  const builtinHtml = showBuiltinSection ? `
+    <div class="space-y-2 ${showCustomSection ? 'pt-2 border-t' : ''}" style="border-color: var(--border-subtle);">
       <div class="flex items-center justify-between px-1">
         <div class="flex items-center space-x-2">
           <span class="w-2 h-2 rounded-full bg-purple-500"></span>
@@ -4806,7 +4883,7 @@ function renderScanRulesDirList() {
       </div>
       ${builtinEntries.map(({ item, idx }) => renderScanRuleDirCard(item, idx, def, esc)).join('')}
     </div>
-  `;
+  ` : '';
 
   listEl.innerHTML = customHtml + builtinHtml;
   if (typeof refreshIcons === 'function') refreshIcons(listEl);
@@ -4901,6 +4978,23 @@ function updateScanRuleDirDepthOption(idx, val) {
   renderScanRulesDirList();
 }
 
+function openScanRuleAddModal() {
+  const modal = document.getElementById('scanRuleAddDirModal');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  if (typeof refreshIcons === 'function') refreshIcons(modal);
+  const inp = document.getElementById('scanRuleAddDirInput');
+  if (inp) setTimeout(() => inp.focus(), 40);
+}
+
+function closeScanRuleAddModal() {
+  const modal = document.getElementById('scanRuleAddDirModal');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
 function prefillScanRuleCustomDir(pathStr) {
   const inp = document.getElementById('scanRuleAddDirInput');
   if (!inp) return;
@@ -4945,6 +5039,7 @@ function addScanRuleCustomDir() {
   });
   inp.value = '';
   if (depthSel) depthSel.value = 'default';
+  closeScanRuleAddModal();
   updateScanRulesSummaryBadge();
   renderScanRulesDirList();
   Toast.show('已添加自定义扫描目录（记得点击「保存规则」生效）');
@@ -5005,6 +5100,11 @@ window.toggleScanRuleDirAuto = toggleScanRuleDirAuto;
 window.toggleScanRuleOverrideEditor = toggleScanRuleOverrideEditor;
 window.updateScanRuleDirOverride = updateScanRuleDirOverride;
 window.updateScanRuleDirDepthOption = updateScanRuleDirDepthOption;
+window.openScanRuleAddModal = openScanRuleAddModal;
+window.closeScanRuleAddModal = closeScanRuleAddModal;
+window.setScanRulesSearchQuery = setScanRulesSearchQuery;
+window.setScanRulesFilterType = setScanRulesFilterType;
+window.resetScanRulesSearchAndFilter = resetScanRulesSearchAndFilter;
 window.prefillScanRuleCustomDir = prefillScanRuleCustomDir;
 window.resetScanRuleDirOverride = resetScanRuleDirOverride;
 window.addScanRuleCustomDir = addScanRuleCustomDir;

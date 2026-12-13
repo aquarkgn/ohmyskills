@@ -27,6 +27,7 @@ pub fn scan_qoder(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
                                 id: format!("qoder-{}-{}-{}", skill, ts, i),
                                 editor: "qoder".to_string(),
                                 session_id: format!("qoder-session-{}", skill),
+                                session_title: format!("Qoder 技能调用: {}", skill),
                                 timestamp: ts,
                                 formatted_time: format_unix_timestamp(ts),
                                 user_input: format!("(Qoder 插件自动调用/激活技能 {})", skill),

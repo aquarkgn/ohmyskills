@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.3.5",
-  "tag": "v0.3.5",
+  "version": "0.3.6",
+  "tag": "v0.3.6",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-13",
   "releases": [
+    {
+      "version": "0.3.6",
+      "tag_name": "v0.3.6",
+      "name": "v0.3.6",
+      "published_at": "2026-12-13",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.3.6",
+      "source": "bundled_changelog",
+      "body": "- Reposition landing page (`web/landing/index.html` and `web/shared/i18n.js`) around multi-assistant skill sync, local chat history search, built-in skill hub downloads, and zero-upload local privacy with plain-language EN/ZH copy, a new pain-points section, a 2x2 core capabilities grid, and an expanded 5-item FAQ.\n- Overhaul desktop onboarding, dashboard, FAQ (`web/app/app.html`), and quickstart scenarios (`web/shared/analytics.js`) for general users: unified terminology, rewrote `GUIDE_UNIVERSAL_PROMPT_TEXT`, reorganized `GUIDE_COMMON_SCENES` into 22 prompts (`sync`, `history`, `download`, `dev`, `office`), and removed `[未实现预览]` preview tags.\n- Add `session_title` field and `normalize_session_title` / `derive_session_title` helpers across Antigravity, Claude Code, Codex, and Qoder session scanners (`src/crates/ohmyskills-core/src/models.rs` and `scanner/`).\n- Expand static PNG editor icon assets in `web/assets/editors/` and update `OFFICIAL_EDITOR_ICON_ASSETS` in `web/shared/editors.js`."
+    },
     {
       "version": "0.3.5",
       "tag_name": "v0.3.5",

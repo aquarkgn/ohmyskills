@@ -1,8 +1,0 @@
-<svg width="256" height="256" viewBox="0 0 256 256" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="256" height="256" rx="56" fill="#084CCF"/>
-  <rect x="4" y="4" width="248" height="248" rx="52" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="4"/>
-  <!-- Zed Authentic Stepped Diagonal Z Mark -->
-  <path d="M54 54H202V94H174V78H82V178H102V202H54V54Z" fill="#FFFFFF" fill-opacity="0.28"/>
-  <path d="M74 78H182L74 178H182" stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="182" cy="78" r="12" fill="#93C5FD"/>
-</svg>

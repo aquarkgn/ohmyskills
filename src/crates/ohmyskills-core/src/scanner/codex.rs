@@ -1,6 +1,6 @@
 use crate::catalog::dirs_home;
 use crate::models::SessionInvocation;
-use crate::scanner::{clean_prompt_full, clean_prompt_text, format_unix_timestamp, parse_iso_timestamp};
+use crate::scanner::{clean_prompt_full, clean_prompt_text, derive_session_title, format_unix_timestamp, normalize_session_title, parse_iso_timestamp};
 use serde_json::Value;
 use std::collections::HashSet;
 use std::fs::File;
@@ -51,11 +51,18 @@ pub fn scan_codex(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
                         }
                     }
 
+                    let explicit_title = val
+                        .get("thread_name")
+                        .or_else(|| val.get("title"))
+                        .and_then(|v| v.as_str());
+                    let session_title = derive_session_title(explicit_title, &full);
+
                     if matched.is_empty() {
                         results.push(SessionInvocation {
                             id: format!("codex-hist-{}-{}", session_id, ts),
                             editor: "codex".to_string(),
                             session_id: session_id.to_string(),
+                            session_title,
                             timestamp: ts,
                             formatted_time,
                             user_input: full,
@@ -69,6 +76,7 @@ pub fn scan_codex(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
                                 id: format!("codex-hist-{}-{}-{}", session_id, skill, ts),
                                 editor: "codex".to_string(),
                                 session_id: session_id.to_string(),
+                                session_title: session_title.clone(),
                                 timestamp: ts,
                                 formatted_time: formatted_time.clone(),
                                 user_input: full.clone(),
@@ -107,17 +115,25 @@ fn walk_codex_sessions(dir: &Path, known_skills: &HashSet<String>, results: &mut
             if let Ok(file) = File::open(&p) {
                 let reader = BufReader::new(file);
                 let mut current_turn: Option<CodexTurn> = None;
+                let mut session_title = String::new();
+                let start_idx = results.len();
 
-                let commit_turn = |turn_opt: Option<CodexTurn>, out: &mut Vec<SessionInvocation>| {
+                let commit_turn = |turn_opt: Option<CodexTurn>, title_hint: &str, out: &mut Vec<SessionInvocation>| {
                     if let Some(t) = turn_opt {
                         if t.user_input.trim().is_empty() {
                             return;
                         }
+                        let title = if !title_hint.is_empty() {
+                            title_hint.to_string()
+                        } else {
+                            derive_session_title(None, &t.user_input)
+                        };
                         if t.matched_skills.is_empty() {
                             out.push(SessionInvocation {
                                 id: format!("codex-{}-{}", session_id, t.ts),
                                 editor: "codex".to_string(),
                                 session_id: session_id.clone(),
+                                session_title: title,
                                 timestamp: t.ts,
                                 formatted_time: t.time_str.clone(),
                                 user_input: t.user_input,
@@ -131,6 +147,7 @@ fn walk_codex_sessions(dir: &Path, known_skills: &HashSet<String>, results: &mut
                                     id: format!("codex-{}-{}-{}", session_id, skill, t.ts),
                                     editor: "codex".to_string(),
                                     session_id: session_id.clone(),
+                                    session_title: title.clone(),
                                     timestamp: t.ts,
                                     formatted_time: t.time_str.clone(),
                                     user_input: t.user_input.clone(),
@@ -151,10 +168,24 @@ fn walk_codex_sessions(dir: &Path, known_skills: &HashSet<String>, results: &mut
                         let ts_str = val.get("timestamp").and_then(|v| v.as_str()).unwrap_or("");
                         let parsed_ts = parse_iso_timestamp(ts_str).unwrap_or(0);
 
+                        if session_title.is_empty() {
+                            if let Some(t) = val
+                                .get("thread_name")
+                                .or_else(|| val.get("title"))
+                                .or_else(|| val.get("payload").and_then(|p| p.get("title").or_else(|| p.get("thread_name"))))
+                                .and_then(|v| v.as_str())
+                            {
+                                let cleaned = normalize_session_title(t);
+                                if !cleaned.is_empty() {
+                                    session_title = cleaned;
+                                }
+                            }
+                        }
+
                         if let Some(payload) = val.get("payload") {
                             if let Some(text) = payload.get("text").and_then(|v| v.as_str()) {
                                 if !text.trim().is_empty() && !text.starts_with("<") {
-                                    commit_turn(current_turn.take(), results);
+                                    commit_turn(current_turn.take(), &session_title, results);
 
                                     let time_str = format_unix_timestamp(parsed_ts);
                                     let full = clean_prompt_full(text);
@@ -194,7 +225,12 @@ fn walk_codex_sessions(dir: &Path, known_skills: &HashSet<String>, results: &mut
                     }
                 }
 
-                commit_turn(current_turn.take(), results);
+                commit_turn(current_turn.take(), &session_title, results);
+                if !session_title.is_empty() {
+                    for inv in results[start_idx..].iter_mut() {
+                        inv.session_title = session_title.clone();
+                    }
+                }
             }
         }
     }

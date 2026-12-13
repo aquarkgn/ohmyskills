@@ -118,6 +118,45 @@ pub fn clean_prompt_text(text: &str) -> String {
     }
 }
 
+/// 清洗并截断会话标题，过滤空值与纯符号噪音
+pub fn normalize_session_title(raw: &str) -> String {
+    let mut s = raw.trim();
+    if let Some(pos) = s.find("<USER_REQUEST>") {
+        s = &s[pos + 14..];
+    }
+    if let Some(pos) = s.find("</USER_REQUEST>") {
+        s = &s[..pos];
+    }
+    let first_line = s
+        .lines()
+        .map(|l| l.trim().trim_start_matches('#').trim())
+        .find(|l| !l.is_empty())
+        .unwrap_or("");
+    let compact: String = first_line.split_whitespace().collect::<Vec<&str>>().join(" ");
+    if compact.is_empty() || compact == "." || compact == "..." || compact == "/" {
+        return String::new();
+    }
+    let char_count = compact.chars().count();
+    if char_count > 64 {
+        let mut truncated: String = compact.chars().take(61).collect();
+        truncated.push_str("...");
+        truncated
+    } else {
+        compact
+    }
+}
+
+/// 优先采用显式会话标题，否则从首条有效提示词推导可读名称
+pub fn derive_session_title(explicit: Option<&str>, fallback_prompt: &str) -> String {
+    if let Some(title) = explicit {
+        let cleaned = normalize_session_title(title);
+        if !cleaned.is_empty() {
+            return cleaned;
+        }
+    }
+    normalize_session_title(fallback_prompt)
+}
+
 pub fn parse_iso_timestamp(iso: &str) -> Option<i64> {
     if iso.len() < 19 {
         return None;
@@ -411,8 +450,25 @@ pub fn run_full_scan_with_details(
             });
         }
 
+        let explicit_title = items
+            .iter()
+            .map(|it| it.session_title.trim())
+            .find(|t| !t.is_empty())
+            .map(|t| t.to_string());
+        let fallback_prompt = messages
+            .iter()
+            .map(|m| normalize_session_title(&m.user_prompt))
+            .find(|t| !t.is_empty())
+            .unwrap_or_default();
+        let mut session_title = derive_session_title(explicit_title.as_deref(), &fallback_prompt);
+        if session_title.is_empty() {
+            let short_id: String = session_id.chars().take(8).collect();
+            session_title = format!("{} 会话 ({})", editor, short_id);
+        }
+
         sessions_tree.push(crate::models::SessionGroup {
             session_id,
+            session_title,
             editor,
             start_time: start_item.timestamp,
             formatted_start_time: start_item.formatted_time.clone(),

@@ -1,10 +1,41 @@
 use crate::catalog::dirs_home;
 use crate::models::SessionInvocation;
-use crate::scanner::{clean_prompt_full, clean_prompt_text, format_unix_timestamp, parse_iso_timestamp};
+use crate::scanner::{clean_prompt_full, clean_prompt_text, derive_session_title, format_unix_timestamp, normalize_session_title, parse_iso_timestamp};
 use serde_json::Value;
 use std::collections::HashSet;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
+use std::path::Path;
+
+fn extract_antigravity_session_title(session_dir: &Path) -> Option<String> {
+    // 1. 优先尝试读取 .metadata.json 中的 title / summary
+    let meta_path = session_dir.join(".metadata.json");
+    if let Ok(content) = std::fs::read_to_string(&meta_path) {
+        if let Ok(val) = serde_json::from_str::<Value>(&content) {
+            for key in ["title", "summary", "name"] {
+                if let Some(s) = val.get(key).and_then(|v| v.as_str()) {
+                    let cleaned = normalize_session_title(s);
+                    if !cleaned.is_empty() {
+                        return Some(cleaned);
+                    }
+                }
+            }
+        }
+    }
+    // 2. 尝试读取 task.md 或 implementation_plan.md 首行标题
+    for md_name in ["task.md", "implementation_plan.md"] {
+        let md_path = session_dir.join(md_name);
+        if let Ok(content) = std::fs::read_to_string(&md_path) {
+            if let Some(first_heading) = content.lines().find(|l| l.trim().starts_with('#')) {
+                let cleaned = normalize_session_title(first_heading);
+                if !cleaned.is_empty() {
+                    return Some(cleaned);
+                }
+            }
+        }
+    }
+    None
+}
 
 struct Turn {
     user_input: String,
@@ -38,21 +69,30 @@ pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation
         if !transcript_path.exists() {
             continue;
         }
+        let mut resolved_title = extract_antigravity_session_title(&path);
 
         if let Ok(file) = File::open(&transcript_path) {
             let reader = BufReader::new(file);
             let mut current_turn: Option<Turn> = None;
 
-            let commit_turn = |turn_opt: Option<Turn>, out: &mut Vec<SessionInvocation>| {
+            let mut commit_turn = |turn_opt: Option<Turn>, out: &mut Vec<SessionInvocation>| {
                 if let Some(t) = turn_opt {
                     if t.user_input.trim().is_empty() {
                         return;
                     }
+                    if resolved_title.is_none() {
+                        let fallback = derive_session_title(None, &t.user_input);
+                        if !fallback.is_empty() {
+                            resolved_title = Some(fallback);
+                        }
+                    }
+                    let title = resolved_title.clone().unwrap_or_default();
                     if t.matched_skills.is_empty() {
                         out.push(SessionInvocation {
                             id: format!("antigravity-{}-{}", session_id, t.ts),
                             editor: "antigravity".to_string(),
                             session_id: session_id.clone(),
+                            session_title: title,
                             timestamp: t.ts,
                             formatted_time: t.time_str.clone(),
                             user_input: t.user_input,
@@ -66,6 +106,7 @@ pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation
                                 id: format!("antigravity-{}-{}-{}", session_id, skill, t.ts),
                                 editor: "antigravity".to_string(),
                                 session_id: session_id.clone(),
+                                session_title: title.clone(),
                                 timestamp: t.ts,
                                 formatted_time: t.time_str.clone(),
                                 user_input: t.user_input.clone(),
