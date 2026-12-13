@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.3.4",
-  "tag": "v0.3.4",
+  "version": "0.3.5",
+  "tag": "v0.3.5",
   "repo": "aquarkgn/ohmyskills",
-  "generated_at": "2026-12-12",
+  "generated_at": "2026-12-13",
   "releases": [
+    {
+      "version": "0.3.5",
+      "tag_name": "v0.3.5",
+      "name": "v0.3.5",
+      "published_at": "2026-12-13",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.3.5",
+      "source": "bundled_changelog",
+      "body": "- Fix `matchesEditorFilter` in Skills Catalog so selecting an AI assistant only shows skills invoked in that assistant or built-in to it, instead of showing all custom skills whenever the assistant is installed.\n- Fix `EDITORS_META.qoder` mismatch (`Qoder CN` / `~/.qoder-cn/skill-usage.json` -> `Qoder 国际版` / `~/.qoder/skills`) and prioritize SSOT `editors.js` metadata in `renderSkillEditorMetaStrip`.\n- Redesign Skills Catalog filter rows with responsive multi-line `flex-wrap` layout so all 7 domain tabs render completely without horizontal clipping, remove numeric count badges from selector options/triggers, and lift the `max-w-[270px]` truncation on assistant/skill trigger buttons."
+    },
     {
       "version": "0.3.4",
       "tag_name": "v0.3.4",
@@ -14,7 +23,7 @@
       "published_at": "2026-12-12",
       "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.3.4",
       "source": "bundled_changelog",
-      "body": "- Add inline skill auto-scan directory and rule configuration management in the Scan History view (`scan_rules.json` with global defaults, per-directory overrides, installed AI assistant skill dirs, and `include_in_auto_scan` control).\n- Redesign Skills Catalog toolbar into a clean 3-row layout (search/sort/scan-dirs, AI assistant/source/single-line domain scroll, dedicated pagination row) and enforce independent pagination rows across Skills, Sessions, and Scan History.\n- Unify AI assistant dropdown styling and terminology (\"已探测\" -> \"本机已安装\"), align session count badges, and upgrade the Sessions skill selector into a liquid-glass dual-line summary dropdown.\n- Rebuild Dashboard around the AI Assistant dimension with assistant KPI cards, an interactive AI Assistant Panorama Matrix, and focus-linked Top Skills & Recent Sessions insights."
+      "body": "- Split Scan History into two dedicated sub-tabs (\"扫描记录\" and \"配置规则\"), enable all discovered assistant scan rules by default, and display scan titles alongside asset package change badges in each history record.\n- Adopt official static editor brand icons (referencing Cockpit Tools icon asset management) in `web/assets/editors/` and `web/shared/editors.js` with offline fallback support.\n- Redesign Session Detail Q&A cards with distinct background containers for questions and answers, inline compact action buttons, and a 4-line max collapsible layout for higher information density.\n- Replace the redundant \"会话记录 / 提示词流\" tabs in Sessions History with a unified view and 6-dimension sorting selector (newest, oldest, most turns, most skills, longest prompt, longest response).\n- Add inline skill auto-scan directory and rule configuration management in the Scan History view (`scan_rules.json` with global defaults, per-directory overrides, installed AI assistant skill dirs, and `include_in_auto_scan` control).\n- Redesign Skills Catalog toolbar into a clean 3-row layout (search/sort/scan-dirs, AI assistant/source/single-line domain scroll, dedicated pagination row) and enforce independent pagination rows across Skills, Sessions, and Scan History.\n- Unify AI assistant dropdown styling and terminology (\"已探测\" -> \"本机已安装\"), align session count badges, and upgrade the Sessions skill selector into a liquid-glass dual-line summary dropdown.\n- Rebuild Dashboard around the AI Assistant dimension with assistant KPI cards, an interactive AI Assistant Panorama Matrix, and focus-linked Top Skills & Recent Sessions insights."
     },
     {
       "version": "0.3.3",

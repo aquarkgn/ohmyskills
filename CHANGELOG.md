@@ -9,6 +9,12 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.3.5] - 2026-12-13
+
+- Fix `matchesEditorFilter` in Skills Catalog so selecting an AI assistant only shows skills invoked in that assistant or built-in to it, instead of showing all custom skills whenever the assistant is installed.
+- Fix `EDITORS_META.qoder` mismatch (`Qoder CN` / `~/.qoder-cn/skill-usage.json` -> `Qoder 国际版` / `~/.qoder/skills`) and prioritize SSOT `editors.js` metadata in `renderSkillEditorMetaStrip`.
+- Redesign Skills Catalog filter rows with responsive multi-line `flex-wrap` layout so all 7 domain tabs render completely without horizontal clipping, remove numeric count badges from selector options/triggers, and lift the `max-w-[270px]` truncation on assistant/skill trigger buttons.
+
 ## [0.3.4] - 2026-12-12
 
 - Split Scan History into two dedicated sub-tabs ("扫描记录" and "配置规则"), enable all discovered assistant scan rules by default, and display scan titles alongside asset package change badges in each history record.

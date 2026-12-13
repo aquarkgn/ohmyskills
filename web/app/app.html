@@ -1119,19 +1119,15 @@
             <i data-lucide="radar" class="w-4 h-4 flex-shrink-0"></i>
             <span class="sidebar-label truncate">扫描记录</span>
           </button>
+          <button id="side-btn-guide" onclick="selectSidebarNav('guide')" title="快速上手" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
+            <i data-lucide="compass" class="w-4 h-4 flex-shrink-0"></i>
+            <span class="sidebar-label truncate">快速上手</span>
+          </button>
         </nav>
       </div>
 
       <!-- Bottom Utility Navigation -->
       <div class="space-y-1 pt-3 border-t text-[12px]" style="border-color: var(--border-subtle);">
-        <button id="sidebarScanBtn" onclick="triggerSidebarScan(this)" title="立即扫描本机技能冷库与多端会话" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
-          <i data-lucide="radar" id="sidebarScanIcon" class="w-4 h-4 flex-shrink-0 text-emerald-500"></i>
-          <span class="sidebar-label truncate">立即扫描</span>
-        </button>
-        <button id="side-btn-guide" onclick="selectSidebarNav('guide')" title="快速上手" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
-          <i data-lucide="compass" class="w-4 h-4 flex-shrink-0"></i>
-          <span class="sidebar-label truncate">快速上手</span>
-        </button>
         <button id="side-btn-faq" onclick="selectSidebarNav('faq')" title="常见问题" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
           <i data-lucide="help-circle" class="w-4 h-4 flex-shrink-0"></i>
           <span class="sidebar-label truncate">常见问题</span>
@@ -1329,7 +1325,7 @@
 
     <!-- ========================================================================= -->
     <!-- VIEW 0: ONBOARDING & BEGINNER GUIDE (TAB: 快速上手)                       -->
-    <!-- 极简两步上手指南：为什么要用我 -> 一键复制引导提示词                        -->
+    <!-- 全情况引导提示词工作台 + 常用场景提示词库（日常办公 / 视频 / 图片）            -->
     <!-- ========================================================================= -->
     <div id="tab-view-guide" class="space-y-4 hidden">
       <div class="prism-glass-card rounded-2xl p-4 sm:p-5 space-y-4 relative overflow-hidden">
@@ -1337,11 +1333,15 @@
         <!-- Header Section -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b pb-3 gap-2.5" style="border-color: var(--border-subtle);">
           <div class="min-w-0">
-            <div class="flex items-center space-x-2">
-              <h2 class="text-base sm:text-lg font-bold" style="color: var(--ink-primary);">两步开启 OhMySkills：全局管理与自然调用</h2>
+            <div class="flex items-center flex-wrap gap-2">
+              <h2 class="text-base sm:text-lg font-bold" style="color: var(--ink-primary);">快速上手：全场景引导与高频提示词</h2>
               <span id="guide-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/30">快速上手</span>
+              <a href="#guide-common-scenes" onclick="document.getElementById('guide-common-scenes')?.scrollIntoView({behavior:'smooth'});return false;" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 hover:border-emerald-500/60 transition flex items-center space-x-1">
+                <i data-lucide="sparkles" class="w-3 h-3"></i>
+                <span>常用场景</span>
+              </a>
             </div>
-            <p class="text-xs mt-0.5" style="color: var(--ink-secondary);">将下方提示词复制发送给 AI 助手，一次配置全局生效，按需自动装配技能。</p>
+            <p class="text-xs mt-0.5" style="color: var(--ink-secondary);">按当前环境选择通用引导提示词，或直接点选下方「常用场景」一键复制发给 AI 助手。</p>
           </div>
           <div class="flex items-center gap-2 flex-shrink-0">
             <button onclick="switchMainTab('faq')" class="px-3 py-1.5 text-xs font-medium rounded-lg border transition hover:border-sky-500/40" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">常见问题</button>
@@ -1355,33 +1355,45 @@
         <!-- Compact 2-Column Action-First Layout -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
 
-          <!-- Left: Primary Prompt Copy Area -->
-          <div class="lg:col-span-7 p-3.5 rounded-xl border border-emerald-500/35 space-y-3" style="background: var(--surface-subtle);">
-            <div class="flex items-center justify-between gap-2 text-xs">
+          <!-- Left: Multi-Situation Prompt Copy Workbench -->
+          <div class="lg:col-span-8 p-3.5 rounded-xl border border-emerald-500/35 space-y-3" style="background: var(--surface-subtle);">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div class="flex items-center space-x-1.5 font-mono text-emerald-600 dark:text-emerald-400 font-bold">
                 <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
                 <span>通用引导提示词</span>
+                <span id="guidePromptModeHint" class="text-[11px] font-sans font-normal opacity-80" style="color: var(--ink-secondary);">— 适用首次使用或环境自检</span>
               </div>
               <span class="text-[11px]" style="color: var(--ink-secondary);">Cursor / Claude / Antigravity / Qoder 等 44 端</span>
             </div>
 
-            <div id="guidePromptBox" class="p-3 rounded-lg border font-mono text-xs select-text leading-relaxed whitespace-pre-wrap" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">自检本机 OhMySkills CLI 与技能纳管状态；未就绪则自动安装并运行 ohmyskills scan 完成扫描。就绪后简要询问当前需求，并提供操作选项：
-1. 生态检索：输入业务诉求，检索并推荐开源技能；
-2. 本地调用：列出已纳管的本地技能并指定执行；
-3. 任务规划：输入任务目标，自动分析需求并输出实施步骤。</div>
+            <!-- Situation Mode Pills -->
+            <div id="guidePromptModeTabs" class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-guide-mode="init" onclick="selectGuidePromptMode('init')" class="guide-mode-btn active px-2.5 py-1 rounded-lg text-xs font-semibold bg-brand-600 text-white shadow-sm transition">首次初始化</button>
+              <button type="button" data-guide-mode="sync" onclick="selectGuidePromptMode('sync')" class="guide-mode-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">多端同步对齐</button>
+              <button type="button" data-guide-mode="discover" onclick="selectGuidePromptMode('discover')" class="guide-mode-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">找最优技能</button>
+              <button type="button" data-guide-mode="orchestrate" onclick="selectGuidePromptMode('orchestrate')" class="guide-mode-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">复杂任务编排</button>
+              <button type="button" data-guide-mode="create" onclick="selectGuidePromptMode('create')" class="guide-mode-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">沉淀新技能</button>
+            </div>
+
+            <div id="guidePromptBox" class="p-3 rounded-lg border font-mono text-xs select-text leading-relaxed whitespace-pre-wrap" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">请先检查本机 OhMySkills CLI 与技能纳管状态（可执行 ohmyskills status 或 which ohmyskills）：
+1. 若未安装 CLI 或未配置全局规则，请先给出并执行对应系统的安装/初始化命令，运行 ohmyskills scan 扫描本机技能冷库；
+2. 若已安装但多端目录未对齐，请运行 ohmyskills sync --dry-run 预览同步差异，确认安全后再同步到当前助手；
+3. 若环境已就绪，请简述当前已纳管的核心技能数量，并询问我今天要完成的任务：
+   - 若本地已有对应技能，直接匹配并按规范执行；
+   - 若本地暂无合适技能，优先检索开源技能生态并推荐最优方案后再安装执行。</div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
               <div class="flex items-center space-x-2 text-[11px] font-mono" style="color: var(--ink-secondary);">
-                <span class="text-emerald-600 dark:text-emerald-400 font-semibold">1. 复制</span>
+                <span class="text-emerald-600 dark:text-emerald-400 font-semibold">1. 选情况</span>
                 <span>→</span>
-                <span class="text-sky-600 dark:text-sky-400 font-semibold">2. 发给 AI</span>
+                <span class="text-sky-600 dark:text-sky-400 font-semibold">2. 复制发给 AI</span>
                 <span>→</span>
-                <span class="text-indigo-600 dark:text-indigo-400 font-semibold">3. 自动就绪</span>
+                <span class="text-indigo-600 dark:text-indigo-400 font-semibold">3. 自动装配执行</span>
               </div>
               <div class="flex items-center space-x-2">
                 <button onclick="copyGuidePrompt()" class="pressable px-3.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs transition flex items-center space-x-1.5 shadow-sm">
                   <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                  <span>复制提示词</span>
+                  <span>复制当前提示词</span>
                 </button>
                 <button onclick="copyGuidePromptAndGo()" class="px-3 py-1.5 rounded-lg border font-semibold text-xs transition flex items-center space-x-1 hover:border-emerald-500/40" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">
                   <span>复制并看技能</span>
@@ -1392,7 +1404,7 @@
           </div>
 
           <!-- Right: Compact Value & Registry List -->
-          <div class="lg:col-span-5 space-y-2.5">
+          <div class="lg:col-span-4 space-y-2.5">
             <div class="p-3.5 rounded-xl border divide-y text-xs" style="background: var(--surface-subtle); border-color: var(--border-subtle); --tw-divide-opacity: 1;">
               <div class="pb-2.5 flex items-start space-x-2.5" style="border-color: var(--border-subtle);">
                 <i data-lucide="layers" class="w-3.5 h-3.5 text-emerald-500 flex-shrink-0 mt-0.5"></i>
@@ -1404,7 +1416,7 @@
               </div>
               <div class="py-2.5 flex items-start space-x-2.5" style="border-color: var(--border-subtle);">
                 <i data-lucide="message-square" class="w-3.5 h-3.5 text-indigo-500 flex-shrink-0 mt-0.5"></i>
-                <div><span class="font-semibold" style="color: var(--ink-primary);">口语自然调用</span> <span style="color: var(--ink-secondary);">— 直接描述需求，AI 自动匹配并调配对应技能。</span></div>
+                <div><span class="font-semibold" style="color: var(--ink-primary);">口语自然调用</span> <span style="color: var(--ink-secondary);">— 直接描述需求，AI 自动匹配或推荐对应技能。</span></div>
               </div>
               <div class="pt-2.5 flex items-start space-x-2.5" style="border-color: var(--border-subtle);">
                 <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-500 flex-shrink-0 mt-0.5"></i>
@@ -1427,6 +1439,42 @@
             </button>
           </div>
 
+        </div>
+
+        <!-- Common Scenarios Section (Tag: 常用场景) -->
+        <div id="guide-common-scenes" class="pt-4 border-t space-y-3" style="border-color: var(--border-subtle);">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+            <div class="flex items-center flex-wrap gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/35 flex items-center space-x-1">
+                <i data-lucide="tag" class="w-3 h-3"></i>
+                <span>常用场景</span>
+              </span>
+              <h3 class="text-sm font-bold" style="color: var(--ink-primary);">高频场景提示词库（日常办公 · 视频制作 · 图片处理）</h3>
+              <span id="guideScenesCountBadge" class="px-2 py-0.5 rounded-full text-[10px] font-mono border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">共 24 条</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="flex items-center space-x-1.5 text-[11px] cursor-pointer select-none px-2.5 py-1 rounded-lg border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);" title="开启后会在场景提示词前自动加上 OhMySkills 自检与技能检索指令">
+                <input id="guideScenePrefixToggle" type="checkbox" onchange="toggleGuideScenePrefix(this.checked)" class="rounded border-slate-400 text-emerald-600 focus:ring-emerald-500/40">
+                <span>附带 OhMySkills 检索前缀</span>
+              </label>
+              <div class="relative">
+                <i data-lucide="search" class="w-3.5 h-3.5 opacity-50 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input id="guideSceneSearchInput" type="text" oninput="filterGuideScenes(this.value)" placeholder="筛选场景关键词..." class="pl-8 pr-3 py-1 rounded-lg border text-xs w-44 focus:outline-none focus:ring-2 focus:ring-emerald-500/40" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">
+              </div>
+            </div>
+          </div>
+
+          <!-- Category Filter Tags -->
+          <div id="guideSceneCategoryTabs" class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-scene-cat="all" onclick="setGuideSceneCategory('all')" class="guide-scene-cat-btn active px-3 py-1 rounded-full text-xs font-bold bg-brand-600 text-white shadow-sm transition">全部场景 (24)</button>
+            <button type="button" data-scene-cat="office" onclick="setGuideSceneCategory('office')" class="guide-scene-cat-btn px-3 py-1 rounded-full text-xs font-medium border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">日常办公 (8)</button>
+            <button type="button" data-scene-cat="video" onclick="setGuideSceneCategory('video')" class="guide-scene-cat-btn px-3 py-1 rounded-full text-xs font-medium border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">视频制作 (8)</button>
+            <button type="button" data-scene-cat="image" onclick="setGuideSceneCategory('image')" class="guide-scene-cat-btn px-3 py-1 rounded-full text-xs font-medium border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">图片处理 (8)</button>
+          </div>
+
+          <!-- Scene Prompt Cards Grid -->
+          <div id="guideCommonScenesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5"></div>
         </div>
       </div>
     </div>
@@ -1472,13 +1520,13 @@
             </div>
           </div>
 
-          <!-- Row 2: AI助手 Dropdown + Source Capsules + Single-line Domain Filter -->
-          <div class="pt-2.5 border-t flex flex-wrap lg:flex-nowrap items-center gap-2 text-xs" style="border-color: var(--border-subtle);">
-            <div id="skillEditorFilterBar" class="relative flex-shrink-0"></div>
+          <!-- Row 2a: AI助手 Dropdown + Source Capsules -->
+          <div class="pt-2.5 border-t flex flex-wrap items-center gap-2 text-xs" style="border-color: var(--border-subtle);">
+            <div id="skillEditorFilterBar" class="relative flex-shrink-0 max-w-full"></div>
 
             <span class="hidden sm:inline-block h-4 w-px mx-0.5 opacity-25 flex-shrink-0" style="background: var(--ink-secondary);"></span>
 
-            <div class="flex items-center flex-nowrap gap-1 flex-shrink-0" id="skillTypeFilterGroup">
+            <div class="flex items-center flex-wrap gap-1 flex-shrink-0" id="skillTypeFilterGroup">
               <span class="text-[11px] opacity-65 font-mono mr-0.5 whitespace-nowrap">来源:</span>
               <button onclick="setSkillTypeFilter('all')" data-type="all" class="type-filter-btn active px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition text-xs whitespace-nowrap">全部</button>
               <button onclick="setSkillTypeFilter('builtin')" data-type="builtin" class="type-filter-btn px-2.5 py-1 rounded-lg font-medium bg-dark-950 text-purple-300 hover:text-white border border-dark-800 transition flex items-center space-x-1 text-xs whitespace-nowrap">
@@ -1490,19 +1538,18 @@
                 <span>自定义技能</span>
               </button>
             </div>
+          </div>
 
-            <span class="hidden lg:inline-block h-4 w-px mx-0.5 opacity-25 flex-shrink-0" style="background: var(--ink-secondary);"></span>
-
-            <div class="flex items-center flex-nowrap gap-1 overflow-x-auto no-scrollbar min-w-0 flex-1 py-0.5" id="domainFilterTabs">
-              <span class="text-[11px] opacity-65 font-mono mr-0.5 whitespace-nowrap flex-shrink-0">领域:</span>
-              <button onclick="setDomainFilter('all')" data-domain="all" class="domain-tab-btn active px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition whitespace-nowrap flex-shrink-0">全部领域</button>
-              <button onclick="setDomainFilter('governance')" data-domain="governance" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap flex-shrink-0">治理与开发底座</button>
-              <button onclick="setDomainFilter('dingtalk')" data-domain="dingtalk" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap flex-shrink-0">钉钉企业协同</button>
-              <button onclick="setDomainFilter('gstack')" data-domain="gstack" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap flex-shrink-0">研发质量工作流</button>
-              <button onclick="setDomainFilter('platform')" data-domain="platform" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap flex-shrink-0">企业平台与服务</button>
-              <button onclick="setDomainFilter('hardware')" data-domain="hardware" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap flex-shrink-0">AI与设备外设</button>
-              <button onclick="setDomainFilter('efficiency')" data-domain="efficiency" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap flex-shrink-0">办公效能与图表</button>
-            </div>
+          <!-- Row 2b: Domain Filter (Full Wrap, No Truncation) -->
+          <div class="pt-2 border-t flex items-center flex-wrap gap-1.5 text-xs" style="border-color: var(--border-subtle);" id="domainFilterTabs">
+            <span class="text-[11px] opacity-65 font-mono mr-0.5 whitespace-nowrap flex-shrink-0">领域:</span>
+            <button onclick="setDomainFilter('all')" data-domain="all" class="domain-tab-btn active px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white shadow-sm transition whitespace-nowrap">全部领域</button>
+            <button onclick="setDomainFilter('governance')" data-domain="governance" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap">治理与开发底座</button>
+            <button onclick="setDomainFilter('dingtalk')" data-domain="dingtalk" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap">钉钉企业协同</button>
+            <button onclick="setDomainFilter('gstack')" data-domain="gstack" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap">研发质量工作流</button>
+            <button onclick="setDomainFilter('platform')" data-domain="platform" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap">企业平台与服务</button>
+            <button onclick="setDomainFilter('hardware')" data-domain="hardware" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap">AI与设备外设</button>
+            <button onclick="setDomainFilter('efficiency')" data-domain="efficiency" class="domain-tab-btn px-2.5 py-1 rounded-lg font-medium bg-dark-900 text-slate-300 hover:text-white border border-dark-800 transition whitespace-nowrap">办公效能与图表</button>
           </div>
 
           <!-- Compact Selected AI Assistant Status Strip (shown when a specific assistant is selected) -->
@@ -1611,52 +1658,37 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- VIEW 3-B: SCAN HISTORY (TAB: 扫描记录 - 自动扫描、目录规则与记录详情)       -->
+    <!-- VIEW 3-B: SCAN HISTORY (TAB: 扫描记录 - 记录与设置双 Tab 分离)            -->
     <!-- ========================================================================= -->
     <div id="tab-view-scans" class="space-y-3.5 hidden">
-      <!-- Scan Center Header & Dual-Tab Switcher -->
-      <section class="prism-surface-card rounded-2xl p-4 sm:p-5 space-y-3.5">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div class="space-y-1">
-            <div class="flex items-center space-x-2">
-              <h2 class="text-base font-bold" style="color: var(--ink-primary);">历史自动扫描与记录中心</h2>
-              <span id="autoScanStatusBadge" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">自动扫描已启用</span>
-            </div>
-            <p id="autoScanSummaryText" class="text-xs" style="color: var(--ink-secondary);">查看每次扫描的标题、资产包体变化明细，并在「配置规则」中统一管理自动扫描目录与深度规则。</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="scanNowFromHistoryBtn" onclick="triggerScanFromHistoryTab(this)" class="pressable px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold transition flex items-center space-x-1.5 shadow-sm">
-              <i data-lucide="radar" class="w-3.5 h-3.5"></i>
-              <span>立即执行扫描</span>
-            </button>
-            <button onclick="clearAllScanHistory()" class="pressable px-3 py-2 rounded-xl border text-xs font-semibold transition flex items-center space-x-1.5 hover:border-rose-500/40 hover:text-rose-500" style="border-color: var(--border-subtle); color: var(--ink-secondary);">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-              <span>清空记录</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- 2 Sub-Tabs: 扫描记录 / 配置规则 -->
-        <div class="pt-3 border-t flex items-center justify-between gap-3 flex-wrap" style="border-color: var(--border-subtle);">
-          <div class="inline-flex items-center p-1 rounded-xl border space-x-1" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
-            <button type="button" id="scanSubTabHistoryBtn" onclick="switchScanSubTab('history')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-600 text-white shadow-sm transition flex items-center space-x-1.5">
+      <!-- Compact Scan Header & Dual-Tab Switcher (记录 / 设置) -->
+      <section class="prism-surface-card rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center flex-wrap gap-3">
+          <div class="inline-flex items-center p-1 rounded-xl border space-x-1" role="tablist" aria-label="扫描记录与设置" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
+            <button type="button" role="tab" aria-selected="true" id="scanSubTabHistoryBtn" onclick="switchScanSubTab('history')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-600 text-white shadow-sm transition flex items-center space-x-1.5">
               <i data-lucide="history" class="w-3.5 h-3.5"></i>
-              <span>扫描记录</span>
+              <span>记录</span>
             </button>
-            <button type="button" id="scanSubTabRulesBtn" onclick="switchScanSubTab('rules')" class="px-3.5 py-1.5 rounded-lg text-xs font-medium opacity-75 hover:opacity-100 transition flex items-center space-x-1.5" style="color: var(--ink-primary);">
-              <i data-lucide="folder-cog" class="w-3.5 h-3.5 text-emerald-500"></i>
-              <span>配置规则</span>
+            <button type="button" role="tab" aria-selected="false" id="scanSubTabRulesBtn" onclick="switchScanSubTab('rules')" class="px-3.5 py-1.5 rounded-lg text-xs font-medium opacity-75 hover:opacity-100 transition flex items-center space-x-1.5" style="color: var(--ink-primary);">
+              <i data-lucide="settings-2" class="w-3.5 h-3.5 text-emerald-500"></i>
+              <span>设置</span>
             </button>
           </div>
-          <span id="scanRulesSummaryBadge" class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/25">加载中...</span>
+          <span id="autoScanStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">自动扫描已启用</span>
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <button id="scanNowFromHistoryBtn" onclick="triggerScanFromHistoryTab(this)" class="pressable px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold transition flex items-center space-x-1.5 shadow-sm">
+            <i data-lucide="radar" class="w-3.5 h-3.5"></i>
+            <span>立即执行扫描</span>
+          </button>
         </div>
       </section>
 
-      <!-- Sub-Tab 1: 扫描记录 -->
+      <!-- Sub-Tab 1: 记录 -->
       <div id="scanSubPanelHistory" class="space-y-3.5">
         <!-- Sticky Filters + Dedicated Independent Pagination Row -->
         <section class="prism-glass-card oms-sticky-toolbar rounded-2xl p-3.5 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <span class="font-semibold mr-1" style="color: var(--ink-secondary);">触发来源:</span>
               <select id="scanTriggerFilter" onchange="window._scansPage=1;renderScanHistoryView()" class="text-xs rounded-lg px-2.5 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);">
@@ -1674,6 +1706,10 @@
                 <option value="failed">失败</option>
               </select>
             </div>
+            <button id="clearScanHistoryBtn" onclick="clearAllScanHistory()" class="pressable px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition flex items-center space-x-1.5 hover:border-rose-500/40 hover:text-rose-500" style="border-color: var(--border-subtle); color: var(--ink-secondary);">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>清空记录</span>
+            </button>
           </div>
           <div class="pt-2.5 border-t flex flex-wrap items-center justify-between gap-2" style="border-color: var(--border-subtle);">
             <div id="scanHistoryCountLabel" class="text-xs font-mono px-2.5 py-1 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-300 border border-sky-500/25">共 0 条记录</div>
@@ -1685,7 +1721,7 @@
         <section id="scanHistoryList" class="space-y-2.5"></section>
       </div>
 
-      <!-- Sub-Tab 2: 配置规则 -->
+      <!-- Sub-Tab 2: 设置 -->
       <div id="scanSubPanelRules" class="space-y-3.5 hidden">
         <section class="prism-surface-card rounded-2xl p-4 sm:p-5 space-y-4">
           <!-- Auto Scan Controls -->
@@ -1729,6 +1765,7 @@
                   <i data-lucide="folder-cog" class="w-4 h-4 text-emerald-500"></i>
                   <h3 class="text-xs sm:text-sm font-bold" style="color: var(--ink-primary);">技能自动扫描目录与配置规则</h3>
                 </div>
+                <span id="scanRulesSummaryBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/25">加载中...</span>
               </div>
               <div class="flex items-center flex-wrap gap-2">
                 <button type="button" onclick="toggleAllScanRulesEnabled(true)" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-medium transition hover:border-emerald-500/45" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">全部开启</button>
@@ -1764,20 +1801,65 @@
                 </label>
               </div>
 
-              <!-- Add Custom Directory Input -->
-              <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                <input type="text" id="scanRuleAddDirInput" placeholder="输入新增扫描目录路径，如 ~/Project/my-skills 或 /Users/.../skills" class="flex-1 min-w-0 rounded-xl px-3 py-2 text-xs font-mono border focus:outline-none focus:ring-2 focus:ring-emerald-500/40" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addScanRuleCustomDir(); }" />
-                <div class="flex items-center gap-2 flex-shrink-0">
-                  <button type="button" onclick="browseScanRuleDir()" class="px-3 py-2 rounded-xl text-xs font-medium border hover:border-sky-500/40 transition flex items-center space-x-1" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
-                    <i data-lucide="folder-open" class="w-3.5 h-3.5 text-sky-500"></i>
-                    <span>浏览目录</span>
-                  </button>
-                  <button type="button" onclick="addScanRuleCustomDir()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-white transition">添加自定义目录</button>
+              <!-- Add Custom Directory Options Card -->
+              <div class="p-3.5 rounded-xl border border-dashed space-y-3" style="background: var(--glass-neutral-bg); border-color: rgba(16, 185, 129, 0.35);">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div class="flex items-center space-x-2">
+                    <span class="w-6 h-6 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
+                      <i data-lucide="folder-plus" class="w-3.5 h-3.5 text-emerald-500"></i>
+                    </span>
+                    <div>
+                      <div class="text-xs font-bold" style="color: var(--ink-primary);">添加自定义扫描目录与深度选项</div>
+                      <div class="text-[11px]" style="color: var(--ink-secondary);">选择本地目录并指定独立递归深度后添加，与下方 AI 助手目录分区管理</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center flex-wrap gap-1.5 text-[11px]">
+                    <span class="opacity-60">常用目录:</span>
+                    <button type="button" onclick="prefillScanRuleCustomDir('~/Project')" class="px-2 py-0.5 rounded-md border font-mono hover:border-emerald-500/50 transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">~/Project</button>
+                    <button type="button" onclick="prefillScanRuleCustomDir('~/.agents/skills')" class="px-2 py-0.5 rounded-md border font-mono hover:border-emerald-500/50 transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">~/.agents/skills</button>
+                    <button type="button" onclick="prefillScanRuleCustomDir('~/Skills')" class="px-2 py-0.5 rounded-md border font-mono hover:border-emerald-500/50 transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">~/Skills</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-end">
+                  <div class="lg:col-span-6 space-y-1">
+                    <span class="text-[11px] font-semibold block" style="color: var(--ink-secondary);">目录路径</span>
+                    <div class="flex items-center gap-2">
+                      <button type="button" onclick="browseScanRuleDir()" class="px-3 py-2 rounded-xl text-xs font-semibold border hover:border-sky-500/50 transition flex items-center space-x-1.5 flex-shrink-0" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
+                        <i data-lucide="folder-open" class="w-3.5 h-3.5 text-sky-500"></i>
+                        <span>选择目录</span>
+                      </button>
+                      <input type="text" id="scanRuleAddDirInput" placeholder="点击左侧选择目录，或输入如 ~/Project/my-skills" class="flex-1 min-w-0 rounded-xl px-3 py-2 text-xs font-mono border focus:outline-none focus:ring-2 focus:ring-emerald-500/40" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addScanRuleCustomDir(); }" />
+                    </div>
+                  </div>
+
+                  <label class="lg:col-span-3 space-y-1">
+                    <span class="text-[11px] font-semibold block" style="color: var(--ink-secondary);">扫描深度选项</span>
+                    <select id="scanRuleAddDepthSelect" class="w-full text-xs font-mono rounded-xl px-2.5 py-2 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);">
+                      <option value="default">跟随全局默认</option>
+                      <option value="0">0（仅当前目录）</option>
+                      <option value="1">1 层子目录</option>
+                      <option value="2">2 层子目录</option>
+                      <option value="3">3 层子目录</option>
+                      <option value="4">4 层子目录</option>
+                    </select>
+                  </label>
+
+                  <div class="lg:col-span-3 flex items-center justify-between lg:justify-end gap-2">
+                    <label class="inline-flex items-center space-x-1.5 cursor-pointer select-none px-2.5 py-2 rounded-xl border text-xs" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
+                      <input type="checkbox" id="scanRuleAddAutoToggle" checked class="w-3.5 h-3.5 accent-sky-500 cursor-pointer" />
+                      <span class="text-[11px] font-medium">参与自动扫描</span>
+                    </label>
+                    <button type="button" onclick="addScanRuleCustomDir()" class="pressable px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center space-x-1 flex-shrink-0 shadow-sm">
+                      <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                      <span>添加目录</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
-              <!-- Unified Directory Rules List -->
-              <div id="scanRulesDirList" class="space-y-2 max-h-[520px] overflow-y-auto pr-1"></div>
+              <!-- Separated Directory Lists: Custom Directories vs Built-in / AI Assistants -->
+              <div id="scanRulesDirList" class="space-y-4 max-h-[560px] overflow-y-auto pr-1"></div>
             </div>
           </div>
         </section>
@@ -1893,7 +1975,7 @@
               <span>本地技能更新或新增后，需要如何同步？</span>
             </div>
             <p class="leading-relaxed" style="color: var(--ink-secondary);">
-              点击左侧栏底部的「立即扫描」按钮（或进入「扫描记录」配置定时自动扫描），即可刷新最新的技能列表与画像数据；技能软链到各端全局目录可执行 ohmyskills sync（支持 --dry-run 预览）。
+              点击「扫描记录」中的「立即执行扫描」（或进入「扫描记录」配置定时自动扫描），即可刷新最新的技能列表与画像数据；技能软链到各端全局目录可执行 ohmyskills sync（支持 --dry-run 预览）。
             </p>
           </div>
         </div>

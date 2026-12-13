@@ -665,7 +665,17 @@ const AnalyticsEngine = (() => {
     },
     qoder: {
       id: "qoder",
-      name: "Qoder CN",
+      name: "Qoder 国际版",
+      badge: "Qoder",
+      color: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+      accent: "emerald",
+      configPath: "~/.qoder/skills",
+      protocol: "Qoder Global Skills / Workspace Agent",
+      desc: "Alibaba Qoder 国际版 AI 编程助手，支持标准 SKILL.md 技能装配与任务执行。"
+    },
+    "qoder-cn": {
+      id: "qoder-cn",
+      name: "Qoder 国内版",
       badge: "Qoder CN",
       color: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
       accent: "emerald",
@@ -1344,6 +1354,9 @@ const AnalyticsEngine = (() => {
         badge.textContent = "首次访问优先引导";
       }
     }
+    if (typeof window.renderGuideWorkspace === 'function') {
+      window.renderGuideWorkspace();
+    }
   }
 
   /**
@@ -1451,7 +1464,6 @@ const AnalyticsEngine = (() => {
     if (!editorId || editorId === "all") return true;
     if (skill.editor === editorId) return true;
     if (skill.by_editor && Number(skill.by_editor[editorId] || 0) > 0) return true;
-    if (skill.skill_type === "custom" && isEditorDetected(editorId)) return true;
     return false;
   }
 
@@ -1743,7 +1755,6 @@ const AnalyticsEngine = (() => {
               <div class="text-[10px] opacity-60 truncate">${escapeHtml(allSubLabel)}</div>
             </div>
           </div>
-          <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex-shrink-0">${totalCount} ${escapeHtml(metricSuffix)}</span>
         </button>
       `;
     }
@@ -1776,7 +1787,6 @@ const AnalyticsEngine = (() => {
                 <div class="text-[10px] opacity-60 truncate">${escapeHtml(sub)}</div>
               </div>
             </div>
-            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded ${metricVal > 0 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'opacity-45'} flex-shrink-0">${metricVal}</span>
           </button>
         `;
       }).join("");
@@ -1848,12 +1858,10 @@ const AnalyticsEngine = (() => {
 
     const isAll = !activeFilter || activeFilter === "all";
     const activeMeta = !isAll && typeof getEditorMeta === 'function' ? getEditorMeta(activeFilter) : null;
+    const currentLang = (typeof I18n !== 'undefined' && I18n.getLang) ? I18n.getLang() : 'zh';
     const activeLabel = isAll
       ? "全部 AI 助手"
-      : (activeMeta ? (activeMeta.zh !== activeMeta.en ? `${activeMeta.zh} · ${activeMeta.en}` : activeMeta.zh) : getEditorDisplayName(activeFilter));
-    const activeCount = isAll
-      ? totalCount
-      : Number((rawAnalytics.editor_stats && rawAnalytics.editor_stats[activeFilter]?.[countField]) || 0);
+      : (activeMeta ? (currentLang === 'en' ? (activeMeta.en || activeMeta.zh) : (activeMeta.zh || activeMeta.en)) : getEditorDisplayName(activeFilter));
     const activeIcon = isAll
       ? `<i data-lucide="cpu" class="w-4 h-4 text-sky-500 flex-shrink-0"></i>`
       : (typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(activeFilter, "w-4 h-4") : "");
@@ -1862,15 +1870,14 @@ const AnalyticsEngine = (() => {
     const clearAct = registerAction(clearAction, { editor: "all" });
 
     bar.innerHTML = `
-      <div class="relative inline-flex items-center">
-        <button type="button" id="${triggerId}" data-oms-action="${toggleAct}" class="prism-glass-inner rounded-xl px-3 py-1.5 text-xs font-medium border transition flex items-center space-x-2 max-w-[270px] ${!isAll ? 'border-emerald-500/45 ring-1 ring-emerald-500/25' : 'border-white/20 dark:border-slate-700/70 hover:border-sky-500/40'}" style="background: var(--surface-subtle); color: var(--ink-primary);">
+      <div class="relative inline-flex items-center max-w-full">
+        <button type="button" id="${triggerId}" data-oms-action="${toggleAct}" class="prism-glass-inner rounded-xl px-3 py-1.5 text-xs font-medium border transition flex items-center space-x-2 max-w-full ${!isAll ? 'border-emerald-500/45 ring-1 ring-emerald-500/25' : 'border-white/20 dark:border-slate-700/70 hover:border-sky-500/40'}" style="background: var(--surface-subtle); color: var(--ink-primary);">
           <span class="text-[11px] opacity-60 flex-shrink-0">${escapeHtml(labelPrefix)}:</span>
           ${activeIcon}
-          <span class="truncate font-semibold">${escapeHtml(activeLabel)}</span>
-          <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-black/10 dark:bg-white/10 opacity-80 flex-shrink-0">${activeCount}${escapeHtml(countSuffix)}</span>
+          <span class="font-semibold whitespace-nowrap">${escapeHtml(activeLabel)}</span>
           <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-60 flex-shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}"></i>
         </button>
-        ${!isAll ? `<button type="button" data-oms-action="${clearAct}" title="清除 AI 助手筛选" class="ml-1 p-1.5 rounded-lg opacity-65 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
+        ${!isAll ? `<button type="button" data-oms-action="${clearAct}" title="清除 AI 助手筛选" class="ml-1 p-1.5 rounded-lg opacity-65 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition flex-shrink-0"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
       </div>
       ${isOpen ? `
         <div id="${panelId}" class="absolute left-0 top-full mt-2 w-[340px] sm:w-[480px] z-[70] rounded-2xl border shadow-2xl backdrop-blur-2xl overflow-hidden" style="background: var(--surface-popover); border-color: var(--border-subtle); color: var(--ink-primary);">
@@ -1989,7 +1996,6 @@ const AnalyticsEngine = (() => {
               <div class="text-[10px] opacity-60 truncate">显示全部技能调用及无关联会话</div>
             </div>
           </div>
-          <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex-shrink-0">${sessionSkillOptions.length} 项 / ${totalCount} 次</span>
         </button>
       `;
     }
@@ -2007,7 +2013,6 @@ const AnalyticsEngine = (() => {
                 <span class="text-xs font-mono font-semibold truncate ${active ? 'text-emerald-600 dark:text-emerald-300' : ''}">${escapeHtml(item.name)}</span>
                 ${item.domainLabel ? `<span class="px-1.5 py-0.2 rounded text-[9px] bg-sky-500/10 text-sky-600 dark:text-sky-300 border border-sky-500/20 flex-shrink-0">${escapeHtml(item.domainLabel)}</span>` : ''}
               </div>
-              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex-shrink-0">${item.count} 次</span>
             </div>
             <div class="text-[11px] opacity-65 truncate">${escapeHtml(item.summary)}</div>
           </button>
@@ -2032,15 +2037,14 @@ const AnalyticsEngine = (() => {
     const clearAct = registerAction('selectSessionSkill', { skill: 'all' });
 
     wrapper.innerHTML = `
-      <div class="relative inline-flex items-center">
-        <button type="button" id="sessionSkillDropdownTrigger" data-oms-action="${toggleAct}" class="prism-glass-inner rounded-xl px-3 py-1.5 text-xs font-medium border transition flex items-center space-x-2 max-w-[270px] ${!isAll ? 'border-emerald-500/45 ring-1 ring-emerald-500/25' : 'border-white/20 dark:border-slate-700/70 hover:border-sky-500/40'}" style="background: var(--surface-subtle); color: var(--ink-primary);">
+      <div class="relative inline-flex items-center max-w-full">
+        <button type="button" id="sessionSkillDropdownTrigger" data-oms-action="${toggleAct}" class="prism-glass-inner rounded-xl px-3 py-1.5 text-xs font-medium border transition flex items-center space-x-2 max-w-full ${!isAll ? 'border-emerald-500/45 ring-1 ring-emerald-500/25' : 'border-white/20 dark:border-slate-700/70 hover:border-sky-500/40'}" style="background: var(--surface-subtle); color: var(--ink-primary);">
           <span class="text-[11px] opacity-60 flex-shrink-0">技能:</span>
           <i data-lucide="sparkles" class="w-4 h-4 text-emerald-500 flex-shrink-0"></i>
-          <span class="truncate font-semibold ${!isAll ? 'font-mono' : ''}">${escapeHtml(activeLabel)}</span>
-          <span class="text-[10px] font-mono px-1.5 py-0.2 rounded bg-black/10 dark:bg-white/10 opacity-80 flex-shrink-0">${isAll ? `${activeCount}项` : `${activeCount}次`}</span>
+          <span class="font-semibold whitespace-nowrap ${!isAll ? 'font-mono' : ''}">${escapeHtml(activeLabel)}</span>
           <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-60 flex-shrink-0 transition-transform ${sessionSkillDropdownOpen ? 'rotate-180' : ''}"></i>
         </button>
-        ${!isAll ? `<button type="button" data-oms-action="${clearAct}" title="清除技能筛选" class="ml-1 p-1.5 rounded-lg opacity-65 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
+        ${!isAll ? `<button type="button" data-oms-action="${clearAct}" title="清除技能筛选" class="ml-1 p-1.5 rounded-lg opacity-65 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition flex-shrink-0"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
       </div>
       ${sessionSkillDropdownOpen ? `
         <div id="sessionSkillDropdownPanel" class="absolute left-0 top-full mt-2 w-[340px] sm:w-[440px] z-[70] rounded-2xl border shadow-2xl backdrop-blur-2xl overflow-hidden" style="background: var(--surface-popover); border-color: var(--border-subtle); color: var(--ink-primary);">
@@ -2126,13 +2130,14 @@ const AnalyticsEngine = (() => {
       return;
     }
 
+    const ssotMeta = typeof getEditorMeta === 'function' ? getEditorMeta(skillEditorFilter) : null;
     const regMeta = (typeof EDITORS_REGISTRY !== 'undefined' && EDITORS_REGISTRY[skillEditorFilter]) || {};
     const fallbackMeta = EDITORS_META[skillEditorFilter] || {};
     const detectedEntry = (detectedEditors || []).find(item => item.id === skillEditorFilter);
     const detected = isEditorDetected(skillEditorFilter);
     const meta = {
-      name: fallbackMeta.name || regMeta.name || (typeof getEditorDisplayName === 'function' ? getEditorDisplayName(skillEditorFilter) : skillEditorFilter),
-      badge: fallbackMeta.badge || regMeta.badge || skillEditorFilter,
+      name: (ssotMeta && ssotMeta.zh) || fallbackMeta.name || regMeta.name || (typeof getEditorDisplayName === 'function' ? getEditorDisplayName(skillEditorFilter) : skillEditorFilter),
+      badge: (ssotMeta && ssotMeta.en) || fallbackMeta.badge || regMeta.badge || skillEditorFilter,
       configPath: fallbackMeta.configPath || (detectedEntry && detectedEntry.path) || (Array.isArray(regMeta.configPaths) ? regMeta.configPaths[0] : "") || "-",
       protocol: fallbackMeta.protocol || regMeta.format || "SKILL.md"
     };
@@ -3057,18 +3062,412 @@ const AnalyticsEngine = (() => {
   };
 })();
 
-// Global Universal Onboarding Guide Prompt
-const GUIDE_PROMPT_TEXT = `自检本机 OhMySkills CLI 与技能纳管状态；未就绪则自动安装并运行 ohmyskills scan 完成扫描。就绪后简要询问当前需求，并提供操作选项：
-1. 生态检索：输入业务诉求，检索并推荐开源技能；
-2. 本地调用：列出已纳管的本地技能并指定执行；
-3. 任务规划：输入任务目标，自动分析需求并输出实施步骤。`;
+// Global Universal Onboarding Guide Prompts (Multi-Situation)
+const GUIDE_PROMPT_MODES = {
+  init: {
+    id: 'init',
+    label: '首次初始化',
+    hint: '— 适用首次使用或环境自检',
+    text: `请先检查本机 OhMySkills CLI 与技能纳管状态（可执行 ohmyskills status 或 which ohmyskills）：
+1. 若未安装 CLI 或未配置全局规则，请先给出并执行对应系统的安装/初始化命令，运行 ohmyskills scan 扫描本机技能冷库；
+2. 若已安装但多端目录未对齐，请运行 ohmyskills sync --dry-run 预览同步差异，确认安全后再同步到当前助手；
+3. 若环境已就绪，请简述当前已纳管的核心技能数量，并询问我今天要完成的任务：
+   - 若本地已有对应技能，直接匹配并按规范执行；
+   - 若本地暂无合适技能，优先检索开源技能生态并推荐最优方案后再安装执行。`
+  },
+  sync: {
+    id: 'sync',
+    label: '多端同步对齐',
+    hint: '— 适用多助手目录软链与版本排查',
+    text: `请帮我排查本机各 AI 助手（Cursor、Claude Code、Codex、Antigravity、Qoder 等）的技能目录同步状态：
+1. 执行 ohmyskills status 与 ohmyskills sync --dry-run，列出当前已连接端、未同步技能及潜在冲突；
+2. 不要直接覆盖我自定义的本地技能；如有同名差异或失效软链，先逐项说明再让我确认；
+3. 确认后执行同步并运行 ohmyskills scan 刷新本地工作台索引。`
+  },
+  discover: {
+    id: 'discover',
+    label: '找最优技能',
+    hint: '— 适用按需求先查本地再搜全网生态',
+    text: `我要完成一个新的业务/开发/创作需求，请按以下顺序帮我匹配最合适的技能（Skill）：
+1. 先在本机 OhMySkills 技能冷库中检索（可执行 ohmyskills search 或查本地技能列表），如果有高匹配度技能直接列出名称、适用场景与触发方式；
+2. 如果本地没有合适技能，请联动开源技能平台（如 skills.sh、Smithery、cursor.directory、GitHub）检索评分和活跃度最高的方案，对比优缺点后给出 Top 2 推荐；
+3. 在我确认后，安全安装到本机技能冷库并同步到当前助手，随后直接开始执行我的需求。`
+  },
+  orchestrate: {
+    id: 'orchestrate',
+    label: '复杂任务编排',
+    hint: '— 适用跨步骤任务拆解与多技能协同',
+    text: `接下来我有一个跨步骤的复杂目标，请不要直接硬写代码或凭空输出，而是先做技能编排：
+1. 拆解任务的关键阶段与交付物，明确每一步需要的能力；
+2. 从本地 OhMySkills 冷库中为每个阶段匹配最合适的现有技能并读取其 SKILL.md 规范；
+3. 严格按技能规范分步执行、保留关键验证证据，若中途缺少某项能力再提示我补充安装。`
+  },
+  create: {
+    id: 'create',
+    label: '沉淀新技能',
+    hint: '— 适用把当前流程固化为可复用 SKILL.md',
+    text: `请把我们刚刚摸索出来的工作流（或我接下来描述的固定流程）沉淀为一个标准的 OhMySkills 本地技能：
+1. 按照标准 SKILL.md 规范生成技能名称、清晰的触发条件（description）、输入输出约束与执行步骤；
+2. 保存到本机默认技能冷库目录，并检查目录结构与前置依赖是否完整；
+3. 运行 ohmyskills scan 与 ohmyskills sync --dry-run 验证新技能已被正确纳管且可跨端调用。`
+  }
+};
+
+const GUIDE_PROMPT_TEXT = GUIDE_PROMPT_MODES.init.text;
+
+const GUIDE_COMMON_SCENES = [
+  // 日常办公 (8)
+  {
+    id: 'office-weekly-report',
+    category: 'office',
+    categoryLabel: '日常办公',
+    title: '日报周报自动汇总',
+    tags: ['高频', '办公'],
+    prompt: '帮我找一个最好用的日报周报生成技能，结合我本周 Git 提交记录与沟通纪要，自动输出结构化周报与下周计划。'
+  },
+  {
+    id: 'office-meeting-minutes',
+    category: 'office',
+    categoryLabel: '日常办公',
+    title: '会议纪要提炼待办',
+    tags: ['会议', '协作'],
+    prompt: '帮我匹配一个会议纪要整理技能，把下面这段会议逐字稿提炼成结论、待办事项（含负责人与截止时间）和风险点。'
+  },
+  {
+    id: 'office-excel-clean',
+    category: 'office',
+    categoryLabel: '日常办公',
+    title: 'Excel/CSV 清洗与图表',
+    tags: ['数据', '报表'],
+    prompt: '帮我找一个表格数据处理技能，对本地 Excel/CSV 文件进行去重、异常值清洗、透视汇总，并生成可视化统计图表。'
+  },
+  {
+    id: 'office-pdf-summary',
+    category: 'office',
+    categoryLabel: '日常办公',
+    title: '长文档/PDF 核心提炼',
+    tags: ['文档', '阅读'],
+    prompt: '请调用文档分析技能，快速阅读这份长 PDF/合同/行业报告，输出 500 字核心摘要、关键数据表和潜在风险条款。'
+  },
+  {
+    id: 'office-ppt-outline',
+    category: 'office',
+    categoryLabel: '日常办公',
+    title: 'PPT 大纲与演讲稿生成',
+    tags: ['汇报', '演示'],
+    prompt: '帮我找一个 PPT 制作与排版技能，根据我的方案文档生成每页标题、核心要点、配图建议与逐页演讲备注。'
+  },
+  {
+    id: 'office-email-polish',
+    category: 'office',
+    categoryLabel: '日常办公',
+    title: '商务邮件润色与翻译',
+    tags: ['沟通', '文案'],
+    prompt: '请使用专业商务沟通技能，把这段口语草稿改写为得体、简洁且有明确行动号召的英文/中文商务邮件。'
+  },
+  {
+    id: 'office-mermaid-diagram',
+    category: 'office',
+    categoryLabel: '日常办公',
+    title: '流程图与架构图一键生成',
+    tags: ['图表', 'Mermaid'],
+    prompt: '帮我调用 Mermaid 图表生成技能，把下面这段业务审批/系统调用逻辑绘制成清晰的中文流程图并导出图片。'
+  },
+  {
+    id: 'office-file-organize',
+    category: 'office',
+    categoryLabel: '日常办公',
+    title: '本地文件批量归档重命名',
+    tags: ['整理', '效率'],
+    prompt: '帮我找一个安全的本地文件整理技能，先预览再按日期与类型对下载目录中的杂乱文件进行批量重命名和分类归档。'
+  },
+
+  // 视频制作 (8)
+  {
+    id: 'video-editor-assistant',
+    category: 'video',
+    categoryLabel: '视频制作',
+    title: '视频剪辑助手工具技能',
+    tags: ['热门', '剪辑'],
+    prompt: '帮我找一个最好用的视频剪辑助手工具技能，支持自动识别字幕、粗剪静音片段并导出高画质成片。'
+  },
+  {
+    id: 'video-short-script',
+    category: 'video',
+    categoryLabel: '视频制作',
+    title: '短视频口播文案与分镜',
+    tags: ['脚本', '口播'],
+    prompt: '帮我找一个短视频脚本创作技能，围绕这个主题写出包含黄金 3 秒开头、口播逐字稿与分镜画面提示的完整脚本。'
+  },
+  {
+    id: 'video-highlight-clip',
+    category: 'video',
+    categoryLabel: '视频制作',
+    title: '长视频切片与竖屏适配',
+    tags: ['切片', '二创'],
+    prompt: '请推荐或调用视频切片技能，从长视频中自动识别高光片段，裁剪为 9:16 竖屏短视频并加上顶部大字标题。'
+  },
+  {
+    id: 'video-ffmpeg-batch',
+    category: 'video',
+    categoryLabel: '视频制作',
+    title: '视频批量压缩转码去水印',
+    tags: ['FFmpeg', '批量'],
+    prompt: '帮我找一个基于 FFmpeg 的视频批处理技能，把文件夹里的视频无损/高画质压缩、统一转码为 MP4 并去除指定区域水印。'
+  },
+  {
+    id: 'video-summary-transcript',
+    category: 'video',
+    categoryLabel: '视频制作',
+    title: '视频内容总结与逐字稿提取',
+    tags: ['字幕', '总结'],
+    prompt: '帮我找一个音视频转写与总结技能，提取这段视频的完整语音逐字稿、按章节生成时间轴摘要和核心金句。'
+  },
+  {
+    id: 'video-bilingual-sub',
+    category: 'video',
+    categoryLabel: '视频制作',
+    title: '双语字幕翻译与时间轴压制',
+    tags: ['翻译', '字幕'],
+    prompt: '请调用视频字幕处理技能，将 SRT 字幕翻译成地道中文并保持时间轴精准对齐，最后压制成硬字幕视频。'
+  },
+  {
+    id: 'video-demo-recording',
+    category: 'video',
+    categoryLabel: '视频制作',
+    title: '产品演示录屏精剪与高亮',
+    tags: ['录屏', '演示'],
+    prompt: '帮我找一个产品演示视频处理技能，对录屏视频自动加速冗余等待画面、放大关键点击区域并配上一层流畅转场。'
+  },
+  {
+    id: 'video-tts-bgm',
+    category: 'video',
+    categoryLabel: '视频制作',
+    title: 'AI 配音与 BGM 踩点降噪',
+    tags: ['音频', '配音'],
+    prompt: '帮我找一个视频音频后期技能，为口播画面生成自然人声配音，自动压低背景音乐音量（闪避）并做人声降噪处理。'
+  },
+
+  // 图片处理 (8)
+  {
+    id: 'image-cover-poster',
+    category: 'image',
+    categoryLabel: '图片处理',
+    title: '小红书封面与电商主图生成',
+    tags: ['热门', '设计'],
+    prompt: '帮我找一个最好用的封面与海报生成技能，根据商品卖点或文章标题直接生成高点击率的小红书封面/电商主图。'
+  },
+  {
+    id: 'image-remove-bg',
+    category: 'image',
+    categoryLabel: '图片处理',
+    title: '智能抠图去背景与白底精修',
+    tags: ['抠图', '电商'],
+    prompt: '帮我找一个本地/开源图片抠图技能，批量去除产品图或人像背景，保留发丝边缘细节并导出透明 PNG 或纯白底图。'
+  },
+  {
+    id: 'image-upscale-restore',
+    category: 'image',
+    categoryLabel: '图片处理',
+    title: '图片无损放大与画质增强',
+    tags: ['超分', '修复'],
+    prompt: '请推荐并调用图像超分增强技能，把这张模糊的低分辨率图片无损放大 2-4 倍，修复噪点与文字边缘清晰度。'
+  },
+  {
+    id: 'image-to-code',
+    category: 'image',
+    categoryLabel: '图片处理',
+    title: 'UI 设计稿/截图转前端代码',
+    tags: ['前端', '还原'],
+    prompt: '帮我调用 UI 视觉还原技能，把这张页面设计稿截图精准还原为响应式 HTML/Tailwind CSS 代码，保留细节光影与排版。'
+  },
+  {
+    id: 'image-batch-watermark',
+    category: 'image',
+    categoryLabel: '图片处理',
+    title: '批量裁切压缩与统一水印',
+    tags: ['批量', '工具'],
+    prompt: '帮我找一个批量图片处理技能，把整个目录的图片统一按 16:9 裁切、转换为 WebP 压缩体积并在右下角加上半透明水印。'
+  },
+  {
+    id: 'image-ocr-table',
+    category: 'image',
+    categoryLabel: '图片处理',
+    title: '截图/扫描件 OCR 转表格',
+    tags: ['OCR', '识别'],
+    prompt: '请调用高精 OCR 识别技能，把这张发票/表格截图中的文字和数据完整提取出来，整理为可直接复制的 Markdown/CSV 表格。'
+  },
+  {
+    id: 'image-ai-prompt',
+    category: 'image',
+    categoryLabel: '图片处理',
+    title: 'AI 绘图提示词扩写与生图',
+    tags: ['生图', 'Prompt'],
+    prompt: '帮我找一个 AI 生图提示词优化技能，把我的简单画面想法扩写成专业的中英文绘图 Prompt（含光影、构图与镜头参数）并出图。'
+  },
+  {
+    id: 'image-multi-ratio',
+    category: 'image',
+    categoryLabel: '图片处理',
+    title: '海报多平台尺寸自适应延展',
+    tags: ['适配', '延展'],
+    prompt: '帮我找一个图片智能延展与尺寸适配技能，把这张横版主视觉海报自适应延展为朋友圈方图、公众号头图和手机竖屏海报。'
+  }
+];
+
+let _activeGuideMode = 'init';
+let _activeGuideSceneCat = 'all';
+let _guideSceneSearch = '';
+let _guideSceneIncludePrefix = false;
+
+function getActiveGuidePromptText() {
+  const mode = GUIDE_PROMPT_MODES[_activeGuideMode] || GUIDE_PROMPT_MODES.init;
+  return mode.text;
+}
+
+function selectGuidePromptMode(modeId) {
+  if (!GUIDE_PROMPT_MODES[modeId]) return;
+  _activeGuideMode = modeId;
+  renderGuidePromptMode();
+}
+
+function renderGuidePromptMode() {
+  const mode = GUIDE_PROMPT_MODES[_activeGuideMode] || GUIDE_PROMPT_MODES.init;
+  const box = document.getElementById('guidePromptBox');
+  const hint = document.getElementById('guidePromptModeHint');
+  if (box) box.textContent = mode.text;
+  if (hint) hint.textContent = mode.hint;
+
+  document.querySelectorAll('.guide-mode-btn').forEach(btn => {
+    const isActive = btn.getAttribute('data-guide-mode') === mode.id;
+    if (isActive) {
+      btn.className = 'guide-mode-btn active px-2.5 py-1 rounded-lg text-xs font-semibold bg-brand-600 text-white shadow-sm transition';
+      btn.removeAttribute('style');
+    } else {
+      btn.className = 'guide-mode-btn px-2.5 py-1 rounded-lg text-xs font-medium border transition hover:border-emerald-500/40';
+      btn.setAttribute('style', 'background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);');
+    }
+  });
+}
+
+function setGuideSceneCategory(cat) {
+  _activeGuideSceneCat = cat || 'all';
+  renderGuideCommonScenes();
+}
+
+function filterGuideScenes(query) {
+  _guideSceneSearch = String(query || '').trim().toLowerCase();
+  renderGuideCommonScenes();
+}
+
+function toggleGuideScenePrefix(checked) {
+  _guideSceneIncludePrefix = Boolean(checked);
+}
+
+function getGuideSceneCopyText(scene) {
+  if (!scene) return '';
+  if (!_guideSceneIncludePrefix) return scene.prompt;
+  return `请先确认本机 OhMySkills 已就绪（未就绪则运行 ohmyskills scan），再优先检索本地冷库与全球开源技能生态完成以下需求：\n${scene.prompt}`;
+}
+
+function copyGuideScenePrompt(sceneId, btnEl) {
+  const scene = GUIDE_COMMON_SCENES.find(item => item.id === sceneId);
+  if (!scene) return;
+  const text = getGuideSceneCopyText(scene);
+  Toast.copy(text, true);
+  if (btnEl) {
+    const labelEl = btnEl.querySelector('[data-copy-label]');
+    if (labelEl) {
+      const prev = labelEl.textContent;
+      labelEl.textContent = '已复制';
+      setTimeout(() => {
+        labelEl.textContent = prev;
+      }, 1200);
+    }
+  }
+}
+
+function renderGuideCommonScenes() {
+  const grid = document.getElementById('guideCommonScenesGrid');
+  if (!grid) return;
+
+  document.querySelectorAll('.guide-scene-cat-btn').forEach(btn => {
+    const isActive = btn.getAttribute('data-scene-cat') === _activeGuideSceneCat;
+    if (isActive) {
+      btn.className = 'guide-scene-cat-btn active px-3 py-1 rounded-full text-xs font-bold bg-brand-600 text-white shadow-sm transition';
+      btn.removeAttribute('style');
+    } else {
+      btn.className = 'guide-scene-cat-btn px-3 py-1 rounded-full text-xs font-medium border transition hover:border-emerald-500/40';
+      btn.setAttribute('style', 'background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);');
+    }
+  });
+
+  const filtered = GUIDE_COMMON_SCENES.filter(scene => {
+    const catMatch = _activeGuideSceneCat === 'all' || scene.category === _activeGuideSceneCat;
+    if (!catMatch) return false;
+    if (!_guideSceneSearch) return true;
+    const haystack = `${scene.title} ${scene.categoryLabel} ${scene.tags.join(' ')} ${scene.prompt}`.toLowerCase();
+    return haystack.includes(_guideSceneSearch);
+  });
+
+  const countBadge = document.getElementById('guideScenesCountBadge');
+  if (countBadge) {
+    countBadge.textContent = `共 ${filtered.length} 条`;
+  }
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="col-span-full p-6 rounded-xl border text-center text-xs" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">未找到匹配的常用场景，可清空搜索词或切换分类查看全部 24 个高频提示词。</div>`;
+    return;
+  }
+
+  const catColorMap = {
+    office: 'bg-sky-500/12 text-sky-600 dark:text-sky-300 border-sky-500/30',
+    video: 'bg-amber-500/12 text-amber-600 dark:text-amber-300 border-amber-500/30',
+    image: 'bg-purple-500/12 text-purple-600 dark:text-purple-300 border-purple-500/30'
+  };
+
+  grid.innerHTML = filtered.map(scene => {
+    const catBadgeCls = catColorMap[scene.category] || 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300 border-emerald-500/30';
+    return `
+      <div class="p-3 rounded-xl border transition hover:border-emerald-500/50 flex flex-col justify-between gap-2.5 group" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border flex-shrink-0 ${catBadgeCls}">${scene.categoryLabel}</span>
+              <span class="text-xs font-bold truncate" style="color: var(--ink-primary);">${scene.title}</span>
+            </div>
+            <div class="flex items-center gap-1 flex-shrink-0">
+              ${scene.tags.map(t => `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono border" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-secondary);">${t}</span>`).join('')}
+            </div>
+          </div>
+          <p class="text-[11px] leading-relaxed select-text" style="color: var(--ink-secondary);">${scene.prompt}</p>
+        </div>
+        <div class="flex items-center justify-end pt-1 border-t" style="border-color: var(--border-subtle);">
+          <button type="button" onclick="copyGuideScenePrompt('${scene.id}', this)" class="pressable px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition flex items-center space-x-1 hover:border-emerald-500/50 hover:text-emerald-600 dark:hover:text-emerald-300" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">
+            <i data-lucide="copy" class="w-3 h-3 text-emerald-500"></i>
+            <span data-copy-label>复制场景提示词</span>
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  if (typeof window !== 'undefined' && window.lucide) {
+    window.lucide.createIcons({ nodes: [grid] });
+  }
+}
+
+function renderGuideWorkspace() {
+  renderGuidePromptMode();
+  renderGuideCommonScenes();
+}
 
 function copyGuidePrompt() {
-  Toast.copy(GUIDE_PROMPT_TEXT, true);
+  Toast.copy(getActiveGuidePromptText(), true);
 }
 
 function copyGuidePromptAndGo() {
-  Toast.copy(GUIDE_PROMPT_TEXT, true);
+  Toast.copy(getActiveGuidePromptText(), true);
   setTimeout(() => {
     switchMainTab('skills');
   }, 350);
@@ -4065,7 +4464,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
         await EngineBridge.runFullScan('manual');
         await AnalyticsEngine.init();
       } else if (typeof triggerSidebarScan === 'function') {
-        triggerSidebarScan(document.getElementById('sidebarScanBtn'));
+        triggerSidebarScan(null);
       }
     } catch (err) {
       console.error('[CustomScanDirs] save failed:', err);
@@ -4093,6 +4492,14 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   window.saveAndScanCustomDirs = saveAndScanCustomDirs;
   window.refreshCustomScanDirsBadge = refreshCustomScanDirsBadge;
   window.GUIDE_PROMPT_TEXT = GUIDE_PROMPT_TEXT;
+  window.GUIDE_PROMPT_MODES = GUIDE_PROMPT_MODES;
+  window.GUIDE_COMMON_SCENES = GUIDE_COMMON_SCENES;
+  window.selectGuidePromptMode = selectGuidePromptMode;
+  window.setGuideSceneCategory = setGuideSceneCategory;
+  window.filterGuideScenes = filterGuideScenes;
+  window.toggleGuideScenePrefix = toggleGuideScenePrefix;
+  window.copyGuideScenePrompt = copyGuideScenePrompt;
+  window.renderGuideWorkspace = renderGuideWorkspace;
   window.copyGuidePrompt = copyGuidePrompt;
   window.copyGuidePromptAndGo = copyGuidePromptAndGo;
   window.openRegistriesModal = openRegistriesModal;
@@ -4183,6 +4590,14 @@ function switchScanSubTab(tab) {
     const inactiveCls = 'px-3.5 py-1.5 rounded-lg text-xs font-medium opacity-75 hover:opacity-100 transition flex items-center space-x-1.5';
     histBtn.className = _scanSubTab === 'history' ? activeCls : inactiveCls;
     rulesBtn.className = _scanSubTab === 'rules' ? activeCls : inactiveCls;
+    histBtn.style.color = _scanSubTab === 'history' ? '' : 'var(--ink-primary)';
+    rulesBtn.style.color = _scanSubTab === 'rules' ? '' : 'var(--ink-primary)';
+    histBtn.setAttribute('aria-selected', _scanSubTab === 'history' ? 'true' : 'false');
+    rulesBtn.setAttribute('aria-selected', _scanSubTab === 'rules' ? 'true' : 'false');
+  }
+  const activePanel = _scanSubTab === 'rules' ? rulesPanel : histPanel;
+  if (activePanel && typeof refreshIcons === 'function') {
+    refreshIcons(activePanel);
   }
 }
 
@@ -4191,7 +4606,7 @@ function toggleAllScanRulesEnabled(enableAll) {
   _scanRulesDraft.directories.forEach((d) => {
     d.enabled = Boolean(enableAll);
   });
-  renderScanRulesDirectoryList();
+  renderScanRulesDirList();
   updateScanRulesSummaryBadge();
 }
 
@@ -4237,34 +4652,40 @@ function updateDefaultScanRuleDraft() {
   renderScanRulesDirList();
 }
 
-function renderScanRulesDirList() {
-  const listEl = document.getElementById('scanRulesDirList');
-  if (!listEl || !_scanRulesDraft) return;
-  const esc = AnalyticsEngine.escapeHtml;
-  const dirs = _scanRulesDraft.directories || [];
-  const def = _scanRulesDraft.default_rule || {};
-
-  if (!dirs.length) {
-    listEl.innerHTML = `<div class="p-4 text-center text-xs opacity-60 rounded-xl border border-dashed" style="border-color: var(--border-subtle);">暂无扫描目录，请点击上方添加目录</div>`;
-    return;
+function getScanRuleDirIconHtml(item) {
+  if (item.kind === 'assistant_dir') {
+    const editorId = item.editor_id || (item.id && item.id.startsWith('assistant_') ? item.id.slice('assistant_'.length) : '');
+    if (editorId && typeof getEditorLogoSvg === 'function') {
+      return getEditorLogoSvg(editorId, 'w-6 h-6');
+    }
+    return '<i data-lucide="bot" class="w-4 h-4 text-purple-500"></i>';
   }
+  if (item.kind === 'default_catalog') {
+    return '<i data-lucide="archive" class="w-4 h-4 text-sky-500"></i>';
+  }
+  return '<i data-lucide="folder-plus" class="w-4 h-4 text-emerald-500"></i>';
+}
 
-  listEl.innerHTML = dirs.map((item, idx) => {
-    const isEditing = _scanRulesOverrideEditingIdx === idx;
-    const kindMeta = item.kind === 'default_catalog'
-      ? { label: '默认冷库', cls: 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/25' }
-      : (item.kind === 'assistant_dir'
-        ? { label: '本机已安装助手', cls: 'bg-purple-500/15 text-purple-600 dark:text-purple-300 border-purple-500/25' }
-        : { label: '自定义目录', cls: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/25' });
-    const eff = item.rule_override || def;
-    const effSummary = `深度≤${eff.max_depth ?? 2} · 匹配 ${(eff.file_patterns || []).join(', ')} · 排除 ${(eff.exclude_dirs || []).length} 项`;
-    const overrideTag = item.rule_override
-      ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-mono bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/25">单目录覆写</span>`
-      : `<span class="px-1.5 py-0.2 rounded text-[10px] font-mono opacity-60">跟随全局</span>`;
+function renderScanRuleDirCard(item, idx, def, esc) {
+  const isEditing = _scanRulesOverrideEditingIdx === idx;
+  const kindMeta = item.kind === 'default_catalog'
+    ? { label: '默认冷库', cls: 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/25' }
+    : (item.kind === 'assistant_dir'
+      ? { label: 'AI 助手', cls: 'bg-purple-500/15 text-purple-600 dark:text-purple-300 border-purple-500/25' }
+      : { label: '自定义目录', cls: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/25' });
+  const eff = item.rule_override || def;
+  const currentDepthVal = item.rule_override ? String(eff.max_depth ?? (def.max_depth ?? 2)) : 'default';
+  const effSummary = `深度≤${eff.max_depth ?? 2} · 匹配 ${(eff.file_patterns || []).join(', ')} · 排除 ${(eff.exclude_dirs || []).length} 项`;
+  const overrideTag = item.rule_override
+    ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-mono bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/25">独立规则</span>`
+    : `<span class="px-1.5 py-0.2 rounded text-[10px] font-mono opacity-60">跟随全局</span>`;
+  const iconHtml = getScanRuleDirIconHtml(item);
 
-    return `
-      <div class="rounded-xl border p-3 space-y-2.5 transition ${item.enabled === false ? 'opacity-70' : ''}" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+  return `
+    <div class="rounded-xl border p-3 space-y-2.5 transition ${item.enabled === false ? 'opacity-70' : ''}" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+        <div class="flex items-start space-x-2.5 min-w-0">
+          <span class="w-9 h-9 rounded-xl border flex items-center justify-center flex-shrink-0 mt-0.5" style="background: var(--surface-card); border-color: var(--border-subtle);">${iconHtml}</span>
           <div class="min-w-0 space-y-1">
             <div class="flex items-center flex-wrap gap-1.5">
               <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${kindMeta.cls}">${kindMeta.label}</span>
@@ -4274,55 +4695,122 @@ function renderScanRulesDirList() {
             <div class="text-[11px] font-mono truncate opacity-75" title="${esc(item.path)}">${esc(item.path)}</div>
             <div class="text-[10px] font-mono opacity-60">${esc(effSummary)}</div>
           </div>
+        </div>
 
-          <div class="flex items-center flex-wrap gap-2.5 flex-shrink-0 text-xs">
-            <label class="inline-flex items-center space-x-1.5 cursor-pointer select-none px-2 py-1 rounded-lg border" style="border-color: var(--border-subtle);">
-              <input type="checkbox" ${item.enabled !== false ? 'checked' : ''} onchange="toggleScanRuleDirEnabled(${idx}, this.checked)" class="w-3.5 h-3.5 accent-emerald-500 cursor-pointer" />
-              <span class="text-[11px] font-medium">启用扫描</span>
-            </label>
-            <label class="inline-flex items-center space-x-1.5 cursor-pointer select-none px-2 py-1 rounded-lg border ${item.enabled === false ? 'opacity-50' : ''}" style="border-color: var(--border-subtle);" title="开启后在启动自动扫描与定时自动扫描期间包含此目录">
-              <input type="checkbox" ${item.include_in_auto_scan !== false ? 'checked' : ''} ${item.enabled === false ? 'disabled' : ''} onchange="toggleScanRuleDirAuto(${idx}, this.checked)" class="w-3.5 h-3.5 accent-sky-500 cursor-pointer" />
-              <span class="text-[11px] font-medium">参与自动扫描</span>
-            </label>
-            <button type="button" onclick="toggleScanRuleOverrideEditor(${idx})" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium transition hover:border-sky-500/45 ${isEditing ? 'border-sky-500 text-sky-600 dark:text-sky-300 bg-sky-500/10' : ''}" style="border-color: var(--border-subtle);">
-              ${isEditing ? '收起覆写' : '配置规则'}
+        <div class="flex items-center flex-wrap gap-2 flex-shrink-0 text-xs">
+          <label class="inline-flex items-center space-x-1.5 px-2 py-1 rounded-lg border" style="border-color: var(--border-subtle);" title="设置该目录的递归扫描深度">
+            <span class="text-[11px] opacity-70">深度</span>
+            <select onchange="updateScanRuleDirDepthOption(${idx}, this.value)" class="text-[11px] font-mono bg-transparent focus:outline-none cursor-pointer" style="color: var(--ink-primary);">
+              <option value="default" ${currentDepthVal === 'default' ? 'selected' : ''}>跟随全局 (${def.max_depth ?? 2}层)</option>
+              ${[0, 1, 2, 3, 4].map(d => `<option value="${d}" ${currentDepthVal === String(d) ? 'selected' : ''}>${d === 0 ? '0 (仅当前)' : `${d} 层`}</option>`).join('')}
+            </select>
+          </label>
+          <label class="inline-flex items-center space-x-1.5 cursor-pointer select-none px-2 py-1 rounded-lg border" style="border-color: var(--border-subtle);">
+            <input type="checkbox" ${item.enabled !== false ? 'checked' : ''} onchange="toggleScanRuleDirEnabled(${idx}, this.checked)" class="w-3.5 h-3.5 accent-emerald-500 cursor-pointer" />
+            <span class="text-[11px] font-medium">启用扫描</span>
+          </label>
+          <label class="inline-flex items-center space-x-1.5 cursor-pointer select-none px-2 py-1 rounded-lg border ${item.enabled === false ? 'opacity-50' : ''}" style="border-color: var(--border-subtle);" title="开启后在启动自动扫描与定时自动扫描期间包含此目录">
+            <input type="checkbox" ${item.include_in_auto_scan !== false ? 'checked' : ''} ${item.enabled === false ? 'disabled' : ''} onchange="toggleScanRuleDirAuto(${idx}, this.checked)" class="w-3.5 h-3.5 accent-sky-500 cursor-pointer" />
+            <span class="text-[11px] font-medium">自动扫描</span>
+          </label>
+          <button type="button" onclick="toggleScanRuleOverrideEditor(${idx})" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium transition hover:border-sky-500/45 ${isEditing ? 'border-sky-500 text-sky-600 dark:text-sky-300 bg-sky-500/10' : ''}" style="border-color: var(--border-subtle);">
+            ${isEditing ? '收起规则' : '高级规则'}
+          </button>
+          ${item.kind === 'custom' ? `
+            <button type="button" onclick="removeScanRuleDir(${idx})" title="移除自定义目录" class="p-1.5 rounded-lg text-rose-500/80 hover:text-rose-500 hover:bg-rose-500/10 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             </button>
-            ${item.kind === 'custom' ? `
-              <button type="button" onclick="removeScanRuleDir(${idx})" title="移除自定义目录" class="p-1.5 rounded-lg text-rose-500/80 hover:text-rose-500 hover:bg-rose-500/10 transition">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-              </button>
+          ` : ''}
+        </div>
+      </div>
+
+      ${isEditing ? `
+        <div class="pt-2.5 border-t grid grid-cols-1 md:grid-cols-3 gap-2.5 items-end" style="border-color: var(--border-subtle);">
+          <label class="space-y-1">
+            <span class="text-[10px] font-semibold block opacity-75">单目录递归深度</span>
+            <select onchange="updateScanRuleDirOverride(${idx}, 'max_depth', this.value)" class="w-full text-xs font-mono rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);">
+              ${[0, 1, 2, 3, 4].map(d => `<option value="${d}" ${(eff.max_depth ?? 2) === d ? 'selected' : ''}>${d === 0 ? '0（仅当前目录）' : `${d} 层子目录`}</option>`).join('')}
+            </select>
+          </label>
+          <label class="space-y-1">
+            <span class="text-[10px] font-semibold block opacity-75">匹配模式（逗号分隔）</span>
+            <input type="text" value="${esc((eff.file_patterns || []).join(', '))}" onchange="updateScanRuleDirOverride(${idx}, 'file_patterns', this.value)" class="w-full text-xs font-mono rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);" />
+          </label>
+          <div class="flex items-end gap-2">
+            <label class="space-y-1 flex-1 min-w-0">
+              <span class="text-[10px] font-semibold block opacity-75">排除目录（逗号分隔）</span>
+              <input type="text" value="${esc((eff.exclude_dirs || []).join(', '))}" onchange="updateScanRuleDirOverride(${idx}, 'exclude_dirs', this.value)" class="w-full text-xs font-mono rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);" />
+            </label>
+            ${item.rule_override ? `
+              <button type="button" onclick="resetScanRuleDirOverride(${idx})" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-medium text-amber-600 dark:text-amber-300 border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 flex-shrink-0">恢复默认</button>
             ` : ''}
           </div>
         </div>
+      ` : ''}
+    </div>
+  `;
+}
 
-        ${isEditing ? `
-          <div class="pt-2.5 border-t grid grid-cols-1 md:grid-cols-3 gap-2.5 items-end" style="border-color: var(--border-subtle);">
-            <label class="space-y-1">
-              <span class="text-[10px] font-semibold block opacity-75">单目录递归深度</span>
-              <select onchange="updateScanRuleDirOverride(${idx}, 'max_depth', this.value)" class="w-full text-xs font-mono rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);">
-                ${[0, 1, 2, 3, 4].map(d => `<option value="${d}" ${(eff.max_depth ?? 2) === d ? 'selected' : ''}>${d === 0 ? '0（仅当前目录）' : `${d} 层子目录`}</option>`).join('')}
-              </select>
-            </label>
-            <label class="space-y-1">
-              <span class="text-[10px] font-semibold block opacity-75">匹配模式（逗号分隔）</span>
-              <input type="text" value="${esc((eff.file_patterns || []).join(', '))}" onchange="updateScanRuleDirOverride(${idx}, 'file_patterns', this.value)" class="w-full text-xs font-mono rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);" />
-            </label>
-            <div class="flex items-end gap-2">
-              <label class="space-y-1 flex-1 min-w-0">
-                <span class="text-[10px] font-semibold block opacity-75">排除目录（逗号分隔）</span>
-                <input type="text" value="${esc((eff.exclude_dirs || []).join(', '))}" onchange="updateScanRuleDirOverride(${idx}, 'exclude_dirs', this.value)" class="w-full text-xs font-mono rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);" />
-              </label>
-              ${item.rule_override ? `
-                <button type="button" onclick="resetScanRuleDirOverride(${idx})" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-medium text-amber-600 dark:text-amber-300 border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 flex-shrink-0">恢复默认</button>
-              ` : ''}
-            </div>
-          </div>
-        ` : ''}
+function renderScanRulesDirList() {
+  const listEl = document.getElementById('scanRulesDirList');
+  if (!listEl || !_scanRulesDraft) return;
+  const esc = AnalyticsEngine.escapeHtml;
+  const dirs = _scanRulesDraft.directories || [];
+  const def = _scanRulesDraft.default_rule || {};
+
+  if (!dirs.length) {
+    listEl.innerHTML = `<div class="p-4 text-center text-xs opacity-60 rounded-xl border border-dashed" style="border-color: var(--border-subtle);">暂无扫描目录，请使用上方目录选项添加</div>`;
+    return;
+  }
+
+  const customEntries = [];
+  const builtinEntries = [];
+  dirs.forEach((item, idx) => {
+    if (item.kind === 'custom') {
+      customEntries.push({ item, idx });
+    } else {
+      builtinEntries.push({ item, idx });
+    }
+  });
+  builtinEntries.sort((a, b) => {
+    if (a.item.kind === b.item.kind) return a.idx - b.idx;
+    return a.item.kind === 'default_catalog' ? -1 : 1;
+  });
+
+  const customHtml = `
+    <div class="space-y-2">
+      <div class="flex items-center justify-between px-1">
+        <div class="flex items-center space-x-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span class="text-xs font-bold" style="color: var(--ink-primary);">自定义扫描目录</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25">${customEntries.length} 个</span>
+        </div>
+        <span class="text-[11px] opacity-60">可独立设置递归深度与匹配规则</span>
       </div>
-    `;
-  }).join('');
+      ${customEntries.length
+        ? customEntries.map(({ item, idx }) => renderScanRuleDirCard(item, idx, def, esc)).join('')
+        : `<div class="p-3.5 text-center text-xs opacity-65 rounded-xl border border-dashed" style="border-color: var(--border-subtle);">尚未添加自定义目录，请在上方「目录路径」选择目录并设定「扫描深度选项」后添加</div>`
+      }
+    </div>
+  `;
 
-  if (typeof lucide !== 'undefined') lucide.createIcons();
+  const builtinHtml = `
+    <div class="space-y-2 pt-2 border-t" style="border-color: var(--border-subtle);">
+      <div class="flex items-center justify-between px-1">
+        <div class="flex items-center space-x-2">
+          <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+          <span class="text-xs font-bold" style="color: var(--ink-primary);">默认冷库与 AI 助手目录</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/25">${builtinEntries.length} 个</span>
+        </div>
+        <span class="text-[11px] opacity-60">按各 AI 助手图标区分，支持单目录覆写深度</span>
+      </div>
+      ${builtinEntries.map(({ item, idx }) => renderScanRuleDirCard(item, idx, def, esc)).join('')}
+    </div>
+  `;
+
+  listEl.innerHTML = customHtml + builtinHtml;
+  if (typeof refreshIcons === 'function') refreshIcons(listEl);
+  else if (typeof lucide !== 'undefined') lucide.createIcons();
 }
 
 async function loadAndRenderScanRulesPanel() {
@@ -4392,29 +4880,74 @@ function resetScanRuleDirOverride(idx) {
   renderScanRulesDirList();
 }
 
+function updateScanRuleDirDepthOption(idx, val) {
+  if (!_scanRulesDraft || !_scanRulesDraft.directories[idx]) return;
+  const item = _scanRulesDraft.directories[idx];
+  const def = _scanRulesDraft.default_rule || {};
+  if (val === 'default') {
+    if (item.rule_override) {
+      const samePatterns = JSON.stringify(item.rule_override.file_patterns || []) === JSON.stringify(def.file_patterns || []);
+      const sameExcludes = JSON.stringify(item.rule_override.exclude_dirs || []) === JSON.stringify(def.exclude_dirs || []);
+      if (samePatterns && sameExcludes) {
+        item.rule_override = null;
+      } else {
+        item.rule_override.max_depth = def.max_depth ?? 2;
+      }
+    }
+  } else {
+    updateScanRuleDirOverride(idx, 'max_depth', val);
+    return;
+  }
+  renderScanRulesDirList();
+}
+
+function prefillScanRuleCustomDir(pathStr) {
+  const inp = document.getElementById('scanRuleAddDirInput');
+  if (!inp) return;
+  inp.value = pathStr;
+  const depthSel = document.getElementById('scanRuleAddDepthSelect');
+  if (depthSel) depthSel.focus();
+  else inp.focus();
+}
+
 function addScanRuleCustomDir() {
   const inp = document.getElementById('scanRuleAddDirInput');
   if (!inp) return;
   const val = (inp.value || '').trim();
-  if (!val) return;
+  if (!val) {
+    Toast.show('请先选择或输入自定义目录路径', 'warn');
+    return;
+  }
   if (!_scanRulesDraft) _scanRulesDraft = cloneScanRulesConfig(null);
   if (_scanRulesDraft.directories.some(d => d.path === val)) {
     Toast.show('该目录已在规则列表中', 'warn');
     return;
   }
+  const depthSel = document.getElementById('scanRuleAddDepthSelect');
+  const autoToggle = document.getElementById('scanRuleAddAutoToggle');
+  const depthVal = depthSel ? depthSel.value : 'default';
+  const def = _scanRulesDraft.default_rule || {};
+  const ruleOverride = depthVal !== 'default' ? {
+    max_depth: Math.max(0, Math.min(6, Number(depthVal))),
+    file_patterns: [...(def.file_patterns || ['SKILL.md', '*.md'])],
+    exclude_dirs: [...(def.exclude_dirs || [])]
+  } : null;
+
   _scanRulesDraft.directories.push({
     id: `custom_${Date.now()}`,
     path: val,
     label: val.split('/').filter(Boolean).pop() || val,
     kind: 'custom',
     enabled: true,
-    include_in_auto_scan: true,
-    rule_override: null,
+    include_in_auto_scan: autoToggle ? Boolean(autoToggle.checked) : true,
+    rule_override: ruleOverride,
     editor_id: null
   });
   inp.value = '';
+  if (depthSel) depthSel.value = 'default';
   updateScanRulesSummaryBadge();
   renderScanRulesDirList();
+  Toast.show('已添加自定义扫描目录（记得点击「保存规则」生效）');
 }
 
 async function browseScanRuleDir() {
@@ -4423,7 +4956,9 @@ async function browseScanRuleDir() {
   if (picked) {
     const inp = document.getElementById('scanRuleAddDirInput');
     if (inp) inp.value = picked;
-    addScanRuleCustomDir();
+    const depthSel = document.getElementById('scanRuleAddDepthSelect');
+    if (depthSel) depthSel.focus();
+    Toast.show('已选择目录，请确认扫描深度后点击「添加目录」');
   }
 }
 
@@ -4469,6 +5004,8 @@ window.toggleScanRuleDirEnabled = toggleScanRuleDirEnabled;
 window.toggleScanRuleDirAuto = toggleScanRuleDirAuto;
 window.toggleScanRuleOverrideEditor = toggleScanRuleOverrideEditor;
 window.updateScanRuleDirOverride = updateScanRuleDirOverride;
+window.updateScanRuleDirDepthOption = updateScanRuleDirDepthOption;
+window.prefillScanRuleCustomDir = prefillScanRuleCustomDir;
 window.resetScanRuleDirOverride = resetScanRuleDirOverride;
 window.addScanRuleCustomDir = addScanRuleCustomDir;
 window.browseScanRuleDir = browseScanRuleDir;
@@ -4543,6 +5080,7 @@ function syncAutoScanControlsUI() {
 }
 
 async function renderScanHistoryView() {
+  switchScanSubTab(_scanSubTab);
   syncAutoScanControlsUI();
   await loadAndRenderScanRulesPanel();
   if (typeof EngineBridge !== 'undefined' && EngineBridge.isNative()) {
@@ -4582,7 +5120,7 @@ async function renderScanHistoryView() {
     listEl.innerHTML = `
       <div class="prism-surface-card rounded-2xl p-8 text-center space-y-2">
         <div class="text-sm font-semibold" style="color: var(--ink-primary);">暂无符合条件的扫描记录</div>
-        <div class="text-xs" style="color: var(--ink-secondary);">点击上方「立即执行扫描」或左侧栏「立即扫描」，每次扫描的时间、耗时与资产变化都会记录在此处。</div>
+        <div class="text-xs" style="color: var(--ink-secondary);">点击上方「立即执行扫描」或「概览仪表盘」中的「立即扫描」，每次扫描的时间、耗时与资产变化都会记录在此处。</div>
       </div>
     `;
     if (typeof AnalyticsEngine !== 'undefined' && typeof AnalyticsEngine.renderPaginationBar === 'function') {
