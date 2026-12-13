@@ -399,6 +399,62 @@ fn open_external_url(url: String) -> Result<(), String> {
     }
 }
 
+fn encode_base64(bytes: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(((bytes.len() + 2) / 3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b0 = chunk[0] as u32;
+        let b1 = if chunk.len() > 1 { chunk[1] as u32 } else { 0 };
+        let b2 = if chunk.len() > 2 { chunk[2] as u32 } else { 0 };
+        let triple = (b0 << 16) | (b1 << 8) | b2;
+        out.push(TABLE[((triple >> 18) & 0x3F) as usize] as char);
+        out.push(TABLE[((triple >> 12) & 0x3F) as usize] as char);
+        out.push(if chunk.len() > 1 { TABLE[((triple >> 6) & 0x3F) as usize] as char } else { '=' });
+        out.push(if chunk.len() > 2 { TABLE[(triple & 0x3F) as usize] as char } else { '=' });
+    }
+    out
+}
+
+#[tauri::command]
+fn read_local_image_data_url(path: String) -> Result<String, String> {
+    let trimmed = path.trim();
+    if trimmed.is_empty() {
+        return Err("Empty image path".to_string());
+    }
+    let candidate = std::path::PathBuf::from(trimmed);
+    let canonical = std::fs::canonicalize(&candidate)
+        .map_err(|e| format!("Image not accessible: {e}"))?;
+    let home = ohmyskills_core::catalog::dirs_home();
+    let allowed_roots = [
+        home.join(".gemini"),
+        home.join(".claude"),
+        home.join(".codex"),
+        home.join(".qoder"),
+        home.join(".cursor"),
+    ];
+    if !allowed_roots.iter().any(|root| canonical.starts_with(root)) {
+        return Err("Image path outside allowed AI assistant directories".to_string());
+    }
+    let ext = canonical
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|s| s.to_lowercase())
+        .unwrap_or_default();
+    let mime = match ext.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        _ => return Err("Unsupported image format".to_string()),
+    };
+    let meta = std::fs::metadata(&canonical).map_err(|e| format!("Failed to stat image: {e}"))?;
+    if meta.len() > 10 * 1024 * 1024 {
+        return Err("Image exceeds 10MB limit".to_string());
+    }
+    let bytes = std::fs::read(&canonical).map_err(|e| format!("Failed to read image: {e}"))?;
+    Ok(format!("data:{};base64,{}", mime, encode_base64(&bytes)))
+}
+
 pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
@@ -426,6 +482,7 @@ pub fn run() {
             get_default_scan_targets,
             pick_scan_directory,
             open_external_url,
+            read_local_image_data_url,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

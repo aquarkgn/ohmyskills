@@ -34,6 +34,7 @@ pub fn scan_qoder(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
                                 matched_skill: skill.clone(),
                                 prompt_snippet: format!("Qoder 自动调用技能 {}", skill),
                                 assistant_response: String::new(),
+                                images: Vec::new(),
                             });
                         }
                     }

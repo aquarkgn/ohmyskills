@@ -71,6 +71,8 @@ pub struct SessionInvocation {
     pub prompt_snippet: String,
     #[serde(default)]
     pub assistant_response: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub images: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -100,6 +102,8 @@ pub struct SessionMessageItem {
     pub matched_skill: String, // 命中技能名称，无关联为空 ""
     #[serde(default)]
     pub assistant_response: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub images: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

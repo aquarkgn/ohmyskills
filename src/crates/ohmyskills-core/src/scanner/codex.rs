@@ -69,6 +69,7 @@ pub fn scan_codex(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
                             matched_skill: String::new(),
                             prompt_snippet: snip,
                             assistant_response: String::new(),
+                            images: Vec::new(),
                         });
                     } else {
                         for skill in matched {
@@ -83,6 +84,7 @@ pub fn scan_codex(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
                                 matched_skill: skill,
                                 prompt_snippet: snip.clone(),
                                 assistant_response: String::new(),
+                                images: Vec::new(),
                             });
                         }
                     }
@@ -140,6 +142,7 @@ fn walk_codex_sessions(dir: &Path, known_skills: &HashSet<String>, results: &mut
                                 matched_skill: String::new(),
                                 prompt_snippet: t.prompt_snippet,
                                 assistant_response: t.assistant_response.clone(),
+                                images: Vec::new(),
                             });
                         } else {
                             for skill in &t.matched_skills {
@@ -154,6 +157,7 @@ fn walk_codex_sessions(dir: &Path, known_skills: &HashSet<String>, results: &mut
                                     matched_skill: skill.clone(),
                                     prompt_snippet: t.prompt_snippet.clone(),
                                     assistant_response: t.assistant_response.clone(),
+                                    images: Vec::new(),
                                 });
                             }
                         }

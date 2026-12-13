@@ -370,6 +370,41 @@
     html.dark .sidebar-item.active {
       color: #6ee7b7 !important;
     }
+    .sidebar-item-amber {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(251, 191, 36, 0.08));
+      border: 1px solid rgba(245, 158, 11, 0.36);
+      color: #b45309 !important;
+      font-weight: 600;
+    }
+    .sidebar-item-amber:hover {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(251, 191, 36, 0.14));
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #92400e !important;
+    }
+    [data-theme="dark"] .sidebar-item-amber,
+    html.dark .sidebar-item-amber {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(251, 191, 36, 0.08));
+      border-color: rgba(251, 191, 36, 0.34);
+      color: #fcd34d !important;
+    }
+    [data-theme="dark"] .sidebar-item-amber:hover,
+    html.dark .sidebar-item-amber:hover {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(251, 191, 36, 0.14));
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fde68a !important;
+    }
+    .sidebar-item-amber.active {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(251, 191, 36, 0.14));
+      border-color: rgba(245, 158, 11, 0.65);
+      color: #92400e !important;
+      font-weight: 700;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 16px -6px rgba(245, 158, 11, 0.32);
+    }
+    [data-theme="dark"] .sidebar-item-amber.active,
+    html.dark .sidebar-item-amber.active {
+      color: #fef08a !important;
+      border-color: rgba(251, 191, 36, 0.65);
+    }
 
     /* 分段 Tab 水滴表面张力滑块容器 */
     .prism-seg-group {
@@ -410,6 +445,7 @@
     .session-tree-node,
     .session-turn-card,
     #tab-view-guide > div,
+    #tab-view-scenarios > div,
     #tab-view-faq > div,
     #cold-start-onboarding,
     #ohmyskills-top-banner,
@@ -657,8 +693,22 @@
       opacity: 0;
       visibility: hidden;
       transform: translate3d(24px, 0, 0) scale(0.96);
-      transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 210ms cubic-bezier(0.22, 1, 0.36, 1), visibility 200ms;
+      transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 210ms cubic-bezier(0.22, 1, 0.36, 1), width 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 200ms;
       pointer-events: none;
+    }
+    .skill-popover.drawer-wide {
+      width: min(860px, calc(100vw - 48px));
+      padding: 22px 24px;
+    }
+    .session-turn-card {
+      cursor: pointer;
+    }
+    .session-turn-card:hover {
+      border-color: rgba(16, 185, 129, 0.45) !important;
+    }
+    .session-turn-card.active-turn-inspect {
+      border-color: rgba(16, 185, 129, 0.72) !important;
+      box-shadow: var(--glass-bevel), var(--glass-caustic-emerald) !important;
     }
     .skill-popover.active {
       opacity: 1;
@@ -786,8 +836,9 @@
       background: linear-gradient(to top, var(--surface-sheet) 0%, transparent 100%);
     }
     .formatted-markdown {
-      line-height: 1.5;
-      font-size: 0.78125rem;
+      line-height: 1.6;
+      font-size: 0.8125rem;
+      overflow-wrap: anywhere;
     }
     .formatted-markdown table {
       border-collapse: collapse;
@@ -796,7 +847,9 @@
     .formatted-markdown th,
     .formatted-markdown td {
       border: 1px solid var(--border-subtle);
-      padding: 6px 10px;
+      padding: 7px 11px;
+      vertical-align: top;
+      word-break: break-word;
     }
     .formatted-markdown th {
       background: var(--surface-subtle);
@@ -1119,9 +1172,19 @@
             <i data-lucide="radar" class="w-4 h-4 flex-shrink-0"></i>
             <span class="sidebar-label truncate">扫描记录</span>
           </button>
-          <button id="side-btn-guide" onclick="selectSidebarNav('guide')" title="快速上手" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
-            <i data-lucide="compass" class="w-4 h-4 flex-shrink-0"></i>
-            <span class="sidebar-label truncate">快速上手</span>
+          <button id="side-btn-guide" onclick="selectSidebarNav('guide')" title="快速上手（快速接入）" class="sidebar-item sidebar-item-amber pressable tap-target w-full flex items-center justify-between px-3 py-2 text-left">
+            <span class="flex items-center space-x-2.5 min-w-0">
+              <i data-lucide="compass" class="w-4 h-4 flex-shrink-0 text-amber-500"></i>
+              <span class="sidebar-label truncate">快速上手</span>
+            </span>
+            <span class="sidebar-label px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 flex-shrink-0">接入</span>
+          </button>
+          <button id="side-btn-scenarios" onclick="selectSidebarNav('scenarios')" title="常用场景（直接复制提示词）" class="sidebar-item sidebar-item-amber pressable tap-target w-full flex items-center justify-between px-3 py-2 text-left">
+            <span class="flex items-center space-x-2.5 min-w-0">
+              <i data-lucide="sparkles" class="w-4 h-4 flex-shrink-0 text-amber-500"></i>
+              <span class="sidebar-label truncate">常用场景</span>
+            </span>
+            <span class="sidebar-label px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 flex-shrink-0">推荐</span>
           </button>
         </nav>
       </div>
@@ -1324,8 +1387,7 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- VIEW 0: ONBOARDING & BEGINNER GUIDE (TAB: 快速上手)                       -->
-    <!-- 黄色提醒 + 双 Tab（Tab1: 快速接入与功能说明 / Tab2: 使用场景含技能下载）      -->
+    <!-- VIEW 0: ONBOARDING & BEGINNER GUIDE (TAB: 快速上手 / 快速接入)             -->
     <!-- ========================================================================= -->
     <div id="tab-view-guide" class="space-y-4 hidden">
       <div class="prism-glass-card rounded-2xl p-4 sm:p-5 space-y-4 relative overflow-hidden">
@@ -1334,12 +1396,16 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b pb-3 gap-2.5" style="border-color: var(--border-subtle);">
           <div class="min-w-0">
             <div class="flex items-center flex-wrap gap-2">
-              <h2 class="text-base sm:text-lg font-bold" style="color: var(--ink-primary);">快速上手：多助手接入与常用场景</h2>
-              <span id="guide-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/30">快速上手</span>
+              <h2 class="text-base sm:text-lg font-bold" style="color: var(--ink-primary);">快速上手：多助手快速接入指南</h2>
+              <span id="guide-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40">快速接入</span>
             </div>
-            <p class="text-xs mt-0.5" style="color: var(--ink-secondary);">复制通用引导词发给 AI 助手就能直接开始；也可以去「常用场景」里挑一段话直接用。</p>
+            <p class="text-xs mt-0.5" style="color: var(--ink-secondary);">复制通用引导词发给 AI 助手就能直接开始；也可以去左侧「常用场景」里挑一段话直接用。</p>
           </div>
           <div class="flex items-center gap-2 flex-shrink-0">
+            <button onclick="selectSidebarNav('scenarios')" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-amber-500/40 bg-amber-500/12 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition flex items-center space-x-1">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>常用场景</span>
+            </button>
             <button onclick="switchMainTab('faq')" class="px-3 py-1.5 text-xs font-medium rounded-lg border transition hover:border-sky-500/40" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">常见问题</button>
             <button onclick="switchMainTab('skills')" class="pressable px-3.5 py-1.5 text-xs font-bold rounded-lg bg-brand-600 hover:bg-brand-500 text-white transition flex items-center space-x-1 shadow-sm">
               <span>进入技能库</span>
@@ -1348,11 +1414,11 @@
           </div>
         </div>
 
-        <!-- Top Feature Purpose Overview (Replaced Yellow Warning Banner) -->
+        <!-- Top Feature Purpose Overview -->
         <div class="p-3.5 rounded-xl border space-y-2.5" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
           <div class="flex items-center justify-between gap-2">
             <div class="font-bold text-xs flex items-center space-x-1.5" style="color: var(--ink-primary);">
-              <i data-lucide="compass" class="w-3.5 h-3.5 text-sky-500"></i>
+              <i data-lucide="compass" class="w-3.5 h-3.5 text-amber-500"></i>
               <span>能帮你做什么</span>
             </div>
             <span class="text-[11px]" style="color: var(--ink-secondary);">纯本地免费 · 不上传任何记录</span>
@@ -1394,38 +1460,26 @@
           </div>
         </div>
 
-        <!-- 2-Tab Navigation -->
-        <div class="flex items-center gap-2 border-b pb-2.5" style="border-color: var(--border-subtle);">
-          <button type="button" id="guide-tab-btn-quickstart" onclick="switchGuideMainTab('quickstart')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-600 text-white shadow-sm transition flex items-center space-x-1.5">
-            <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
-            <span>通用引导提示词</span>
-          </button>
-          <button type="button" id="guide-tab-btn-scenarios" onclick="switchGuideMainTab('scenarios')" class="px-3.5 py-1.5 rounded-lg text-xs font-medium border transition flex items-center space-x-1.5 hover:border-emerald-500/40" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
-            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-500"></i>
-            <span>常用场景（直接复制）</span>
-          </button>
-        </div>
-
-        <!-- TAB 1: Quick Prompt Access (Full Width) -->
+        <!-- Quick Prompt Access (Full Width) -->
         <div id="guide-panel-quickstart" class="space-y-3">
-          <div class="p-3.5 rounded-xl border border-emerald-500/35 space-y-3" style="background: var(--surface-subtle);">
+          <div class="p-3.5 rounded-xl border border-amber-500/40 space-y-3" style="background: var(--surface-subtle);">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div class="flex items-center space-x-1.5 font-mono text-emerald-600 dark:text-emerald-400 font-bold">
+              <div class="flex items-center space-x-1.5 font-mono text-amber-600 dark:text-amber-300 font-bold">
                 <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
                 <span>发给 AI 助手的通用引导词</span>
               </div>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30">复制一次 · 各助手通用</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35">复制一次 · 各助手通用</span>
             </div>
 
             <div id="guidePromptBox" class="p-3.5 rounded-lg border font-mono text-xs select-text leading-relaxed whitespace-pre-wrap" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);"></div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
               <div class="flex items-center space-x-2 text-[11px] font-mono" style="color: var(--ink-secondary);">
-                <span class="text-emerald-600 dark:text-emerald-400 font-semibold">1. 复制这段话</span>
+                <span class="text-amber-600 dark:text-amber-300 font-semibold">1. 复制这段话</span>
                 <span>→</span>
                 <span class="text-sky-600 dark:text-sky-400 font-semibold">2. 粘贴给任意 AI 助手</span>
                 <span>→</span>
-                <span class="text-indigo-600 dark:text-indigo-400 font-semibold">3. 自动检查并开始干活</span>
+                <span class="text-emerald-600 dark:text-emerald-400 font-semibold">3. 自动检查并开始干活</span>
               </div>
               <div class="flex items-center space-x-2">
                 <button onclick="copyGuidePrompt()" class="pressable px-3.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs transition flex items-center space-x-1.5 shadow-sm">
@@ -1440,17 +1494,48 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
 
-        <!-- TAB 2: Scenarios Library (Plain beginner prompts) -->
-        <div id="guide-panel-scenarios" class="space-y-3 hidden">
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+    <!-- ========================================================================= -->
+    <!-- VIEW 0B: COMMON SCENARIOS (TAB: 常用场景 - 直接复制提示词)                  -->
+    <!-- ========================================================================= -->
+    <div id="tab-view-scenarios" class="space-y-4 hidden">
+      <div class="prism-glass-card rounded-2xl p-4 sm:p-5 space-y-4 relative overflow-hidden">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b pb-3 gap-2.5" style="border-color: var(--border-subtle);">
+          <div class="min-w-0">
             <div class="flex items-center flex-wrap gap-2">
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/35 flex items-center space-x-1">
-                <i data-lucide="tag" class="w-3 h-3"></i>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40 flex items-center space-x-1">
+                <i data-lucide="sparkles" class="w-3 h-3"></i>
                 <span>常用场景</span>
               </span>
-              <h3 class="text-sm font-bold" style="color: var(--ink-primary);">挑一个场景直接复制，发给 AI 助手就能用</h3>
+              <h2 class="text-base sm:text-lg font-bold" style="color: var(--ink-primary);">挑一个场景直接复制，发给 AI 助手就能用</h2>
               <span id="guideScenesCountBadge" class="px-2 py-0.5 rounded-full text-[10px] font-mono border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">共 22 条</span>
+            </div>
+            <p class="text-xs mt-0.5" style="color: var(--ink-secondary);">覆盖多助手同步、找回历史对话、技能平台找技能、写代码查错与日常办公高频提示词。</p>
+          </div>
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <button onclick="selectSidebarNav('guide')" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-amber-500/40 bg-amber-500/12 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition flex items-center space-x-1">
+              <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+              <span>快速接入</span>
+            </button>
+            <button onclick="switchMainTab('skills')" class="pressable px-3.5 py-1.5 text-xs font-bold rounded-lg bg-brand-600 hover:bg-brand-500 text-white transition flex items-center space-x-1 shadow-sm">
+              <span>进入技能库</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="guide-panel-scenarios" class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <!-- Category Filter Tags -->
+            <div id="guideSceneCategoryTabs" class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-scene-cat="all" onclick="setGuideSceneCategory('all')" class="guide-scene-cat-btn active px-3 py-1 rounded-full text-xs font-bold bg-brand-600 text-white shadow-sm transition">全部场景 (22)</button>
+              <button type="button" data-scene-cat="sync" onclick="setGuideSceneCategory('sync')" class="guide-scene-cat-btn px-3 py-1 rounded-full text-xs font-medium border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">多助手同步 (4)</button>
+              <button type="button" data-scene-cat="history" onclick="setGuideSceneCategory('history')" class="guide-scene-cat-btn px-3 py-1 rounded-full text-xs font-medium border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">找回对话 (4)</button>
+              <button type="button" data-scene-cat="download" onclick="setGuideSceneCategory('download')" class="guide-scene-cat-btn px-3 py-1 rounded-full text-xs font-medium border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">技能平台 (4)</button>
+              <button type="button" data-scene-cat="dev" onclick="setGuideSceneCategory('dev')" class="guide-scene-cat-btn px-3 py-1 rounded-full text-xs font-medium border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">写代码查错 (4)</button>
+              <button type="button" data-scene-cat="office" onclick="setGuideSceneCategory('office')" class="guide-scene-cat-btn px-3 py-1 rounded-full text-xs font-medium border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">日常办公 (6)</button>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
@@ -1460,19 +1545,9 @@
               </label>
               <div class="relative">
                 <i data-lucide="search" class="w-3.5 h-3.5 opacity-50 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                <input id="guideSceneSearchInput" type="text" oninput="filterGuideScenes(this.value)" placeholder="搜场景关键词..." class="pl-8 pr-3 py-1 rounded-lg border text-xs w-44 focus:outline-none focus:ring-2 focus:ring-emerald-500/40" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">
+                <input id="guideSceneSearchInput" type="text" oninput="filterGuideScenes(this.value)" placeholder="搜场景关键词..." class="pl-8 pr-3 py-1 rounded-lg border text-xs w-44 focus:outline-none focus:ring-2 focus:ring-amber-500/40" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">
               </div>
             </div>
-          </div>
-
-          <!-- Category Filter Tags -->
-          <div id="guideSceneCategoryTabs" class="flex flex-wrap items-center gap-1.5">
-            <button type="button" data-scene-cat="all" onclick="setGuideSceneCategory('all')" class="guide-scene-cat-btn active px-3 py-1 rounded-full text-xs font-bold bg-brand-600 text-white shadow-sm transition">全部场景 (22)</button>
-            <button type="button" data-scene-cat="sync" onclick="setGuideSceneCategory('sync')" class="guide-scene-cat-btn px-3 py-1 rounded-full text-xs font-medium border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">多助手同步 (4)</button>
-            <button type="button" data-scene-cat="history" onclick="setGuideSceneCategory('history')" class="guide-scene-cat-btn px-3 py-1 rounded-full text-xs font-medium border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">找回对话 (4)</button>
-            <button type="button" data-scene-cat="download" onclick="setGuideSceneCategory('download')" class="guide-scene-cat-btn px-3 py-1 rounded-full text-xs font-medium border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">技能平台 (4)</button>
-            <button type="button" data-scene-cat="dev" onclick="setGuideSceneCategory('dev')" class="guide-scene-cat-btn px-3 py-1 rounded-full text-xs font-medium border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">写代码查错 (4)</button>
-            <button type="button" data-scene-cat="office" onclick="setGuideSceneCategory('office')" class="guide-scene-cat-btn px-3 py-1 rounded-full text-xs font-medium border transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">日常办公 (6)</button>
           </div>
 
           <!-- Scene Prompt Cards Grid -->
@@ -2178,18 +2253,54 @@
         </div>
       </div>
 
-      <!-- 独立 AI 回答全文展开抽屉 (用于对话历史查看完整模型回答) -->
-      <div id="popover-response-container" class="hidden space-y-3">
-        <div class="flex items-center justify-between bg-dark-950 p-2.5 rounded-lg border border-dark-800 text-[11px] font-mono">
-          <span id="popover-response-meta" class="text-cyan-400 font-semibold">共 0 字</span>
-          <button id="popover-response-copy-btn" class="px-2.5 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white font-mono text-xs transition flex items-center space-x-1 shadow-sm">
-            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-            <span>复制完整回答</span>
-          </button>
+      <!-- 独立 AI 问答详情抽屉 (用于对话历史查看完整提问与模型回答) -->
+      <div id="popover-response-container" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <span id="popover-response-meta" class="text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-300">共 0 字</span>
+            <div id="popover-response-skills" class="flex flex-wrap items-center gap-1"></div>
+          </div>
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button id="popover-response-prev-btn" type="button" class="hidden pressable px-2.5 py-1 rounded-lg border text-[11px] font-mono whitespace-nowrap shrink-0 transition flex items-center space-x-1 hover:border-emerald-500/45" style="background: var(--surface-card); border-color: var(--border-subtle); color: var(--ink-primary);" title="上一轮对话">
+              <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+              <span>上一轮</span>
+            </button>
+            <button id="popover-response-next-btn" type="button" class="hidden pressable px-2.5 py-1 rounded-lg border text-[11px] font-mono whitespace-nowrap shrink-0 transition flex items-center space-x-1 hover:border-emerald-500/45" style="background: var(--surface-card); border-color: var(--border-subtle); color: var(--ink-primary);" title="下一轮对话">
+              <span>下一轮</span>
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
         </div>
-        <div>
-          <span class="text-slate-500 font-mono text-[10px] block mb-1">AI 助手完整回答 (ASSISTANT RESPONSE):</span>
-          <div id="popover-response-body" class="p-3.5 rounded-xl bg-dark-950 border border-dark-800/80 text-slate-200 text-xs leading-relaxed select-text formatted-markdown max-h-[65vh] overflow-y-auto"></div>
+
+        <div id="popover-response-prompt-section" class="hidden rounded-xl border overflow-hidden" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
+          <div class="flex items-center justify-between gap-2 px-3.5 py-2 border-b bg-indigo-500/[0.07] dark:bg-indigo-950/30" style="border-color: var(--border-subtle);">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-indigo-500 flex-shrink-0"></span>
+              <span class="text-[11px] font-mono font-bold text-indigo-700 dark:text-indigo-300 whitespace-nowrap">用户提问</span>
+              <span id="popover-response-prompt-count" class="text-[10px] font-mono opacity-75 whitespace-nowrap" style="color: var(--ink-secondary);">0 字</span>
+            </div>
+            <button id="popover-response-copy-prompt-btn" type="button" class="pressable px-2.5 py-1 rounded-lg border text-[11px] font-mono whitespace-nowrap shrink-0 transition flex items-center space-x-1 hover:border-indigo-500/45" style="background: var(--surface-card); border-color: var(--border-subtle); color: var(--ink-primary);">
+              <i data-lucide="copy" class="w-3 h-3 text-indigo-500"></i>
+              <span>复制提问</span>
+            </button>
+          </div>
+          <div id="popover-response-prompt-body" class="p-4 text-[13px] leading-relaxed select-text formatted-markdown overflow-x-auto max-h-[28vh] overflow-y-auto" style="color: var(--ink-primary);"></div>
+          <div id="popover-response-images" class="hidden px-4 pb-3.5 pt-1 flex flex-wrap gap-2.5"></div>
+        </div>
+
+        <div id="popover-response-answer-section" class="rounded-xl border overflow-hidden" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
+          <div class="flex items-center justify-between gap-2 px-3.5 py-2 border-b bg-emerald-500/[0.08] dark:bg-emerald-950/25" style="border-color: var(--border-subtle);">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0"></span>
+              <span class="text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap">AI 助手回答</span>
+              <span id="popover-response-answer-count" class="text-[10px] font-mono opacity-75 whitespace-nowrap" style="color: var(--ink-secondary);">0 字</span>
+            </div>
+            <button id="popover-response-copy-btn" type="button" class="pressable px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-[11px] font-semibold whitespace-nowrap shrink-0 transition flex items-center space-x-1 shadow-sm">
+              <i data-lucide="copy" class="w-3 h-3"></i>
+              <span>复制完整回答</span>
+            </button>
+          </div>
+          <div id="popover-response-body" class="p-4 sm:p-5 text-[13px] leading-relaxed select-text formatted-markdown overflow-x-auto" style="color: var(--ink-primary);"></div>
         </div>
       </div>
     </div>
@@ -2417,6 +2528,30 @@
         </div>
       </div>
       <div id="scanDetailBody" class="p-5 overflow-y-auto space-y-4 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: IMAGE LIGHTBOX PREVIEW -->
+  <div id="imageLightboxModal" class="fixed inset-0 z-[150] hidden items-center justify-center p-4 sm:p-8 bg-slate-950/75 backdrop-blur-md" onclick="if (event.target === this && typeof closeImageLightbox === 'function') closeImageLightbox()">
+    <div class="prism-modal-sheet max-w-5xl w-full max-h-[90dvh] flex flex-col overflow-hidden relative" style="color: var(--ink-primary);">
+      <div class="flex items-center justify-between gap-3 px-4 py-3 border-b flex-shrink-0" style="border-color: var(--border-subtle); background: var(--surface-subtle);">
+        <div class="min-w-0 flex-1">
+          <div id="imageLightboxTitle" class="text-xs font-mono font-bold truncate" style="color: var(--ink-primary);">图片预览</div>
+          <div id="imageLightboxPath" class="text-[10px] font-mono opacity-65 truncate mt-0.5" style="color: var(--ink-secondary);"></div>
+        </div>
+        <div class="flex items-center space-x-2 flex-shrink-0">
+          <button id="imageLightboxCopyPathBtn" type="button" class="pressable px-2.5 py-1 rounded-lg border text-[11px] font-mono whitespace-nowrap transition flex items-center space-x-1 hover:border-emerald-500/45" style="background: var(--surface-card); border-color: var(--border-subtle); color: var(--ink-primary);">
+            <i data-lucide="copy" class="w-3 h-3"></i>
+            <span>复制路径</span>
+          </button>
+          <button type="button" onclick="if (typeof closeImageLightbox === 'function') closeImageLightbox()" class="pressable p-1.5 rounded-lg hover:bg-emerald-500/10 transition flex items-center justify-center" title="关闭 (ESC)">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-auto p-4 flex items-center justify-center bg-slate-950/20">
+        <img id="imageLightboxImg" src="" alt="Preview" class="max-w-full max-h-[76dvh] object-contain rounded-xl shadow-2xl select-none" />
+      </div>
     </div>
   </div>
 

@@ -198,7 +198,9 @@ const AnalyticsEngine = (() => {
       } else if (type === 'openPrompt') {
         openPromptInspector(payload.title, payload.text, payload.meta);
       } else if (type === 'openResponse') {
-        openResponseInspector(payload.title, payload.text, payload.meta);
+        openResponseInspector(payload.title, payload.text, payload.meta, payload.options || {});
+      } else if (type === 'openTurn') {
+        openSessionTurnInspector(payload.sessionId, payload.turnIndex);
       } else if (type === 'openSkill') {
         openSkillInspector(payload.name, payload.fallback || null);
       } else if (type === 'openSession') {
@@ -571,6 +573,20 @@ const AnalyticsEngine = (() => {
     if (lines.length >= 3) return true;
     if (trimmed.includes("| ---") || trimmed.includes("```")) return true;
     return false;
+  }
+
+  function renderPreviewSnippet(rawText, renderedHtml, clampClass = "collapsible-3lines") {
+    const trimmed = (rawText || "").trim();
+    if (!trimmed) return "";
+    if (!isContentLong(trimmed)) {
+      return `<div class="formatted-markdown select-text leading-snug">${renderedHtml}</div>`;
+    }
+    return `
+      <div class="${clampClass} formatted-markdown leading-snug">
+        ${renderedHtml}
+        <div class="fade-overlay"></div>
+      </div>
+    `;
   }
 
   function renderCollapsibleBox(rawText, renderedHtml, label = "完整内容", compact = false) {
@@ -2287,15 +2303,25 @@ const AnalyticsEngine = (() => {
       const cleanedInput = sanitizePromptText(it.user_input || '');
       const rawInput = (cleanedInput || (it.user_input && /^<(task-notification|system-reminder)/i.test(it.user_input.trim()) ? '[系统任务回执]' : '(系统内部触发或显式装载)')).trim();
       const renderedPrompt = renderMarkdown(rawInput, sessionSearch);
-      const promptBodyHtml = renderCollapsibleBox(rawInput, renderedPrompt, '提问内容');
+      const promptBodyHtml = renderPreviewSnippet(rawInput, renderedPrompt, 'collapsible-3lines');
 
       const rawResponse = (it.assistant_response || '').trim();
       const hasResponse = rawResponse.length > 0;
+      const openCardAction = registerAction('openResponse', {
+        title: `${editorLabel} 问答详情`,
+        text: rawResponse,
+        meta: `${it.formatted_time} · 会话 ${String(it.session_id || '').slice(0, 8)}...`,
+        options: {
+          badge: editorLabel,
+          prompt: rawInput,
+          skills: cardSkills
+        }
+      });
 
       let responseBlockHtml = '';
       if (hasResponse) {
         const renderedResponse = renderMarkdown(rawResponse, sessionSearch);
-        const collapsibleResponse = renderCollapsibleBox(rawResponse, renderedResponse, '完整回复');
+        const previewResponse = renderPreviewSnippet(rawResponse, renderedResponse, 'collapsible-3lines');
         responseBlockHtml = `
           <div class="pt-2.5 border-t border-dark-800/80 space-y-2">
             <div class="flex items-center justify-between text-xs">
@@ -2309,22 +2335,18 @@ const AnalyticsEngine = (() => {
                   <i data-lucide="copy" class="w-3 h-3 text-cyan-400"></i>
                   <span>复制回复</span>
                 </button>
-                <button data-oms-action="${registerAction('openResponse', { title: `${it.session_id} 回答详情`, text: rawResponse, meta: `SESSION: ${it.session_id} · ${it.formatted_time}` })}" data-oms-stop="1" class="text-cyan-400 hover:text-cyan-300 text-[11px] font-mono transition flex items-center space-x-1" title="在右侧弹窗独立检视">
-                  <i data-lucide="sidebar" class="w-3 h-3"></i>
-                  <span>侧栏检视</span>
-                </button>
               </div>
             </div>
 
             <div class="bg-dark-950 p-3 rounded-lg border border-dark-800/90 text-xs text-slate-200">
-              ${collapsibleResponse}
+              ${previewResponse}
             </div>
           </div>
         `;
       }
 
       return `
-        <div class="bg-[#0e1626] border border-slate-800 hover:border-emerald-500/60 rounded-xl p-4.5 space-y-3 transition shadow-md flex flex-col justify-between">
+        <div data-oms-action="${openCardAction}" class="session-turn-card bg-[#0e1626] border border-slate-800 hover:border-emerald-500/60 rounded-xl p-4.5 space-y-3 transition shadow-md flex flex-col justify-between">
           <div class="space-y-2.5">
             <!-- Session Header -->
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -2569,7 +2591,8 @@ const AnalyticsEngine = (() => {
     skills: { title: "技能库", subtitle: "已纳管技能检索、编辑器识别筛选与标准提示词复用" },
     sessions: { title: "对话历史", subtitle: "跨平台对话历史检索、AI 回复查看与提示词流" },
     scans: { title: "扫描记录", subtitle: "历史自动扫描配置与历次扫描执行详情" },
-    guide: { title: "快速上手", subtitle: "两步配置全局技能管理与常用交互示例" },
+    guide: { title: "快速上手", subtitle: "快速接入多助手配置与通用引导提示词" },
+    scenarios: { title: "常用场景", subtitle: "高频提示词模板，直接复制发给 AI 助手就能用" },
     faq: { title: "常见问题", subtitle: "使用流程、多端同步与本地隐私安全解答" },
     about: { title: "应用设置与关于", subtitle: "版本检测、命令行工具、扫描目录与项目信息" }
   };
@@ -2577,7 +2600,7 @@ const AnalyticsEngine = (() => {
   function switchTab(tab, updateHash = true) {
     currentTab = tab === "editors" ? "skills" : (tab || "dashboard");
 
-    const tabs = ["dashboard", "guide", "skills", "sessions", "scans", "faq", "about"];
+    const tabs = ["dashboard", "guide", "scenarios", "skills", "sessions", "scans", "faq", "about"];
     tabs.forEach(t => {
       const view = document.getElementById(`tab-view-${t}`);
       if (view) {
@@ -2815,65 +2838,68 @@ const AnalyticsEngine = (() => {
   }
 
   function renderSessionTurnsHtml(g) {
-    return (g.messages || []).map(m => {
+    return (g.messages || []).map((m, idx) => {
       const msgSkills = (m.matched_skill || '').split(',').map(s => s.trim()).filter(Boolean);
       const msgSkillBadge = msgSkills.length > 0
-        ? msgSkills.map(s => `<button type="button" data-oms-action="${registerAction('jumpToSkill', { skill: s })}" data-oms-stop="1" title="点击跳转到技能库搜索并查看详情" class="px-1.5 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/25 font-mono text-[10px] font-semibold transition cursor-pointer">${escapeHtml(s)}</button>`).join('')
+        ? msgSkills.map(s => `<button type="button" data-oms-action="${registerAction('jumpToSkill', { skill: s })}" data-oms-stop="1" title="点击跳转到技能库搜索并查看详情" class="px-1.5 py-0.2 rounded bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 font-mono text-[10px] font-semibold transition cursor-pointer">${escapeHtml(s)}</button>`).join('')
         : ``;
 
       const rawUserPrompt = (m.user_prompt || '').trim();
-      const renderedPrompt = renderMarkdown(rawUserPrompt, sessionSearch);
-      const userPromptHtml = renderCollapsibleBox(rawUserPrompt, renderedPrompt, '提问', true);
+      const promptOneLine = rawUserPrompt.replace(/\s+/g, ' ');
+      const promptHtml = sessionSearch ? highlightSearchMatch(promptOneLine, sessionSearch) : escapeHtml(promptOneLine);
 
       const rawResponse = (m.assistant_response || '').trim();
       const hasResponse = rawResponse.length > 0;
-      let assistantResponseHtml = '';
-      if (hasResponse) {
-        const renderedResponse = renderMarkdown(rawResponse, sessionSearch);
-        assistantResponseHtml = renderCollapsibleBox(rawResponse, renderedResponse, '回复', true);
-      }
+      const respOneLine = rawResponse.replace(/\s+/g, ' ');
+      const respHtml = hasResponse
+        ? (sessionSearch ? highlightSearchMatch(respOneLine, sessionSearch) : escapeHtml(respOneLine))
+        : '';
+
+      const images = Array.isArray(m.images) ? m.images.filter(Boolean) : [];
+      const imgBadge = images.length > 0
+        ? `<span class="px-1.5 py-0.2 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/25 font-mono text-[10px] font-semibold flex items-center space-x-1"><i data-lucide="image" class="w-2.5 h-2.5"></i><span>${images.length}</span></span>`
+        : '';
+
+      const openTurnAct = registerAction('openTurn', { sessionId: g.session_id, turnIndex: idx });
+      const turnKey = `${g.session_id}::${idx}`;
 
       return `
-        <div class="session-turn-card prism-surface-card rounded-xl px-3 py-2 space-y-1.5 transition">
+        <div data-oms-action="${openTurnAct}" data-turn-key="${escapeHtml(turnKey)}" class="session-turn-card prism-surface-card rounded-xl px-3 py-2 space-y-1 transition">
           <div class="flex items-center justify-between gap-2 text-[11px]">
             <div class="flex items-center flex-wrap gap-1.5 min-w-0">
               <span class="font-mono font-bold text-brand-500 dark:text-brand-300">#${m.step_index}</span>
-              <span class="font-mono opacity-75" style="color: var(--ink-secondary);">${escapeHtml(m.formatted_time)}</span>
+              <span class="font-mono opacity-75 text-[10px]" style="color: var(--ink-secondary);">${escapeHtml(m.formatted_time)}</span>
+              ${imgBadge}
               ${msgSkillBadge}
             </div>
-          </div>
-
-          <div class="rounded-lg px-2.5 py-1.5 border bg-indigo-500/[0.07] dark:bg-indigo-950/35 border-indigo-500/20 space-y-1">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-mono font-semibold text-indigo-600 dark:text-indigo-300">问 · ${rawUserPrompt.length} 字</span>
-              <button data-oms-action="${registerAction('copy', { text: rawUserPrompt })}" data-oms-stop="1" class="px-1.5 py-0.5 rounded border text-[10px] font-mono transition flex items-center space-x-1 opacity-80 hover:opacity-100" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);" title="复制提问">
-                <i data-lucide="copy" class="w-2.5 h-2.5"></i>
-                <span>复制提问</span>
+            <div class="flex items-center space-x-1 flex-shrink-0">
+              <span class="text-[10px] font-mono opacity-60 hidden sm:inline mr-1" style="color: var(--ink-secondary);">问 ${rawUserPrompt.length} · 答 ${rawResponse.length}</span>
+              <button data-oms-action="${registerAction('copy', { text: rawUserPrompt })}" data-oms-stop="1" class="px-1.5 py-0.5 rounded border text-[10px] font-mono transition flex items-center space-x-1 opacity-75 hover:opacity-100" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);" title="复制提问">
+                <i data-lucide="copy" class="w-2.5 h-2.5 text-indigo-500"></i>
+                <span>问</span>
               </button>
+              ${hasResponse ? `
+                <button data-oms-action="${registerAction('copy', { text: rawResponse })}" data-oms-stop="1" class="px-1.5 py-0.5 rounded border text-[10px] font-mono transition flex items-center space-x-1 opacity-75 hover:opacity-100" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);" title="复制完整回答">
+                  <i data-lucide="copy" class="w-2.5 h-2.5 text-emerald-500"></i>
+                  <span>答</span>
+                </button>
+              ` : ''}
+              <i data-lucide="panel-right-open" class="w-3.5 h-3.5 opacity-55 ml-0.5" style="color: var(--ink-secondary);" title="点击查看详情"></i>
             </div>
-            <div class="text-xs leading-snug" style="color: var(--ink-primary);">${userPromptHtml}</div>
           </div>
 
-          ${hasResponse ? `
-            <div class="rounded-lg px-2.5 py-1.5 border bg-emerald-500/[0.06] dark:bg-emerald-950/25 border-emerald-500/20 space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-300">答 · ${rawResponse.length} 字</span>
-                <div class="flex items-center space-x-1 flex-shrink-0">
-                  <button data-oms-action="${registerAction('copy', { text: rawResponse })}" data-oms-stop="1" class="px-1.5 py-0.5 rounded border text-[10px] font-mono transition flex items-center space-x-1 opacity-80 hover:opacity-100" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);" title="复制完整回答">
-                    <i data-lucide="copy" class="w-2.5 h-2.5 text-emerald-500"></i>
-                    <span>复制回答</span>
-                  </button>
-                  <button data-oms-action="${registerAction('openResponse', { title: `${g.session_id} [轮次 ${m.step_index}] 回答详情`, text: rawResponse, meta: `SESSION: ${g.session_id} · ${m.formatted_time}` })}" data-oms-stop="1" class="px-1.5 py-0.5 rounded bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25 text-[10px] font-mono transition flex items-center space-x-1" title="在右侧弹窗独立检视">
-                    <i data-lucide="sidebar" class="w-2.5 h-2.5"></i>
-                    <span>侧栏检视</span>
-                  </button>
-                </div>
-              </div>
-              <div class="text-xs leading-snug" style="color: var(--ink-primary);">${assistantResponseHtml}</div>
-            </div>
-          ` : `
-            <div class="rounded-lg px-2.5 py-1 border border-dashed text-[11px] font-mono opacity-65" style="border-color: var(--border-subtle); color: var(--ink-secondary);">无 AI 回答记录</div>
-          `}
+          <div class="flex items-baseline gap-2 min-w-0 text-xs">
+            <span class="font-mono font-bold text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 flex-shrink-0">问</span>
+            <p class="truncate min-w-0 flex-1" style="color: var(--ink-primary);">${promptHtml || '<span class="opacity-50">(空提问)</span>'}</p>
+          </div>
+
+          <div class="flex items-baseline gap-2 min-w-0 text-xs">
+            <span class="font-mono font-bold text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 flex-shrink-0">答</span>
+            ${hasResponse
+              ? `<p class="truncate min-w-0 flex-1 opacity-85" style="color: var(--ink-secondary);">${respHtml}</p>`
+              : `<p class="truncate min-w-0 flex-1 text-[11px] font-mono opacity-55 italic" style="color: var(--ink-secondary);">无 AI 回答记录</p>`
+            }
+          </div>
         </div>
       `;
     }).join("");
@@ -2921,7 +2947,7 @@ const AnalyticsEngine = (() => {
           </button>
         </div>
       </div>
-      <div class="space-y-2.5">
+      <div class="space-y-1.5">
         ${renderSessionTurnsHtml(g)}
       </div>
     `;
@@ -2940,13 +2966,41 @@ const AnalyticsEngine = (() => {
       detailContainer.innerHTML = "";
     }
     if (listShell) listShell.classList.remove("hidden");
+    if (typeof closeSkillInspector === 'function') {
+      closeSkillInspector();
+    }
   }
 
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && !window.__omsEscBound) {
+    window.__omsEscBound = true;
     window.addEventListener("keydown", (e) => {
-      const detailContainer = document.getElementById("sessionInlineDetailContainer");
-      if (e.key === "Escape" && detailContainer && !detailContainer.classList.contains("hidden")) {
-        closeSessionPage();
+      if (e.key !== "Escape") return;
+      const lightbox = document.getElementById("imageLightboxModal");
+      if (lightbox && !lightbox.classList.contains("hidden")) {
+        e.preventDefault();
+        closeImageLightbox();
+        return;
+      }
+      const drawer = document.getElementById("skillPopover");
+      if (drawer && drawer.classList.contains("active")) {
+        e.preventDefault();
+        closeSkillInspector();
+        return;
+      }
+      const modalChecks = [
+        ["scanDetailModal", "closeScanDetailModal"],
+        ["scanRuleAddModal", "closeScanRuleAddModal"],
+        ["customScanDirsModal", "closeCustomScanDirsModal"],
+        ["updatePromptModal", "closeUpdatePromptModal"],
+        ["registriesModal", "closeRegistriesModal"]
+      ];
+      for (const [modalId, closeFn] of modalChecks) {
+        const el = document.getElementById(modalId);
+        if (el && !el.classList.contains("hidden") && typeof window[closeFn] === "function") {
+          e.preventDefault();
+          window[closeFn]();
+          return;
+        }
       }
     });
   }
@@ -3048,6 +3102,8 @@ const AnalyticsEngine = (() => {
     toggleContentExpansion,
     renderMarkdown,
     getFusedSkill,
+    getSessionGroup: (sessionId) => ((rawAnalytics && rawAnalytics.sessions_tree) || []).find(item => item.session_id === sessionId) || null,
+    getEditorDisplayName,
     getSortedPromptsForSkill,
     isMeaninglessPrompt,
     formatExecutablePrompt,
@@ -3288,35 +3344,16 @@ let _guideSceneIncludePrefix = true;
 const GUIDE_OHMYSKILLS_PREFIX = '请先确认我电脑上已经整理好的本地技能，有现成的就直接用；如果没有，再去技能平台找评分高、安全的新技能下载到本地并同步给所有 AI 助手：';
 
 function switchGuideMainTab(tabName) {
-  _activeGuideTab = tabName === 'scenarios' ? 'scenarios' : 'quickstart';
-  const quickPanel = document.getElementById('guide-panel-quickstart');
-  const scenPanel = document.getElementById('guide-panel-scenarios');
-  const quickBtn = document.getElementById('guide-tab-btn-quickstart');
-  const scenBtn = document.getElementById('guide-tab-btn-scenarios');
-
-  if (quickPanel) quickPanel.classList.toggle('hidden', _activeGuideTab !== 'quickstart');
-  if (scenPanel) scenPanel.classList.toggle('hidden', _activeGuideTab !== 'scenarios');
-
-  const activeCls = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-brand-600 text-white shadow-sm transition flex items-center space-x-1.5';
-  const idleCls = 'px-3.5 py-1.5 rounded-lg text-xs font-medium border transition flex items-center space-x-1.5 hover:border-emerald-500/40';
-
-  if (quickBtn) {
-    if (_activeGuideTab === 'quickstart') {
-      quickBtn.className = activeCls;
-      quickBtn.removeAttribute('style');
-    } else {
-      quickBtn.className = idleCls;
-      quickBtn.setAttribute('style', 'background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);');
+  if (tabName === 'scenarios') {
+    _activeGuideTab = 'scenarios';
+    if (typeof switchMainTab === 'function') {
+      switchMainTab('scenarios');
     }
+    return;
   }
-  if (scenBtn) {
-    if (_activeGuideTab === 'scenarios') {
-      scenBtn.className = activeCls;
-      scenBtn.removeAttribute('style');
-    } else {
-      scenBtn.className = idleCls;
-      scenBtn.setAttribute('style', 'background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);');
-    }
+  _activeGuideTab = 'quickstart';
+  if (typeof switchMainTab === 'function') {
+    switchMainTab('guide');
   }
 }
 
@@ -3445,7 +3482,6 @@ function renderGuideCommonScenes() {
 }
 
 function renderGuideWorkspace() {
-  switchGuideMainTab(_activeGuideTab);
   renderGuidePromptMode();
   renderGuideCommonScenes();
 }
@@ -3591,6 +3627,8 @@ function openSkillInspector(skillName, fallbackSkill = null) {
   const formatExecutablePrompt = AnalyticsEngine.formatExecutablePrompt || ((name, p) => p);
 
   const drawer = document.getElementById("skillPopover");
+  if (drawer) drawer.classList.remove("drawer-wide");
+  document.querySelectorAll(".session-turn-card.active-turn-inspect").forEach(el => el.classList.remove("active-turn-inspect"));
   const nameEl = document.getElementById("popover-skill-name");
   const descEl = document.getElementById("popover-skill-desc");
   const triggersEl = document.getElementById("popover-skill-triggers");
@@ -3745,11 +3783,45 @@ function openPromptInspector(title, promptText, meta = '') {
     fullPromptCopyBtn.onclick = () => Toast.copy(promptText);
   }
 
-  drawer.classList.add("active");
+  if (drawer) {
+    drawer.classList.add("drawer-wide");
+    drawer.classList.add("active");
+  }
   if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons();
 }
 
-function openResponseInspector(title, responseText, meta = '') {
+function openSessionTurnInspector(sessionId, turnIndex) {
+  const g = AnalyticsEngine.getSessionGroup ? AnalyticsEngine.getSessionGroup(sessionId) : null;
+  if (!g || !Array.isArray(g.messages)) return;
+  const idx = Number(turnIndex);
+  const m = g.messages[idx];
+  if (!m) return;
+
+  document.querySelectorAll(".session-turn-card.active-turn-inspect").forEach(el => el.classList.remove("active-turn-inspect"));
+  const turnKey = `${g.session_id}::${idx}`;
+  document.querySelectorAll(".session-turn-card").forEach(el => {
+    if (el.getAttribute("data-turn-key") === turnKey) {
+      el.classList.add("active-turn-inspect");
+    }
+  });
+
+  const editorLabel = AnalyticsEngine.getEditorDisplayName ? AnalyticsEngine.getEditorDisplayName(g.editor) : (g.editor || "AI 助手");
+  const skills = (m.matched_skill || '').split(',').map(s => s.trim()).filter(Boolean);
+  const shortSid = String(g.session_id || '').slice(0, 8);
+  const title = `轮次 #${m.step_index} 问答详情`;
+  const meta = `${m.formatted_time || ''} · 共 ${g.messages.length} 轮${shortSid ? ` · ${shortSid}` : ''}`;
+
+  openResponseInspector(title, m.assistant_response || '', meta, {
+    badge: editorLabel,
+    prompt: m.user_prompt || '',
+    images: Array.isArray(m.images) ? m.images : [],
+    skills,
+    onPrev: idx > 0 ? () => openSessionTurnInspector(sessionId, idx - 1) : null,
+    onNext: idx < g.messages.length - 1 ? () => openSessionTurnInspector(sessionId, idx + 1) : null
+  });
+}
+
+function openResponseInspector(title, responseText, meta = '', options = {}) {
   const drawer = document.getElementById("skillPopover");
   const nameEl = document.getElementById("popover-skill-name");
   const typeBadgeEl = document.getElementById("popover-skill-type-badge");
@@ -3759,15 +3831,29 @@ function openResponseInspector(title, responseText, meta = '') {
   const fullPromptContainer = document.getElementById("popover-fullprompt-container");
   const responseContainer = document.getElementById("popover-response-container");
   const responseMeta = document.getElementById("popover-response-meta");
+  const responseSkillsEl = document.getElementById("popover-response-skills");
+  const prevBtn = document.getElementById("popover-response-prev-btn");
+  const nextBtn = document.getElementById("popover-response-next-btn");
+  const promptSection = document.getElementById("popover-response-prompt-section");
+  const promptCountEl = document.getElementById("popover-response-prompt-count");
+  const promptBodyEl = document.getElementById("popover-response-prompt-body");
+  const copyPromptBtn = document.getElementById("popover-response-copy-prompt-btn");
+  const answerCountEl = document.getElementById("popover-response-answer-count");
   const responseBody = document.getElementById("popover-response-body");
   const responseCopyBtn = document.getElementById("popover-response-copy-btn");
 
   if (!drawer) return;
 
-  if (nameEl) nameEl.textContent = title || "AI 助手完整回答详情";
+  const rawResp = String(responseText || '');
+  const rawPrompt = options && typeof options.prompt === 'string' ? options.prompt : '';
+  const hasPrompt = rawPrompt.trim().length > 0;
+  const hasResp = rawResp.trim().length > 0;
+  const escapeHtml = AnalyticsEngine.escapeHtml || (str => String(str || ''));
+
+  if (nameEl) nameEl.textContent = title || "问答详情";
   if (typeBadgeEl) {
-    typeBadgeEl.className = "text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-bold";
-    typeBadgeEl.textContent = "AI 回答卡片";
+    typeBadgeEl.className = "text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 font-bold whitespace-nowrap flex-shrink-0";
+    typeBadgeEl.textContent = (options && options.badge) ? options.badge : "问答详情";
   }
 
   if (descContainer) descContainer.classList.add("hidden");
@@ -3776,16 +3862,128 @@ function openResponseInspector(title, responseText, meta = '') {
   if (fullPromptContainer) fullPromptContainer.classList.add("hidden");
 
   if (responseContainer) responseContainer.classList.remove("hidden");
-  if (responseMeta) responseMeta.textContent = `共 ${responseText.length} 字符 ${meta ? ' · ' + meta : ''}`;
-  if (responseBody) {
-    responseBody.className = "p-4 rounded-xl bg-dark-950 border border-dark-800/80 text-slate-200 text-xs leading-relaxed select-text max-h-[70vh] overflow-y-auto formatted-markdown";
-    responseBody.innerHTML = renderMarkdown(responseText || '(该历史轮次未记录文本输出或属于自动化执行)');
-  }
-  if (responseCopyBtn) {
-    responseCopyBtn.onclick = () => Toast.copy(responseText);
+  if (responseMeta) {
+    const countLabel = hasPrompt
+      ? `问 ${rawPrompt.length} 字 · 答 ${rawResp.length} 字`
+      : `共 ${rawResp.length} 字符`;
+    responseMeta.textContent = meta ? `${meta} · ${countLabel}` : countLabel;
   }
 
+  if (responseSkillsEl) {
+    const skills = Array.isArray(options && options.skills) ? options.skills.filter(Boolean) : [];
+    responseSkillsEl.innerHTML = skills.map(s => `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-mono text-[10px] font-semibold">${escapeHtml(s)}</span>`).join('');
+  }
+
+  if (prevBtn) {
+    if (options && typeof options.onPrev === 'function') {
+      prevBtn.classList.remove("hidden");
+      prevBtn.onclick = options.onPrev;
+    } else {
+      prevBtn.classList.add("hidden");
+      prevBtn.onclick = null;
+    }
+  }
+  if (nextBtn) {
+    if (options && typeof options.onNext === 'function') {
+      nextBtn.classList.remove("hidden");
+      nextBtn.onclick = options.onNext;
+    } else {
+      nextBtn.classList.add("hidden");
+      nextBtn.onclick = null;
+    }
+  }
+
+  if (promptSection) {
+    if (hasPrompt) {
+      promptSection.classList.remove("hidden");
+      if (promptCountEl) promptCountEl.textContent = `${rawPrompt.length} 字`;
+      if (promptBodyEl) promptBodyEl.innerHTML = renderMarkdown(rawPrompt);
+      if (copyPromptBtn) copyPromptBtn.onclick = () => Toast.copy(rawPrompt);
+    } else {
+      promptSection.classList.add("hidden");
+    }
+  }
+
+  const imagesContainer = document.getElementById("popover-response-images");
+  if (imagesContainer) {
+    const imgs = Array.isArray(options && options.images) ? options.images.filter(Boolean) : [];
+    if (imgs.length > 0 && hasPrompt) {
+      imagesContainer.classList.remove("hidden");
+      imagesContainer.innerHTML = imgs.map((imgPath, i) => {
+        const fileName = String(imgPath).split('/').pop() || `image-${i + 1}`;
+        return `
+          <div data-oms-img-idx="${i}" class="rounded-lg border p-2 flex items-center space-x-2.5 max-w-[270px] transition" style="background: var(--surface-card); border-color: var(--border-subtle);" title="${escapeHtml(imgPath)}">
+            <div class="w-12 h-12 rounded-md overflow-hidden flex items-center justify-center flex-shrink-0 bg-slate-500/10 text-[10px] font-mono opacity-70" data-img-slot>加载中</div>
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="text-[11px] font-mono font-medium truncate" style="color: var(--ink-primary);">${escapeHtml(fileName)}</div>
+              <div class="text-[10px] font-mono opacity-70 truncate" data-img-status style="color: var(--ink-secondary);">关联图片 #${i + 1}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      imgs.forEach(async (imgPath, i) => {
+        const card = imagesContainer.querySelector(`[data-oms-img-idx="${i}"]`);
+        const slot = card ? card.querySelector('[data-img-slot]') : null;
+        const statusEl = card ? card.querySelector('[data-img-status]') : null;
+        if (!card || !slot) return;
+        const res = (typeof EngineBridge !== 'undefined' && EngineBridge.readLocalImageDataUrl)
+          ? await EngineBridge.readLocalImageDataUrl(imgPath)
+          : { ok: false, reason: 'non_native' };
+        if (res && res.ok && res.dataUrl) {
+          slot.className = "w-14 h-14 rounded-md overflow-hidden flex-shrink-0 border";
+          slot.style.borderColor = "var(--border-subtle)";
+          slot.innerHTML = `<img src="${res.dataUrl}" alt="${escapeHtml(imgPath)}" class="w-full h-full object-cover" />`;
+          if (statusEl) statusEl.textContent = "点击放大查看";
+          card.classList.add("cursor-zoom-in", "hover:border-emerald-500/50");
+          card.onclick = () => openImageLightbox(res.dataUrl, imgPath);
+        } else {
+          const isNonNative = res && res.reason === 'non_native';
+          card.classList.add("border-dashed", "opacity-85");
+          slot.className = "w-12 h-12 rounded-md flex items-center justify-center flex-shrink-0 bg-amber-500/10 text-amber-600 dark:text-amber-300 border border-amber-500/25";
+          slot.innerHTML = `<i data-lucide="image-off" class="w-5 h-5"></i>`;
+          if (statusEl) {
+            statusEl.className = "text-[10px] font-mono text-amber-700 dark:text-amber-300 truncate";
+            statusEl.textContent = isNonNative ? "仅桌面端可预览本地图" : "原图片已丢失或被清理";
+          }
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "px-1.5 py-0.5 rounded border text-[10px] font-mono flex-shrink-0 opacity-80 hover:opacity-100 transition";
+          copyBtn.style.cssText = "background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);";
+          copyBtn.textContent = "复制路径";
+          copyBtn.onclick = (ev) => {
+            ev.stopPropagation();
+            Toast.copy(imgPath);
+          };
+          card.appendChild(copyBtn);
+          if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons();
+        }
+      });
+    } else {
+      imagesContainer.classList.add("hidden");
+      imagesContainer.innerHTML = "";
+    }
+  }
+
+  if (answerCountEl) answerCountEl.textContent = hasResp ? `${rawResp.length} 字` : '0 字';
+  if (responseBody) {
+    responseBody.innerHTML = hasResp
+      ? renderMarkdown(rawResp)
+      : '<div class="py-6 text-center text-xs font-mono opacity-65" style="color: var(--ink-secondary);">该历史轮次未记录 AI 文本回答（或属于自动化工具调用）</div>';
+  }
+  if (responseCopyBtn) {
+    if (hasResp) {
+      responseCopyBtn.classList.remove("hidden");
+      responseCopyBtn.onclick = () => Toast.copy(rawResp);
+    } else {
+      responseCopyBtn.classList.add("hidden");
+      responseCopyBtn.onclick = null;
+    }
+  }
+
+  drawer.classList.add("drawer-wide");
   drawer.classList.add("active");
+  const scrollBody = drawer.querySelector(".overflow-y-auto");
+  if (scrollBody) scrollBody.scrollTop = 0;
   if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons();
 }
 
@@ -3805,7 +4003,45 @@ function toggleAnswerPreview(containerId) {
 
 function closeSkillInspector() {
   const drawer = document.getElementById("skillPopover");
-  if (drawer) drawer.classList.remove("active");
+  if (drawer) {
+    drawer.classList.remove("active");
+    drawer.classList.remove("drawer-wide");
+  }
+  document.querySelectorAll(".session-turn-card.active-turn-inspect").forEach(el => el.classList.remove("active-turn-inspect"));
+}
+
+function openImageLightbox(dataUrl, imgPath = '') {
+  const modal = document.getElementById("imageLightboxModal");
+  const imgEl = document.getElementById("imageLightboxImg");
+  const titleEl = document.getElementById("imageLightboxTitle");
+  const pathEl = document.getElementById("imageLightboxPath");
+  const copyBtn = document.getElementById("imageLightboxCopyPathBtn");
+  if (!modal || !imgEl) return;
+
+  const fileName = String(imgPath || '').split('/').pop() || '图片预览';
+  imgEl.src = dataUrl;
+  if (titleEl) titleEl.textContent = fileName;
+  if (pathEl) pathEl.textContent = imgPath || '';
+  if (copyBtn) {
+    copyBtn.onclick = () => Toast.copy(imgPath || '');
+  }
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons();
+}
+
+function closeImageLightbox() {
+  const modal = document.getElementById("imageLightboxModal");
+  const imgEl = document.getElementById("imageLightboxImg");
+  if (modal) {
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  }
+  if (imgEl) imgEl.src = "";
+}
+if (typeof window !== 'undefined') {
+  window.openImageLightbox = openImageLightbox;
+  window.closeImageLightbox = closeImageLightbox;
 }
 
 // Global Skills Platforms Catalog & Modal

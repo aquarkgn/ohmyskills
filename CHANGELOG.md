@@ -9,6 +9,13 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.3.7] - 2026-12-13
+
+- Increase information density in the Session Detail Q&A turns list (`web/shared/analytics.js`) by disabling inline expansion and rendering compact single-line question/answer previews with click-to-open side drawer inspection.
+- Redesign the right-side Q&A detail drawer (`web/app/app.html` `.skill-popover.drawer-wide`) with a wider responsive layout (`min(860px, calc(100vw - 48px))`), full user prompt + AI response sections, turn navigation (`上一轮`/`下一轮`), and horizontal-scroll-safe Markdown tables.
+- Fix global `Escape` key handling so `ESC` closes the topmost open modal, lightbox, or side drawer instead of navigating back to the session list.
+- Extract prompt-associated local images (`images` field in `SessionInvocation`/`SessionMessageItem`) and `task_boundary.TaskName` / `walkthrough.md` session titles in the Antigravity scanner (`src/crates/ohmyskills-core/src/scanner/antigravity.rs`), add Tauri command `read_local_image_data_url` (`src/desktop/tauri/src/lib.rs`), and support in-app lightbox zoom (`#imageLightboxModal`) plus missing/deleted image fallback UI.
+
 ## [0.3.6] - 2026-12-13
 
 - Reposition landing page (`web/landing/index.html` and `web/shared/i18n.js`) around multi-assistant skill sync, local chat history search, built-in skill hub downloads, and zero-upload local privacy with plain-language EN/ZH copy, a new pain-points section, a 2x2 core capabilities grid, and an expanded 5-item FAQ.

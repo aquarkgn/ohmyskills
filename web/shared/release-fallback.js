@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.3.6",
-  "tag": "v0.3.6",
+  "version": "0.3.7",
+  "tag": "v0.3.7",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-13",
   "releases": [
+    {
+      "version": "0.3.7",
+      "tag_name": "v0.3.7",
+      "name": "v0.3.7",
+      "published_at": "2026-12-13",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.3.7",
+      "source": "bundled_changelog",
+      "body": "- Increase information density in the Session Detail Q&A turns list (`web/shared/analytics.js`) by disabling inline expansion and rendering compact single-line question/answer previews with click-to-open side drawer inspection.\n- Redesign the right-side Q&A detail drawer (`web/app/app.html` `.skill-popover.drawer-wide`) with a wider responsive layout (`min(860px, calc(100vw - 48px))`), full user prompt + AI response sections, turn navigation (`上一轮`/`下一轮`), and horizontal-scroll-safe Markdown tables.\n- Fix global `Escape` key handling so `ESC` closes the topmost open modal, lightbox, or side drawer instead of navigating back to the session list.\n- Extract prompt-associated local images (`images` field in `SessionInvocation`/`SessionMessageItem`) and `task_boundary.TaskName` / `walkthrough.md` session titles in the Antigravity scanner (`src/crates/ohmyskills-core/src/scanner/antigravity.rs`), add Tauri command `read_local_image_data_url` (`src/desktop/tauri/src/lib.rs`), and support in-app lightbox zoom (`#imageLightboxModal`) plus missing/deleted image fallback UI."
+    },
     {
       "version": "0.3.6",
       "tag_name": "v0.3.6",

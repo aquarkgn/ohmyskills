@@ -22,19 +22,52 @@ fn extract_antigravity_session_title(session_dir: &Path) -> Option<String> {
             }
         }
     }
-    // 2. 尝试读取 task.md 或 implementation_plan.md 首行标题
-    for md_name in ["task.md", "implementation_plan.md"] {
+    // 2. 尝试读取 task.md / implementation_plan.md / walkthrough.md 首行标题
+    for md_name in ["task.md", "implementation_plan.md", "walkthrough.md"] {
         let md_path = session_dir.join(md_name);
         if let Ok(content) = std::fs::read_to_string(&md_path) {
             if let Some(first_heading) = content.lines().find(|l| l.trim().starts_with('#')) {
                 let cleaned = normalize_session_title(first_heading);
-                if !cleaned.is_empty() {
+                if !cleaned.is_empty() && cleaned != "Task" && cleaned != "任务清单" {
                     return Some(cleaned);
                 }
             }
         }
     }
     None
+}
+
+fn extract_antigravity_images(val: &Value, content: &str) -> Vec<String> {
+    let mut images = Vec::new();
+    if let Some(media) = val.get("media").and_then(|v| v.as_array()) {
+        for item in media {
+            if let Some(uri) = item.get("uri").and_then(|v| v.as_str()) {
+                let trimmed = uri.trim();
+                if !trimmed.is_empty() && !images.contains(&trimmed.to_string()) {
+                    images.push(trimmed.to_string());
+                }
+            }
+        }
+    }
+    if images.is_empty() && content.contains("The user has uploaded") {
+        for line in content.lines() {
+            let trimmed = line.trim();
+            if let Some(rest) = trimmed.strip_prefix("- ") {
+                let path = rest.trim();
+                let lower = path.to_lowercase();
+                if (lower.ends_with(".png")
+                    || lower.ends_with(".jpg")
+                    || lower.ends_with(".jpeg")
+                    || lower.ends_with(".webp")
+                    || lower.ends_with(".gif"))
+                    && !images.contains(&path.to_string())
+                {
+                    images.push(path.to_string());
+                }
+            }
+        }
+    }
+    images
 }
 
 struct Turn {
@@ -44,6 +77,7 @@ struct Turn {
     time_str: String,
     matched_skills: Vec<String>,
     assistant_response: String,
+    images: Vec<String>,
 }
 
 pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
@@ -75,7 +109,7 @@ pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation
             let reader = BufReader::new(file);
             let mut current_turn: Option<Turn> = None;
 
-            let mut commit_turn = |turn_opt: Option<Turn>, out: &mut Vec<SessionInvocation>| {
+            let commit_turn = |turn_opt: Option<Turn>, resolved_title: &mut Option<String>, out: &mut Vec<SessionInvocation>| {
                 if let Some(t) = turn_opt {
                     if t.user_input.trim().is_empty() {
                         return;
@@ -83,7 +117,7 @@ pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation
                     if resolved_title.is_none() {
                         let fallback = derive_session_title(None, &t.user_input);
                         if !fallback.is_empty() {
-                            resolved_title = Some(fallback);
+                            *resolved_title = Some(fallback);
                         }
                     }
                     let title = resolved_title.clone().unwrap_or_default();
@@ -99,6 +133,7 @@ pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation
                             matched_skill: String::new(),
                             prompt_snippet: t.prompt_snippet,
                             assistant_response: t.assistant_response.clone(),
+                            images: t.images.clone(),
                         });
                     } else {
                         for skill in &t.matched_skills {
@@ -113,6 +148,7 @@ pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation
                                 matched_skill: skill.clone(),
                                 prompt_snippet: t.prompt_snippet.clone(),
                                 assistant_response: t.assistant_response.clone(),
+                                images: t.images.clone(),
                             });
                         }
                     }
@@ -131,12 +167,13 @@ pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation
 
                     if step_type == "USER_INPUT" {
                         // 结算前一个回合
-                        commit_turn(current_turn.take(), &mut results);
+                        commit_turn(current_turn.take(), &mut resolved_title, &mut results);
 
                         let ts = parse_iso_timestamp(created_at).unwrap_or(0);
                         let time_str = format_unix_timestamp(ts);
                         let full = clean_prompt_full(content);
                         let snip = clean_prompt_text(content);
+                        let images = extract_antigravity_images(&val, content);
 
                         let mut matched = Vec::new();
                         // 检查显式 slash 命令
@@ -154,6 +191,7 @@ pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation
                             time_str,
                             matched_skills: matched,
                             assistant_response: String::new(),
+                            images,
                         });
                         continue;
                     }
@@ -194,6 +232,20 @@ pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation
                         // 2. 检查 tool_calls
                         if let Some(tool_calls) = val.get("tool_calls").and_then(|v| v.as_array()) {
                             for tc in tool_calls {
+                                if resolved_title.is_none()
+                                    && tc.get("name").and_then(|v| v.as_str()) == Some("task_boundary")
+                                {
+                                    if let Some(task_name) = tc
+                                        .get("args")
+                                        .and_then(|a| a.get("TaskName"))
+                                        .and_then(|v| v.as_str())
+                                    {
+                                        let cleaned = normalize_session_title(task_name.trim_matches('"'));
+                                        if !cleaned.is_empty() && cleaned != "Thinking" {
+                                            resolved_title = Some(cleaned);
+                                        }
+                                    }
+                                }
                                 let args_str = tc.get("args").map(|v| v.to_string()).unwrap_or_default();
                                 for skill in known_skills {
                                     let pattern1 = format!("/skills/{}/SKILL.md", skill);
@@ -212,7 +264,7 @@ pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation
             }
 
             // 结算文件最后一个回合
-            commit_turn(current_turn.take(), &mut results);
+            commit_turn(current_turn.take(), &mut resolved_title, &mut results);
         }
     }
 

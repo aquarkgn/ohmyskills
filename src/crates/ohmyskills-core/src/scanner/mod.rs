@@ -437,6 +437,11 @@ pub fn run_full_scan_with_details(
                     {
                         last_msg.assistant_response = it.assistant_response.clone();
                     }
+                    for img in &it.images {
+                        if !last_msg.images.contains(img) {
+                            last_msg.images.push(img.clone());
+                        }
+                    }
                     continue;
                 }
             }
@@ -447,6 +452,7 @@ pub fn run_full_scan_with_details(
                 user_prompt: it.user_input.clone(),
                 matched_skill: it.matched_skill.clone(),
                 assistant_response: it.assistant_response.clone(),
+                images: it.images.clone(),
             });
         }
 

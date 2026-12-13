@@ -497,6 +497,23 @@
       return config;
     },
 
+    async readLocalImageDataUrl(path) {
+      if (!path) return { ok: false, reason: 'missing', message: 'Empty path' };
+      if (!this.isNative()) {
+        return { ok: false, reason: 'non_native', message: 'Browser mode cannot read local disk paths' };
+      }
+      try {
+        const dataUrl = await this._invoke('read_local_image_data_url', { path: String(path) });
+        if (dataUrl) return { ok: true, dataUrl };
+        return { ok: false, reason: 'missing', message: 'Empty response' };
+      } catch (err) {
+        const msg = String(err || '');
+        const reason = /not accessible|No such file|not found/i.test(msg) ? 'missing' : 'error';
+        console.warn('[EngineBridge] Native read_local_image_data_url failed:', err);
+        return { ok: false, reason, message: msg };
+      }
+    },
+
     parseChangelogMarkdown(mdText, repo = 'aquarkgn/ohmyskills') {
       const lines = String(mdText || '').split(/\r?\n/);
       const releases = [];
