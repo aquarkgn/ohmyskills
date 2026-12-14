@@ -350,6 +350,48 @@
       return this._writeLocalUpdateState(patch);
     },
 
+    async getPlatformInfo() {
+      if (this._platformInfoCache) return this._platformInfoCache;
+      if (this.isNative()) {
+        try {
+          const info = await this._invoke('get_platform_info');
+          if (info && info.os && info.arch) {
+            this._platformInfoCache = info;
+            return info;
+          }
+        } catch (err) {
+          console.warn('[EngineBridge] Native get_platform_info failed:', err);
+        }
+      }
+      const ua = (typeof navigator !== 'undefined' ? navigator.userAgent : '').toLowerCase();
+      let os = 'linux';
+      if (ua.includes('mac')) os = 'macos';
+      else if (ua.includes('win')) os = 'windows';
+      const arch = /arm64|aarch64/.test(ua) ? 'aarch64' : 'x86_64';
+      return { os, arch };
+    },
+
+    async installReleaseUpdate(downloadUrl, assetName, sha256Url = null) {
+      if (!this.isNative()) {
+        throw new Error('仅桌面端支持应用内自动下载升级');
+      }
+      return await this._invoke('install_release_update', {
+        downloadUrl,
+        assetName,
+        sha256Url
+      });
+    },
+
+    async onUpdateInstallProgress(handler) {
+      const eventApi = window.__TAURI__ && window.__TAURI__.event;
+      if (!eventApi || typeof eventApi.listen !== 'function' || typeof handler !== 'function') {
+        return () => {};
+      }
+      return await eventApi.listen('update-install-progress', (ev) => {
+        handler(ev && ev.payload ? ev.payload : {});
+      });
+    },
+
     async getCustomScanDirs() {
       if (this.isNative()) {
         try {

@@ -177,8 +177,12 @@ const AnalyticsEngine = (() => {
   let _actionSeq = 0;
 
   function registerAction(type, payload) {
-    if (_actionStore.size > 4000) {
-      _actionStore.clear();
+    if (_actionStore.size >= 4000) {
+      let removeCount = 1000;
+      for (const k of _actionStore.keys()) {
+        _actionStore.delete(k);
+        if (--removeCount <= 0) break;
+      }
     }
     const id = `act_${++_actionSeq}`;
     _actionStore.set(id, { type, payload });
@@ -334,17 +338,38 @@ const AnalyticsEngine = (() => {
 
   function highlightKeywords(text, searchStr) {
     if (!text) return "";
-    const escaped = escapeHtml(text);
-    if (!searchStr || !searchStr.trim()) return escaped;
-    const words = searchStr.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (words.length === 0) return escaped;
-    let res = escaped;
-    words.forEach(w => {
-      const safe = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const reg = new RegExp(`(${safe})`, 'gi');
-      res = res.replace(reg, '<mark class="bg-amber-400/40 text-amber-200 px-0.5 rounded font-semibold">$1</mark>');
-    });
-    return res;
+    const raw = String(text);
+    if (!searchStr || !searchStr.trim()) return escapeHtml(raw);
+    const words = Array.from(new Set(searchStr.trim().split(/\s+/).filter(Boolean)));
+    if (words.length === 0) return escapeHtml(raw);
+    const pattern = words
+      .sort((a, b) => b.length - a.length)
+      .map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+      .join('|');
+    const reg = new RegExp(`(${pattern})`, 'gi');
+    let out = "";
+    let lastIndex = 0;
+    let m;
+    while ((m = reg.exec(raw)) !== null) {
+      if (m.index > lastIndex) {
+        out += escapeHtml(raw.slice(lastIndex, m.index));
+      }
+      out += `<mark class="bg-amber-400/40 text-amber-200 px-0.5 rounded font-semibold">${escapeHtml(m[0])}</mark>`;
+      lastIndex = m.index + m[0].length;
+      if (m[0].length === 0) reg.lastIndex++;
+    }
+    if (lastIndex < raw.length) {
+      out += escapeHtml(raw.slice(lastIndex));
+    }
+    return out;
+  }
+
+  function highlightSearchMatch(text, searchStr) {
+    if (!text) return "";
+    const raw = String(text);
+    const maxPreviewLen = 800;
+    const clipped = raw.length > maxPreviewLen ? `${raw.slice(0, maxPreviewLen)}...` : raw;
+    return highlightKeywords(clipped, searchStr);
   }
 
   /**
@@ -2262,8 +2287,6 @@ const AnalyticsEngine = (() => {
     } else {
       renderSessionsTree(countEl);
     }
-
-    if (typeof window !== 'undefined' && window.lucide) window.lucide.createIcons();
   }
 
   function renderSessionsCards(countEl) {
@@ -4234,19 +4257,80 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     sessionChecked: false
   };
 
-  function pickDownloadUrlForCurrentPlatform(release) {
-    if (!release) return 'https://github.com/aquarkgn/ohmyskills/releases/latest';
+  function buildFallbackAssetForPlatform(release, platformInfo, mode = 'auto_update') {
+    if (!release) return null;
+    const repo = updateRuntimeState.repo || 'aquarkgn/ohmyskills';
+    const ver = EngineBridge.normalizeVersion(release.version || '');
+    const tag = release.tag_name || (ver ? `v${ver}` : '');
+    if (!ver || !tag) return null;
+    const base = `https://github.com/${repo}/releases/download/${tag}`;
+    const os = (platformInfo && platformInfo.os) || 'macos';
+    const arch = (platformInfo && platformInfo.arch) || 'aarch64';
+
+    if (os === 'macos') {
+      const macArch = arch === 'aarch64' ? 'aarch64' : 'x64';
+      if (mode === 'auto_update') {
+        const name = `OhMySkills_${macArch}.app.tar.gz`;
+        return { name, download_url: `${base}/${name}` };
+      }
+      const name = `OhMySkills_${ver}_${macArch}.dmg`;
+      return { name, download_url: `${base}/${name}` };
+    }
+    if (os === 'windows') {
+      const winArch = arch === 'aarch64' ? 'arm64' : 'x64';
+      const name = `OhMySkills_${ver}_${winArch}-setup.exe`;
+      return { name, download_url: `${base}/${name}` };
+    }
+    const linuxArch = arch === 'aarch64' ? 'aarch64' : 'amd64';
+    const name = `OhMySkills_${ver}_${linuxArch}.AppImage`;
+    return { name, download_url: `${base}/${name}` };
+  }
+
+  function pickDownloadAssetForCurrentPlatform(release, platformInfo = null, mode = 'manual') {
+    if (!release) return null;
     const assets = Array.isArray(release.assets) ? release.assets : [];
     const ua = (typeof navigator !== 'undefined' ? navigator.userAgent : '').toLowerCase();
+    const os = (platformInfo && platformInfo.os) || (ua.includes('mac') ? 'macos' : ua.includes('win') ? 'windows' : 'linux');
+    const arch = (platformInfo && platformInfo.arch) || (/arm64|aarch64/.test(ua) ? 'aarch64' : 'x86_64');
+    const isArm = arch === 'aarch64' || arch === 'arm64';
+
     let preferred = null;
-    if (ua.includes('mac')) {
-      preferred = assets.find((a) => /\.dmg$/i.test(a.name)) || assets.find((a) => /darwin.*\.tar\.gz$/i.test(a.name));
-    } else if (ua.includes('win')) {
-      preferred = assets.find((a) => /\.(msi|exe)$/i.test(a.name));
+    if (os === 'macos') {
+      const nonUniversal = assets.filter((a) => a && a.name && !/universal/i.test(a.name));
+      const archRe = isArm ? /(aarch64|arm64)/i : /(x64|x86_64|amd64)/i;
+      if (mode === 'auto_update') {
+        preferred =
+          nonUniversal.find((a) => /\.app\.tar\.gz$/i.test(a.name) && archRe.test(a.name)) ||
+          nonUniversal.find((a) => /\.dmg$/i.test(a.name) && archRe.test(a.name));
+      } else {
+        preferred =
+          nonUniversal.find((a) => /\.dmg$/i.test(a.name) && archRe.test(a.name)) ||
+          nonUniversal.find((a) => /\.app\.tar\.gz$/i.test(a.name) && archRe.test(a.name));
+      }
+    } else if (os === 'windows') {
+      const archRe = isArm ? /(arm64|aarch64)/i : /(x64|x86_64)/i;
+      preferred =
+        assets.find((a) => /\-setup\.exe$/i.test(a.name) && archRe.test(a.name)) ||
+        assets.find((a) => /\.(msi|exe)$/i.test(a.name) && archRe.test(a.name)) ||
+        assets.find((a) => /\.(msi|exe)$/i.test(a.name));
     } else {
-      preferred = assets.find((a) => /\.(appimage|deb|tar\.gz)$/i.test(a.name));
+      const archRe = isArm ? /(aarch64|arm64)/i : /(amd64|x86_64|x64)/i;
+      preferred =
+        assets.find((a) => /\.AppImage$/i.test(a.name) && archRe.test(a.name)) ||
+        assets.find((a) => /\.(deb|rpm)$/i.test(a.name) && archRe.test(a.name)) ||
+        assets.find((a) => /\.(appimage|deb|tar\.gz)$/i.test(a.name));
     }
-    return (preferred && preferred.download_url) || release.html_url || 'https://github.com/aquarkgn/ohmyskills/releases/latest';
+
+    if (preferred && preferred.download_url) {
+      return preferred;
+    }
+    return buildFallbackAssetForPlatform(release, { os, arch }, mode);
+  }
+
+  function pickDownloadUrlForCurrentPlatform(release, platformInfo = null) {
+    const asset = pickDownloadAssetForCurrentPlatform(release, platformInfo, 'manual');
+    if (asset && asset.download_url) return asset.download_url;
+    return (release && release.html_url) || 'https://github.com/aquarkgn/ohmyskills/releases/latest';
   }
 
   function formatReleaseDate(isoStr) {
@@ -4452,7 +4536,57 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     openAboutUpdatesModal();
   }
 
-  function openUpdatePromptModal(release) {
+  let _isInstallingUpdate = false;
+  let _cachedPlatformInfo = null;
+
+  function formatPlatformArchLabel(info) {
+    if (!info) return '';
+    const osLabel = info.os === 'macos' ? 'macOS' : info.os === 'windows' ? 'Windows' : 'Linux';
+    const archLabel = info.arch === 'aarch64' ? 'Apple Silicon (aarch64)' : info.arch;
+    return info.os === 'macos' && info.arch === 'aarch64'
+      ? `${osLabel} · ${archLabel}`
+      : `${osLabel} · ${info.arch}`;
+  }
+
+  function setUpdateModalProgress(visible, stage, message) {
+    const box = document.getElementById('updatePromptProgressBox');
+    const textEl = document.getElementById('updatePromptProgressText');
+    const barEl = document.getElementById('updatePromptProgressBar');
+    if (!box) return;
+    if (!visible) {
+      box.classList.add('hidden');
+      return;
+    }
+    box.classList.remove('hidden');
+    if (textEl && message) textEl.textContent = message;
+    const widthMap = {
+      downloading: '38%',
+      verifying: '68%',
+      installing: '88%',
+      restarting: '100%',
+      error: '100%'
+    };
+    if (barEl) {
+      barEl.style.width = widthMap[stage] || '25%';
+      barEl.style.background = stage === 'error'
+        ? 'linear-gradient(90deg, #ef4444, #f97316)'
+        : 'linear-gradient(90deg, #2563eb, #10b981)';
+    }
+  }
+
+  function setUpdateModalBusy(busy) {
+    _isInstallingUpdate = !!busy;
+    const dlBtn = document.getElementById('updatePromptDownloadBtn');
+    const dlText = document.getElementById('updatePromptDownloadBtnText');
+    const skipBtn = document.getElementById('updatePromptSkipBtn');
+    const cancelBtn = document.getElementById('updatePromptCancelBtn');
+    if (dlBtn) dlBtn.disabled = !!busy;
+    if (skipBtn) skipBtn.disabled = !!busy;
+    if (cancelBtn) cancelBtn.disabled = !!busy;
+    if (dlText) dlText.textContent = busy ? '正在升级...' : '立即更新';
+  }
+
+  async function openUpdatePromptModal(release) {
     const target = release || updateRuntimeState.latestRelease;
     if (!target) return;
     const modal = document.getElementById('updatePromptModal');
@@ -4462,7 +4596,8 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     const tgtEl = document.getElementById('updatePromptTargetVer');
     const dateEl = document.getElementById('updatePromptDate');
     const notesEl = document.getElementById('updatePromptNotes');
-    const dlBtn = document.getElementById('updatePromptDownloadBtn');
+    const manualLink = document.getElementById('updatePromptManualLink');
+    const archBadge = document.getElementById('updatePromptArchBadge');
 
     if (curEl) curEl.textContent = `v${updateRuntimeState.currentVersion}`;
     if (tgtEl) tgtEl.textContent = `v${target.version}`;
@@ -4470,8 +4605,16 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     if (notesEl) {
       notesEl.innerHTML = renderReleaseMarkdown(target.body || '本次更新包含性能优化与体验改进。');
     }
-    if (dlBtn) {
-      dlBtn.href = pickDownloadUrlForCurrentPlatform(target);
+
+    setUpdateModalBusy(false);
+    setUpdateModalProgress(false);
+
+    _cachedPlatformInfo = await EngineBridge.getPlatformInfo();
+    if (archBadge) {
+      archBadge.textContent = formatPlatformArchLabel(_cachedPlatformInfo);
+    }
+    if (manualLink) {
+      manualLink.href = pickDownloadUrlForCurrentPlatform(target, _cachedPlatformInfo);
     }
 
     modal.classList.remove('hidden');
@@ -4480,10 +4623,70 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   }
 
   function closeUpdatePromptModal() {
+    if (_isInstallingUpdate) return;
     const modal = document.getElementById('updatePromptModal');
     if (!modal) return;
     modal.classList.add('hidden');
     modal.classList.remove('flex');
+  }
+
+  async function startInAppUpdate() {
+    if (_isInstallingUpdate) return;
+    const target = updateRuntimeState.latestRelease;
+    if (!target) return;
+
+    const platformInfo = _cachedPlatformInfo || (await EngineBridge.getPlatformInfo());
+    _cachedPlatformInfo = platformInfo;
+
+    if (!EngineBridge.isNative()) {
+      const manualUrl = pickDownloadUrlForCurrentPlatform(target, platformInfo);
+      window.open(manualUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    const asset = pickDownloadAssetForCurrentPlatform(target, platformInfo, 'auto_update');
+    if (!asset || !asset.download_url || !asset.name) {
+      const manualUrl = pickDownloadUrlForCurrentPlatform(target, platformInfo);
+      Toast.show('未匹配到自动更新包，已改为打开对应架构下载链接', 'warn', 3500);
+      await EngineBridge.openExternalUrl(manualUrl);
+      return;
+    }
+
+    const assets = Array.isArray(target.assets) ? target.assets : [];
+    const shaAsset = assets.find((a) => a && a.name === 'SHA256SUMS.txt');
+    const sha256Url = (shaAsset && shaAsset.download_url) || (
+      target.tag_name
+        ? `https://github.com/${updateRuntimeState.repo || 'aquarkgn/ohmyskills'}/releases/download/${target.tag_name}/SHA256SUMS.txt`
+        : null
+    );
+
+    setUpdateModalBusy(true);
+    setUpdateModalProgress(true, 'downloading', `正在下载 ${asset.name}...`);
+
+    let unlisten = () => {};
+    try {
+      unlisten = await EngineBridge.onUpdateInstallProgress((ev) => {
+        if (ev && ev.stage) {
+          setUpdateModalProgress(true, ev.stage, ev.message || '正在处理更新...');
+        }
+      });
+      const res = await EngineBridge.installReleaseUpdate(asset.download_url, asset.name, sha256Url);
+      if (res && res.action === 'restarting') {
+        setUpdateModalProgress(true, 'restarting', res.message || '更新完成，即将自动重启...');
+        Toast.show(res.message || '更新完成，正在重启...', 'success', 4000);
+      } else {
+        setUpdateModalProgress(true, 'restarting', (res && res.message) || '安装包已准备就绪');
+        setUpdateModalBusy(false);
+        Toast.show((res && res.message) || '更新已准备就绪', 'success', 4000);
+      }
+    } catch (err) {
+      const msg = (err && err.message) ? err.message : String(err || '自动更新失败');
+      setUpdateModalProgress(true, 'error', `自动更新失败：${msg}`);
+      setUpdateModalBusy(false);
+      Toast.show(`自动更新失败：${msg}`, 'error', 4500);
+    } finally {
+      try { unlisten(); } catch (_) {}
+    }
   }
 
   async function skipDetectedVersion() {
@@ -4818,6 +5021,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   window.initUpdateChecker = initUpdateChecker;
   window.openUpdatePromptModal = openUpdatePromptModal;
   window.closeUpdatePromptModal = closeUpdatePromptModal;
+  window.startInAppUpdate = startInAppUpdate;
   window.skipDetectedVersion = skipDetectedVersion;
   window.openAboutUpdatesModal = openAboutUpdatesModal;
   window.closeAboutUpdatesModal = closeAboutUpdatesModal;

@@ -9,6 +9,12 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.3.9] - 2026-12-14
+
+- Fix session history search click freeze (`web/shared/analytics.js`): implement safe `highlightSearchMatch` for `renderSessionTurnsHtml`, prevent `_actionStore` from clearing active UI bindings, and remove redundant global icon re-scans.
+- Implement in-app auto-download, SHA256 verification, and self-restart update flow (`src/desktop/tauri/src/lib.rs`, `web/shared/bridge.js`, `web/shared/analytics.js`, `web/app/app.html`) via `install_release_update` and `update-install-progress` events.
+- Fix macOS update architecture selection and damaged bundle issue (`get_platform_info`, `pickDownloadAssetForCurrentPlatform`, `.github/workflows/release.yml`): match `aarch64`/`x64` packages accurately instead of `universal`, and enforce ad-hoc `codesign` during macOS release packaging.
+
 ## [0.3.8] - 2026-12-13
 
 - Add full English/Chinese language switching to the Tauri desktop app (`web/app/app.html`, `web/shared/i18n.js`, `web/shared/analytics.js`, `web/shared/bridge.js`) with a sidebar bottom toggle (`#langToggleBtn`) and automatic system-locale detection on first launch.

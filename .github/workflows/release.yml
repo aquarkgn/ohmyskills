@@ -246,10 +246,14 @@ jobs:
           mkdir -p artifacts
           if [ "${{ matrix.platform }}" = "darwin" ]; then
             ARCH_TAG="${{ matrix.arch == 'x86_64' && 'x64' || matrix.arch }}"
-            find "$BUNDLE_DIR/dmg" -maxdepth 1 -name '*.dmg' -exec cp {} "artifacts/OhMySkills_${VER}_${ARCH_TAG}.dmg" \; 2>/dev/null || true
             if [ -d "$BUNDLE_DIR/macos/OhMySkills.app" ]; then
+              if ! codesign --verify --deep --strict "$BUNDLE_DIR/macos/OhMySkills.app" 2>/dev/null; then
+                xattr -cr "$BUNDLE_DIR/macos/OhMySkills.app" || true
+                codesign --force --deep --sign - "$BUNDLE_DIR/macos/OhMySkills.app"
+              fi
               tar -C "$BUNDLE_DIR/macos" -czf "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz" OhMySkills.app
             fi
+            find "$BUNDLE_DIR/dmg" -maxdepth 1 -name '*.dmg' -exec cp {} "artifacts/OhMySkills_${VER}_${ARCH_TAG}.dmg" \; 2>/dev/null || true
             find "$BUNDLE_DIR/macos" -maxdepth 1 -name '*.app.tar.gz.sig' -exec cp {} "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz.sig" \; 2>/dev/null || true
           else
             find "$BUNDLE_DIR" -type f \( -name '*.AppImage' -o -name '*.AppImage.sig' -o -name '*.deb' -o -name '*.deb.sig' -o -name '*.rpm' -o -name '*.rpm.sig' \) -exec cp {} artifacts/ \;

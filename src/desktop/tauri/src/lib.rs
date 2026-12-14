@@ -24,6 +24,7 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use tauri::Emitter;
 
 #[derive(Debug, Serialize)]
 pub struct DetectedEditor {
@@ -66,6 +67,25 @@ pub struct UpdateStatePayload {
     pub skipped_version: Option<String>,
     pub last_checked_at: Option<u64>,
     pub auto_check_enabled: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PlatformInfoPayload {
+    pub os: String,
+    pub arch: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct UpdateProgressEvent {
+    pub stage: String,
+    pub message: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct UpdateInstallResult {
+    pub action: String,
+    pub message: String,
+    pub file_path: Option<String>,
 }
 
 fn build_update_state_payload(state: UpdateState) -> UpdateStatePayload {
@@ -263,6 +283,372 @@ async fn audit_directory(dir: String) -> Result<AuditResultPayload, String> {
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn get_platform_info() -> PlatformInfoPayload {
+    PlatformInfoPayload {
+        os: std::env::consts::OS.to_string(),
+        arch: std::env::consts::ARCH.to_string(),
+    }
+}
+
+fn is_allowed_release_download_url(url: &str) -> bool {
+    let u = url.trim();
+    u.starts_with("https://github.com/aquarkgn/ohmyskills/")
+        || u.starts_with("https://objects.githubusercontent.com/")
+        || u.starts_with("https://release-assets.githubusercontent.com/")
+}
+
+fn is_safe_asset_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 160
+        && !name.contains("..")
+        && !name.contains('/')
+        && !name.contains('\\')
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+}
+
+fn emit_update_progress(app: &tauri::AppHandle, stage: &str, message: &str) {
+    let _ = app.emit(
+        "update-install-progress",
+        UpdateProgressEvent {
+            stage: stage.to_string(),
+            message: message.to_string(),
+        },
+    );
+}
+
+fn download_file_via_curl(url: &str, dest: &Path) -> Result<(), String> {
+    let status = std::process::Command::new("curl")
+        .args([
+            "-fSL",
+            "--connect-timeout",
+            "15",
+            "--max-time",
+            "300",
+            "--retry",
+            "2",
+            "-o",
+        ])
+        .arg(dest)
+        .arg(url)
+        .status()
+        .map_err(|e| format!("无法启动下载器 curl: {e}"))?;
+    if !status.success() {
+        return Err(format!("下载失败（curl 退出码 {:?}）", status.code()));
+    }
+    let meta = fs::metadata(dest).map_err(|e| format!("无法读取已下载文件: {e}"))?;
+    if meta.len() == 0 {
+        return Err("下载的文件为空".to_string());
+    }
+    Ok(())
+}
+
+fn compute_file_sha256(path: &Path) -> Result<String, String> {
+    #[cfg(target_os = "macos")]
+    {
+        let out = std::process::Command::new("shasum")
+            .args(["-a", "256"])
+            .arg(path)
+            .output()
+            .map_err(|e| format!("无法执行 shasum: {e}"))?;
+        if !out.status.success() {
+            return Err("计算 SHA256 校验和失败".to_string());
+        }
+        let text = String::from_utf8_lossy(&out.stdout);
+        return text
+            .split_whitespace()
+            .next()
+            .map(|s| s.to_ascii_lowercase())
+            .ok_or_else(|| "无法解析 shasum 输出".to_string());
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let out = std::process::Command::new("sha256sum")
+            .arg(path)
+            .output()
+            .map_err(|e| format!("无法执行 sha256sum: {e}"))?;
+        if !out.status.success() {
+            return Err("计算 SHA256 校验和失败".to_string());
+        }
+        let text = String::from_utf8_lossy(&out.stdout);
+        return text
+            .split_whitespace()
+            .next()
+            .map(|s| s.to_ascii_lowercase())
+            .ok_or_else(|| "无法解析 sha256sum 输出".to_string());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let script = format!(
+            "(Get-FileHash -Algorithm SHA256 -LiteralPath '{}').Hash.ToLower()",
+            path.to_string_lossy().replace('\'', "''")
+        );
+        let out = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-Command", &script])
+            .output()
+            .map_err(|e| format!("无法执行 PowerShell 校验: {e}"))?;
+        if !out.status.success() {
+            return Err("计算 SHA256 校验和失败".to_string());
+        }
+        let hash = String::from_utf8_lossy(&out.stdout).trim().to_ascii_lowercase();
+        if hash.len() == 64 {
+            return Ok(hash);
+        }
+        return Err("无法解析 SHA256 校验输出".to_string());
+    }
+}
+
+fn verify_downloaded_sha256(
+    file_path: &Path,
+    asset_name: &str,
+    sha256_url: &str,
+    tmp_dir: &Path,
+) -> Result<(), String> {
+    let sums_path = tmp_dir.join("SHA256SUMS.txt");
+    download_file_via_curl(sha256_url, &sums_path)?;
+    let sums_text =
+        fs::read_to_string(&sums_path).map_err(|e| format!("读取校验清单失败: {e}"))?;
+    let expected = sums_text.lines().find_map(|line| {
+        let mut parts = line.split_whitespace();
+        let hash = parts.next()?;
+        let name = parts.next()?.trim_start_matches('*');
+        if name == asset_name {
+            Some(hash.to_ascii_lowercase())
+        } else {
+            None
+        }
+    });
+    let Some(expected_hash) = expected else {
+        return Ok(());
+    };
+    let actual_hash = compute_file_sha256(file_path)?;
+    if actual_hash != expected_hash {
+        let _ = fs::remove_file(file_path);
+        return Err(format!(
+            "安装包 SHA256 校验失败（期望 {}，实际 {}），已自动删除损坏文件",
+            &expected_hash[..12.min(expected_hash.len())],
+            &actual_hash[..12.min(actual_hash.len())]
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn find_current_app_bundle() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    for ancestor in exe.ancestors() {
+        if ancestor.extension().and_then(|e| e.to_str()) == Some("app") {
+            return Some(ancestor.to_path_buf());
+        }
+    }
+    None
+}
+
+#[tauri::command]
+async fn install_release_update(
+    app: tauri::AppHandle,
+    download_url: String,
+    asset_name: String,
+    sha256_url: Option<String>,
+) -> Result<UpdateInstallResult, String> {
+    let url = download_url.trim().to_string();
+    let name = asset_name.trim().to_string();
+    if !is_allowed_release_download_url(&url) {
+        return Err("不允许的更新下载地址".to_string());
+    }
+    if !is_safe_asset_name(&name) {
+        return Err("非法的安装包文件名".to_string());
+    }
+    if let Some(ref s_url) = sha256_url {
+        if !s_url.trim().is_empty() && !is_allowed_release_download_url(s_url) {
+            return Err("不允许的校验清单地址".to_string());
+        }
+    }
+
+    let app_handle = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || -> Result<UpdateInstallResult, String> {
+        let updates_dir = get_ohmyskills_dir().join("updates");
+        if updates_dir.exists() {
+            let _ = fs::remove_dir_all(&updates_dir);
+        }
+        fs::create_dir_all(&updates_dir)
+            .map_err(|e| format!("无法创建更新缓存目录: {e}"))?;
+
+        let downloaded_file = updates_dir.join(&name);
+        emit_update_progress(&app_handle, "downloading", &format!("正在下载 {name}..."));
+        download_file_via_curl(&url, &downloaded_file)?;
+
+        if let Some(ref s_url) = sha256_url {
+            let trimmed = s_url.trim();
+            if !trimmed.is_empty() {
+                emit_update_progress(&app_handle, "verifying", "正在校验安装包完整性 (SHA256)...");
+                verify_downloaded_sha256(&downloaded_file, &name, trimmed, &updates_dir)?;
+            }
+        }
+
+        #[cfg(target_os = "macos")]
+        {
+            if name.ends_with(".app.tar.gz") {
+                emit_update_progress(&app_handle, "installing", "正在解压并签名新版本应用...");
+                let extract_dir = updates_dir.join("extracted");
+                fs::create_dir_all(&extract_dir)
+                    .map_err(|e| format!("无法创建解压目录: {e}"))?;
+                let tar_status = std::process::Command::new("tar")
+                    .args(["-xzf"])
+                    .arg(&downloaded_file)
+                    .arg("-C")
+                    .arg(&extract_dir)
+                    .status()
+                    .map_err(|e| format!("无法调用 tar 解压: {e}"))?;
+                if !tar_status.success() {
+                    return Err("解压更新归档包失败".to_string());
+                }
+
+                let new_app = extract_dir.join("OhMySkills.app");
+                if !new_app.exists() {
+                    return Err("更新归档包中未找到 OhMySkills.app".to_string());
+                }
+
+                let _ = std::process::Command::new("xattr")
+                    .args(["-cr"])
+                    .arg(&new_app)
+                    .status();
+                let sign_status = std::process::Command::new("codesign")
+                    .args(["--force", "--deep", "--sign", "-"])
+                    .arg(&new_app)
+                    .status();
+                if let Ok(st) = sign_status {
+                    if !st.success() {
+                        return Err("新版本本地签名验证失败，已中止替换".to_string());
+                    }
+                }
+
+                let target_app = find_current_app_bundle()
+                    .unwrap_or_else(|| PathBuf::from("/Applications/OhMySkills.app"));
+                let pid = std::process::id();
+                let script_path = updates_dir.join("apply_update.sh");
+                let backup_app = updates_dir.join("OhMySkills.app.bak");
+                let script_content = format!(
+                    "#!/bin/bash\nset -e\nPID={pid}\nNEW_APP={new_app}\nTARGET_APP={target_app}\nBACKUP_APP={backup_app}\nfor _ in $(seq 1 50); do\n  if ! kill -0 \"$PID\" 2>/dev/null; then break; fi\n  sleep 0.2\ndone\nif [ -d \"$TARGET_APP\" ]; then\n  rm -rf \"$BACKUP_APP\"\n  mv \"$TARGET_APP\" \"$BACKUP_APP\"\nfi\nif mv \"$NEW_APP\" \"$TARGET_APP\"; then\n  xattr -cr \"$TARGET_APP\" 2>/dev/null || true\n  rm -rf \"$BACKUP_APP\"\n  open -n \"$TARGET_APP\"\nelse\n  if [ -d \"$BACKUP_APP\" ] && [ ! -d \"$TARGET_APP\" ]; then\n    mv \"$BACKUP_APP\" \"$TARGET_APP\"\n  fi\n  exit 1\nfi\n",
+                    pid = pid,
+                    new_app = shell_single_quote(&new_app.to_string_lossy()),
+                    target_app = shell_single_quote(&target_app.to_string_lossy()),
+                    backup_app = shell_single_quote(&backup_app.to_string_lossy()),
+                );
+                fs::write(&script_path, script_content)
+                    .map_err(|e| format!("无法写入升级脚本: {e}"))?;
+                let _ = std::process::Command::new("chmod")
+                    .args(["+x"])
+                    .arg(&script_path)
+                    .status();
+
+                emit_update_progress(&app_handle, "restarting", "更新准备就绪，即将自动重启...");
+                std::process::Command::new("nohup")
+                    .arg("bash")
+                    .arg(&script_path)
+                    .stdin(std::process::Stdio::null())
+                    .stdout(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null())
+                    .spawn()
+                    .map_err(|e| format!("无法启动后台升级脚本: {e}"))?;
+
+                return Ok(UpdateInstallResult {
+                    action: "restarting".to_string(),
+                    message: "更新已下载并校验通过，正在自动替换并重启应用...".to_string(),
+                    file_path: Some(target_app.to_string_lossy().to_string()),
+                });
+            }
+
+            let _ = std::process::Command::new("xattr")
+                .args(["-d", "com.apple.quarantine"])
+                .arg(&downloaded_file)
+                .status();
+            std::process::Command::new("open")
+                .arg(&downloaded_file)
+                .spawn()
+                .map_err(|e| format!("无法打开安装包: {e}"))?;
+            return Ok(UpdateInstallResult {
+                action: "opened_installer".to_string(),
+                message: "已下载并校验安装包，已为您打开安装程序。".to_string(),
+                file_path: Some(downloaded_file.to_string_lossy().to_string()),
+            });
+        }
+
+        #[cfg(target_os = "windows")]
+        {
+            emit_update_progress(&app_handle, "installing", "正在启动安装向导...");
+            std::process::Command::new("cmd")
+                .args(["/C", "start", ""])
+                .arg(&downloaded_file)
+                .spawn()
+                .map_err(|e| format!("无法启动安装程序: {e}"))?;
+            return Ok(UpdateInstallResult {
+                action: "restarting".to_string(),
+                message: "已下载并校验安装包，正在启动安装向导...".to_string(),
+                file_path: Some(downloaded_file.to_string_lossy().to_string()),
+            });
+        }
+
+        #[cfg(target_os = "linux")]
+        {
+            if name.ends_with(".AppImage") {
+                let _ = std::process::Command::new("chmod")
+                    .args(["+x"])
+                    .arg(&downloaded_file)
+                    .status();
+                if let Ok(appimage_path) = std::env::var("APPIMAGE") {
+                    let target = PathBuf::from(&appimage_path);
+                    let pid = std::process::id();
+                    let script_path = updates_dir.join("apply_update.sh");
+                    let script_content = format!(
+                        "#!/bin/bash\nset -e\nPID={pid}\nNEW_IMG={new_img}\nTARGET_IMG={target_img}\nfor _ in $(seq 1 50); do\n  if ! kill -0 \"$PID\" 2>/dev/null; then break; fi\n  sleep 0.2\ndone\nmv -f \"$NEW_IMG\" \"$TARGET_IMG\"\nchmod +x \"$TARGET_IMG\"\nnohup \"$TARGET_IMG\" >/dev/null 2>&1 &\n",
+                        pid = pid,
+                        new_img = shell_single_quote(&downloaded_file.to_string_lossy()),
+                        target_img = shell_single_quote(&target.to_string_lossy()),
+                    );
+                    fs::write(&script_path, script_content)
+                        .map_err(|e| format!("无法写入升级脚本: {e}"))?;
+                    std::process::Command::new("nohup")
+                        .arg("bash")
+                        .arg(&script_path)
+                        .stdin(std::process::Stdio::null())
+                        .stdout(std::process::Stdio::null())
+                        .stderr(std::process::Stdio::null())
+                        .spawn()
+                        .map_err(|e| format!("无法启动升级脚本: {e}"))?;
+                    return Ok(UpdateInstallResult {
+                        action: "restarting".to_string(),
+                        message: "更新已下载并校验通过，正在自动替换并重启...".to_string(),
+                        file_path: Some(target.to_string_lossy().to_string()),
+                    });
+                }
+            }
+            return Ok(UpdateInstallResult {
+                action: "downloaded".to_string(),
+                message: format!("安装包已下载至 {}", downloaded_file.to_string_lossy()),
+                file_path: Some(downloaded_file.to_string_lossy().to_string()),
+            });
+        }
+    })
+    .await
+    .map_err(|e| format!("更新任务异常: {e}"))??;
+
+    if result.action == "restarting" {
+        let exit_app = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(350));
+            exit_app.exit(0);
+        });
+    }
+    Ok(result)
+}
+
+fn shell_single_quote(s: &str) -> String {
+    format!("'{}'", s.replace('\'', "'\"'\"'"))
 }
 
 #[tauri::command]
@@ -473,6 +859,8 @@ pub fn run() {
             route_skills,
             audit_directory,
             get_update_state,
+            get_platform_info,
+            install_release_update,
             set_skipped_version,
             save_update_check_state,
             get_custom_scan_dirs,

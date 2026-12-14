@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.3.8",
-  "tag": "v0.3.8",
+  "version": "0.3.9",
+  "tag": "v0.3.9",
   "repo": "aquarkgn/ohmyskills",
-  "generated_at": "2026-12-13",
+  "generated_at": "2026-12-14",
   "releases": [
+    {
+      "version": "0.3.9",
+      "tag_name": "v0.3.9",
+      "name": "v0.3.9",
+      "published_at": "2026-12-14",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.3.9",
+      "source": "bundled_changelog",
+      "body": "- Fix session history search click freeze (`web/shared/analytics.js`): implement safe `highlightSearchMatch` for `renderSessionTurnsHtml`, prevent `_actionStore` from clearing active UI bindings, and remove redundant global icon re-scans.\n- Implement in-app auto-download, SHA256 verification, and self-restart update flow (`src/desktop/tauri/src/lib.rs`, `web/shared/bridge.js`, `web/shared/analytics.js`, `web/app/app.html`) via `install_release_update` and `update-install-progress` events.\n- Fix macOS update architecture selection and damaged bundle issue (`get_platform_info`, `pickDownloadAssetForCurrentPlatform`, `.github/workflows/release.yml`): match `aarch64`/`x64` packages accurately instead of `universal`, and enforce ad-hoc `codesign` during macOS release packaging."
+    },
     {
       "version": "0.3.8",
       "tag_name": "v0.3.8",
