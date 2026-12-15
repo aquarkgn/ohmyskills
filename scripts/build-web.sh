@@ -77,6 +77,9 @@ build_site() {
 }
 
 build_app() {
+  if command -v tailwindcss >/dev/null 2>&1 && [ -f "web/app/tailwind.config.js" ]; then
+    tailwindcss -c web/app/tailwind.config.js -i web/app/tailwind.input.css -o web/assets/app.tailwind.css --minify
+  fi
   rm -rf dist-app
   mkdir -p dist-app/assets
   cp web/app/app.html dist-app/app.html
@@ -87,6 +90,7 @@ build_app() {
   cp web/shared/release-fallback.js dist-app/release-fallback.js
   cp web/shared/analytics.js dist-app/analytics.js
   cp -R web/assets/. dist-app/assets/
+  rm -f dist-app/assets/tailwind.cdn.js
   cp web/assets/favicon.svg dist-app/favicon.svg
   cp web/assets/favicon.ico dist-app/favicon.ico
   cp web/assets/apple-touch-icon.png dist-app/apple-touch-icon.png

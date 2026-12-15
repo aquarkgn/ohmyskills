@@ -9,6 +9,12 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.3.10] - 2026-12-15
+
+- Replace runtime `tailwind.cdn.js` in the desktop app (`web/app/app.html`, `web/app/tailwind.config.js`, `web/assets/app.tailwind.css`, `scripts/build-web.sh`) with a precompiled static stylesheet (`48KB`), eliminating `MutationObserver` full-DOM re-scans and runtime PostCSS compilation freezes.
+- Convert blocking Tauri I/O commands (`get_workbench_data`, `get_scan_history`, `route_skills`, `read_local_image_data_url` in `src/desktop/tauri/src/lib.rs`) to `async` with `spawn_blocking` so reading large `analytics.json` snapshots never blocks the macOS AppKit main thread.
+- Scope all remaining global `lucide.createIcons()` calls to `refreshIcons(targetEl)` (`web/shared/analytics.js`, `web/app/app.html`), lazily cache per-session `_searchBlob` strings for instant session search, and defer off-tab skill filter DOM rebuilds during background scans.
+
 ## [0.3.9] - 2026-12-14
 
 - Fix session history search click freeze (`web/shared/analytics.js`): implement safe `highlightSearchMatch` for `renderSessionTurnsHtml`, prevent `_actionStore` from clearing active UI bindings, and remove redundant global icon re-scans.

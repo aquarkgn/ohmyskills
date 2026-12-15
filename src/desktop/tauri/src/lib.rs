@@ -198,8 +198,10 @@ fn get_sponsor_info() -> SponsorInfo {
 }
 
 #[tauri::command]
-fn get_workbench_data() -> WorkbenchPayload {
-    load_workbench_snapshot()
+async fn get_workbench_data() -> Result<WorkbenchPayload, String> {
+    tauri::async_runtime::spawn_blocking(load_workbench_snapshot)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -214,8 +216,10 @@ async fn run_full_scan(trigger: Option<String>) -> Result<WorkbenchPayload, Stri
 }
 
 #[tauri::command]
-fn get_scan_history() -> Vec<ScanRecord> {
-    core_load_scan_history()
+async fn get_scan_history() -> Result<Vec<ScanRecord>, String> {
+    tauri::async_runtime::spawn_blocking(core_load_scan_history)
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -245,11 +249,15 @@ async fn sync_skills(dry_run: bool, only: Option<Vec<String>>) -> Result<SyncRep
 }
 
 #[tauri::command]
-fn route_skills(query: String, limit: Option<usize>) -> Vec<RouteCandidate> {
-    let reg = load_registry().unwrap_or_default();
-    let history = load_history();
-    let cap = limit.unwrap_or(8).clamp(1, 50);
-    rank_skills(&query, &reg, &history, cap)
+async fn route_skills(query: String, limit: Option<usize>) -> Result<Vec<RouteCandidate>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let reg = load_registry().unwrap_or_default();
+        let history = load_history();
+        let cap = limit.unwrap_or(8).clamp(1, 50);
+        rank_skills(&query, &reg, &history, cap)
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -802,7 +810,13 @@ fn encode_base64(bytes: &[u8]) -> String {
 }
 
 #[tauri::command]
-fn read_local_image_data_url(path: String) -> Result<String, String> {
+async fn read_local_image_data_url(path: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || read_local_image_data_url_sync(path))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn read_local_image_data_url_sync(path: String) -> Result<String, String> {
     let trimmed = path.trim();
     if trimmed.is_empty() {
         return Err("Empty image path".to_string());

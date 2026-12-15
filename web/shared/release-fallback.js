@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.3.9",
-  "tag": "v0.3.9",
+  "version": "0.3.10",
+  "tag": "v0.3.10",
   "repo": "aquarkgn/ohmyskills",
-  "generated_at": "2026-12-14",
+  "generated_at": "2026-12-15",
   "releases": [
+    {
+      "version": "0.3.10",
+      "tag_name": "v0.3.10",
+      "name": "v0.3.10",
+      "published_at": "2026-12-15",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.3.10",
+      "source": "bundled_changelog",
+      "body": "- Replace runtime `tailwind.cdn.js` in the desktop app (`web/app/app.html`, `web/app/tailwind.config.js`, `web/assets/app.tailwind.css`, `scripts/build-web.sh`) with a precompiled static stylesheet (`48KB`), eliminating `MutationObserver` full-DOM re-scans and runtime PostCSS compilation freezes.\n- Convert blocking Tauri I/O commands (`get_workbench_data`, `get_scan_history`, `route_skills`, `read_local_image_data_url` in `src/desktop/tauri/src/lib.rs`) to `async` with `spawn_blocking` so reading large `analytics.json` snapshots never blocks the macOS AppKit main thread.\n- Scope all remaining global `lucide.createIcons()` calls to `refreshIcons(targetEl)` (`web/shared/analytics.js`, `web/app/app.html`), lazily cache per-session `_searchBlob` strings for instant session search, and defer off-tab skill filter DOM rebuilds during background scans."
+    },
     {
       "version": "0.3.9",
       "tag_name": "v0.3.9",
