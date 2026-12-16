@@ -16,7 +16,7 @@
 curl -fsSL https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh | bash
 ```
 
-> **License at a glance**: source-available under BSL 1.1 — free for personal and internal team use, converts to Apache-2.0 on 2030-01-01. GitHub shows "Unknown license" because BSL is not an OSI-recognized license; see [LICENSE](LICENSE).
+> **License at a glance**: source-available under BSL 1.1 (not OSI open source). Free for personal use and inside your company; the one restriction is a hosted competing service. Each version converts to Apache-2.0 four years after release, no later than 2030-01-01. GitHub shows "Unknown license" because BSL is not OSI-recognized; see [LICENSE](LICENSE).
 
 ---
 
