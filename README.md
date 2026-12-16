@@ -30,6 +30,17 @@ As AI coding workflows evolve from simple prompts to dozens of `.cursor/rules/*.
 
 **OhMySkills** turns chaotic rules into an organized, high-performance modular ecosystem, with four coexisting surfaces that share one Rust core.
 
+| Pain Point | What OhMySkills Does | Instant Command / Surface |
+| :--- | :--- | :--- |
+| **3,000 ~ 6,000 tokens wasted per turn** | Audits `.cursor/rules/*.mdc`, `CLAUDE.md`, and `AGENTS.md` (A~F grade) and compiles a lean Meta-Router | `ohmyskills audit .` / `ohmyskills compile` |
+| **Skills out of sync across editors** | Maintains one canonical skill library and syncs absolute symlinks across Cursor, Claude Code, Codex & Antigravity | `ohmyskills sync --dry-run` / `ohmyskills sync` |
+| **Forgotten prompts & scattered chats** | Indexes local session history across editors and routes skills on demand with history-weighted scoring | `ohmyskills route "<intent>"` / `ohmyskills open` |
+
+> **100% Local & Privacy-First**: Zero cloud backend, zero telemetry, forever free for personal and internal team use under BSL 1.1 (converts to Apache 2.0 on 2030-01-01).
+
+<!-- Optional: replace with a 15-second terminal + workbench demo GIF once recorded -->
+<!-- ![OhMySkills Demo](docs/assets/demo.gif) -->
+
 ---
 
 ## 🚀 Key Features

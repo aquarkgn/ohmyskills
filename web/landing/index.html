@@ -247,6 +247,7 @@
       <nav class="hidden md:flex items-center gap-7 text-[13px] font-medium text-[#a2a3a5]">
         <a href="#showcase" data-i18n="nav.showcase" class="hover:text-white transition-colors">Showcase</a>
         <a href="#features" data-i18n="nav.features" class="hover:text-white transition-colors">Features</a>
+        <a href="directory.html" data-i18n="nav.directory" class="hover:text-white transition-colors">Rules Directory</a>
         <a href="#architecture" data-i18n="nav.architecture" class="hover:text-white transition-colors">Workflow</a>
         <a href="#download" data-i18n="nav.download" class="hover:text-white transition-colors">Download</a>
         <a href="#changelog" data-i18n="nav.changelog" class="hover:text-white transition-colors">Changelog</a>
@@ -298,13 +299,26 @@
         Free, visual, and source-available on GitHub. Organize your skills once and sync them across Cursor, Claude Code, Codex, Antigravity, and 40+ AI assistants. Search past conversations in one timeline, and download new skills from built-in hubs—all offline on your own computer.
       </p>
 
-      <!-- Hero Primary Download Button -->
-      <div class="mt-9 flex flex-col items-center gap-3">
-        <a id="hero-primary-download-btn" href="#download" class="console-submit-ready inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full text-sm font-semibold transition cursor-pointer shadow-lg">
-          <span id="hero-os-icon" class="inline-flex items-center justify-center w-4 h-4 flex-shrink-0"></span>
-          <span id="hero-primary-download-label" data-i18n="hero.btn_download_os">Download Desktop App</span>
-          <i data-lucide="download" class="w-4 h-4 flex-shrink-0"></i>
-        </a>
+      <!-- Hero Primary Download Button & Zero-Friction CLI / Directory Paths -->
+      <div class="mt-9 flex flex-col items-center gap-3.5">
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <a id="hero-primary-download-btn" href="#download" class="console-submit-ready inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-full text-sm font-semibold transition cursor-pointer shadow-lg">
+            <span id="hero-os-icon" class="inline-flex items-center justify-center w-4 h-4 flex-shrink-0"></span>
+            <span id="hero-primary-download-label" data-i18n="hero.btn_download_os">Download Desktop App</span>
+            <i data-lucide="download" class="w-4 h-4 flex-shrink-0"></i>
+          </a>
+          <a href="directory.html" data-track-event="click_hero_directory" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full text-sm font-medium border border-white/15 bg-white/[0.03] hover:bg-white/[0.07] hover:border-white/30 text-white transition">
+            <i data-lucide="compass" class="w-4 h-4 text-[#d1fe17] flex-shrink-0"></i>
+            <span data-i18n="hero.cta_directory">Browse Skill Directory</span>
+          </a>
+        </div>
+
+        <div class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-[#131517] border border-white/10 max-w-full">
+          <span class="text-[11px] font-mono text-[#d1fe17] select-none">$</span>
+          <code id="hero-cli-cmd" class="text-[11px] sm:text-xs font-mono text-[#a2a3a5] truncate select-all">curl -fsSL https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh | bash</code>
+          <button type="button" id="hero-copy-cli-btn" onclick="copyHeroCliCmd()" data-track-event="click_copy_cli" class="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-[#d1fe17] hover:text-[#1a1a1a] text-[11px] font-mono text-white transition flex-shrink-0 cursor-pointer" data-i18n="hero.copy">Copy</button>
+        </div>
+
         <a href="#download" id="hero-detected-meta" class="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#a2a3a5] hover:text-[#d1fe17] transition">
           <span class="w-1.5 h-1.5 rounded-full bg-[#d1fe17]"></span>
           <span id="hero-detected-meta-text">Auto-detected platform • View all installers</span>
@@ -1556,6 +1570,30 @@
       Toast.success(msg);
       const dl = document.getElementById('download');
       if (dl) dl.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function copyHeroCliCmd() {
+      const cmdEl = document.getElementById('hero-cli-cmd');
+      const btn = document.getElementById('hero-copy-cli-btn');
+      if (!cmdEl || !btn) return;
+      const text = cmdEl.textContent.trim();
+      const copiedLabel = (typeof I18n !== 'undefined' && I18n.t && I18n.t('hero.copied') !== 'hero.copied') ? I18n.t('hero.copied') : 'Copied!';
+      const copyLabel = (typeof I18n !== 'undefined' && I18n.t && I18n.t('hero.copy') !== 'hero.copy') ? I18n.t('hero.copy') : 'Copy';
+      const done = () => {
+        btn.textContent = copiedLabel;
+        if (typeof Toast !== 'undefined' && Toast.success) Toast.success(copiedLabel);
+        setTimeout(() => { btn.textContent = copyLabel; }, 1800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => {});
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch (_) {}
+        document.body.removeChild(ta);
+      }
     }
 
     function setLandingLanguage(lang) {
