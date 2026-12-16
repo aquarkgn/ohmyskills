@@ -1,0 +1,4 @@
+interface:
+  display_name: "需求调研分析"
+  short_description: "将需求转化为调研任务，用真实公开数据深度分析并给出有立场的专业结论"
+  default_prompt: "请把我的需求转化为可验证的调研问题，抓取真实的公开数据（评论、讨论热度、GitHub 活跃度、Product Hunt 票数、搜索趋势）做深度分析，最后给出明确表态的结论，所有数据标注来源，抓不到的明确说明。"

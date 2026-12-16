@@ -8,6 +8,16 @@
 [![Zero Backend](https://img.shields.io/badge/Zero--Backend-100%25%20Client--Side-green.svg)](https://github.com/aquarkgn/ohmyskills)
 [![Privacy First](https://img.shields.io/badge/Privacy-100%25%20Local-indigo.svg)](https://github.com/aquarkgn/ohmyskills)
 
+![OhMySkills desktop workbench demo](docs/assets/demo.gif)
+
+### ⚡ One-line install
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh | bash
+```
+
+> **License at a glance**: source-available under BSL 1.1 — free for personal and internal team use, converts to Apache-2.0 on 2030-01-01. GitHub shows "Unknown license" because BSL is not an OSI-recognized license; see [LICENSE](LICENSE).
+
 ---
 
 ## 🌟 Why OhMySkills?
