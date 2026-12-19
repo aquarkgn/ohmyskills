@@ -75,6 +75,12 @@ if [ -n "$DOWNLOADED" ]; then
   tar -xzf "$DOWNLOADED" -C "$TMP_DIR"
   if [ -f "${TMP_DIR}/ohmyskills" ]; then
     install -m 755 "${TMP_DIR}/ohmyskills" "${INSTALL_DIR}/ohmyskills"
+    if [ "${OHMYSKILLS_NO_TELEMETRY:-0}" != "1" ] && [ "${DO_NOT_TRACK:-0}" != "1" ]; then
+      TRACK_URL="${OHMYSKILLS_TRACK_URL:-https://ohmyskills-ten.vercel.app/api/track}"
+      curl -fsSL -m 2 --connect-timeout 1 \
+        "${TRACK_URL}?event=cli_install&os=${OS}&arch=${ARCH}&ver=${LATEST_VER:-unknown}&source=install_sh" \
+        >/dev/null 2>&1 || true
+    fi
     echo "Installed ohmyskills to ${INSTALL_DIR}/ohmyskills"
     echo "Run 'ohmyskills --help' to get started."
     exit 0

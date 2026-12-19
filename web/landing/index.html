@@ -53,13 +53,19 @@
   <script src="bridge.js"></script>
   <script>
     window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){ dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-D4X3B0NEF5');
     document.addEventListener('click', function (e) {
       var target = e.target && e.target.closest ? e.target.closest('a[href="#download"], #hero-primary-download-btn, [data-track-event]') : null;
-      if (!target || typeof window.va !== 'function') return;
+      if (!target) return;
       var evtName = target.getAttribute('data-track-event') || 'click_download_cta';
-      window.va('event', { name: evtName });
+      if (typeof window.va === 'function') window.va('event', { name: evtName });
+      if (typeof window.gtag === 'function') window.gtag('event', evtName);
     });
   </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-D4X3B0NEF5"></script>
   <script defer src="/_vercel/insights/script.js"></script>
 
   <style>

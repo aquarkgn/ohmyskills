@@ -220,6 +220,13 @@ function renderPage(page, catalog, siblings, site) {
   <link rel="stylesheet" href="${prefix}assets/data-site.css">
   <script src="${prefix}assets/tailwind.config.js"></script>
   <script src="${prefix}assets/tailwind.cdn.js"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){ dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-D4X3B0NEF5');
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-D4X3B0NEF5"></script>
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body class="bg-black text-[#f7f7f8] antialiased">
@@ -397,6 +404,13 @@ function renderEntryPage(catalog, site) {
   <link rel="stylesheet" href="assets/data-site.css">
   <script src="assets/tailwind.config.js"></script>
   <script src="assets/tailwind.cdn.js"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){ dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-D4X3B0NEF5');
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-D4X3B0NEF5"></script>
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body class="bg-black text-[#f7f7f8] antialiased">
