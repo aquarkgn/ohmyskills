@@ -1,6 +1,6 @@
 # aquarkgn/ohmyskills 统计归档 (2026-12-19)
 
-最后更新时间：`2026-12-19T16:27:16.931Z`
+最后更新时间：`2026-12-19T16:29:58.358Z`
 
 ## 核心指标总览
 
@@ -41,7 +41,34 @@
 
 ## 14 天仓库流量（Traffic API）
 
-当前未采集 Traffic 数据（原因：`requires_stats_token_pat`）。如需永久保留 14 天浏览与来源趋势，请在仓库 Secrets 中添加具备 `Administration: Read`（或 `repo`）权限的 `STATS_TOKEN`。
+| 指标 | 最近 14 天合计 | 去重人数 |
+| :--- | ---: | ---: |
+| 仓库访问（Views） | 59 | 13 |
+| 仓库克隆（Clones） | 423 | 125 |
+
+**主要外部来源（Referrers）**
+
+| 来源域名 | 访问次数 | 去重人数 |
+| :--- | ---: | ---: |
+| `ohmyskills-ten.vercel.app` | 15 | 1 |
+| `github.com` | 5 | 1 |
+| `linux.do` | 2 | 2 |
+| `ohmyskills-kw801aku7-aquarkgns-projects.vercel.app` | 2 | 1 |
+
+**热门访问路径（Popular Paths）**
+
+| 路径 | 访问次数 | 去重人数 |
+| :--- | ---: | ---: |
+| `/aquarkgn/ohmyskills` | 28 | 3 |
+| `/aquarkgn/ohmyskills/releases` | 11 | 2 |
+| `/aquarkgn/ohmyskills/releases/tag/v0.3.4` | 2 | 2 |
+| `/aquarkgn/ohmyskills/actions` | 2 | 1 |
+| `/aquarkgn/ohmyskills/commit/5c764752094908e9e95e54badc80dfc1ecd869c1` | 2 | 1 |
+| `/aquarkgn/ohmyskills/actions/runs/48997096939` | 1 | 1 |
+| `/aquarkgn/ohmyskills/actions/workflows/release.yml` | 1 | 1 |
+| `/aquarkgn/ohmyskills/compare/v0.3.9...v0.3.10` | 1 | 1 |
+| `/aquarkgn/ohmyskills/releases/tag/v0.2.0` | 1 | 1 |
+| `/aquarkgn/ohmyskills/releases/tag/v0.2.1` | 1 | 1 |
 
 ## 最近归档趋势（最新 14 条）
 

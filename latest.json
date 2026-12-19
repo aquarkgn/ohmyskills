@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repo": "aquarkgn/ohmyskills",
   "date": "2026-12-19",
-  "generated_at": "2026-12-19T16:27:16.931Z",
+  "generated_at": "2026-12-19T16:29:58.358Z",
   "repo_metrics": {
     "stars": 1,
     "forks": 0,
@@ -3760,8 +3760,94 @@
     ]
   },
   "traffic": {
-    "available": false,
-    "reason": "requires_stats_token_pat",
-    "status": 401
+    "available": true,
+    "views_14d": 59,
+    "uniques_14d": 13,
+    "clones_14d": 423,
+    "clone_uniques_14d": 125,
+    "top_referrers": [
+      {
+        "referrer": "ohmyskills-ten.vercel.app",
+        "count": 15,
+        "uniques": 1
+      },
+      {
+        "referrer": "github.com",
+        "count": 5,
+        "uniques": 1
+      },
+      {
+        "referrer": "linux.do",
+        "count": 2,
+        "uniques": 2
+      },
+      {
+        "referrer": "ohmyskills-kw801aku7-aquarkgns-projects.vercel.app",
+        "count": 2,
+        "uniques": 1
+      }
+    ],
+    "top_paths": [
+      {
+        "path": "/aquarkgn/ohmyskills",
+        "title": "Overview",
+        "count": 28,
+        "uniques": 3
+      },
+      {
+        "path": "/aquarkgn/ohmyskills/releases",
+        "title": "/releases",
+        "count": 11,
+        "uniques": 2
+      },
+      {
+        "path": "/aquarkgn/ohmyskills/releases/tag/v0.3.4",
+        "title": "/releases/tag/v0.3.4",
+        "count": 2,
+        "uniques": 2
+      },
+      {
+        "path": "/aquarkgn/ohmyskills/actions",
+        "title": "/actions",
+        "count": 2,
+        "uniques": 1
+      },
+      {
+        "path": "/aquarkgn/ohmyskills/commit/5c764752094908e9e95e54badc80dfc1ecd869c1",
+        "title": "/commit/5c764752094908e9e95e54badc80dfc1ecd869c1",
+        "count": 2,
+        "uniques": 1
+      },
+      {
+        "path": "/aquarkgn/ohmyskills/actions/runs/48997096939",
+        "title": "/actions/runs/48997096939",
+        "count": 1,
+        "uniques": 1
+      },
+      {
+        "path": "/aquarkgn/ohmyskills/actions/workflows/release.yml",
+        "title": "/actions/workflows/release.yml",
+        "count": 1,
+        "uniques": 1
+      },
+      {
+        "path": "/aquarkgn/ohmyskills/compare/v0.3.9...v0.3.10",
+        "title": "/compare/v0.3.9...v0.3.10",
+        "count": 1,
+        "uniques": 1
+      },
+      {
+        "path": "/aquarkgn/ohmyskills/releases/tag/v0.2.0",
+        "title": "/releases/tag/v0.2.0",
+        "count": 1,
+        "uniques": 1
+      },
+      {
+        "path": "/aquarkgn/ohmyskills/releases/tag/v0.2.1",
+        "title": "/releases/tag/v0.2.1",
+        "count": 1,
+        "uniques": 1
+      }
+    ]
   }
 }
