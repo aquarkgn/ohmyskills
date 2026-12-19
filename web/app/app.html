@@ -308,6 +308,7 @@
     }
     .sidebar-droplet-pill {
       position: absolute;
+      top: 0;
       left: 0;
       right: 0;
       height: 44px;
@@ -1124,10 +1125,10 @@
 
         <!-- Primary Navigation with Water Droplet Spring Pill -->
         <nav class="sidebar-nav-shell space-y-1 text-[13px]" id="sidebarNavShell">
-          <button id="side-btn-spotlight" onclick="openSpotlightSearch('all')" title="全局模糊搜索 (⌘K)" class="sidebar-item pressable tap-target w-full flex items-center justify-between px-3 py-2 text-left mb-1.5 border border-emerald-500/25 bg-emerald-500/10 hover:bg-emerald-500/15">
+          <button id="side-btn-spotlight" onclick="openSpotlightSearch('all')" title="全局模糊搜索 (⌘K)" data-i18n-title="app.nav.spotlight_title" class="sidebar-item pressable tap-target w-full flex items-center justify-between px-3 py-2 text-left mb-1.5 border border-emerald-500/25 bg-emerald-500/10 hover:bg-emerald-500/15">
             <span class="flex items-center space-x-2.5 min-w-0">
               <i data-lucide="search" class="w-4 h-4 flex-shrink-0 text-emerald-500"></i>
-              <span class="sidebar-label truncate font-medium">全局检索</span>
+              <span class="sidebar-label truncate font-medium" data-i18n="app.nav.spotlight">全局检索</span>
             </span>
             <span class="sidebar-label px-1.5 py-0.2 rounded text-[10px] font-mono opacity-70 border" style="border-color: var(--border-subtle);">⌘K</span>
           </button>

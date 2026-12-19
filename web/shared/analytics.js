@@ -867,6 +867,7 @@ const AnalyticsEngine = (() => {
       EngineBridge.isNative()
     ) {
       setTimeout(async () => {
+        if (typeof window !== 'undefined' && window.__OMS_DISABLE_STARTUP_SCAN) return;
         try {
           await refreshViaScan('startup');
         } catch (err) {
@@ -1103,7 +1104,10 @@ const AnalyticsEngine = (() => {
 
     if (skillName === "ohmyskills") {
       if (!clean.toLowerCase().includes("ohmyskills")) {
-        return `使用 ohmyskills 自动分析意图并装配技能：${clean}`;
+        return _bi(
+          `使用 ohmyskills 自动分析意图并装配技能：${clean}`,
+          `Use ohmyskills to match intent and run skill: ${clean}`
+        );
       }
       return clean;
     }
@@ -1112,7 +1116,10 @@ const AnalyticsEngine = (() => {
       return clean;
     }
 
-    return `使用 ohmyskills 调度 ${skillName} 技能：${clean}`;
+    return _bi(
+      `使用 ohmyskills 调度 ${skillName} 技能：${clean}`,
+      `Use ohmyskills to run ${skillName}: ${clean}`
+    );
   }
 
   /**
@@ -1135,7 +1142,7 @@ const AnalyticsEngine = (() => {
               count: p.count || 1,
               last_used: p.last_used || p.created_at || 0,
               is_preset: false,
-              tag: `已实测 ${p.count || 1} 次`
+              tag: _bi(`已实测 ${p.count || 1} 次`, `Used ${p.count || 1}x`)
             });
           }
         }
@@ -1333,7 +1340,9 @@ const AnalyticsEngine = (() => {
           const logo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(item.id, "w-7 h-7") : "";
           const actId = registerAction('toggleDashboardFocus', { editor: item.id });
           const primaryName = _isZh() ? item.meta.zh : (item.meta.en || item.meta.zh);
-          const subTitle = item.meta.zh !== item.meta.en ? (_isZh() ? item.meta.en : item.meta.zh) : (item.meta.vendor || item.id);
+          const subTitle = _isZh()
+            ? (item.meta.zh !== item.meta.en ? item.meta.en : (item.meta.vendor || item.id))
+            : (item.meta.vendor || item.id);
           const skillsChips = item.topSkills.length > 0
             ? item.topSkills.map(([sName, sCount]) => `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-500/20 truncate max-w-[130px]" title="${escapeHtml(sName)}">${escapeHtml(sName)} · ${sCount}</span>`).join("")
             : `<span class="text-[10px] opacity-55 font-mono">${_bi('暂无关联技能调用', 'No skill invocations')}</span>`;
@@ -1395,15 +1404,24 @@ const AnalyticsEngine = (() => {
         topSkillsEl.innerHTML = `<div class="p-6 text-center text-xs opacity-60">${hasFocus ? _bi('该 AI 助手暂无关联技能调用记录', 'No skill invocation records for this assistant') : _bi('暂无调用记录，请点击「立即扫描」或前往技能库浏览。', 'No records yet. Click "Scan Now" or browse the Skills Catalog.')}</div>`;
       } else {
         const maxCalls = sorted[0].countForView || 1;
+        const dashDomainEnMap = {
+          governance: 'Governance & Dev',
+          dingtalk: 'DingTalk Collab',
+          gstack: 'Engineering Workflow',
+          platform: 'Enterprise Platform',
+          hardware: 'AI & Peripherals',
+          efficiency: 'Office & Diagrams'
+        };
         topSkillsEl.innerHTML = sorted.map(({ skill: s, countForView }, idx) => {
           const pct = Math.max(6, Math.round((countForView / maxCalls) * 100));
           const actId = registerAction('openSkill', { name: s.name });
+          const dashDomainLabel = _isZh() ? (s.domain_name || s.domain || '') : (dashDomainEnMap[s.domain] || s.domain || 'General');
           return `
             <div data-oms-action="${actId}" class="p-2.5 rounded-xl border border-white/10 hover:border-emerald-500/40 cursor-pointer transition flex items-center justify-between gap-3" style="background: var(--surface-subtle);">
               <div class="flex items-center space-x-2.5 min-w-0 flex-1">
                 <span class="w-5 h-5 rounded-md bg-emerald-500/15 text-emerald-500 font-mono text-[11px] font-bold flex items-center justify-center flex-shrink-0">${idx + 1}</span>
                 <span class="font-mono font-semibold text-xs truncate">${escapeHtml(s.name)}</span>
-                <span class="text-[10px] opacity-60 truncate hidden sm:inline">${escapeHtml(s.domain_name || s.domain || '')}</span>
+                <span class="text-[10px] opacity-60 truncate hidden sm:inline">${escapeHtml(dashDomainLabel)}</span>
               </div>
               <div class="flex items-center space-x-3 flex-shrink-0">
                 <div class="w-20 h-1.5 rounded-full bg-slate-500/20 overflow-hidden hidden sm:block">
@@ -5436,7 +5454,10 @@ function updateScanRulesSummaryBadge() {
   const enabledCount = dirs.filter(d => d.enabled !== false).length;
   const autoCount = dirs.filter(d => d.enabled !== false && d.include_in_auto_scan !== false).length;
   const depth = _scanRulesDraft.default_rule ? _scanRulesDraft.default_rule.max_depth : 2;
-  badge.textContent = `已启用 ${enabledCount}/${dirs.length} 个目录 · 自动扫描 ${autoCount} 个 · 默认深度≤${depth}`;
+  badge.textContent = _bi(
+    `已启用 ${enabledCount}/${dirs.length} 个目录 · 自动扫描 ${autoCount} 个 · 默认深度≤${depth}`,
+    `${enabledCount}/${dirs.length} folders enabled · ${autoCount} auto-scan · default depth ≤${depth}`
+  );
 }
 
 function syncDefaultRuleInputsFromDraft() {
@@ -5484,17 +5505,26 @@ function getScanRuleDirIconHtml(item) {
 function renderScanRuleDirCard(item, idx, def, esc) {
   const isEditing = _scanRulesOverrideEditingIdx === idx;
   const kindMeta = item.kind === 'default_catalog'
-    ? { label: '默认冷库', cls: 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/25' }
+    ? { label: _bi('默认冷库', 'Default Vault'), cls: 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/25' }
     : (item.kind === 'assistant_dir'
-      ? { label: 'AI 助手', cls: 'bg-purple-500/15 text-purple-600 dark:text-purple-300 border-purple-500/25' }
-      : { label: '自定义目录', cls: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/25' });
+      ? { label: _bi('AI 助手', 'AI Assistant'), cls: 'bg-purple-500/15 text-purple-600 dark:text-purple-300 border-purple-500/25' }
+      : { label: _bi('自定义目录', 'Custom Folder'), cls: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/25' });
   const eff = item.rule_override || def;
   const currentDepthVal = item.rule_override ? String(eff.max_depth ?? (def.max_depth ?? 2)) : 'default';
-  const effSummary = `深度≤${eff.max_depth ?? 2} · 匹配 ${(eff.file_patterns || []).join(', ')} · 排除 ${(eff.exclude_dirs || []).length} 项`;
+  const effSummary = _bi(
+    `深度≤${eff.max_depth ?? 2} · 匹配 ${(eff.file_patterns || []).join(', ')} · 排除 ${(eff.exclude_dirs || []).length} 项`,
+    `Depth ≤${eff.max_depth ?? 2} · Match ${(eff.file_patterns || []).join(', ')} · Exclude ${(eff.exclude_dirs || []).length}`
+  );
   const overrideTag = item.rule_override
-    ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-mono bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/25">独立规则</span>`
-    : `<span class="px-1.5 py-0.2 rounded text-[10px] font-mono opacity-60">跟随全局</span>`;
+    ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-mono bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/25">${_bi('独立规则', 'Override')}</span>`
+    : `<span class="px-1.5 py-0.2 rounded text-[10px] font-mono opacity-60">${_bi('跟随全局', 'Global Default')}</span>`;
   const iconHtml = getScanRuleDirIconHtml(item);
+  const rawLabel = item.label || item.path || '';
+  const displayLabel = item.kind === 'default_catalog'
+    ? _bi('默认技能冷库', 'Default Skill Vault')
+    : (item.kind === 'assistant_dir' && rawLabel.endsWith(' 技能目录')
+      ? _bi(rawLabel, `${rawLabel.slice(0, -' 技能目录'.length)} Skills Folder`)
+      : rawLabel);
 
   return `
     <div class="rounded-xl border p-3 space-y-2.5 transition ${item.enabled === false ? 'opacity-70' : ''}" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
@@ -5504,7 +5534,7 @@ function renderScanRuleDirCard(item, idx, def, esc) {
           <div class="min-w-0 space-y-1">
             <div class="flex items-center flex-wrap gap-1.5">
               <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border ${kindMeta.cls}">${kindMeta.label}</span>
-              <span class="text-xs font-semibold truncate" style="color: var(--ink-primary);">${esc(item.label || item.path)}</span>
+              <span class="text-xs font-semibold truncate" style="color: var(--ink-primary);">${esc(displayLabel)}</span>
               ${overrideTag}
             </div>
             <div class="text-[11px] font-mono truncate opacity-75" title="${esc(item.path)}">${esc(item.path)}</div>
@@ -5513,26 +5543,26 @@ function renderScanRuleDirCard(item, idx, def, esc) {
         </div>
 
         <div class="flex items-center flex-wrap gap-2 flex-shrink-0 text-xs">
-          <label class="inline-flex items-center space-x-1.5 px-2 py-1 rounded-lg border" style="border-color: var(--border-subtle);" title="设置该目录的递归扫描深度">
-            <span class="text-[11px] opacity-70">深度</span>
+          <label class="inline-flex items-center space-x-1.5 px-2 py-1 rounded-lg border" style="border-color: var(--border-subtle);" title="${_bi('设置该目录的递归扫描深度', 'Set recursive scan depth for this folder')}">
+            <span class="text-[11px] opacity-70">${_bi('深度', 'Depth')}</span>
             <select onchange="updateScanRuleDirDepthOption(${idx}, this.value)" class="text-[11px] font-mono bg-transparent focus:outline-none cursor-pointer" style="color: var(--ink-primary);">
-              <option value="default" ${currentDepthVal === 'default' ? 'selected' : ''}>跟随全局 (${def.max_depth ?? 2}层)</option>
-              ${[0, 1, 2, 3, 4].map(d => `<option value="${d}" ${currentDepthVal === String(d) ? 'selected' : ''}>${d === 0 ? '0 (仅当前)' : `${d} 层`}</option>`).join('')}
+              <option value="default" ${currentDepthVal === 'default' ? 'selected' : ''}>${_bi(`跟随全局 (${def.max_depth ?? 2}层)`, `Global (${def.max_depth ?? 2})`)}</option>
+              ${[0, 1, 2, 3, 4].map(d => `<option value="${d}" ${currentDepthVal === String(d) ? 'selected' : ''}>${d === 0 ? _bi('0 (仅当前)', '0 (Root only)') : _bi(`${d} 层`, `${d} levels`)}</option>`).join('')}
             </select>
           </label>
           <label class="inline-flex items-center space-x-1.5 cursor-pointer select-none px-2 py-1 rounded-lg border" style="border-color: var(--border-subtle);">
             <input type="checkbox" ${item.enabled !== false ? 'checked' : ''} onchange="toggleScanRuleDirEnabled(${idx}, this.checked)" class="w-3.5 h-3.5 accent-emerald-500 cursor-pointer" />
-            <span class="text-[11px] font-medium">启用扫描</span>
+            <span class="text-[11px] font-medium">${_bi('启用扫描', 'Enabled')}</span>
           </label>
-          <label class="inline-flex items-center space-x-1.5 cursor-pointer select-none px-2 py-1 rounded-lg border ${item.enabled === false ? 'opacity-50' : ''}" style="border-color: var(--border-subtle);" title="开启后在启动自动扫描与定时自动扫描期间包含此目录">
+          <label class="inline-flex items-center space-x-1.5 cursor-pointer select-none px-2 py-1 rounded-lg border ${item.enabled === false ? 'opacity-50' : ''}" style="border-color: var(--border-subtle);" title="${_bi('开启后在启动自动扫描与定时自动扫描期间包含此目录', 'Include this folder during startup and scheduled auto-scans')}">
             <input type="checkbox" ${item.include_in_auto_scan !== false ? 'checked' : ''} ${item.enabled === false ? 'disabled' : ''} onchange="toggleScanRuleDirAuto(${idx}, this.checked)" class="w-3.5 h-3.5 accent-sky-500 cursor-pointer" />
-            <span class="text-[11px] font-medium">自动扫描</span>
+            <span class="text-[11px] font-medium">${_bi('自动扫描', 'Auto-Scan')}</span>
           </label>
           <button type="button" onclick="toggleScanRuleOverrideEditor(${idx})" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium transition hover:border-sky-500/45 ${isEditing ? 'border-sky-500 text-sky-600 dark:text-sky-300 bg-sky-500/10' : ''}" style="border-color: var(--border-subtle);">
-            ${isEditing ? '收起规则' : '高级规则'}
+            ${isEditing ? _bi('收起规则', 'Hide Rules') : _bi('高级规则', 'Advanced')}
           </button>
           ${item.kind === 'custom' ? `
-            <button type="button" onclick="removeScanRuleDir(${idx})" title="移除自定义目录" class="p-1.5 rounded-lg text-rose-500/80 hover:text-rose-500 hover:bg-rose-500/10 transition">
+            <button type="button" onclick="removeScanRuleDir(${idx})" title="${_bi('移除自定义目录', 'Remove custom folder')}" class="p-1.5 rounded-lg text-rose-500/80 hover:text-rose-500 hover:bg-rose-500/10 transition">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             </button>
           ` : ''}
@@ -5542,22 +5572,22 @@ function renderScanRuleDirCard(item, idx, def, esc) {
       ${isEditing ? `
         <div class="pt-2.5 border-t grid grid-cols-1 md:grid-cols-3 gap-2.5 items-end" style="border-color: var(--border-subtle);">
           <label class="space-y-1">
-            <span class="text-[10px] font-semibold block opacity-75">单目录递归深度</span>
+            <span class="text-[10px] font-semibold block opacity-75">${_bi('单目录递归深度', 'Folder Recursion Depth')}</span>
             <select onchange="updateScanRuleDirOverride(${idx}, 'max_depth', this.value)" class="w-full text-xs font-mono rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);">
-              ${[0, 1, 2, 3, 4].map(d => `<option value="${d}" ${(eff.max_depth ?? 2) === d ? 'selected' : ''}>${d === 0 ? '0（仅当前目录）' : `${d} 层子目录`}</option>`).join('')}
+              ${[0, 1, 2, 3, 4].map(d => `<option value="${d}" ${(eff.max_depth ?? 2) === d ? 'selected' : ''}>${d === 0 ? _bi('0（仅当前目录）', '0 (Current folder only)') : _bi(`${d} 层子目录`, `${d} levels`)}</option>`).join('')}
             </select>
           </label>
           <label class="space-y-1">
-            <span class="text-[10px] font-semibold block opacity-75">匹配模式（逗号分隔）</span>
+            <span class="text-[10px] font-semibold block opacity-75">${_bi('匹配模式（逗号分隔）', 'File Patterns (comma-separated)')}</span>
             <input type="text" value="${esc((eff.file_patterns || []).join(', '))}" onchange="updateScanRuleDirOverride(${idx}, 'file_patterns', this.value)" class="w-full text-xs font-mono rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);" />
           </label>
           <div class="flex items-end gap-2">
             <label class="space-y-1 flex-1 min-w-0">
-              <span class="text-[10px] font-semibold block opacity-75">排除目录（逗号分隔）</span>
+              <span class="text-[10px] font-semibold block opacity-75">${_bi('排除目录（逗号分隔）', 'Exclude Folders (comma-separated)')}</span>
               <input type="text" value="${esc((eff.exclude_dirs || []).join(', '))}" onchange="updateScanRuleDirOverride(${idx}, 'exclude_dirs', this.value)" class="w-full text-xs font-mono rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);" />
             </label>
             ${item.rule_override ? `
-              <button type="button" onclick="resetScanRuleDirOverride(${idx})" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-medium text-amber-600 dark:text-amber-300 border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 flex-shrink-0">恢复默认</button>
+              <button type="button" onclick="resetScanRuleDirOverride(${idx})" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-medium text-amber-600 dark:text-amber-300 border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 flex-shrink-0">${_bi('恢复默认', 'Reset')}</button>
             ` : ''}
           </div>
         </div>
@@ -5606,11 +5636,11 @@ function renderScanRulesFilterPills() {
     disabled: dirs.filter(d => d.enabled === false).length
   };
   const items = [
-    { key: 'all', label: '全部', count: counts.all },
-    { key: 'custom', label: '自定义', count: counts.custom },
-    { key: 'assistant', label: '默认/助手', count: counts.assistant },
-    { key: 'enabled', label: '已启用', count: counts.enabled },
-    { key: 'disabled', label: '已停用', count: counts.disabled }
+    { key: 'all', label: _bi('全部', 'All'), count: counts.all },
+    { key: 'custom', label: _bi('自定义', 'Custom'), count: counts.custom },
+    { key: 'assistant', label: _bi('默认/助手', 'Default/Assistants'), count: counts.assistant },
+    { key: 'enabled', label: _bi('已启用', 'Enabled'), count: counts.enabled },
+    { key: 'disabled', label: _bi('已停用', 'Disabled'), count: counts.disabled }
   ];
   pillsEl.innerHTML = items.map(it => {
     const active = _scanRulesFilterType === it.key;
@@ -5683,14 +5713,14 @@ function renderScanRulesDirList() {
       <div class="flex items-center justify-between px-1">
         <div class="flex items-center space-x-2">
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span class="text-xs font-bold" style="color: var(--ink-primary);">自定义扫描目录</span>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25">${customEntries.length} 个</span>
+          <span class="text-xs font-bold" style="color: var(--ink-primary);">${_bi('自定义扫描目录', 'Custom Scan Folders')}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25">${_bi(`${customEntries.length} 个`, `${customEntries.length}`)}</span>
         </div>
-        <span class="text-[11px] opacity-60">可独立设置递归深度与匹配规则</span>
+        <span class="text-[11px] opacity-60">${_bi('可独立设置递归深度与匹配规则', 'Per-folder depth and pattern rules')}</span>
       </div>
       ${customEntries.length
         ? customEntries.map(({ item, idx }) => renderScanRuleDirCard(item, idx, def, esc)).join('')
-        : `<div class="p-3.5 text-center text-xs opacity-75 rounded-xl border border-dashed flex flex-col sm:flex-row items-center justify-center gap-2" style="border-color: var(--border-subtle);"><span>尚未添加自定义目录</span><button type="button" onclick="openScanRuleAddModal()" class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-emerald-600/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/25 text-[11px] font-semibold transition"><i data-lucide="plus" class="w-3 h-3"></i><span>添加自定义目录</span></button></div>`
+        : `<div class="p-3.5 text-center text-xs opacity-75 rounded-xl border border-dashed flex flex-col sm:flex-row items-center justify-center gap-2" style="border-color: var(--border-subtle);"><span>${_bi('尚未添加自定义目录', 'No custom folders added yet')}</span><button type="button" onclick="openScanRuleAddModal()" class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-emerald-600/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/25 text-[11px] font-semibold transition"><i data-lucide="plus" class="w-3 h-3"></i><span>${_bi('添加自定义目录', 'Add Custom Folder')}</span></button></div>`
       }
     </div>
   ` : '';
@@ -5700,10 +5730,10 @@ function renderScanRulesDirList() {
       <div class="flex items-center justify-between px-1">
         <div class="flex items-center space-x-2">
           <span class="w-2 h-2 rounded-full bg-purple-500"></span>
-          <span class="text-xs font-bold" style="color: var(--ink-primary);">默认冷库与 AI 助手目录</span>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/25">${builtinEntries.length} 个</span>
+          <span class="text-xs font-bold" style="color: var(--ink-primary);">${_bi('默认冷库与 AI 助手目录', 'Default Vault & AI Assistant Folders')}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/25">${_bi(`${builtinEntries.length} 个`, `${builtinEntries.length}`)}</span>
         </div>
-        <span class="text-[11px] opacity-60">按各 AI 助手图标区分，支持单目录覆写深度</span>
+        <span class="text-[11px] opacity-60">${_bi('按各 AI 助手图标区分，支持单目录覆写深度', 'Identified by assistant icon with per-folder depth overrides')}</span>
       </div>
       ${builtinEntries.map(({ item, idx }) => renderScanRuleDirCard(item, idx, def, esc)).join('')}
     </div>
@@ -5988,16 +6018,16 @@ function syncAutoScanControlsUI() {
   if (startupEl) startupEl.checked = cfg.scan_on_startup !== false;
   if (intervalEl) intervalEl.value = String(cfg.interval_minutes ?? 60);
   if (lastEl) {
-    lastEl.textContent = `上次自动扫描: ${formatScanUnixTime(cfg.last_auto_scan_at)}`;
+    lastEl.textContent = _bi(`上次自动扫描: ${formatScanUnixTime(cfg.last_auto_scan_at)}`, `Last auto-scan: ${formatScanUnixTime(cfg.last_auto_scan_at)}`);
   }
   if (badgeEl) {
     if (cfg.enabled !== false) {
       badgeEl.textContent = Number(cfg.interval_minutes) > 0
-        ? `自动扫描已启用 (${cfg.interval_minutes}分钟)`
-        : '仅启动自动扫描';
+        ? _bi(`自动扫描已启用 (${cfg.interval_minutes}分钟)`, `Auto-scan enabled (${cfg.interval_minutes}m)`)
+        : _bi('仅启动自动扫描', 'Scan on startup only');
       badgeEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
     } else {
-      badgeEl.textContent = '自动扫描已关闭';
+      badgeEl.textContent = _bi('自动扫描已关闭', 'Auto-scan disabled');
       badgeEl.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-500/15 text-slate-500 border border-slate-500/30';
     }
   }

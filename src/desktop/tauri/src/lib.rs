@@ -26,6 +26,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use tauri::Emitter;
 
+mod screenshot;
+
 #[derive(Debug, Serialize)]
 pub struct DetectedEditor {
     pub id: String,
@@ -868,6 +870,10 @@ fn read_local_image_data_url_sync(path: String) -> Result<String, String> {
 
 pub fn run() {
     tauri::Builder::default()
+        .setup(|app| {
+            screenshot::maybe_start(app.handle());
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             parse_file,
             estimate_tokens,
