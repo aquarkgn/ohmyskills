@@ -53,3 +53,4 @@ dist-app/
 # Local AI & planning workspace
 /.workbuddy/
 /.planning/
+/.stats-archive/
