@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.3.10",
-  "tag": "v0.3.10",
+  "version": "0.4.1",
+  "tag": "v0.4.1",
   "repo": "aquarkgn/ohmyskills",
-  "generated_at": "2026-12-15",
+  "generated_at": "2026-12-19",
   "releases": [
+    {
+      "version": "0.4.1",
+      "tag_name": "v0.4.1",
+      "name": "v0.4.1",
+      "published_at": "2026-12-19",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.4.1",
+      "source": "bundled_changelog",
+      "body": "- Add native session scanners for Chinese AI assistants (`src/crates/ohmyskills-core/src/scanner/workbuddy.rs`, `qwenworkcn.rs`, `doubao.rs`, registered in `scanner/mod.rs`): parse WorkBuddy `~/.workbuddy/projects/*/*.jsonl` (`<user_query>`, `ai-title`, `Skill` tool calls, `@skill:` tags), QwenWorkCN SQLite `agents.db` (`chats`/`messages`/`tool-Skill`), and Doubao / DoubaoWork workspace chat artifacts plus IndexedDB `.log` V8 records; expand `SkillMeta.installed_editors` directory attribution in `catalog.rs` and `read_local_image_data_url` `allowed_roots` in `src/desktop/tauri/src/lib.rs`.\n- Implement language-aware assistant prioritization (`getEditorLanguagePriority` in `web/shared/editors.js`, applied across `getAiAssistantCatalogItems`, `renderDashboardView`, and `renderGlobalHUD` in `web/shared/analytics.js`) without removing any assistants: `zh` prioritizes WorkBuddy, Doubao, QwenWorkCN, Qoder, TRAE, CodeBuddy, and Kimi CLI; `en` prioritizes Claude, Codex, Cursor, and Antigravity.\n- Add a global Spotlight fuzzy search modal (`#spotlightSearchModal` in `web/app/app.html`, `Cmd/Ctrl+K` or search bar triggers) with mixed CJK/ASCII tokenization, multi-field relevance scoring (`tokenizeSearchQuery`, `scoreFieldTokens`, `searchSpotlight`), keyboard navigation, and direct jump-to-detail scrolling with `<mark>` highlighting in both `openSessionPage` (turn anchor) and `openSkillInspector`."
+    },
     {
       "version": "0.3.10",
       "tag_name": "v0.3.10",

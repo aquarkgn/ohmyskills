@@ -10,6 +10,8 @@ pub struct SkillMeta {
     pub triggers: Vec<String>,
     pub path: String,
     pub prompts: Vec<PromptExample>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub installed_editors: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

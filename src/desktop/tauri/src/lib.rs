@@ -830,7 +830,18 @@ fn read_local_image_data_url_sync(path: String) -> Result<String, String> {
         home.join(".claude"),
         home.join(".codex"),
         home.join(".qoder"),
+        home.join(".qoder-cn"),
         home.join(".cursor"),
+        home.join(".workbuddy"),
+        home.join(".qwenworkcn"),
+        home.join(".doubao"),
+        home.join("Doubao"),
+        home.join("DoubaoWork"),
+        home.join(".trae"),
+        home.join(".trae-cn"),
+        home.join(".codebuddy"),
+        home.join(".codebuddy-cn"),
+        home.join(".kimi"),
     ];
     if !allowed_roots.iter().any(|root| canonical.starts_with(root)) {
         return Err("Image path outside allowed AI assistant directories".to_string());

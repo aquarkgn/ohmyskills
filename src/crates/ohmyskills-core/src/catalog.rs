@@ -612,7 +612,31 @@ pub fn parse_skill_file(skill_path: &Path) -> Option<SkillMeta> {
         triggers,
         path: skill_path.to_string_lossy().to_string(),
         prompts,
+        installed_editors: Vec::new(),
     })
+}
+
+fn upsert_scanned_skill(
+    registry: &mut Registry,
+    domain_counts: &mut HashMap<String, usize>,
+    mut meta: SkillMeta,
+    editor_id: Option<&str>,
+) {
+    if let Some(ed) = editor_id.map(str::trim).filter(|s| !s.is_empty()) {
+        if !meta.installed_editors.iter().any(|x| x == ed) {
+            meta.installed_editors.push(ed.to_string());
+        }
+    }
+    if let Some(existing) = registry.skills.get_mut(&meta.name) {
+        for ed in meta.installed_editors {
+            if !existing.installed_editors.contains(&ed) {
+                existing.installed_editors.push(ed);
+            }
+        }
+        return;
+    }
+    *domain_counts.entry(meta.domain.clone()).or_insert(0) += 1;
+    registry.skills.insert(meta.name.clone(), meta);
 }
 
 pub fn matches_file_pattern(file_name: &str, patterns: &[String]) -> bool {
@@ -659,12 +683,13 @@ fn should_exclude_dir(name: &str, exclude_dirs: &[String]) -> bool {
         .any(|ex| ex.trim().eq_ignore_ascii_case(name))
 }
 
-pub fn scan_dir_with_rule(
+pub fn scan_dir_with_rule_for_editor(
     root: &Path,
     depth: usize,
     rule: &ScanRuleOptions,
     registry: &mut Registry,
     domain_counts: &mut HashMap<String, usize>,
+    editor_id: Option<&str>,
 ) -> usize {
     if !root.exists() || !root.is_dir() {
         return 0;
@@ -688,26 +713,37 @@ pub fn scan_dir_with_rule(
             }
             if wants_skill_md_dir && path.join("SKILL.md").exists() {
                 if let Some(meta) = parse_skill_file(&path) {
-                    if !registry.skills.contains_key(&meta.name) {
-                        *domain_counts.entry(meta.domain.clone()).or_insert(0) += 1;
-                    }
-                    registry.skills.insert(meta.name.clone(), meta);
+                    upsert_scanned_skill(registry, domain_counts, meta, editor_id);
                     matched += 1;
                 }
             } else if depth < rule.max_depth {
-                matched += scan_dir_with_rule(&path, depth + 1, rule, registry, domain_counts);
+                matched += scan_dir_with_rule_for_editor(
+                    &path,
+                    depth + 1,
+                    rule,
+                    registry,
+                    domain_counts,
+                    editor_id,
+                );
             }
         } else if matches_file_pattern(name, &rule.file_patterns) {
             if let Some(meta) = parse_skill_file(&path) {
-                if !registry.skills.contains_key(&meta.name) {
-                    *domain_counts.entry(meta.domain.clone()).or_insert(0) += 1;
-                }
-                registry.skills.insert(meta.name.clone(), meta);
+                upsert_scanned_skill(registry, domain_counts, meta, editor_id);
                 matched += 1;
             }
         }
     }
     matched
+}
+
+pub fn scan_dir_with_rule(
+    root: &Path,
+    depth: usize,
+    rule: &ScanRuleOptions,
+    registry: &mut Registry,
+    domain_counts: &mut HashMap<String, usize>,
+) -> usize {
+    scan_dir_with_rule_for_editor(root, depth, rule, registry, domain_counts, None)
 }
 
 pub fn scan_and_rebuild_registry_with_mode(
@@ -743,8 +779,21 @@ pub fn scan_and_rebuild_registry_with_mode(
         } else if !exists {
             skipped_reason = "目录不存在".to_string();
         } else {
-            matched_skills =
-                scan_dir_with_rule(&expanded, 0, &effective_rule, &mut registry, &mut domain_counts);
+            let inferred_editor = dir_entry.editor_id.as_deref().or_else(|| {
+                if dir_entry.id.starts_with("assistant_") {
+                    Some(dir_entry.id.trim_start_matches("assistant_"))
+                } else {
+                    None
+                }
+            });
+            matched_skills = scan_dir_with_rule_for_editor(
+                &expanded,
+                0,
+                &effective_rule,
+                &mut registry,
+                &mut domain_counts,
+                inferred_editor,
+            );
         }
 
         dir_details.push(CustomDirScanDetail {

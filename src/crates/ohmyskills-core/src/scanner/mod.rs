@@ -1,7 +1,10 @@
 pub mod antigravity;
 pub mod claude;
 pub mod codex;
+pub mod doubao;
 pub mod qoder;
+pub mod qwenworkcn;
+pub mod workbuddy;
 
 use crate::catalog::{
     get_ohmyskills_dir, load_registry, scan_and_rebuild_registry_with_mode,
@@ -281,6 +284,21 @@ pub fn run_full_scan_with_details(
     let t3 = Instant::now();
     let qoder_items = qoder::scan_qoder(&known_skills);
     run_editor("qoder", qoder_items, t3.elapsed().as_millis() as u64);
+
+    // 5. Scan WorkBuddy (Tencent)
+    let t4 = Instant::now();
+    let workbuddy_items = workbuddy::scan_workbuddy(&known_skills);
+    run_editor("workbuddy", workbuddy_items, t4.elapsed().as_millis() as u64);
+
+    // 6. Scan QwenWorkCN (千问办公)
+    let t5 = Instant::now();
+    let qwenwork_items = qwenworkcn::scan_qwenworkcn(&known_skills);
+    run_editor("qwenworkcn", qwenwork_items, t5.elapsed().as_millis() as u64);
+
+    // 7. Scan Doubao (豆包 / DoubaoWork)
+    let t6 = Instant::now();
+    let doubao_items = doubao::scan_doubao(&known_skills);
+    run_editor("doubao", doubao_items, t6.elapsed().as_millis() as u64);
 
     // 5. Deduplicate by unique key
     let mut dedup_map: HashMap<String, SessionInvocation> = HashMap::new();

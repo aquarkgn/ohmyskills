@@ -336,11 +336,70 @@ const AnalyticsEngine = (() => {
     return String(str).replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/\n/g, " ");
   }
 
+  function tokenizeSearchQuery(query) {
+    const clean = String(query || "").trim().toLowerCase();
+    if (!clean) return [];
+    const baseTokens = clean.split(/[\s,，、/|;:]+/).filter(Boolean);
+    const tokens = [];
+    for (const tok of baseTokens) {
+      if (!tokens.includes(tok)) tokens.push(tok);
+      // Split mixed CJK/ASCII boundaries e.g. "workbuddy技能" -> ["workbuddy", "技能"]
+      const subParts = tok.match(/[a-z0-9._-]+|[\u4e00-\u9fff]+/g);
+      if (subParts && subParts.length > 1) {
+        for (const sp of subParts) {
+          if (sp.length >= 1 && !tokens.includes(sp)) tokens.push(sp);
+        }
+      }
+      // Split long CJK chunks (> 4 chars) into overlapping bigrams for fuzzy match
+      if (/^[\u4e00-\u9fff]+$/.test(tok) && tok.length > 4) {
+        for (let i = 0; i <= tok.length - 2; i += 2) {
+          const bg = tok.slice(i, i + 2);
+          if (!tokens.includes(bg)) tokens.push(bg);
+        }
+      }
+    }
+    return tokens.slice(0, 12);
+  }
+
+  function isFuzzySubsequence(needle, haystack) {
+    if (!needle || !haystack || needle.length < 2) return false;
+    let ni = 0;
+    for (let hi = 0; hi < haystack.length && ni < needle.length; hi++) {
+      if (haystack[hi] === needle[ni]) ni++;
+    }
+    return ni === needle.length;
+  }
+
+  function scoreFieldTokens(text, tokens, exactWeight, tokenWeight, fuzzyWeight = 0) {
+    if (!text || tokens.length === 0) return 0;
+    const lower = String(text).toLowerCase();
+    const joined = tokens.join(" ");
+    let score = 0;
+    if (lower === joined) score += exactWeight * 1.5;
+    else if (lower.startsWith(joined)) score += exactWeight * 1.2;
+    else if (lower.includes(joined)) score += exactWeight;
+
+    let hitCount = 0;
+    for (const t of tokens) {
+      if (lower.includes(t)) {
+        hitCount++;
+        score += tokenWeight;
+      } else if (fuzzyWeight > 0 && t.length >= 3 && isFuzzySubsequence(t, lower)) {
+        hitCount += 0.5;
+        score += fuzzyWeight;
+      }
+    }
+    if (tokens.length > 1 && hitCount >= tokens.length) {
+      score += tokenWeight * 1.5;
+    }
+    return score;
+  }
+
   function highlightKeywords(text, searchStr) {
     if (!text) return "";
     const raw = String(text);
     if (!searchStr || !searchStr.trim()) return escapeHtml(raw);
-    const words = Array.from(new Set(searchStr.trim().split(/\s+/).filter(Boolean)));
+    const words = tokenizeSearchQuery(searchStr);
     if (words.length === 0) return escapeHtml(raw);
     const pattern = words
       .sort((a, b) => b.length - a.length)
@@ -354,7 +413,7 @@ const AnalyticsEngine = (() => {
       if (m.index > lastIndex) {
         out += escapeHtml(raw.slice(lastIndex, m.index));
       }
-      out += `<mark class="bg-amber-400/40 text-amber-200 px-0.5 rounded font-semibold">${escapeHtml(m[0])}</mark>`;
+      out += `<mark class="bg-amber-400/45 text-amber-950 dark:text-amber-100 px-0.5 rounded font-semibold">${escapeHtml(m[0])}</mark>`;
       lastIndex = m.index + m[0].length;
       if (m[0].length === 0) reg.lastIndex++;
     }
@@ -929,6 +988,7 @@ const AnalyticsEngine = (() => {
           triggers: s.triggers || [],
           preset_prompts: s.prompts || [],
           is_core: s.name === "ohmyskills",
+          installed_editors: Array.isArray(s.installed_editors) ? s.installed_editors : [],
           total_count: 0,
           last_used: 0,
           formatted_last_used: "-",
@@ -939,6 +999,9 @@ const AnalyticsEngine = (() => {
         // Enrich existing built-in skill with registry triggers/prompts if present
         if (s.domain) fusedSkillsMap[key].domain = s.domain;
         if (s.domain_name) fusedSkillsMap[key].domain_name = s.domain_name;
+        if (Array.isArray(s.installed_editors) && s.installed_editors.length > 0) {
+          fusedSkillsMap[key].installed_editors = Array.from(new Set([...(fusedSkillsMap[key].installed_editors || []), ...s.installed_editors]));
+        }
         if (s.triggers && s.triggers.length > 0) {
           s.triggers.forEach(t => {
             if (!fusedSkillsMap[key].triggers.includes(t)) fusedSkillsMap[key].triggers.push(t);
@@ -1172,10 +1235,11 @@ const AnalyticsEngine = (() => {
     }
 
     if (hudLogos && typeof getEditorLogoSvg === 'function') {
+      const langPrio = (id) => (typeof getEditorLanguagePriority === 'function' ? getEditorLanguagePriority(id) : 0);
       const rankedIds = Array.from(new Set([
-        ...Object.entries(editorStats).sort((a, b) => (b[1]?.total_calls || 0) - (a[1]?.total_calls || 0)).map(([id]) => id),
-        ...installedList.map(e => e.id),
-        "antigravity", "claude", "codex", "qoder"
+        ...Object.entries(editorStats).sort((a, b) => (langPrio(b[0]) - langPrio(a[0])) || ((b[1]?.total_calls || 0) - (a[1]?.total_calls || 0))).map(([id]) => id),
+        ...installedList.sort((a, b) => langPrio(b.id) - langPrio(a.id)).map(e => e.id),
+        ...(_isZh() ? ["workbuddy", "doubao", "qwenworkcn", "qoder"] : ["claude", "codex", "cursor", "antigravity"])
       ])).filter(id => id && id !== "vscode").slice(0, 4);
 
       hudLogos.innerHTML = rankedIds.map(id => `
@@ -1254,7 +1318,11 @@ const AnalyticsEngine = (() => {
         const meta = typeof getEditorMeta === 'function' ? getEditorMeta(id) : { id, zh: getEditorDisplayName(id), en: id };
         return { id, meta, calls, sessionsCount, installed, topSkills, lastTime };
       }).filter(item => item.installed || item.calls > 0 || item.sessionsCount > 0)
-        .sort((a, b) => (b.calls - a.calls) || (Number(b.installed) - Number(a.installed)) || (b.sessionsCount - a.sessionsCount));
+        .sort((a, b) => {
+          const prioDiff = (typeof getEditorLanguagePriority === 'function' ? (getEditorLanguagePriority(b.id) - getEditorLanguagePriority(a.id)) : 0);
+          if (prioDiff !== 0) return prioDiff;
+          return (b.calls - a.calls) || (Number(b.installed) - Number(a.installed)) || (b.sessionsCount - a.sessionsCount);
+        });
 
       if (cards.length === 0) {
         matrixEl.innerHTML = `<div class="col-span-full p-6 text-center text-xs opacity-60">${_bi('暂无 AI 助手数据，请点击「立即扫描」发现本机已安装助手与对话记录。', 'No AI assistant data yet. Click "Scan Now" to discover local assistants and chat logs.')}</div>`;
@@ -1509,8 +1577,20 @@ const AnalyticsEngine = (() => {
 
   function matchesEditorFilter(skill, editorId) {
     if (!editorId || editorId === "all") return true;
-    if (skill.editor === editorId) return true;
-    if (skill.by_editor && Number(skill.by_editor[editorId] || 0) > 0) return true;
+    const normTarget = String(editorId).toLowerCase().replace(/_/g, "-");
+    if (skill.editor && String(skill.editor).toLowerCase().replace(/_/g, "-") === normTarget) return true;
+    if (Array.isArray(skill.installed_editors)) {
+      if (skill.installed_editors.some(ed => String(ed).toLowerCase().replace(/_/g, "-") === normTarget)) {
+        return true;
+      }
+    }
+    if (skill.by_editor) {
+      for (const [k, v] of Object.entries(skill.by_editor)) {
+        if (String(k).toLowerCase().replace(/_/g, "-") === normTarget && Number(v || 0) > 0) {
+          return true;
+        }
+      }
+    }
     return false;
   }
 
@@ -1551,25 +1631,36 @@ const AnalyticsEngine = (() => {
       skills = skills.filter(s => s.domain === currentDomain);
     }
 
-    // 4. Apply Search Filter (name, description, triggers, prompts, editor)
-    if (skillSearch) {
+    // 4. Apply Search Filter (tokenized fuzzy search + relevance scoring)
+    const searchTokens = tokenizeSearchQuery(skillSearch);
+    const scoreMap = new Map();
+    if (searchTokens.length > 0) {
       skills = skills.filter(s => {
-        const editorDisplay = s.editor && typeof getEditorDisplayName === 'function' ? getEditorDisplayName(s.editor).toLowerCase() : "";
-        return (
-          s.name.toLowerCase().includes(skillSearch) ||
-          (s.description && s.description.toLowerCase().includes(skillSearch)) ||
-          (s.description_zh && s.description_zh.toLowerCase().includes(skillSearch)) ||
-          (s.description_en && s.description_en.toLowerCase().includes(skillSearch)) ||
-          (s.editor && s.editor.toLowerCase().includes(skillSearch)) ||
-          (editorDisplay && editorDisplay.includes(skillSearch)) ||
-          (s.triggers && s.triggers.some(t => t.toLowerCase().includes(skillSearch))) ||
-          (s.top_prompts && s.top_prompts.some(p => p.prompt.toLowerCase().includes(skillSearch)))
-        );
+        const editorDisplay = s.editor && typeof getEditorDisplayName === 'function' ? getEditorDisplayName(s.editor) : "";
+        const installedStr = Array.isArray(s.installed_editors) ? s.installed_editors.join(" ") : "";
+        const triggersStr = Array.isArray(s.triggers) ? s.triggers.join(" ") : "";
+        const promptsStr = Array.isArray(s.top_prompts) ? s.top_prompts.map(p => p.prompt || "").join(" ") : "";
+        const presetStr = Array.isArray(s.preset_prompts) ? s.preset_prompts.map(p => `${p.title || ""} ${p.prompt || ""}`).join(" ") : "";
+        const score =
+          scoreFieldTokens(s.name, searchTokens, 100, 35, 12) +
+          scoreFieldTokens(triggersStr, searchTokens, 55, 22, 8) +
+          scoreFieldTokens(`${s.description_zh || ""} ${s.description_en || ""} ${s.description || ""}`, searchTokens, 35, 14, 5) +
+          scoreFieldTokens(`${promptsStr} ${presetStr}`, searchTokens, 20, 10, 0) +
+          scoreFieldTokens(`${s.editor || ""} ${editorDisplay} ${installedStr}`, searchTokens, 18, 8, 0);
+        if (score > 0) {
+          scoreMap.set(s.name, score);
+          return true;
+        }
+        return false;
       });
     }
 
-    // 4. Apply Sorting
+    // 4. Apply Sorting (relevance first when searching)
     skills.sort((a, b) => {
+      if (searchTokens.length > 0) {
+        const diff = (scoreMap.get(b.name) || 0) - (scoreMap.get(a.name) || 0);
+        if (diff !== 0) return diff;
+      }
       // ohmyskills always pinned top first
       if (a.name === 'ohmyskills') return -1;
       if (b.name === 'ohmyskills') return 1;
@@ -1744,6 +1835,7 @@ const AnalyticsEngine = (() => {
       const sessions = Number(editorStats[id]?.sessions_count || 0);
       const detected = isEditorDetected(id);
       const hasBuiltins = typeof EDITORS_BUILTIN_SKILLS !== 'undefined' && Array.isArray(EDITORS_BUILTIN_SKILLS[id]) && EDITORS_BUILTIN_SKILLS[id].length > 0;
+      const langPriority = typeof getEditorLanguagePriority === 'function' ? getEditorLanguagePriority(id) : 0;
       return {
         id,
         zh: meta.zh || id,
@@ -1753,9 +1845,15 @@ const AnalyticsEngine = (() => {
         calls,
         sessions,
         detected,
-        hasBuiltins
+        hasBuiltins,
+        langPriority
       };
-    }).sort((a, b) => (Number(b.detected) - Number(a.detected)) || (b.calls - a.calls) || a.en.localeCompare(b.en));
+    }).sort((a, b) =>
+      (b.langPriority - a.langPriority) ||
+      (Number(b.detected) - Number(a.detected)) ||
+      (b.calls - a.calls) ||
+      a.en.localeCompare(b.en)
+    );
   }
 
   /**
@@ -1840,6 +1938,9 @@ const AnalyticsEngine = (() => {
         const cnTag = item.region === "cn"
           ? `<span class="px-1 py-0.2 rounded text-[9px] font-mono bg-rose-500/10 text-rose-500 border border-rose-500/20 flex-shrink-0">CN</span>`
           : "";
+        const featuredTag = item.langPriority > 0
+          ? `<span class="px-1 py-0.2 rounded text-[9px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25 flex-shrink-0">${_bi('主推', 'Top')}</span>`
+          : "";
         const metricVal = Number(item[metricField] || 0);
         const act = registerAction(selectAction, { editor: item.id });
         return `
@@ -1849,6 +1950,7 @@ const AnalyticsEngine = (() => {
               <div class="min-w-0">
                 <div class="flex items-center space-x-1 min-w-0">
                   <span class="text-xs font-semibold truncate">${escapeHtml(primary)}</span>
+                  ${featuredTag}
                   ${dot}
                   ${cnTag}
                 </div>
@@ -2471,20 +2573,33 @@ const AnalyticsEngine = (() => {
       groups = groups.filter(g => g.messages && g.messages.some(m => m.assistant_response && m.assistant_response.trim().length > 0));
     }
 
-    // 5. Filter by Multi-Keyword Search (Prompt, AI Response, Session ID, Skills)
-    if (queryWords.length > 0) {
+    // 5. Filter by Tokenized Fuzzy Search & Score
+    const sessTokens = tokenizeSearchQuery(sessionSearch);
+    const sessScoreMap = new Map();
+    if (sessTokens.length > 0) {
       groups = groups.filter(g => {
-        if (typeof g._searchBlob !== 'string') {
-          const groupSkills = (g.skills_used || []).join(' ');
-          const messagesText = (g.messages || []).map(m => `${m.user_prompt || ''} ${m.assistant_response || ''} ${m.matched_skill || ''}`).join(' ');
-          g._searchBlob = `${g.session_title || ''} ${g.session_id || ''} ${groupSkills} ${messagesText}`.toLowerCase();
+        const groupSkills = (g.skills_used || []).join(' ');
+        const editorName = typeof getEditorDisplayName === 'function' ? getEditorDisplayName(g.editor) : (g.editor || '');
+        const messagesText = (g.messages || []).map(m => `${m.user_prompt || ''} ${m.assistant_response || ''} ${m.matched_skill || ''}`).join(' ');
+        const score =
+          scoreFieldTokens(g.session_title || '', sessTokens, 95, 32, 10) +
+          scoreFieldTokens(groupSkills, sessTokens, 75, 25, 8) +
+          scoreFieldTokens(`${g.editor || ''} ${editorName} ${g.session_id || ''}`, sessTokens, 45, 16, 0) +
+          scoreFieldTokens(messagesText, sessTokens, 30, 12, 0);
+        if (score > 0) {
+          sessScoreMap.set(g.session_id, score);
+          return true;
         }
-        return queryWords.every(w => g._searchBlob.includes(w));
+        return false;
       });
     }
 
-    // 6. Multi-Dimension Sort
+    // 6. Multi-Dimension Sort (relevance first when searching)
     groups = [...groups].sort((a, b) => {
+      if (sessTokens.length > 0) {
+        const diff = (sessScoreMap.get(b.session_id) || 0) - (sessScoreMap.get(a.session_id) || 0);
+        if (diff !== 0) return diff;
+      }
       const aTime = Number(a.last_timestamp || a.timestamp || 0);
       const bTime = Number(b.last_timestamp || b.timestamp || 0);
       if (sessionSortBy === "time_asc") {
@@ -2891,22 +3006,23 @@ const AnalyticsEngine = (() => {
     renderSessionsView();
   }
 
-  function renderSessionTurnsHtml(g) {
+  function renderSessionTurnsHtml(g, highlightQueryOverride = "", targetTurnIndex = -1) {
+    const activeQuery = String(highlightQueryOverride || sessionSearch || "").trim();
     return (g.messages || []).map((m, idx) => {
       const msgSkills = (m.matched_skill || '').split(',').map(s => s.trim()).filter(Boolean);
       const msgSkillBadge = msgSkills.length > 0
-        ? msgSkills.map(s => `<button type="button" data-oms-action="${registerAction('jumpToSkill', { skill: s })}" data-oms-stop="1" title="点击跳转到技能库搜索并查看详情" class="px-1.5 py-0.2 rounded bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 font-mono text-[10px] font-semibold transition cursor-pointer">${escapeHtml(s)}</button>`).join('')
+        ? msgSkills.map(s => `<button type="button" data-oms-action="${registerAction('jumpToSkill', { skill: s })}" data-oms-stop="1" title="点击跳转到技能库搜索并查看详情" class="px-1.5 py-0.2 rounded bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 font-mono text-[10px] font-semibold transition cursor-pointer">${activeQuery ? highlightKeywords(s, activeQuery) : escapeHtml(s)}</button>`).join('')
         : ``;
 
       const rawUserPrompt = (m.user_prompt || '').trim();
       const promptOneLine = rawUserPrompt.replace(/\s+/g, ' ');
-      const promptHtml = sessionSearch ? highlightSearchMatch(promptOneLine, sessionSearch) : escapeHtml(promptOneLine);
+      const promptHtml = activeQuery ? highlightSearchMatch(promptOneLine, activeQuery) : escapeHtml(promptOneLine);
 
       const rawResponse = (m.assistant_response || '').trim();
       const hasResponse = rawResponse.length > 0;
       const respOneLine = rawResponse.replace(/\s+/g, ' ');
       const respHtml = hasResponse
-        ? (sessionSearch ? highlightSearchMatch(respOneLine, sessionSearch) : escapeHtml(respOneLine))
+        ? (activeQuery ? highlightSearchMatch(respOneLine, activeQuery) : escapeHtml(respOneLine))
         : '';
 
       const images = Array.isArray(m.images) ? m.images.filter(Boolean) : [];
@@ -2916,9 +3032,10 @@ const AnalyticsEngine = (() => {
 
       const openTurnAct = registerAction('openTurn', { sessionId: g.session_id, turnIndex: idx });
       const turnKey = `${g.session_id}::${idx}`;
+      const isTargetTurn = Number.isInteger(targetTurnIndex) && targetTurnIndex === idx;
 
       return `
-        <div data-oms-action="${openTurnAct}" data-turn-key="${escapeHtml(turnKey)}" class="session-turn-card prism-surface-card rounded-xl px-3 py-2 space-y-1 transition">
+        <div data-oms-action="${openTurnAct}" data-turn-index="${idx}" data-turn-key="${escapeHtml(turnKey)}" class="session-turn-card prism-surface-card rounded-xl px-3 py-2 space-y-1 transition ${isTargetTurn ? 'ring-2 ring-emerald-500 border-emerald-500/70 bg-emerald-500/10 shadow-lg' : ''}">
           <div class="flex items-center justify-between gap-2 text-[11px]">
             <div class="flex items-center flex-wrap gap-1.5 min-w-0">
               <span class="font-mono font-bold text-brand-500 dark:text-brand-300">#${m.step_index}</span>
@@ -2959,7 +3076,7 @@ const AnalyticsEngine = (() => {
     }).join("");
   }
 
-  function openSessionPage(sessionId) {
+  function openSessionPage(sessionId, options = {}) {
     const groups = (rawAnalytics && rawAnalytics.sessions_tree) || [];
     const g = groups.find(item => item.session_id === sessionId);
     if (!g) return;
@@ -2967,6 +3084,9 @@ const AnalyticsEngine = (() => {
     const listShell = document.getElementById("sessionsListShell");
     const detailContainer = document.getElementById("sessionInlineDetailContainer");
     if (!detailContainer) return;
+
+    const highlightQuery = String((options && options.highlightQuery) || sessionSearch || "").trim();
+    const targetTurnIndex = Number.isInteger(options && options.targetTurnIndex) ? options.targetTurnIndex : -1;
 
     const badgeColor = getEditorBadgeColor(g.editor);
     const editorLabel = getEditorDisplayName(g.editor);
@@ -2976,6 +3096,7 @@ const AnalyticsEngine = (() => {
       : ``;
 
     const sessionTitle = String(g.session_title || '').trim();
+    const renderedTitle = highlightQuery ? highlightKeywords(sessionTitle, highlightQuery) : escapeHtml(sessionTitle);
 
     detailContainer.innerHTML = `
       <div class="prism-surface-card rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
@@ -2988,7 +3109,7 @@ const AnalyticsEngine = (() => {
             ${editorLogo}
             <span>${escapeHtml(editorLabel)}</span>
           </span>
-          ${sessionTitle ? `<span class="text-xs font-bold truncate max-w-[320px]" style="color: var(--ink-primary);" title="${escapeHtml(sessionTitle)}">${escapeHtml(sessionTitle)}</span>` : ''}
+          ${sessionTitle ? `<span class="text-xs font-bold truncate max-w-[320px]" style="color: var(--ink-primary);" title="${escapeHtml(sessionTitle)}">${renderedTitle}</span>` : ''}
           <span class="text-xs font-mono text-slate-300">${escapeHtml(g.formatted_last_time)}</span>
           <span class="text-[11px] font-mono text-purple-300">${g.message_count} 轮</span>
           ${skillsBadges ? `<div class="flex items-center gap-1 flex-wrap">${skillsBadges}</div>` : ''}
@@ -3002,14 +3123,35 @@ const AnalyticsEngine = (() => {
         </div>
       </div>
       <div class="space-y-1.5">
-        ${renderSessionTurnsHtml(g)}
+        ${renderSessionTurnsHtml(g, highlightQuery, targetTurnIndex)}
       </div>
     `;
 
     if (listShell) listShell.classList.add("hidden");
     detailContainer.classList.remove("hidden");
-    scrollWorkspaceTop();
     refreshIcons(detailContainer);
+
+    if (targetTurnIndex >= 0) {
+      requestAnimationFrame(() => {
+        const targetCard = detailContainer.querySelector(`.session-turn-card[data-turn-index="${targetTurnIndex}"]`);
+        if (targetCard && typeof targetCard.scrollIntoView === 'function') {
+          targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          scrollWorkspaceTop();
+        }
+      });
+    } else if (highlightQuery) {
+      requestAnimationFrame(() => {
+        const firstMark = detailContainer.querySelector('mark');
+        if (firstMark && typeof firstMark.scrollIntoView === 'function') {
+          firstMark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          scrollWorkspaceTop();
+        }
+      });
+    } else {
+      scrollWorkspaceTop();
+    }
   }
 
   function closeSessionPage() {
@@ -3125,6 +3267,141 @@ const AnalyticsEngine = (() => {
     return String(str).replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/\n/g, " ");
   }
 
+  function searchSpotlight(query, tab = "all", limit = 40) {
+    const tokens = tokenizeSearchQuery(query);
+    const items = [];
+
+    if (tab === "all" || tab === "skills") {
+      const allSkills = Object.values(fusedSkillsMap || {});
+      for (const s of allSkills) {
+        const editorDisplay = s.editor && typeof getEditorDisplayName === 'function' ? getEditorDisplayName(s.editor) : "";
+        const installedStr = Array.isArray(s.installed_editors) ? s.installed_editors.join(" ") : "";
+        const triggersStr = Array.isArray(s.triggers) ? s.triggers.join(" ") : "";
+        const promptsArr = getSortedPromptsForSkill(s);
+        const promptsStr = promptsArr.map(p => `${p.tag || ""} ${p.prompt || ""}`).join(" ");
+        const desc = (_isZh() ? (s.description_zh || s.description) : (s.description_en || s.description)) || "";
+
+        let score = 0;
+        let matchSource = "";
+        let snippet = desc;
+
+        if (tokens.length === 0) {
+          score = (s.name === "ohmyskills" ? 1000 : 0) + Number(s.total_count || 0) * 2 + (s.skill_type === "builtin" ? 1 : 0);
+          matchSource = _bi("常用技能", "Popular Skill");
+        } else {
+          const nameScore = scoreFieldTokens(s.name, tokens, 180, 50, 16);
+          const trigScore = scoreFieldTokens(triggersStr, tokens, 75, 28, 10);
+          const descScore = scoreFieldTokens(`${s.description_zh || ""} ${s.description_en || ""} ${s.description || ""}`, tokens, 45, 18, 6);
+          const promptScore = scoreFieldTokens(promptsStr, tokens, 30, 12, 0);
+          const edScore = scoreFieldTokens(`${s.editor || ""} ${editorDisplay} ${installedStr}`, tokens, 25, 10, 0);
+          score = nameScore + trigScore + descScore + promptScore + edScore;
+          if (score <= 0) continue;
+          const exactBoost = String(s.name || "").toLowerCase() === String(query || "").trim().toLowerCase() ? 160 : 0;
+          score += exactBoost + Math.min(20, Number(s.total_count || 0) * 0.5);
+
+          if (nameScore >= trigScore && nameScore >= descScore) {
+            matchSource = _bi("技能名命中", "Name Match");
+          } else if (trigScore >= descScore && trigScore >= promptScore) {
+            matchSource = _bi("触发词命中", "Trigger Match");
+            snippet = triggersStr;
+          } else if (promptScore > descScore) {
+            matchSource = _bi("提示词命中", "Prompt Match");
+            const matchedPrompt = promptsArr.find(p => tokens.some(t => String(p.prompt || "").toLowerCase().includes(t)));
+            if (matchedPrompt) snippet = matchedPrompt.prompt;
+          } else {
+            matchSource = _bi("描述命中", "Description Match");
+          }
+        }
+
+        items.push({
+          kind: "skill",
+          score,
+          id: s.name,
+          title: s.name,
+          subtitle: `${s.domain_name || s.domain || ""} · ${Number(s.total_count || 0)} ${_bi('次调用', 'calls')}`,
+          snippet: String(snippet || "").replace(/\s+/g, " ").slice(0, 180),
+          matchSource,
+          editor: s.editor || (Array.isArray(s.installed_editors) && s.installed_editors[0]) || ""
+        });
+      }
+    }
+
+    if (tab === "all" || tab === "sessions") {
+      const groups = (rawAnalytics && rawAnalytics.sessions_tree) || [];
+      for (const g of groups) {
+        const editorName = typeof getEditorDisplayName === 'function' ? getEditorDisplayName(g.editor) : (g.editor || "");
+        const groupSkills = (g.skills_used || []).join(" ");
+        const msgs = Array.isArray(g.messages) ? g.messages : [];
+
+        let bestTurnIdx = -1;
+        let bestTurnScore = 0;
+        let bestTurnSnippet = "";
+
+        for (let idx = 0; idx < msgs.length; idx++) {
+          const m = msgs[idx];
+          const promptTxt = String(m.user_prompt || "");
+          const respTxt = String(m.assistant_response || "");
+          const mSkills = String(m.matched_skill || "");
+          if (tokens.length === 0) {
+            if (idx === 0) {
+              bestTurnIdx = 0;
+              bestTurnSnippet = promptTxt || respTxt;
+            }
+            continue;
+          }
+          const tScore =
+            scoreFieldTokens(mSkills, tokens, 70, 26, 6) +
+            scoreFieldTokens(promptTxt, tokens, 60, 22, 0) +
+            scoreFieldTokens(respTxt, tokens, 30, 12, 0);
+          if (tScore > bestTurnScore) {
+            bestTurnScore = tScore;
+            bestTurnIdx = idx;
+            bestTurnSnippet = promptTxt && tokens.some(t => promptTxt.toLowerCase().includes(t))
+              ? promptTxt
+              : (respTxt || promptTxt);
+          }
+        }
+
+        let score = 0;
+        let matchSource = "";
+        if (tokens.length === 0) {
+          score = Number(g.last_time || 0) / 1e7 + msgs.length * 0.5;
+          matchSource = _bi("最近会话", "Recent Chat");
+          bestTurnSnippet = (msgs[0] && (msgs[0].user_prompt || msgs[0].assistant_response)) || g.session_title || "";
+        } else {
+          const titleScore = scoreFieldTokens(g.session_title || "", tokens, 110, 40, 12);
+          const skillsScore = scoreFieldTokens(groupSkills, tokens, 80, 28, 8);
+          const edScore = scoreFieldTokens(`${g.editor || ""} ${editorName} ${g.session_id || ""}`, tokens, 45, 16, 0);
+          score = titleScore + skillsScore + edScore + bestTurnScore;
+          if (score <= 0) continue;
+
+          if (titleScore >= bestTurnScore && titleScore >= skillsScore) {
+            matchSource = _bi("标题命中", "Title Match");
+          } else if (skillsScore > bestTurnScore) {
+            matchSource = _bi("关联技能命中", "Skill Match");
+          } else {
+            matchSource = _bi(`第 #${bestTurnIdx + 1} 轮命中`, `Turn #${bestTurnIdx + 1}`);
+          }
+        }
+
+        items.push({
+          kind: "session",
+          score,
+          id: g.session_id,
+          turnIndex: bestTurnIdx,
+          title: g.session_title || g.session_id,
+          subtitle: `${editorName} · ${g.formatted_last_time || "-"} · ${g.message_count || msgs.length} ${_bi('轮', 'turns')}`,
+          snippet: String(bestTurnSnippet || "").replace(/\s+/g, " ").slice(0, 180),
+          matchSource,
+          editor: g.editor || ""
+        });
+      }
+    }
+
+    items.sort((a, b) => b.score - a.score);
+    return items.slice(0, limit);
+  }
+
   function getFusedSkill(name) {
     return fusedSkillsMap[name] || null;
   }
@@ -3135,6 +3412,10 @@ const AnalyticsEngine = (() => {
     switchTab,
     toggleTopBanner,
     renderTopBanner,
+    renderGlobalHUD,
+    renderDashboardView,
+    renderSkillsFusedCards,
+    renderSessionsView,
     setDomainFilter,
     setSkillTypeFilter,
     setSkillSearch,
@@ -3155,6 +3436,8 @@ const AnalyticsEngine = (() => {
     collapseAllSessions,
     toggleContentExpansion,
     renderMarkdown,
+    highlightKeywords,
+    searchSpotlight,
     getFusedSkill,
     getSessionGroup: (sessionId) => ((rawAnalytics && rawAnalytics.sessions_tree) || []).find(item => item.session_id === sessionId) || null,
     getEditorDisplayName,
@@ -3714,7 +3997,7 @@ async function runColdStartSync() {
 }
 
 // Side Drawer Inspector Functions
-function openSkillInspector(skillName, fallbackSkill = null) {
+function openSkillInspector(skillName, fallbackSkill = null, options = {}) {
   let s = AnalyticsEngine.getFusedSkill ? AnalyticsEngine.getFusedSkill(skillName) : null;
   if (!s && fallbackSkill) {
     s = fallbackSkill;
@@ -3735,6 +4018,10 @@ function openSkillInspector(skillName, fallbackSkill = null) {
   const escapeQuotes = AnalyticsEngine.escapeQuotes || (str => String(str || '').replace(/'/g, "\\'"));
   const isMeaninglessPrompt = AnalyticsEngine.isMeaninglessPrompt || (p => false);
   const formatExecutablePrompt = AnalyticsEngine.formatExecutablePrompt || ((name, p) => p);
+  const hlQuery = String((options && options.highlightQuery) || "").trim();
+  const renderHighlighted = (txt) => (hlQuery && typeof AnalyticsEngine.highlightKeywords === 'function')
+    ? AnalyticsEngine.highlightKeywords(txt, hlQuery)
+    : escapeHtml(txt);
 
   const drawer = document.getElementById("skillPopover");
   if (drawer) drawer.classList.remove("drawer-wide");
@@ -3761,7 +4048,7 @@ function openSkillInspector(skillName, fallbackSkill = null) {
   if (fullPromptContainer) fullPromptContainer.classList.add("hidden");
   if (responseContainer) responseContainer.classList.add("hidden");
 
-  if (nameEl) nameEl.textContent = s.name;
+  if (nameEl) nameEl.innerHTML = renderHighlighted(s.name);
 
   // Type Badge (Builtin vs Custom)
   if (typeBadgeEl) {
@@ -3785,20 +4072,20 @@ function openSkillInspector(skillName, fallbackSkill = null) {
       transBadgeEl.textContent = _bi(`当前语言翻译 (${trans.originalLang.toUpperCase()} → ${currentLang.toUpperCase()})`, `Translated (${trans.originalLang.toUpperCase()} → ${currentLang.toUpperCase()})`);
       transBadgeEl.classList.remove("hidden");
     }
-    if (descEl) descEl.textContent = trans.displayDesc;
+    if (descEl) descEl.innerHTML = renderHighlighted(trans.displayDesc);
     if (origBlockEl && origDescEl) {
-      origDescEl.textContent = trans.originalDesc;
+      origDescEl.innerHTML = renderHighlighted(trans.originalDesc);
       origBlockEl.classList.remove("hidden");
     }
   } else {
     if (transBadgeEl) transBadgeEl.classList.add("hidden");
-    if (descEl) descEl.textContent = s.description || _bi("暂无描述", "No description");
+    if (descEl) descEl.innerHTML = renderHighlighted(s.description || _bi("暂无描述", "No description"));
     if (origBlockEl) origBlockEl.classList.add("hidden");
   }
 
   if (triggersEl) {
     triggersEl.innerHTML = (s.triggers || []).map(t =>
-      `<span class="px-2 py-0.5 rounded bg-dark-800 text-slate-300 border border-dark-700 font-mono text-[11px]">${AnalyticsEngine.escapeHtml ? AnalyticsEngine.escapeHtml(t) : t}</span>`
+      `<span class="px-2 py-0.5 rounded bg-dark-800 text-slate-300 border border-dark-700 font-mono text-[11px]">${renderHighlighted(t)}</span>`
     ).join("");
   }
 
@@ -3845,7 +4132,7 @@ function openSkillInspector(skillName, fallbackSkill = null) {
               <span>${_bi('复制标准指令', 'Copy Prompt')}</span>
             </span>
           </div>
-          <p class="text-slate-200 text-xs leading-relaxed font-mono select-text break-words">${escapeHtml(preview)}</p>
+          <p class="text-slate-200 text-xs leading-relaxed font-mono select-text break-words">${renderHighlighted(preview)}</p>
           ${isLong ? `<button data-oms-action="${openAct}" data-oms-stop="1" class="text-amber-400 hover:text-amber-300 text-[10px] underline font-sans font-semibold">[${_bi('超过200字，点击查看全文', 'View full prompt')}]</button>` : ''}
         </div>
       `;
@@ -3855,6 +4142,14 @@ function openSkillInspector(skillName, fallbackSkill = null) {
   if (drawer) {
     drawer.classList.add("active");
     refreshIcons(drawer);
+    if (hlQuery) {
+      requestAnimationFrame(() => {
+        const firstMark = drawer.querySelector("mark");
+        if (firstMark && typeof firstMark.scrollIntoView === "function") {
+          firstMark.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      });
+    }
   }
 }
 
@@ -6056,6 +6351,281 @@ if (typeof window !== 'undefined') {
   window.openScanDetailModal = openScanDetailModal;
   window.closeScanDetailModal = closeScanDetailModal;
   window.copyCurrentScanRecordJson = copyCurrentScanRecordJson;
+}
+
+// =========================================================================
+// GLOBAL SPOTLIGHT FUZZY SEARCH MODAL (CMD/CTRL + K)
+// =========================================================================
+let _spotlightOpen = false;
+let _spotlightTab = 'all';
+let _spotlightQuery = '';
+let _spotlightResults = [];
+let _spotlightActiveIdx = 0;
+
+function renderSpotlightTabs() {
+  const tabsEl = document.getElementById('spotlightTabs');
+  if (!tabsEl) return;
+  const tabDefs = [
+    { id: 'all', label: _bi('全部', 'All') },
+    { id: 'sessions', label: _bi('对话历史', 'Chats') },
+    { id: 'skills', label: _bi('技能', 'Skills') }
+  ];
+  tabsEl.innerHTML = tabDefs.map(t => {
+    const active = _spotlightTab === t.id;
+    return `<button type="button" data-spot-tab="${t.id}" onclick="setSpotlightTab('${t.id}')" class="px-2.5 py-1 rounded-lg transition ${active ? 'font-bold bg-emerald-500 text-white shadow-sm' : 'font-medium opacity-75 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10'}">${t.label}</button>`;
+  }).join('');
+}
+
+function renderSpotlightResults() {
+  const listEl = document.getElementById('spotlightResultsList');
+  const statsEl = document.getElementById('spotlightMatchStats');
+  const clearBtn = document.getElementById('spotlightClearBtn');
+  if (!listEl) return;
+
+  if (clearBtn) {
+    clearBtn.classList.toggle('hidden', !_spotlightQuery.trim());
+  }
+
+  _spotlightResults = (typeof AnalyticsEngine !== 'undefined' && typeof AnalyticsEngine.searchSpotlight === 'function')
+    ? AnalyticsEngine.searchSpotlight(_spotlightQuery, _spotlightTab, 40)
+    : [];
+
+  if (_spotlightActiveIdx >= _spotlightResults.length) {
+    _spotlightActiveIdx = Math.max(0, _spotlightResults.length - 1);
+  }
+
+  if (statsEl) {
+    statsEl.textContent = _spotlightQuery.trim()
+      ? _bi(`匹配 ${_spotlightResults.length} 项（按相关性排序）`, `${_spotlightResults.length} matches (by relevance)`)
+      : _bi(`推荐 ${_spotlightResults.length} 项`, `${_spotlightResults.length} suggested`);
+  }
+
+  if (_spotlightResults.length === 0) {
+    listEl.innerHTML = `
+      <div class="py-10 text-center space-y-1.5 opacity-65">
+        <div class="text-xs font-semibold">${_bi('未找到匹配的对话历史或技能', 'No matching chats or skills found')}</div>
+        <div class="text-[11px]">${_bi('请尝试更换关键词或空格拆分多关键词搜索', 'Try shorter or space-separated keywords')}</div>
+      </div>
+    `;
+    return;
+  }
+
+  const esc = AnalyticsEngine.escapeHtml || (s => String(s || ''));
+  const hl = (txt) => (_spotlightQuery.trim() && typeof AnalyticsEngine.highlightKeywords === 'function')
+    ? AnalyticsEngine.highlightKeywords(txt, _spotlightQuery)
+    : esc(txt);
+
+  listEl.innerHTML = _spotlightResults.map((item, idx) => {
+    const isSelected = idx === _spotlightActiveIdx;
+    const isSession = item.kind === 'session';
+    const editorLogo = (item.editor && typeof getEditorLogoSvg === 'function')
+      ? getEditorLogoSvg(item.editor, 'w-5 h-5')
+      : (isSession ? '<i data-lucide="history" class="w-4 h-4 text-purple-400"></i>' : '<i data-lucide="layers" class="w-4 h-4 text-emerald-400"></i>');
+    const kindBadge = isSession
+      ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-mono bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/25 flex-shrink-0">${_bi('对话', 'Chat')}</span>`
+      : `<span class="px-1.5 py-0.2 rounded text-[10px] font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25 flex-shrink-0">${_bi('技能', 'Skill')}</span>`;
+
+    return `
+      <button type="button" data-spot-idx="${idx}" onclick="activateSpotlightResult(${idx})" onmouseenter="hoverSpotlightIndex(${idx})" class="w-full text-left p-2.5 rounded-xl border transition flex items-start gap-2.5 ${isSelected ? 'border-emerald-500/60 bg-emerald-500/12 shadow-sm' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/5'}">
+        <span class="w-8 h-8 rounded-lg border flex items-center justify-center flex-shrink-0 mt-0.5" style="background: var(--surface-card); border-color: var(--border-subtle);">${editorLogo}</span>
+        <div class="min-w-0 flex-1 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              ${kindBadge}
+              <span class="text-xs font-bold truncate" style="color: var(--ink-primary);">${hl(item.title)}</span>
+            </div>
+            <span class="px-1.5 py-0.2 rounded text-[10px] font-mono bg-amber-500/12 text-amber-600 dark:text-amber-300 border border-amber-500/20 flex-shrink-0">${esc(item.matchSource)}</span>
+          </div>
+          <div class="text-[11px] font-mono opacity-70 truncate" style="color: var(--ink-secondary);">${esc(item.subtitle)}</div>
+          ${item.snippet ? `<div class="text-[11px] line-clamp-2 leading-relaxed opacity-85" style="color: var(--ink-secondary);">${hl(item.snippet)}</div>` : ''}
+        </div>
+      </button>
+    `;
+  }).join('');
+
+  refreshIcons(listEl);
+  const activeEl = listEl.querySelector(`[data-spot-idx="${_spotlightActiveIdx}"]`);
+  if (activeEl && typeof activeEl.scrollIntoView === 'function') {
+    activeEl.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+function hoverSpotlightIndex(idx) {
+  if (_spotlightActiveIdx === idx) return;
+  _spotlightActiveIdx = idx;
+  const listEl = document.getElementById('spotlightResultsList');
+  if (!listEl) return;
+  listEl.querySelectorAll('[data-spot-idx]').forEach(el => {
+    const i = Number(el.getAttribute('data-spot-idx'));
+    if (i === idx) {
+      el.classList.add('border-emerald-500/60', 'bg-emerald-500/12', 'shadow-sm');
+      el.classList.remove('border-transparent');
+    } else {
+      el.classList.remove('border-emerald-500/60', 'bg-emerald-500/12', 'shadow-sm');
+      el.classList.add('border-transparent');
+    }
+  });
+}
+
+function openSpotlightSearch(initialTab = 'all', initialQuery = '') {
+  const modal = document.getElementById('spotlightSearchModal');
+  const input = document.getElementById('spotlightSearchInput');
+  if (!modal || !input) return;
+  _spotlightOpen = true;
+  _spotlightTab = ['all', 'sessions', 'skills'].includes(initialTab) ? initialTab : 'all';
+  if (typeof initialQuery === 'string' && initialQuery.trim()) {
+    _spotlightQuery = initialQuery;
+  }
+  _spotlightActiveIdx = 0;
+
+  input.value = _spotlightQuery;
+  input.placeholder = _bi(
+    '输入关键词分词模糊检索对话历史与技能（支持中英文、空格分词、匹配度置顶）...',
+    'Fuzzy search chats & skills (multi-token, relevance ranked)...'
+  );
+  const footerHint = document.getElementById('spotlightFooterHint');
+  if (footerHint) {
+    footerHint.textContent = _bi(
+      '↑↓ 选择 · Enter 直达详情并精准定位 · ESC 关闭',
+      '↑↓ Navigate · Enter Jump to detail · ESC Close'
+    );
+  }
+
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  renderSpotlightTabs();
+  renderSpotlightResults();
+  refreshIcons(modal);
+  setTimeout(() => {
+    input.focus();
+    input.select();
+  }, 20);
+}
+
+function closeSpotlightSearch() {
+  const modal = document.getElementById('spotlightSearchModal');
+  _spotlightOpen = false;
+  if (!modal) return;
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+function setSpotlightTab(tab) {
+  _spotlightTab = ['all', 'sessions', 'skills'].includes(tab) ? tab : 'all';
+  _spotlightActiveIdx = 0;
+  renderSpotlightTabs();
+  renderSpotlightResults();
+}
+
+function clearSpotlightQuery() {
+  const input = document.getElementById('spotlightSearchInput');
+  _spotlightQuery = '';
+  _spotlightActiveIdx = 0;
+  if (input) {
+    input.value = '';
+    input.focus();
+  }
+  renderSpotlightResults();
+}
+
+function activateSpotlightResult(idx) {
+  const item = _spotlightResults[idx];
+  if (!item) return;
+  const querySnap = _spotlightQuery.trim();
+  closeSpotlightSearch();
+
+  if (item.kind === 'session') {
+    if (typeof selectSidebarNav === 'function') {
+      selectSidebarNav('sessions');
+    } else if (typeof AnalyticsEngine.switchTab === 'function') {
+      AnalyticsEngine.switchTab('sessions');
+    }
+    requestAnimationFrame(() => {
+      AnalyticsEngine.openSessionPage(item.id, {
+        highlightQuery: querySnap,
+        targetTurnIndex: Number.isInteger(item.turnIndex) ? item.turnIndex : -1
+      });
+    });
+  } else if (item.kind === 'skill') {
+    if (typeof selectSidebarNav === 'function') {
+      selectSidebarNav('skills');
+    } else if (typeof AnalyticsEngine.switchTab === 'function') {
+      AnalyticsEngine.switchTab('skills');
+    }
+    requestAnimationFrame(() => {
+      if (typeof openSkillInspector === 'function') {
+        openSkillInspector(item.id, null, { highlightQuery: querySnap });
+      }
+    });
+  }
+}
+
+if (typeof window !== 'undefined' && !window.__omsSpotlightBound) {
+  window.__omsSpotlightBound = true;
+  document.addEventListener('DOMContentLoaded', () => {
+    const spotInput = document.getElementById('spotlightSearchInput');
+    if (spotInput) {
+      spotInput.addEventListener('input', (e) => {
+        _spotlightQuery = e.target.value || '';
+        _spotlightActiveIdx = 0;
+        renderSpotlightResults();
+      });
+      spotInput.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (_spotlightResults.length > 0) {
+            _spotlightActiveIdx = (_spotlightActiveIdx + 1) % _spotlightResults.length;
+            renderSpotlightResults();
+          }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (_spotlightResults.length > 0) {
+            _spotlightActiveIdx = (_spotlightActiveIdx - 1 + _spotlightResults.length) % _spotlightResults.length;
+            renderSpotlightResults();
+          }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          activateSpotlightResult(_spotlightActiveIdx);
+        }
+      });
+    }
+
+    const skillInp = document.getElementById('skillSearchInput');
+    if (skillInp) {
+      skillInp.addEventListener('click', () => {
+        openSpotlightSearch('skills', skillInp.value || '');
+      });
+    }
+    const sessInp = document.getElementById('sessionPromptSearchInput');
+    if (sessInp) {
+      sessInp.addEventListener('click', () => {
+        openSpotlightSearch('sessions', sessInp.value || '');
+      });
+    }
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (_spotlightOpen) {
+        closeSpotlightSearch();
+      } else {
+        openSpotlightSearch('all');
+      }
+      return;
+    }
+    if (e.key === 'Escape' && _spotlightOpen) {
+      e.preventDefault();
+      closeSpotlightSearch();
+    }
+  });
+
+  window.openSpotlightSearch = openSpotlightSearch;
+  window.closeSpotlightSearch = closeSpotlightSearch;
+  window.setSpotlightTab = setSpotlightTab;
+  window.clearSpotlightQuery = clearSpotlightQuery;
+  window.activateSpotlightResult = activateSpotlightResult;
+  window.hoverSpotlightIndex = hoverSpotlightIndex;
 }
 
 if (typeof module !== 'undefined' && module.exports) {

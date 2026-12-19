@@ -9,6 +9,12 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.4.1] - 2026-12-19
+
+- Add native session scanners for Chinese AI assistants (`src/crates/ohmyskills-core/src/scanner/workbuddy.rs`, `qwenworkcn.rs`, `doubao.rs`, registered in `scanner/mod.rs`): parse WorkBuddy `~/.workbuddy/projects/*/*.jsonl` (`<user_query>`, `ai-title`, `Skill` tool calls, `@skill:` tags), QwenWorkCN SQLite `agents.db` (`chats`/`messages`/`tool-Skill`), and Doubao / DoubaoWork workspace chat artifacts plus IndexedDB `.log` V8 records; expand `SkillMeta.installed_editors` directory attribution in `catalog.rs` and `read_local_image_data_url` `allowed_roots` in `src/desktop/tauri/src/lib.rs`.
+- Implement language-aware assistant prioritization (`getEditorLanguagePriority` in `web/shared/editors.js`, applied across `getAiAssistantCatalogItems`, `renderDashboardView`, and `renderGlobalHUD` in `web/shared/analytics.js`) without removing any assistants: `zh` prioritizes WorkBuddy, Doubao, QwenWorkCN, Qoder, TRAE, CodeBuddy, and Kimi CLI; `en` prioritizes Claude, Codex, Cursor, and Antigravity.
+- Add a global Spotlight fuzzy search modal (`#spotlightSearchModal` in `web/app/app.html`, `Cmd/Ctrl+K` or search bar triggers) with mixed CJK/ASCII tokenization, multi-field relevance scoring (`tokenizeSearchQuery`, `scoreFieldTokens`, `searchSpotlight`), keyboard navigation, and direct jump-to-detail scrolling with `<mark>` highlighting in both `openSessionPage` (turn anchor) and `openSkillInspector`.
+
 ## [0.3.10] - 2026-12-15
 
 - Replace runtime `tailwind.cdn.js` in the desktop app (`web/app/app.html`, `web/app/tailwind.config.js`, `web/assets/app.tailwind.css`, `scripts/build-web.sh`) with a precompiled static stylesheet (`48KB`), eliminating `MutationObserver` full-DOM re-scans and runtime PostCSS compilation freezes.

@@ -1124,6 +1124,13 @@
 
         <!-- Primary Navigation with Water Droplet Spring Pill -->
         <nav class="sidebar-nav-shell space-y-1 text-[13px]" id="sidebarNavShell">
+          <button id="side-btn-spotlight" onclick="openSpotlightSearch('all')" title="全局模糊搜索 (⌘K)" class="sidebar-item pressable tap-target w-full flex items-center justify-between px-3 py-2 text-left mb-1.5 border border-emerald-500/25 bg-emerald-500/10 hover:bg-emerald-500/15">
+            <span class="flex items-center space-x-2.5 min-w-0">
+              <i data-lucide="search" class="w-4 h-4 flex-shrink-0 text-emerald-500"></i>
+              <span class="sidebar-label truncate font-medium">全局检索</span>
+            </span>
+            <span class="sidebar-label px-1.5 py-0.2 rounded text-[10px] font-mono opacity-70 border" style="border-color: var(--border-subtle);">⌘K</span>
+          </button>
           <div id="sidebarDropletPill" class="sidebar-droplet-pill"></div>
           <button id="side-btn-dashboard" onclick="selectSidebarNav('dashboard')" title="概览仪表盘" data-i18n-title="app.nav.dashboard" class="sidebar-item pressable tap-target active w-full flex items-center space-x-2.5 px-3 py-2 text-left">
             <i data-lucide="layout-dashboard" class="w-4 h-4 flex-shrink-0"></i>
@@ -1544,12 +1551,14 @@
           <div class="flex flex-col lg:flex-row lg:items-center gap-2.5">
             <div class="relative flex-1 min-w-0">
               <i data-lucide="search" class="w-4 h-4 opacity-50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-              <input type="text" id="skillSearchInput" oninput="handleSkillSearch(this.value)" placeholder="搜索技能名称、触发词、描述、提示词或 AI 助手..." data-i18n-placeholder="app.skills.search_placeholder" class="w-full prism-glass-inner rounded-xl pl-10 pr-20 py-2 text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border border-white/20 dark:border-slate-700/70" style="background: var(--surface-subtle); color: var(--ink-primary);">
+              <input type="text" id="skillSearchInput" oninput="handleSkillSearch(this.value)" onfocus="if(typeof openSpotlightSearch==='function'&&!this.dataset.skipSpot){}" placeholder="搜索技能名称、触发词、描述、提示词或 AI 助手..." data-i18n-placeholder="app.skills.search_placeholder" class="w-full prism-glass-inner rounded-xl pl-10 pr-24 py-2 text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border border-white/20 dark:border-slate-700/70" style="background: var(--surface-subtle); color: var(--ink-primary);">
               <div class="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center space-x-1.5">
                 <button id="skillSearchClearBtn" onclick="clearSkillSearch()" title="清空搜索" data-i18n-title="app.skills.clear_search" class="hidden p-1 rounded-md opacity-60 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition">
                   <i data-lucide="x" class="w-3.5 h-3.5"></i>
                 </button>
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-mono opacity-55 border" style="border-color: var(--border-subtle);">⌘K</span>
+                <button type="button" onclick="openSpotlightSearch('skills', document.getElementById('skillSearchInput')?.value || '')" title="打开全局弹窗精准检索 (⌘K)" class="px-1.5 py-0.5 rounded text-[10px] font-mono opacity-75 hover:opacity-100 border hover:border-emerald-500/45 transition flex items-center space-x-1" style="border-color: var(--border-subtle);">
+                  <span>⌘K</span>
+                </button>
               </div>
             </div>
 
@@ -1642,10 +1651,13 @@
             <div class="relative flex-1 min-w-0 flex items-center gap-2">
               <div class="relative flex-1 min-w-0">
                 <i data-lucide="search" class="w-4 h-4 opacity-50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                <input type="text" id="sessionPromptSearchInput" oninput="handleSessionPromptSearch(this.value)" placeholder="检索提示词、AI 回复内容、技能名称或会话 ID..." data-i18n-placeholder="app.sessions.search_placeholder" class="w-full prism-glass-inner rounded-xl pl-10 pr-8 py-2 text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
-                <button id="sessionSearchClearBtn" onclick="clearSessionSearch()" class="hidden absolute inset-y-0 right-0 pr-2.5 flex items-center opacity-60 hover:opacity-100 transition" title="清空搜索内容" data-i18n-title="app.skills.clear_search">
-                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                </button>
+                <input type="text" id="sessionPromptSearchInput" oninput="handleSessionPromptSearch(this.value)" placeholder="检索提示词、AI 回复内容、技能名称或会话 ID..." data-i18n-placeholder="app.sessions.search_placeholder" class="w-full prism-glass-inner rounded-xl pl-10 pr-20 py-2 text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
+                <div class="absolute inset-y-0 right-2 flex items-center space-x-1">
+                  <button id="sessionSearchClearBtn" onclick="clearSessionSearch()" class="hidden p-1 rounded-md opacity-60 hover:opacity-100 transition" title="清空搜索内容" data-i18n-title="app.skills.clear_search">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" onclick="openSpotlightSearch('sessions', document.getElementById('sessionPromptSearchInput')?.value || '')" title="打开全局弹窗精准检索 (⌘K)" class="px-1.5 py-0.5 rounded text-[10px] font-mono opacity-75 hover:opacity-100 border hover:border-emerald-500/45 transition" style="border-color: var(--border-subtle);">⌘K</button>
+                </div>
               </div>
               <button id="sessionHasRespToggleBtn" onclick="AnalyticsEngine.toggleHasResponseFilter()" class="flex-shrink-0 px-3 py-2 rounded-xl border text-xs font-mono transition flex items-center space-x-1.5" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);" title="只查看包含 AI 助手回复记录的会话" data-i18n-title="app.sessions.has_resp_title">
                 <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
@@ -2519,6 +2531,37 @@
         </div>
       </div>
       <div id="scanDetailBody" class="p-5 overflow-y-auto space-y-4 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: SPOTLIGHT GLOBAL SEARCH (CMD/CTRL + K) -->
+  <div id="spotlightSearchModal" class="fixed inset-0 z-[140] hidden items-start justify-center pt-[10vh] px-4 bg-slate-950/65 backdrop-blur-md" onclick="if (event.target === this && typeof closeSpotlightSearch === 'function') closeSpotlightSearch()">
+    <div class="prism-modal-sheet w-full max-w-2xl max-h-[78dvh] flex flex-col overflow-hidden relative shadow-2xl" style="color: var(--ink-primary);">
+      <div class="p-3.5 border-b space-y-2.5" style="border-color: var(--border-subtle);">
+        <div class="relative flex items-center">
+          <i data-lucide="search" class="w-4 h-4 text-emerald-500 absolute left-3.5 pointer-events-none"></i>
+          <input type="text" id="spotlightSearchInput" autocomplete="off" spellcheck="false" placeholder="输入关键词分词模糊检索对话历史与技能（支持中英文、空格分词、匹配度置顶）..." class="w-full rounded-xl pl-10 pr-20 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" />
+          <div class="absolute right-2.5 flex items-center space-x-1.5">
+            <button id="spotlightClearBtn" type="button" onclick="clearSpotlightQuery()" class="hidden p-1 rounded-lg opacity-65 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition" title="清空">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+            <button type="button" onclick="closeSpotlightSearch()" class="px-1.5 py-0.5 rounded text-[10px] font-mono opacity-70 hover:opacity-100 border" style="border-color: var(--border-subtle);">ESC</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div id="spotlightTabs" class="flex items-center space-x-1.5 text-xs">
+            <button type="button" data-spot-tab="all" onclick="setSpotlightTab('all')" class="px-2.5 py-1 rounded-lg font-bold bg-emerald-500 text-white shadow-sm transition">全部</button>
+            <button type="button" data-spot-tab="sessions" onclick="setSpotlightTab('sessions')" class="px-2.5 py-1 rounded-lg font-medium opacity-75 hover:opacity-100 transition">对话历史</button>
+            <button type="button" data-spot-tab="skills" onclick="setSpotlightTab('skills')" class="px-2.5 py-1 rounded-lg font-medium opacity-75 hover:opacity-100 transition">技能</button>
+          </div>
+          <div id="spotlightMatchStats" class="text-[11px] font-mono opacity-70"></div>
+        </div>
+      </div>
+      <div id="spotlightResultsList" class="flex-1 overflow-y-auto scroll-contain p-2.5 space-y-1.5"></div>
+      <div class="px-3.5 py-2 border-t flex items-center justify-between text-[10px] font-mono opacity-65" style="border-color: var(--border-subtle); background: var(--surface-subtle);">
+        <span id="spotlightFooterHint">↑↓ 选择 · Enter 直达详情并精准定位 · ESC 关闭</span>
+        <span>匹配度优先级排序</span>
+      </div>
     </div>
   </div>
 

@@ -891,6 +891,44 @@ function getEditorMeta(editorId) {
 }
 
 /**
+ * 中英文语言主推助手权重表：
+ * - 中文(zh)主推：WorkBuddy、豆包、千问办公、Qoder、TRAE、CodeBuddy、Kimi CLI
+ * - 英文(en)主推：Claude、Codex、Cursor、Antigravity
+ * 仅用于调整排序权重，不隐藏或取消任何其它助手。
+ */
+const LANGUAGE_FEATURED_EDITORS = {
+  zh: [
+    "workbuddy",
+    "doubao",
+    "qwenworkcn",
+    "qoder",
+    "qoder-cn",
+    "trae",
+    "trae-cn",
+    "codebuddy",
+    "codebuddy-cn",
+    "kimi-cli"
+  ],
+  en: [
+    "claude",
+    "codex",
+    "cursor",
+    "antigravity"
+  ]
+};
+
+function getEditorLanguagePriority(editorId, preferLang) {
+  const lang = (preferLang || (typeof window !== "undefined" && window.I18n && typeof window.I18n.getLang === "function" ? window.I18n.getLang() : "zh")) === "en" ? "en" : "zh";
+  const norm = String(editorId || "").trim().toLowerCase().replace(/_/g, "-");
+  const list = LANGUAGE_FEATURED_EDITORS[lang] || [];
+  const idx = list.indexOf(norm);
+  if (idx >= 0) {
+    return (list.length - idx) * 100;
+  }
+  return 0;
+}
+
+/**
  * Return tailwind badge color classes for editor
  */
 function getEditorBadgeColor(editorId) {
@@ -912,7 +950,14 @@ function getEditorBadgeColor(editorId) {
     case "codebuddy":
     case "codebuddy_cn": return "bg-violet-500/20 text-violet-300 border border-violet-500/40";
     case "workbuddy": return "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
-    case "qoder": return "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+    case "doubao":
+    case "marscode": return "bg-sky-500/20 text-sky-300 border border-sky-500/40";
+    case "qwenworkcn": return "bg-violet-500/20 text-violet-300 border border-violet-500/40";
+    case "kimi-cli":
+    case "kimi_cli": return "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40";
+    case "qoder":
+    case "qoder-cn":
+    case "qoder_cn": return "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
     case "zcode": return "bg-slate-500/20 text-slate-200 border border-slate-500/40";
     case "trae":
     case "trae_solo":
@@ -1253,6 +1298,8 @@ if (typeof window !== 'undefined') {
   window.getEditorBilingualName = getEditorBilingualName;
   window.getEditorMeta = getEditorMeta;
   window.EDITORS_BILINGUAL_MAP = EDITORS_BILINGUAL_MAP;
+  window.LANGUAGE_FEATURED_EDITORS = LANGUAGE_FEATURED_EDITORS;
+  window.getEditorLanguagePriority = getEditorLanguagePriority;
   window.getEditorBadgeColor = getEditorBadgeColor;
   window.detectEditorForPath = detectEditorForPath;
 }
@@ -1265,6 +1312,7 @@ if (typeof module !== 'undefined' && module.exports) {
     getEditorLogoSvg,
     getEditorDisplayName,
     getEditorBadgeColor,
-    detectEditorForPath
+    detectEditorForPath,
+    getEditorLanguagePriority
   };
 }
