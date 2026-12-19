@@ -17,8 +17,8 @@ import path from 'node:path';
 
 const REPO = process.env.GITHUB_REPOSITORY || 'aquarkgn/ohmyskills';
 const ARCHIVE_DIR = path.resolve(process.env.ARCHIVE_DIR || '.stats-archive');
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN || '';
-const STATS_TOKEN = process.env.STATS_TOKEN || '';
+const GITHUB_TOKEN = (process.env.GITHUB_TOKEN || '').trim();
+const STATS_TOKEN = (process.env.STATS_TOKEN || '').trim();
 const SNAPSHOT_DATE = process.env.SNAPSHOT_DATE || new Date().toISOString().slice(0, 10);
 const GENERATED_AT = new Date().toISOString();
 
@@ -278,6 +278,16 @@ function buildMarkdownReport(snapshot, history) {
       lines.push('| :--- | ---: | ---: |');
       for (const ref of traffic.top_referrers) {
         lines.push(`| \`${ref.referrer}\` | ${ref.count} | ${ref.uniques} |`);
+      }
+    }
+    if (traffic.top_paths && traffic.top_paths.length > 0) {
+      lines.push('');
+      lines.push('**热门访问路径（Popular Paths）**');
+      lines.push('');
+      lines.push('| 路径 | 访问次数 | 去重人数 |');
+      lines.push('| :--- | ---: | ---: |');
+      for (const p of traffic.top_paths) {
+        lines.push(`| \`${p.path}\` | ${p.count} | ${p.uniques} |`);
       }
     }
   } else {
