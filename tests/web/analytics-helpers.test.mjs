@@ -55,4 +55,56 @@ const mod = require(analyticsPath);
   assert.equal(keydownListeners.length, 1, "全局 window keydown 快捷键监听器应只注册一处，避免冲突");
 }
 
-console.log("web/analytics-helpers: 4/4 checks passed");
+// 5. 源码契约：Tailwind 产物覆盖所有 z-[*] 与 Spotlight/高亮关键类、无非法 v3 类、且无页内搜索框点击劫持
+{
+  const src = fs.readFileSync(analyticsPath, "utf8");
+  const appHtml = fs.readFileSync(path.resolve(here, "../../web/app/app.html"), "utf8");
+  const tailwindCssPath = path.resolve(here, "../../web/assets/app.tailwind.css");
+  const distTailwindCssPath = path.resolve(here, "../../dist-app/assets/app.tailwind.css");
+  const tailwindCss = fs.readFileSync(tailwindCssPath, "utf8");
+
+  const escapeTailwindSelector = (cls) => "." + cls.replace(/([:\[\]\/\.%\(\)#!])/g, "\\$1");
+
+  const zClasses = new Set(appHtml.match(/\bz-\[\d+\]/g) || []);
+  const requiredClasses = [
+    ...zClasses,
+    "z-[140]",
+    "pt-[10vh]",
+    "bg-slate-950/65",
+    "max-h-[78dvh]",
+    "focus:ring-emerald-500/50",
+    "border-emerald-500/60",
+    "border-emerald-500/70",
+    "bg-amber-400/45",
+    "text-amber-950",
+    "dark:text-amber-100",
+    "pr-24",
+    "py-10",
+    "hover:bg-emerald-500/15"
+  ];
+  for (const cls of new Set(requiredClasses)) {
+    assert.ok(tailwindCss.includes(escapeTailwindSelector(cls)), `app.tailwind.css 应包含类: ${cls}`);
+  }
+
+  const invalidClassRe = /\b(?:py-0\.2|w-4\.5|h-4\.5|p-4\.5)\b|\bbg-(?:amber|emerald|indigo|rose|sky|purple)-500\/12\b/;
+  assert.equal(invalidClassRe.test(appHtml), false, "app.html 不应包含非法 Tailwind v3 类");
+  assert.equal(invalidClassRe.test(src), false, "analytics.js 不应包含非法 Tailwind v3 类");
+
+  assert.equal(
+    /skillInp\.addEventListener\(\s*['"]click['"]/.test(src),
+    false,
+    "不应劫持 skillSearchInput 的 click 事件打开 Spotlight"
+  );
+  assert.equal(
+    /sessInp\.addEventListener\(\s*['"]click['"]/.test(src),
+    false,
+    "不应劫持 sessionPromptSearchInput 的 click 事件打开 Spotlight"
+  );
+
+  if (fs.existsSync(distTailwindCssPath)) {
+    const distTailwindCss = fs.readFileSync(distTailwindCssPath, "utf8");
+    assert.equal(distTailwindCss, tailwindCss, "dist-app/assets/app.tailwind.css 应与 web/assets/app.tailwind.css 保持一致");
+  }
+}
+
+console.log("web/analytics-helpers: 5/5 checks passed");

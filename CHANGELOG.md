@@ -9,6 +9,11 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.4.3] - 2026-12-20
+
+- Fix global Spotlight search modal layering, backdrop, and layout regression (`web/app/app.html`, `web/shared/analytics.js`, `web/assets/app.tailwind.css`): add explicit `#spotlightSearchModal` `z-index: 140` guard, replace invalid Tailwind v3 utility classes (`bg-*-500/12`, `py-0.2`, `w-4.5`, `h-4.5`, `p-4.5`), restore inline search input filtering on `#skillSearchInput` and `#sessionPromptSearchInput` (opening Spotlight only via `⌘K` button, sidebar entry, or `Cmd/Ctrl+K`), clean dead `onfocus` stub, and localize Spotlight footer sort hint.
+- Fix Tailwind CSS build pipeline and release freshness (`scripts/build-web.sh`, `scripts/release.sh`, `tests/web/analytics-helpers.test.mjs`): resolve `tailwindcss` across global `PATH`, local npx cache, and `npx --yes tailwindcss@3.4.17` with fail-fast erroring instead of silently skipping compilation, always rebuild `dist-app/` in `do_desktop`, and add contract tests verifying compiled modal/highlight CSS classes and no inline search click hijacking.
+
 ## [0.4.2] - 2026-12-20
 
 - Harden cross-platform (Windows/Linux/macOS) CLI, core, and desktop runtime (`src/crates/ohmyskills-core/src/{paths,catalog,parser,skillsync,scanner/*}.rs`, `src/crates/ohmyskills-cli/src/{archive,daemon/mod,server,main}.rs`, `src/desktop/tauri/src/lib.rs`, `data/editors.json`): replace hardcoded home path fallback, unify symlink/junction creation and removal, add UTF-8 safe response truncation (`append_truncated_response`), strict `parse_iso_timestamp` validation, BOM/CRLF-safe `parser::split_frontmatter`, Windows CRLF handling in `sync_rule_file_target`, backslash traversal guard in `server::record_json`, pure-Rust `sha2::Sha256` update verification, native Windows/Linux folder pickers, and Windows/Linux editor detection paths.

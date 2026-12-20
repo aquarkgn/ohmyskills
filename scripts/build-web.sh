@@ -76,10 +76,40 @@ build_site() {
   echo "done: $ROOT/dist-site (Cloudflare Pages static site)"
 }
 
-build_app() {
-  if command -v tailwindcss >/dev/null 2>&1 && [ -f "web/app/tailwind.config.js" ]; then
-    tailwindcss -c web/app/tailwind.config.js -i web/app/tailwind.input.css -o web/assets/app.tailwind.css --minify
+resolve_tailwindcss() {
+  if command -v tailwindcss >/dev/null 2>&1; then
+    TW_CMD=(tailwindcss)
+    return 0
   fi
+
+  local cand
+  for cand in "$HOME"/.npm/_npx/*/node_modules/.bin/tailwindcss; do
+    if [ -x "$cand" ]; then
+      TW_CMD=("$cand")
+      return 0
+    fi
+  done
+
+  if command -v npx >/dev/null 2>&1; then
+    TW_CMD=(npx --yes tailwindcss@3.4.17)
+    return 0
+  fi
+
+  echo "error: tailwindcss not found (checked global PATH, npx cache, and npx)" >&2
+  return 1
+}
+
+build_app() {
+  if [ ! -f "web/app/tailwind.config.js" ]; then
+    echo "error: missing web/app/tailwind.config.js" >&2
+    exit 1
+  fi
+  local -a TW_CMD=()
+  if ! resolve_tailwindcss; then
+    exit 1
+  fi
+  echo "compiling Tailwind CSS with: ${TW_CMD[*]}"
+  "${TW_CMD[@]}" -c web/app/tailwind.config.js -i web/app/tailwind.input.css -o web/assets/app.tailwind.css --minify
   rm -rf dist-app
   mkdir -p dist-app/assets
   cp web/app/app.html dist-app/app.html

@@ -713,6 +713,10 @@
       border-radius: var(--r-outer) !important;
     }
 
+    #spotlightSearchModal {
+      z-index: 140;
+    }
+
     /* < 1s 棱镜聚光开屏 */
     #startup-loader {
       background: var(--ambient-light-field) !important;
@@ -1130,7 +1134,7 @@
               <i data-lucide="search" class="w-4 h-4 flex-shrink-0 text-emerald-500"></i>
               <span class="sidebar-label truncate font-medium" data-i18n="app.nav.spotlight">全局检索</span>
             </span>
-            <span class="sidebar-label px-1.5 py-0.2 rounded text-[10px] font-mono opacity-70 border" style="border-color: var(--border-subtle);">⌘K</span>
+            <span class="sidebar-label px-1.5 py-0.5 rounded text-[10px] font-mono opacity-70 border" style="border-color: var(--border-subtle);">⌘K</span>
           </button>
           <div id="sidebarDropletPill" class="sidebar-droplet-pill"></div>
           <button id="side-btn-dashboard" onclick="selectSidebarNav('dashboard')" title="概览仪表盘" data-i18n-title="app.nav.dashboard" class="sidebar-item pressable tap-target active w-full flex items-center space-x-2.5 px-3 py-2 text-left">
@@ -1386,7 +1390,7 @@
             <p class="text-xs mt-0.5" style="color: var(--ink-secondary);" data-i18n="app.guide.desc">复制通用引导词发给 AI 助手就能直接开始；也可以去左侧「常用场景」里挑一段话直接用。</p>
           </div>
           <div class="flex items-center gap-2 flex-shrink-0">
-            <button onclick="selectSidebarNav('scenarios')" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-amber-500/40 bg-amber-500/12 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition flex items-center space-x-1">
+            <button onclick="selectSidebarNav('scenarios')" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition flex items-center space-x-1">
               <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
               <span data-i18n="app.guide.btn_scenarios">常用场景</span>
             </button>
@@ -1499,7 +1503,7 @@
             <p class="text-xs mt-0.5" style="color: var(--ink-secondary);" data-i18n="app.scenarios.desc">覆盖多助手同步、找回历史对话、技能平台找技能、写代码查错与日常办公高频提示词。</p>
           </div>
           <div class="flex items-center gap-2 flex-shrink-0">
-            <button onclick="selectSidebarNav('guide')" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-amber-500/40 bg-amber-500/12 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition flex items-center space-x-1">
+            <button onclick="selectSidebarNav('guide')" class="px-3 py-1.5 text-xs font-bold rounded-lg border border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition flex items-center space-x-1">
               <i data-lucide="compass" class="w-3.5 h-3.5"></i>
               <span data-i18n="app.scenarios.btn_guide">快速接入</span>
             </button>
@@ -1552,7 +1556,7 @@
           <div class="flex flex-col lg:flex-row lg:items-center gap-2.5">
             <div class="relative flex-1 min-w-0">
               <i data-lucide="search" class="w-4 h-4 opacity-50 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-              <input type="text" id="skillSearchInput" oninput="handleSkillSearch(this.value)" onfocus="if(typeof openSpotlightSearch==='function'&&!this.dataset.skipSpot){}" placeholder="搜索技能名称、触发词、描述、提示词或 AI 助手..." data-i18n-placeholder="app.skills.search_placeholder" class="w-full prism-glass-inner rounded-xl pl-10 pr-24 py-2 text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border border-white/20 dark:border-slate-700/70" style="background: var(--surface-subtle); color: var(--ink-primary);">
+              <input type="text" id="skillSearchInput" oninput="handleSkillSearch(this.value)" placeholder="搜索技能名称、触发词、描述、提示词或 AI 助手..." data-i18n-placeholder="app.skills.search_placeholder" class="w-full prism-glass-inner rounded-xl pl-10 pr-24 py-2 text-xs sm:text-[13px] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border border-white/20 dark:border-slate-700/70" style="background: var(--surface-subtle); color: var(--ink-primary);">
               <div class="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center space-x-1.5">
                 <button id="skillSearchClearBtn" onclick="clearSkillSearch()" title="清空搜索" data-i18n-title="app.skills.clear_search" class="hidden p-1 rounded-md opacity-60 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition">
                   <i data-lucide="x" class="w-3.5 h-3.5"></i>
@@ -1573,7 +1577,7 @@
               <button id="customScanDirsBtn" onclick="openScanRulesSettingsFromSkills()" title="管理技能扫描目录与配置规则" data-i18n-title="app.skills.btn_scan_dirs_title" class="prism-glass-inner px-3 py-2 rounded-xl text-xs font-medium border border-white/20 dark:border-slate-700/70 hover:border-emerald-500/40 transition flex items-center space-x-1.5" style="background: var(--surface-subtle); color: var(--ink-primary);">
                 <i data-lucide="folder-cog" class="w-3.5 h-3.5 text-emerald-500"></i>
                 <span data-i18n="app.skills.btn_scan_dirs">扫描目录</span>
-                <span id="customScanDirsBadge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">0</span>
+                <span id="customScanDirsBadge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">0</span>
               </button>
 
               <button id="skillFilterResetBtn" onclick="resetSkillFilters()" class="hidden px-2.5 py-2 rounded-xl text-xs font-medium border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300 hover:bg-amber-500/20 transition flex items-center space-x-1">
@@ -2068,7 +2072,7 @@
 
             <!-- Version + Check Update + Changelog Pills -->
             <div class="flex flex-wrap items-center justify-center gap-2">
-              <span id="aboutCurrentVersion" class="font-mono text-xs font-semibold px-3 py-1 rounded-full border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">v0.4.2</span>
+              <span id="aboutCurrentVersion" class="font-mono text-xs font-semibold px-3 py-1 rounded-full border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">v0.4.3</span>
               <button type="button" id="aboutCheckUpdateBtn" onclick="triggerManualUpdateCheck()" class="pressable inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition hover:border-emerald-500/45" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
                 <i data-lucide="refresh-cw" id="aboutCheckUpdateIcon" class="w-3.5 h-3.5 text-emerald-500"></i>
                 <span data-i18n="app.about.btn_check_update">检查更新</span>
@@ -2201,7 +2205,7 @@
         <div>
           <div class="flex items-center justify-between mb-1">
             <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider" data-i18n="app.popover.desc_label">功能描述 (Description)</p>
-            <span id="popover-trans-badge" class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20"></span>
+            <span id="popover-trans-badge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20"></span>
           </div>
           <p id="popover-skill-desc" class="text-slate-200 leading-relaxed bg-dark-950 p-2.5 rounded-lg border border-dark-800"></p>
         </div>
@@ -2346,11 +2350,11 @@
       <div class="px-6 py-5 space-y-4 overflow-y-auto scroll-contain flex-1">
         <div class="space-y-1">
           <div class="flex items-baseline justify-between gap-2">
-            <span id="updatePromptTargetVer" class="text-base font-bold text-sky-600 dark:text-sky-400 font-mono">v0.4.2</span>
+            <span id="updatePromptTargetVer" class="text-base font-bold text-sky-600 dark:text-sky-400 font-mono">v0.4.3</span>
             <span id="updatePromptDate" class="text-[11px] font-mono opacity-60"></span>
           </div>
           <p class="text-xs" style="color: var(--ink-secondary);">
-            <span id="updatePromptCurrentVerLabel">当前版本 <span id="updatePromptCurrentVer" class="font-mono font-semibold">v0.4.2</span>，新版本已可用。</span>
+            <span id="updatePromptCurrentVerLabel">当前版本 <span id="updatePromptCurrentVer" class="font-mono font-semibold">v0.4.3</span>，新版本已可用。</span>
           </p>
         </div>
 
@@ -2402,7 +2406,7 @@
       <div class="flex items-center justify-between pb-3 border-b" style="border-color: var(--border-subtle);">
         <div class="flex items-center space-x-2.5">
           <div class="w-9 h-9 rounded-xl flex items-center justify-center bg-emerald-500/15 text-emerald-500 border border-emerald-500/25">
-            <i data-lucide="folder-plus" class="w-4.5 h-4.5"></i>
+            <i data-lucide="folder-plus" class="w-4 h-4"></i>
           </div>
           <div>
             <h3 class="text-base font-bold" data-i18n="app.modal.scandirs_title">自定义技能扫描目录</h3>
@@ -2448,7 +2452,7 @@
       <div class="flex items-center justify-between pb-3 border-b" style="border-color: var(--border-subtle);">
         <div class="flex items-center space-x-2.5">
           <div class="w-9 h-9 rounded-xl flex items-center justify-center bg-emerald-500/15 text-emerald-500 border border-emerald-500/25">
-            <i data-lucide="folder-plus" class="w-4.5 h-4.5"></i>
+            <i data-lucide="folder-plus" class="w-4 h-4"></i>
           </div>
           <div>
             <h3 class="text-base font-bold" data-i18n="app.modal.add_rule_title">添加自定义扫描目录</h3>
@@ -2561,7 +2565,7 @@
       <div id="spotlightResultsList" class="flex-1 overflow-y-auto scroll-contain p-2.5 space-y-1.5"></div>
       <div class="px-3.5 py-2 border-t flex items-center justify-between text-[10px] font-mono opacity-65" style="border-color: var(--border-subtle); background: var(--surface-subtle);">
         <span id="spotlightFooterHint">↑↓ 选择 · Enter 直达详情并精准定位 · ESC 关闭</span>
-        <span>匹配度优先级排序</span>
+        <span id="spotlightFooterSortHint">匹配度优先级排序</span>
       </div>
     </div>
   </div>

@@ -202,8 +202,8 @@ do_cli() {
 }
 
 do_desktop() {
-  # The embedded frontend is ../../../dist-app, so build the desktop frontend first.
-  [ -f dist-app/app.html ] || bash scripts/build-web.sh --app
+  # The embedded frontend is ../../../dist-app, so always rebuild the desktop frontend.
+  bash scripts/build-web.sh --app
   local uname_s bundles=""
   uname_s="$(uname -s)"
   case "$uname_s" in

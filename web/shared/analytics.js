@@ -1405,7 +1405,7 @@ const AnalyticsEngine = (() => {
                   <div class="min-w-0">
                     <div class="flex items-center space-x-1.5 min-w-0">
                       <span class="text-xs font-bold truncate" style="color: var(--ink-primary);">${escapeHtml(primaryName)}</span>
-                      ${isFocused ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-500 text-white flex-shrink-0">${_bi('焦点', 'Focus')}</span>` : ''}
+                      ${isFocused ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500 text-white flex-shrink-0">${_bi('焦点', 'Focus')}</span>` : ''}
                     </div>
                     <div class="text-[10px] opacity-60 truncate font-mono">${escapeHtml(subTitle)}</div>
                   </div>
@@ -2004,10 +2004,10 @@ const AnalyticsEngine = (() => {
           ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" title="${_bi('本机已安装', 'Installed')}"></span>`
           : "";
         const cnTag = item.region === "cn"
-          ? `<span class="px-1 py-0.2 rounded text-[9px] font-mono bg-rose-500/10 text-rose-500 border border-rose-500/20 flex-shrink-0">CN</span>`
+          ? `<span class="px-1 py-0.5 rounded text-[9px] font-mono bg-rose-500/10 text-rose-500 border border-rose-500/20 flex-shrink-0">CN</span>`
           : "";
         const featuredTag = item.langPriority > 0
-          ? `<span class="px-1 py-0.2 rounded text-[9px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25 flex-shrink-0">${_bi('主推', 'Top')}</span>`
+          ? `<span class="px-1 py-0.5 rounded text-[9px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25 flex-shrink-0">${_bi('主推', 'Top')}</span>`
           : "";
         const metricVal = Number(item[metricField] || 0);
         const act = registerAction(selectAction, { editor: item.id });
@@ -2249,7 +2249,7 @@ const AnalyticsEngine = (() => {
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center space-x-1.5 min-w-0">
                 <span class="text-xs font-mono font-semibold truncate ${active ? 'text-emerald-600 dark:text-emerald-300' : ''}">${escapeHtml(item.name)}</span>
-                ${item.domainLabel ? `<span class="px-1.5 py-0.2 rounded text-[9px] bg-sky-500/10 text-sky-600 dark:text-sky-300 border border-sky-500/20 flex-shrink-0">${escapeHtml(item.domainLabel)}</span>` : ''}
+                ${item.domainLabel ? `<span class="px-1.5 py-0.5 rounded text-[9px] bg-sky-500/10 text-sky-600 dark:text-sky-300 border border-sky-500/20 flex-shrink-0">${escapeHtml(item.domainLabel)}</span>` : ''}
               </div>
             </div>
             <div class="text-[11px] opacity-65 truncate">${escapeHtml(item.summary)}</div>
@@ -2566,7 +2566,7 @@ const AnalyticsEngine = (() => {
       }
 
       return `
-        <div data-oms-action="${openCardAction}" class="session-turn-card bg-[#0e1626] border border-slate-800 hover:border-emerald-500/60 rounded-xl p-4.5 space-y-3 transition shadow-md flex flex-col justify-between">
+        <div data-oms-action="${openCardAction}" class="session-turn-card bg-[#0e1626] border border-slate-800 hover:border-emerald-500/60 rounded-xl p-4 space-y-3 transition shadow-md flex flex-col justify-between">
           <div class="space-y-2.5">
             <!-- Session Header -->
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -3079,7 +3079,7 @@ const AnalyticsEngine = (() => {
     return (g.messages || []).map((m, idx) => {
       const msgSkills = (m.matched_skill || '').split(',').map(s => s.trim()).filter(Boolean);
       const msgSkillBadge = msgSkills.length > 0
-        ? msgSkills.map(s => `<button type="button" data-oms-action="${registerAction('jumpToSkill', { skill: s })}" data-oms-stop="1" title="点击跳转到技能库搜索并查看详情" class="px-1.5 py-0.2 rounded bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 font-mono text-[10px] font-semibold transition cursor-pointer">${activeQuery ? highlightKeywords(s, activeQuery) : escapeHtml(s)}</button>`).join('')
+        ? msgSkills.map(s => `<button type="button" data-oms-action="${registerAction('jumpToSkill', { skill: s })}" data-oms-stop="1" title="点击跳转到技能库搜索并查看详情" class="px-1.5 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 font-mono text-[10px] font-semibold transition cursor-pointer">${activeQuery ? highlightKeywords(s, activeQuery) : escapeHtml(s)}</button>`).join('')
         : ``;
 
       const rawUserPrompt = (m.user_prompt || '').trim();
@@ -3095,7 +3095,7 @@ const AnalyticsEngine = (() => {
 
       const images = Array.isArray(m.images) ? m.images.filter(Boolean) : [];
       const imgBadge = images.length > 0
-        ? `<span class="px-1.5 py-0.2 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/25 font-mono text-[10px] font-semibold flex items-center space-x-1"><i data-lucide="image" class="w-2.5 h-2.5"></i><span>${images.length}</span></span>`
+        ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/25 font-mono text-[10px] font-semibold flex items-center space-x-1"><i data-lucide="image" class="w-2.5 h-2.5"></i><span>${images.length}</span></span>`
         : '';
 
       const openTurnAct = registerAction('openTurn', { sessionId: g.session_id, turnIndex: idx });
@@ -3128,12 +3128,12 @@ const AnalyticsEngine = (() => {
           </div>
 
           <div class="flex items-baseline gap-2 min-w-0 text-xs">
-            <span class="font-mono font-bold text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 flex-shrink-0">${_bi('问', 'Q')}</span>
+            <span class="font-mono font-bold text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 flex-shrink-0">${_bi('问', 'Q')}</span>
             <p class="truncate min-w-0 flex-1" style="color: var(--ink-primary);">${promptHtml || `<span class="opacity-50">${_bi('(空提问)', '(Empty prompt)')}</span>`}</p>
           </div>
 
           <div class="flex items-baseline gap-2 min-w-0 text-xs">
-            <span class="font-mono font-bold text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 flex-shrink-0">${_bi('答', 'A')}</span>
+            <span class="font-mono font-bold text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 flex-shrink-0">${_bi('答', 'A')}</span>
             ${hasResponse
               ? `<p class="truncate min-w-0 flex-1 opacity-85" style="color: var(--ink-secondary);">${respHtml}</p>`
               : `<p class="truncate min-w-0 flex-1 text-[11px] font-mono opacity-55 italic" style="color: var(--ink-secondary);">${_bi('无 AI 回答记录', 'No AI reply recorded')}</p>`
@@ -3915,15 +3915,15 @@ function renderGuideCommonScenes() {
   }
 
   const catColorMap = {
-    sync: 'bg-sky-500/12 text-sky-600 dark:text-sky-300 border-sky-500/30',
-    history: 'bg-indigo-500/12 text-indigo-600 dark:text-indigo-300 border-indigo-500/30',
-    download: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300 border-emerald-500/30',
-    dev: 'bg-amber-500/12 text-amber-600 dark:text-amber-300 border-amber-500/30',
-    office: 'bg-purple-500/12 text-purple-600 dark:text-purple-300 border-purple-500/30'
+    sync: 'bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/30',
+    history: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border-indigo-500/30',
+    download: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30',
+    dev: 'bg-amber-500/15 text-amber-600 dark:text-amber-300 border-amber-500/30',
+    office: 'bg-purple-500/15 text-purple-600 dark:text-purple-300 border-purple-500/30'
   };
 
   grid.innerHTML = filtered.map(scene => {
-    const catBadgeCls = catColorMap[scene.category] || 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300 border-emerald-500/30';
+    const catBadgeCls = catColorMap[scene.category] || 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30';
     const enScene = !_isZh() && GUIDE_COMMON_SCENES_EN[scene.id];
     const displayCat = enScene ? enScene.categoryLabel : scene.categoryLabel;
     const displayTitle = enScene ? enScene.title : scene.title;
@@ -4208,7 +4208,7 @@ function openSkillInspector(skillName, fallbackSkill = null, options = {}) {
       return `
         <div data-oms-action="${copyAct}" class="p-3 rounded-lg bg-dark-950 hover:bg-dark-900 border border-dark-800 hover:border-emerald-500/50 cursor-pointer transition space-y-1.5 group" title="${isLong ? _bi('超过200字，点击复制或在抽屉展开', 'Over 200 chars, click to copy or expand') : _bi('点击直接复制标准指令', 'Click to copy prompt')}">
           <div class="flex items-center justify-between text-[10px]">
-            <span class="px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-400 font-mono">${escapeHtml(p.tag)}</span>
+            <span class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-mono">${escapeHtml(p.tag)}</span>
             <span class="text-emerald-400 group-hover:underline flex items-center space-x-1 font-mono text-[11px]">
               <i data-lucide="copy" class="w-3 h-3"></i>
               <span>${_bi('复制标准指令', 'Copy Prompt')}</span>
@@ -4584,7 +4584,7 @@ function openRegistriesModal() {
           <div class="flex items-center space-x-2">
             <span class="font-mono font-bold text-sm" style="color: var(--ink-primary);">${p.name}</span>
             <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">${p.tag}</span>
-            <span class="text-[10px] font-mono px-1.5 py-0.2 rounded opacity-75" style="background: var(--surface-subtle);">${p.badge}</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded opacity-75" style="background: var(--surface-subtle);">${p.badge}</span>
           </div>
           <p class="text-xs leading-relaxed font-sans" style="color: var(--ink-secondary);">${p.desc}</p>
         </div>
@@ -5610,8 +5610,8 @@ function renderScanRuleDirCard(item, idx, def, esc) {
     `Depth ≤${eff.max_depth ?? 2} · Match ${(eff.file_patterns || []).join(', ')} · Exclude ${(eff.exclude_dirs || []).length}`
   );
   const overrideTag = item.rule_override
-    ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-mono bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/25">${_bi('独立规则', 'Override')}</span>`
-    : `<span class="px-1.5 py-0.2 rounded text-[10px] font-mono opacity-60">${_bi('跟随全局', 'Global Default')}</span>`;
+    ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/25">${_bi('独立规则', 'Override')}</span>`
+    : `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono opacity-60">${_bi('跟随全局', 'Global Default')}</span>`;
   const iconHtml = getScanRuleDirIconHtml(item);
   const rawLabel = item.label || item.path || '';
   const displayLabel = item.kind === 'default_catalog'
@@ -6213,10 +6213,10 @@ async function renderScanHistoryView() {
 
     const packageBadges = [];
     if (addedCount > 0) {
-      packageBadges.push(`<span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-emerald-500/12 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25">新增: ${esc(addedList.slice(0, 3).join(', '))}${addedCount > 3 ? ` +${addedCount - 3}` : ''}</span>`);
+      packageBadges.push(`<span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25">新增: ${esc(addedList.slice(0, 3).join(', '))}${addedCount > 3 ? ` +${addedCount - 3}` : ''}</span>`);
     }
     if (removedCount > 0) {
-      packageBadges.push(`<span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-rose-500/12 text-rose-600 dark:text-rose-300 border border-rose-500/25">移除: ${esc(removedList.slice(0, 3).join(', '))}${removedCount > 3 ? ` +${removedCount - 3}` : ''}</span>`);
+      packageBadges.push(`<span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/25">移除: ${esc(removedList.slice(0, 3).join(', '))}${removedCount > 3 ? ` +${removedCount - 3}` : ''}</span>`);
     }
     if (activeEditors.length > 0) {
       const topEditors = activeEditors.slice(0, 4).map(e => `${e.editor || '-'}(${Number(e.sessions_count || 0)}会/${Number(e.invocations_count || 0)}调)`).join(' · ');
@@ -6227,7 +6227,7 @@ async function renderScanHistoryView() {
       packageBadges.push(`<span class="px-2 py-0.5 rounded-md text-[10px] font-mono border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">目录规则: ${activeDirs.length} 个 (${dirSkills} 项技能)</span>`);
     }
     if (warnings.length > 0) {
-      packageBadges.push(`<span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-amber-500/12 text-amber-600 dark:text-amber-300 border border-amber-500/25">告警 ${warnings.length} 条</span>`);
+      packageBadges.push(`<span class="px-2 py-0.5 rounded-md text-[10px] font-mono bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/25">告警 ${warnings.length} 条</span>`);
     }
 
     return `
@@ -6553,11 +6553,11 @@ function renderSpotlightResults() {
       ? getEditorLogoSvg(item.editor, 'w-5 h-5')
       : (isSession ? '<i data-lucide="history" class="w-4 h-4 text-purple-400"></i>' : '<i data-lucide="layers" class="w-4 h-4 text-emerald-400"></i>');
     const kindBadge = isSession
-      ? `<span class="px-1.5 py-0.2 rounded text-[10px] font-mono bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/25 flex-shrink-0">${_bi('对话', 'Chat')}</span>`
-      : `<span class="px-1.5 py-0.2 rounded text-[10px] font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25 flex-shrink-0">${_bi('技能', 'Skill')}</span>`;
+      ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-purple-500/15 text-purple-600 dark:text-purple-300 border border-purple-500/25 flex-shrink-0">${_bi('对话', 'Chat')}</span>`
+      : `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25 flex-shrink-0">${_bi('技能', 'Skill')}</span>`;
 
     return `
-      <button type="button" data-spot-idx="${idx}" onclick="activateSpotlightResult(${idx})" onmouseenter="hoverSpotlightIndex(${idx})" class="w-full text-left p-2.5 rounded-xl border transition flex items-start gap-2.5 ${isSelected ? 'border-emerald-500/60 bg-emerald-500/12 shadow-sm' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/5'}">
+      <button type="button" data-spot-idx="${idx}" onclick="activateSpotlightResult(${idx})" onmouseenter="hoverSpotlightIndex(${idx})" class="w-full text-left p-2.5 rounded-xl border transition flex items-start gap-2.5 ${isSelected ? 'border-emerald-500/60 bg-emerald-500/15 shadow-sm' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/5'}">
         <span class="w-8 h-8 rounded-lg border flex items-center justify-center flex-shrink-0 mt-0.5" style="background: var(--surface-card); border-color: var(--border-subtle);">${editorLogo}</span>
         <div class="min-w-0 flex-1 space-y-1">
           <div class="flex items-center justify-between gap-2">
@@ -6565,7 +6565,7 @@ function renderSpotlightResults() {
               ${kindBadge}
               <span class="text-xs font-bold truncate" style="color: var(--ink-primary);">${hl(item.title)}</span>
             </div>
-            <span class="px-1.5 py-0.2 rounded text-[10px] font-mono bg-amber-500/12 text-amber-600 dark:text-amber-300 border border-amber-500/20 flex-shrink-0">${esc(item.matchSource)}</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/20 flex-shrink-0">${esc(item.matchSource)}</span>
           </div>
           <div class="text-[11px] font-mono opacity-70 truncate" style="color: var(--ink-secondary);">${esc(item.subtitle)}</div>
           ${item.snippet ? `<div class="text-[11px] line-clamp-2 leading-relaxed opacity-85" style="color: var(--ink-secondary);">${hl(item.snippet)}</div>` : ''}
@@ -6589,10 +6589,10 @@ function hoverSpotlightIndex(idx) {
   listEl.querySelectorAll('[data-spot-idx]').forEach(el => {
     const i = Number(el.getAttribute('data-spot-idx'));
     if (i === idx) {
-      el.classList.add('border-emerald-500/60', 'bg-emerald-500/12', 'shadow-sm');
+      el.classList.add('border-emerald-500/60', 'bg-emerald-500/15', 'shadow-sm');
       el.classList.remove('border-transparent');
     } else {
-      el.classList.remove('border-emerald-500/60', 'bg-emerald-500/12', 'shadow-sm');
+      el.classList.remove('border-emerald-500/60', 'bg-emerald-500/15', 'shadow-sm');
       el.classList.add('border-transparent');
     }
   });
@@ -6620,6 +6620,10 @@ function openSpotlightSearch(initialTab = 'all', initialQuery = '') {
       '↑↓ 选择 · Enter 直达详情并精准定位 · ESC 关闭',
       '↑↓ Navigate · Enter Jump to detail · ESC Close'
     );
+  }
+  const footerSortHint = document.getElementById('spotlightFooterSortHint');
+  if (footerSortHint) {
+    footerSortHint.textContent = _bi('匹配度优先级排序', 'Ranked by relevance');
   }
 
   modal.classList.remove('hidden');
@@ -6718,19 +6722,6 @@ if (typeof window !== 'undefined' && !window.__omsSpotlightBound) {
           e.preventDefault();
           activateSpotlightResult(_spotlightActiveIdx);
         }
-      });
-    }
-
-    const skillInp = document.getElementById('skillSearchInput');
-    if (skillInp) {
-      skillInp.addEventListener('click', () => {
-        openSpotlightSearch('skills', skillInp.value || '');
-      });
-    }
-    const sessInp = document.getElementById('sessionPromptSearchInput');
-    if (sessInp) {
-      sessInp.addEventListener('click', () => {
-        openSpotlightSearch('sessions', sessInp.value || '');
       });
     }
   });

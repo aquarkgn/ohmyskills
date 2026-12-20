@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.4.2",
-  "tag": "v0.4.2",
+  "version": "0.4.3",
+  "tag": "v0.4.3",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-20",
   "releases": [
+    {
+      "version": "0.4.3",
+      "tag_name": "v0.4.3",
+      "name": "v0.4.3",
+      "published_at": "2026-12-20",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.4.3",
+      "source": "bundled_changelog",
+      "body": "- Fix global Spotlight search modal layering, backdrop, and layout regression (`web/app/app.html`, `web/shared/analytics.js`, `web/assets/app.tailwind.css`): add explicit `#spotlightSearchModal` `z-index: 140` guard, replace invalid Tailwind v3 utility classes (`bg-*-500/12`, `py-0.2`, `w-4.5`, `h-4.5`, `p-4.5`), restore inline search input filtering on `#skillSearchInput` and `#sessionPromptSearchInput` (opening Spotlight only via `⌘K` button, sidebar entry, or `Cmd/Ctrl+K`), clean dead `onfocus` stub, and localize Spotlight footer sort hint.\n- Fix Tailwind CSS build pipeline and release freshness (`scripts/build-web.sh`, `scripts/release.sh`, `tests/web/analytics-helpers.test.mjs`): resolve `tailwindcss` across global `PATH`, local npx cache, and `npx --yes tailwindcss@3.4.17` with fail-fast erroring instead of silently skipping compilation, always rebuild `dist-app/` in `do_desktop`, and add contract tests verifying compiled modal/highlight CSS classes and no inline search click hijacking."
+    },
     {
       "version": "0.4.2",
       "tag_name": "v0.4.2",
