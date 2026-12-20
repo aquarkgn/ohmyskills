@@ -2072,7 +2072,7 @@
 
             <!-- Version + Check Update + Changelog Pills -->
             <div class="flex flex-wrap items-center justify-center gap-2">
-              <span id="aboutCurrentVersion" class="font-mono text-xs font-semibold px-3 py-1 rounded-full border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">v0.4.3</span>
+              <span id="aboutCurrentVersion" class="font-mono text-xs font-semibold px-3 py-1 rounded-full border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">v0.4.4</span>
               <button type="button" id="aboutCheckUpdateBtn" onclick="triggerManualUpdateCheck()" class="pressable inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-semibold border transition hover:border-emerald-500/45" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
                 <i data-lucide="refresh-cw" id="aboutCheckUpdateIcon" class="w-3.5 h-3.5 text-emerald-500"></i>
                 <span data-i18n="app.about.btn_check_update">检查更新</span>
@@ -2102,10 +2102,10 @@
 
             <div class="oms-grouped-row">
               <div class="min-w-0 space-y-0.5">
-                <div class="text-[13px] font-semibold" style="color: var(--ink-primary);" data-i18n="app.about.autocheck_title">启动时自动检查更新</div>
-                <div class="text-xs" style="color: var(--ink-secondary);" data-i18n="app.about.autocheck_desc">定期比对 GitHub Releases 正式版（4 小时冷却期），发现新版时在侧栏提示</div>
+                <div class="text-[13px] font-semibold" style="color: var(--ink-primary);" data-i18n="app.about.autocheck_title">操作时自动检查并弹窗提示更新</div>
+                <div class="text-xs" style="color: var(--ink-secondary);" data-i18n="app.about.autocheck_desc">启动及鼠标/键盘操作客户端时即时检测 GitHub Releases 新版（无后台轮询，60 秒节流），发现更新立即强制弹出提示，由你确认是否升级</div>
               </div>
-              <label class="oms-switch" title="启动时自动检查更新" data-i18n-title="app.about.autocheck_title">
+              <label class="oms-switch" title="操作时自动检查并弹窗提示更新" data-i18n-title="app.about.autocheck_title">
                 <input type="checkbox" id="aboutAutoCheckToggle" onchange="toggleAutoUpdateCheck(this.checked)">
                 <span class="oms-switch-track"><span class="oms-switch-thumb"></span></span>
               </label>
@@ -2350,11 +2350,11 @@
       <div class="px-6 py-5 space-y-4 overflow-y-auto scroll-contain flex-1">
         <div class="space-y-1">
           <div class="flex items-baseline justify-between gap-2">
-            <span id="updatePromptTargetVer" class="text-base font-bold text-sky-600 dark:text-sky-400 font-mono">v0.4.3</span>
+            <span id="updatePromptTargetVer" class="text-base font-bold text-sky-600 dark:text-sky-400 font-mono">v0.4.4</span>
             <span id="updatePromptDate" class="text-[11px] font-mono opacity-60"></span>
           </div>
           <p class="text-xs" style="color: var(--ink-secondary);">
-            <span id="updatePromptCurrentVerLabel">当前版本 <span id="updatePromptCurrentVer" class="font-mono font-semibold">v0.4.3</span>，新版本已可用。</span>
+            <span id="updatePromptCurrentVerLabel">当前版本 <span id="updatePromptCurrentVer" class="font-mono font-semibold">v0.4.4</span>，新版本已可用。</span>
           </p>
         </div>
 

@@ -633,7 +633,10 @@
       if (fb) registerEntries(fb.releases);
 
       try {
-        const rawMdResp = await fetch(`https://raw.githubusercontent.com/${repo}/main/CHANGELOG.md`, { signal });
+        const rawMdResp = await fetch(`https://raw.githubusercontent.com/${repo}/main/CHANGELOG.md`, {
+          cache: 'no-store',
+          signal
+        });
         if (rawMdResp.ok) {
           const mdText = await rawMdResp.text();
           registerEntries(this.parseChangelogMarkdown(mdText, repo));
@@ -664,6 +667,7 @@
         try {
           const resp = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
             headers: { Accept: 'application/vnd.github+json' },
+            cache: 'no-store',
             signal
           });
           lastStatus = resp.status;
@@ -675,7 +679,7 @@
               const safeReleaseUrl = this.isSafeReleaseUrl(data.html_url)
                 ? data.html_url
                 : `https://github.com/${repo}/releases/latest`;
-              return {
+              const rel = {
                 version,
                 tag_name: data.tag_name || `v${version}`,
                 name: data.name || `v${version}`,
@@ -691,6 +695,11 @@
                   })),
                 source: 'github_release'
               };
+              if (this.isMinimalReleaseBody(rel.body)) {
+                const [enriched] = await this.enrichReleasesWithChangelog([rel], repo, signal);
+                return enriched || rel;
+              }
+              return rel;
             }
           }
         } catch (_) {
@@ -698,19 +707,32 @@
         }
 
         try {
-          const rawResp = await fetch(`https://raw.githubusercontent.com/${repo}/main/VERSION`, { signal });
+          const rawResp = await fetch(`https://raw.githubusercontent.com/${repo}/main/VERSION`, {
+            cache: 'no-store',
+            signal
+          });
           if (rawResp.ok) {
             const ver = this.normalizeVersion(await rawResp.text());
             if (ver) {
-              return {
+              const rel = {
                 version: ver,
                 tag_name: `v${ver}`,
                 name: `v${ver}`,
-                body: '当前通过版本清单校验远端版本；如需下载安装包请前往 GitHub Releases 页面。',
+                body: '',
                 published_at: '',
                 html_url: `https://github.com/${repo}/releases`,
                 assets: [],
                 source: 'raw_version'
+              };
+              try {
+                const [enriched] = await this.enrichReleasesWithChangelog([rel], repo, signal);
+                if (enriched && enriched.body) {
+                  return enriched;
+                }
+              } catch (_) {}
+              return {
+                ...rel,
+                body: '当前通过版本清单校验远端版本；如需下载安装包请前往 GitHub Releases 页面。'
               };
             }
           }

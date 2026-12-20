@@ -107,4 +107,297 @@ const mod = require(analyticsPath);
   }
 }
 
-console.log("web/analytics-helpers: 5/5 checks passed");
+// 6. 自动更新检测与强制弹窗决策单测及源码契约
+{
+  const compareSemver = (a, b) => {
+    const pa = String(a || "").replace(/^v/, "").split(".").map((n) => parseInt(n, 10) || 0);
+    const pb = String(b || "").replace(/^v/, "").split(".").map((n) => parseInt(n, 10) || 0);
+    for (let i = 0; i < 3; i++) {
+      if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+      if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+    }
+    return 0;
+  };
+
+  assert.equal(
+    mod.shouldAutoPromptUpdate({ releaseVersion: "0.4.4", currentVersion: "0.4.3", compareSemver }),
+    true,
+    "远端版本高于本地时应自动弹窗"
+  );
+  assert.equal(
+    mod.shouldAutoPromptUpdate({ releaseVersion: "0.4.3", currentVersion: "0.4.3", compareSemver }),
+    false,
+    "同版本不应弹窗"
+  );
+  assert.equal(
+    mod.shouldAutoPromptUpdate({ releaseVersion: "0.4.2", currentVersion: "0.4.3", compareSemver }),
+    false,
+    "低于本地版本不应弹窗"
+  );
+  assert.equal(
+    mod.shouldAutoPromptUpdate({ releaseVersion: "0.4.4", currentVersion: "0.4.3", promptedVersion: "0.4.4", compareSemver }),
+    false,
+    "当前会话已对同一版本弹窗后不应重复打断"
+  );
+  assert.equal(
+    mod.shouldAutoPromptUpdate({ releaseVersion: "0.4.5", currentVersion: "0.4.3", promptedVersion: "0.4.4", compareSemver }),
+    true,
+    "远端继续发布更高版本时应再次强制弹窗"
+  );
+  assert.equal(
+    mod.shouldAutoPromptUpdate({ releaseVersion: "0.4.5", currentVersion: "0.4.3", skippedVersion: "0.4.4", compareSemver }),
+    true,
+    "跳过旧版本后远端发布更高版本时应再次强制弹窗"
+  );
+  assert.equal(
+    mod.shouldAutoPromptUpdate({ releaseVersion: "0.4.4", currentVersion: "0.4.3", skippedVersion: "0.4.4", compareSemver }),
+    false,
+    "跳过当前远端版本后不应再次自动弹窗"
+  );
+
+  const src = fs.readFileSync(analyticsPath, "utf8");
+  const bridgeSrc = fs.readFileSync(path.resolve(here, "../../web/shared/bridge.js"), "utf8");
+  assert.ok(src.includes("triggerAutoUpdatePrompt(release)"), "analytics.js 应调用 triggerAutoUpdatePrompt(release)");
+  assert.ok(src.includes("UPDATE_INTERACTION_COOLDOWN_SEC"), "analytics.js 应定义交互节流冷却常量");
+  assert.ok(src.includes("triggerInteractionUpdateCheck"), "analytics.js 应定义交互触发检测函数");
+  assert.ok(src.includes("'mouseenter'"), "analytics.js 应监听 mouseenter 自动复检");
+  assert.ok(src.includes("'pointerdown'"), "analytics.js 应监听 pointerdown 自动复检");
+  assert.ok(src.includes("'keydown'"), "analytics.js 应监听 keydown 自动复检");
+  assert.ok(src.includes("'visibilitychange'"), "analytics.js 应监听 visibilitychange 自动复检");
+  assert.ok(src.includes("window.addEventListener('focus'"), "analytics.js 应监听 focus 自动复检");
+  assert.equal(src.includes("UPDATE_POLL_INTERVAL_MS"), false, "不应保留后台轮询间隔常量");
+  assert.equal(src.includes("startUpdatePolling"), false, "不应保留后台定时轮询函数");
+  assert.equal(src.includes("_updatePollTimer"), false, "不应保留后台轮询定时器");
+  assert.equal(src.includes("4 * 60 * 60"), false, "不应保留 4 小时启动冷却常量");
+  assert.ok(bridgeSrc.includes("cache: 'no-store'"), "bridge.js 请求远端版本时应禁用缓存");
+}
+
+// 7. 真实运行态 DOM 交互事件链路仿真（无轮询、自动弹窗、节流、排队冲刷与失败退避）
+{
+  const makeClassList = (initial = []) => {
+    const set = new Set(initial);
+    return {
+      add: (...cls) => cls.forEach((c) => set.add(c)),
+      remove: (...cls) => cls.forEach((c) => set.delete(c)),
+      contains: (c) => set.has(c),
+      toggle: (c, force) => {
+        if (force === undefined) {
+          if (set.has(c)) { set.delete(c); return false; }
+          set.add(c); return true;
+        }
+        if (force) set.add(c); else set.delete(c);
+        return !!force;
+      }
+    };
+  };
+
+  const makeEl = (id, classes = []) => ({
+    id,
+    textContent: "",
+    innerHTML: "",
+    href: "",
+    checked: false,
+    disabled: false,
+    style: {},
+    dataset: {},
+    classList: makeClassList(classes),
+    listeners: new Map(),
+    addEventListener(type, fn) {
+      const list = this.listeners.get(type) || [];
+      list.push(fn);
+      this.listeners.set(type, list);
+    },
+    dispatch(type) {
+      for (const fn of this.listeners.get(type) || []) fn({ type, target: this });
+    },
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    setAttribute() {},
+    getAttribute: () => null
+  });
+
+  const els = new Map([
+    ["updatePromptModal", makeEl("updatePromptModal", ["hidden"])],
+    ["updatePromptTargetVer", makeEl("updatePromptTargetVer")],
+    ["updatePromptCurrentVer", makeEl("updatePromptCurrentVer")],
+    ["updatePromptDate", makeEl("updatePromptDate")],
+    ["updatePromptNotes", makeEl("updatePromptNotes")],
+    ["updatePromptManualLink", makeEl("updatePromptManualLink")],
+    ["updatePromptArchBadge", makeEl("updatePromptArchBadge")],
+    ["updatePromptProgressBox", makeEl("updatePromptProgressBox", ["hidden"])],
+    ["updatePromptDownloadBtn", makeEl("updatePromptDownloadBtn")],
+    ["updatePromptDownloadBtnText", makeEl("updatePromptDownloadBtnText")],
+    ["updatePromptSkipBtn", makeEl("updatePromptSkipBtn")],
+    ["updatePromptCancelBtn", makeEl("updatePromptCancelBtn")],
+    ["spotlightSearchModal", makeEl("spotlightSearchModal", ["hidden"])],
+    ["imageLightboxModal", makeEl("imageLightboxModal", ["hidden"])],
+    ["sidebarUpdateBadge", makeEl("sidebarUpdateBadge", ["hidden"])],
+    ["sidebarUpdateBadgeText", makeEl("sidebarUpdateBadgeText")],
+    ["aboutAutoCheckToggle", makeEl("aboutAutoCheckToggle")]
+  ]);
+
+  let fakeNowMs = 1797750000000;
+  let intervalCalls = 0;
+  let fetchCalls = 0;
+  let nextRelease = {
+    version: "0.4.4",
+    tag_name: "v0.4.4",
+    body: "- test note",
+    published_at: "2026-12-20T12:00:00Z",
+    html_url: "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.4.4",
+    assets: []
+  };
+  let shouldFailFetch = false;
+  let savedLastCheckedAt = null;
+  let autoCheckEnabled = true;
+
+  const docEl = makeEl("html");
+  const documentMock = {
+    documentElement: docEl,
+    visibilityState: "visible",
+    listeners: new Map(),
+    getElementById: (id) => els.get(id) || null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    addEventListener(type, fn) {
+      const list = this.listeners.get(type) || [];
+      list.push(fn);
+      this.listeners.set(type, list);
+    },
+    dispatch(type) {
+      for (const fn of this.listeners.get(type) || []) fn({ type, target: this });
+    }
+  };
+
+  const windowMock = {
+    listeners: new Map(),
+    OMS_RELEASE_FALLBACK: { version: "0.4.3", releases: [] },
+    addEventListener(type, fn) {
+      const list = this.listeners.get(type) || [];
+      list.push(fn);
+      this.listeners.set(type, list);
+    },
+    dispatch(type) {
+      for (const fn of this.listeners.get(type) || []) fn({ type, target: this });
+    }
+  };
+  windowMock.window = windowMock;
+
+  const compareSemver = (a, b) => {
+    const pa = String(a || "").replace(/^v/, "").split(".").map((n) => parseInt(n, 10) || 0);
+    const pb = String(b || "").replace(/^v/, "").split(".").map((n) => parseInt(n, 10) || 0);
+    for (let i = 0; i < 3; i++) {
+      if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+      if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+    }
+    return 0;
+  };
+
+  const bridgeMock = {
+    normalizeVersion: (v) => String(v || "").trim().replace(/^v/, ""),
+    compareSemver,
+    isNative: () => false,
+    getUpdateState: async () => ({
+      current_version: "0.4.3",
+      repo: "aquarkgn/ohmyskills",
+      skipped_version: null,
+      last_checked_at: savedLastCheckedAt,
+      auto_check_enabled: autoCheckEnabled
+    }),
+    saveUpdateCheckState: async (ts, enabled) => {
+      if (typeof ts === "number") savedLastCheckedAt = ts;
+      if (typeof enabled === "boolean") autoCheckEnabled = enabled;
+      return {
+        current_version: "0.4.3",
+        repo: "aquarkgn/ohmyskills",
+        skipped_version: null,
+        last_checked_at: savedLastCheckedAt,
+        auto_check_enabled: autoCheckEnabled
+      };
+    },
+    fetchLatestRelease: async () => {
+      fetchCalls++;
+      if (shouldFailFetch) throw new Error("network down");
+      return { ...nextRelease };
+    },
+    getPlatformInfo: async () => ({ os: "macos", arch: "aarch64" })
+  };
+
+  const sandbox = {
+    window: windowMock,
+    document: documentMock,
+    navigator: { userAgent: "Mozilla/5.0 Macintosh arm64" },
+    EngineBridge: bridgeMock,
+    Date: Object.assign(function (...args) { return new Date(...args); }, Date, { now: () => fakeNowMs }),
+    setTimeout: (fn) => { return 0; },
+    clearTimeout: () => {},
+    setInterval: () => { intervalCalls++; return 1; },
+    clearInterval: () => {},
+    requestAnimationFrame: (fn) => fn(),
+    console: { log() {}, warn() {}, error() {} }
+  };
+  sandbox.globalThis = sandbox;
+
+  const flushPromises = () => new Promise((resolve) => setImmediate(resolve));
+  const rawAnalytics = fs.readFileSync(analyticsPath, "utf8");
+  vm.runInNewContext(rawAnalytics, sandbox, { filename: "analytics.js" });
+
+  // 7.1 启动即检测并强制弹出，且零 setInterval
+  await windowMock.initUpdateChecker();
+  await flushPromises();
+  const modal = els.get("updatePromptModal");
+  const targetVer = els.get("updatePromptTargetVer");
+  assert.equal(intervalCalls, 0, "启动后不应注册任何 setInterval 后台轮询");
+  assert.equal(fetchCalls, 1, "启动时应立即发起 1 次远端检测");
+  assert.equal(modal.classList.contains("hidden"), false, "检测到新版后应自动移除 hidden");
+  assert.equal(modal.classList.contains("flex"), true, "检测到新版后应添加 flex 显示弹窗");
+  assert.equal(targetVer.textContent, "v0.4.4", "弹窗应显示远端目标版本 v0.4.4");
+
+  // 7.2 60 秒内连续触发 mouseenter / pointerdown / keydown 均被节流拦截
+  windowMock.closeUpdatePromptModal();
+  assert.equal(modal.classList.contains("hidden"), true);
+  docEl.dispatch("mouseenter");
+  documentMock.dispatch("pointerdown");
+  documentMock.dispatch("keydown");
+  await flushPromises();
+  assert.equal(fetchCalls, 1, "60 秒节流窗口内交互不应发出冗余请求");
+
+  // 7.3 推进 61 秒后远端发新版 v0.4.5，且 Spotlight 打开 -> 先排队暂缓弹出
+  fakeNowMs += 61 * 1000;
+  nextRelease = { ...nextRelease, version: "0.4.5", tag_name: "v0.4.5" };
+  const spotlight = els.get("spotlightSearchModal");
+  spotlight.classList.remove("hidden");
+  spotlight.classList.add("flex");
+  documentMock.dispatch("pointerdown");
+  await flushPromises();
+  assert.equal(fetchCalls, 2, "超过 60 秒后操作页面应立即发起检测");
+  assert.equal(modal.classList.contains("hidden"), true, "Spotlight 打开时应暂缓弹出避免遮挡");
+
+  // 7.4 关闭 Spotlight 后应立即冲刷队列弹出 v0.4.5
+  windowMock.closeSpotlightSearch();
+  await flushPromises();
+  assert.equal(modal.classList.contains("hidden"), false, "关闭 Spotlight 后应立即弹出待展示的升级弹窗");
+  assert.equal(targetVer.textContent, "v0.4.5", "待展示队列应弹出最新检测到的 v0.4.5");
+
+  // 7.5 离线/网络失败同样受 60 秒节流保护，不形成请求风暴
+  windowMock.closeUpdatePromptModal();
+  fakeNowMs += 61 * 1000;
+  shouldFailFetch = true;
+  docEl.dispatch("mouseenter");
+  await flushPromises();
+  documentMock.dispatch("pointerdown");
+  documentMock.dispatch("pointerdown");
+  documentMock.dispatch("keydown");
+  await flushPromises();
+  assert.equal(fetchCalls, 3, "网络失败后 60 秒内重复交互只应发起 1 次请求而非请求风暴");
+
+  // 7.6 关闭 autoCheckEnabled 后，再次启动检测应直接跳过（不绕过开关）
+  shouldFailFetch = false;
+  autoCheckEnabled = false;
+  fakeNowMs += 61 * 1000;
+  await windowMock.initUpdateChecker();
+  await flushPromises();
+  assert.equal(fetchCalls, 3, "关闭自动检测开关后启动首检不应发起网络请求");
+}
+
+console.log("web/analytics-helpers: 7/7 checks passed");

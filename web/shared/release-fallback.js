@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.4.3",
-  "tag": "v0.4.3",
+  "version": "0.4.4",
+  "tag": "v0.4.4",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-20",
   "releases": [
+    {
+      "version": "0.4.4",
+      "tag_name": "v0.4.4",
+      "name": "v0.4.4",
+      "published_at": "2026-12-20",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.4.4",
+      "source": "bundled_changelog",
+      "body": "- Replace 4h cooldown & background polling with interaction-driven auto-update detection and forced upgrade prompt (`web/shared/analytics.js`, `web/shared/bridge.js`, `web/app/app.html`, `web/shared/i18n.js`, `tests/web/analytics-helpers.test.mjs`): check GitHub Releases on app launch and on user interactions (`mouseenter`, `pointerdown`, `keydown`, `visibilitychange`, `focus`) with a 60s in-memory throttle (including offline failure backoff) and zero background `setInterval` timers; disable WebView fetch caching (`cache: 'no-store'`) and enrich minimal release notes from `CHANGELOG.md`; automatically pop up `#updatePromptModal` whenever a newer remote release is detected (queuing behind Spotlight/Lightbox modals until closed) while keeping upgrade confirmation under user control."
+    },
     {
       "version": "0.4.3",
       "tag_name": "v0.4.3",

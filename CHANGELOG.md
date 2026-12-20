@@ -9,6 +9,10 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.4.4] - 2026-12-20
+
+- Replace 4h cooldown & background polling with interaction-driven auto-update detection and forced upgrade prompt (`web/shared/analytics.js`, `web/shared/bridge.js`, `web/app/app.html`, `web/shared/i18n.js`, `tests/web/analytics-helpers.test.mjs`): check GitHub Releases on app launch and on user interactions (`mouseenter`, `pointerdown`, `keydown`, `visibilitychange`, `focus`) with a 60s in-memory throttle (including offline failure backoff) and zero background `setInterval` timers; disable WebView fetch caching (`cache: 'no-store'`) and enrich minimal release notes from `CHANGELOG.md`; automatically pop up `#updatePromptModal` whenever a newer remote release is detected (queuing behind Spotlight/Lightbox modals until closed) while keeping upgrade confirmation under user control.
+
 ## [0.4.3] - 2026-12-20
 
 - Fix global Spotlight search modal layering, backdrop, and layout regression (`web/app/app.html`, `web/shared/analytics.js`, `web/assets/app.tailwind.css`): add explicit `#spotlightSearchModal` `z-index: 140` guard, replace invalid Tailwind v3 utility classes (`bg-*-500/12`, `py-0.2`, `w-4.5`, `h-4.5`, `p-4.5`), restore inline search input filtering on `#skillSearchInput` and `#sessionPromptSearchInput` (opening Spotlight only via `⌘K` button, sidebar entry, or `Cmd/Ctrl+K`), clean dead `onfocus` stub, and localize Spotlight footer sort hint.

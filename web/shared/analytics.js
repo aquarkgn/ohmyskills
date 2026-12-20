@@ -4527,6 +4527,9 @@ function closeImageLightbox() {
     modal.classList.remove("flex");
   }
   if (imgEl) imgEl.src = "";
+  if (typeof window !== 'undefined' && typeof window.flushPendingUpdatePrompt === 'function') {
+    window.flushPendingUpdatePrompt();
+  }
 }
 if (typeof window !== 'undefined') {
   window.openImageLightbox = openImageLightbox;
@@ -4628,14 +4631,30 @@ function getCliUpgradeCommand(platformInfo, repo) {
   return `curl -fsSL https://raw.githubusercontent.com/${safeRepo}/main/install.sh | bash`;
 }
 
+function shouldAutoPromptUpdate({
+  releaseVersion,
+  currentVersion,
+  skippedVersion = null,
+  promptedVersion = null,
+  compareSemver
+} = {}) {
+  if (!releaseVersion || !currentVersion || typeof compareSemver !== 'function') return false;
+  if (compareSemver(releaseVersion, currentVersion) <= 0) return false;
+  if (skippedVersion && compareSemver(releaseVersion, skippedVersion) === 0) return false;
+  if (promptedVersion && compareSemver(releaseVersion, promptedVersion) === 0) return false;
+  return true;
+}
+
 if (typeof window !== 'undefined' && window.addEventListener) {
   const escHtml = (typeof AnalyticsEngine !== 'undefined' && typeof AnalyticsEngine.escapeHtml === 'function')
     ? AnalyticsEngine.escapeHtml
     : (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 
-  const UPDATE_CHECK_COOLDOWN_SEC = 4 * 60 * 60;
+  const UPDATE_INTERACTION_COOLDOWN_SEC = 60;
+  let _updateCheckInFlight = false;
+  let _lastUpdateAttemptAt = 0;
   let updateRuntimeState = {
-    currentVersion: (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.2',
+    currentVersion: (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.4',
     repo: 'aquarkgn/ohmyskills',
     skippedVersion: null,
     lastCheckedAt: null,
@@ -4643,7 +4662,9 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     latestRelease: null,
     hasAvailableUpdate: false,
     releaseHistoryLoaded: false,
-    sessionChecked: false
+    sessionChecked: false,
+    promptedVersion: null,
+    pendingAutoPromptRelease: null
   };
 
   function buildFallbackAssetForPlatform(release, platformInfo, mode = 'auto_update') {
@@ -4857,74 +4878,119 @@ if (typeof window !== 'undefined' && window.addEventListener) {
 
   async function runUpdateCheck(manual = false, bypassCooldown = false) {
     if (typeof EngineBridge === 'undefined' || typeof EngineBridge.getUpdateState !== 'function') return null;
-    const state = await EngineBridge.getUpdateState();
-    const bundledVer = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.2';
-    updateRuntimeState.currentVersion = EngineBridge.normalizeVersion(state.current_version || bundledVer);
-    updateRuntimeState.repo = state.repo || 'aquarkgn/ohmyskills';
-    updateRuntimeState.skippedVersion = state.skipped_version ? EngineBridge.normalizeVersion(state.skipped_version) : null;
-    updateRuntimeState.lastCheckedAt = state.last_checked_at || null;
-    updateRuntimeState.autoCheckEnabled = state.auto_check_enabled !== false;
-    syncSidebarUpdateUI();
-
-    const nowSec = Math.floor(Date.now() / 1000);
-    if (!manual && !bypassCooldown) {
-      if (!updateRuntimeState.autoCheckEnabled) return null;
-      if (updateRuntimeState.lastCheckedAt && nowSec - updateRuntimeState.lastCheckedAt < UPDATE_CHECK_COOLDOWN_SEC) {
-        return null;
-      }
-    }
-
-    const statusEl = document.getElementById('aboutUpdateStatusText');
-    if (manual && statusEl) {
-      statusEl.textContent = '正在检查 GitHub 最新版本...';
-      statusEl.classList.remove('hidden');
-    }
-
+    if (!manual && _updateCheckInFlight) return null;
+    _updateCheckInFlight = true;
     try {
-      const release = await EngineBridge.fetchLatestRelease(updateRuntimeState.repo);
-      updateRuntimeState.latestRelease = release;
-      updateRuntimeState.sessionChecked = true;
-      await EngineBridge.saveUpdateCheckState(nowSec, null);
-      updateRuntimeState.lastCheckedAt = nowSec;
+      const state = await EngineBridge.getUpdateState();
+      const bundledVer = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.4';
+      updateRuntimeState.currentVersion = EngineBridge.normalizeVersion(state.current_version || bundledVer);
+      updateRuntimeState.repo = state.repo || 'aquarkgn/ohmyskills';
+      updateRuntimeState.skippedVersion = state.skipped_version ? EngineBridge.normalizeVersion(state.skipped_version) : null;
+      updateRuntimeState.lastCheckedAt = state.last_checked_at || null;
+      updateRuntimeState.autoCheckEnabled = state.auto_check_enabled !== false;
       syncSidebarUpdateUI();
 
-      const cmp = EngineBridge.compareSemver(release.version, updateRuntimeState.currentVersion);
-      if (cmp > 0) {
-        const isSkipped =
-          updateRuntimeState.skippedVersion &&
-          EngineBridge.compareSemver(release.version, updateRuntimeState.skippedVersion) === 0;
-        if (manual) {
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (!manual && !updateRuntimeState.autoCheckEnabled) return null;
+      if (!manual && !bypassCooldown) {
+        const lastTs = Math.max(updateRuntimeState.lastCheckedAt || 0, _lastUpdateAttemptAt || 0);
+        if (lastTs && nowSec - lastTs < UPDATE_INTERACTION_COOLDOWN_SEC) {
+          return null;
+        }
+      }
+
+      const statusEl = document.getElementById('aboutUpdateStatusText');
+      if (manual && statusEl) {
+        statusEl.textContent = '正在检查 GitHub 最新版本...';
+        statusEl.classList.remove('hidden');
+      }
+
+      _lastUpdateAttemptAt = nowSec;
+      try {
+        const release = await EngineBridge.fetchLatestRelease(updateRuntimeState.repo);
+        updateRuntimeState.latestRelease = release;
+        updateRuntimeState.sessionChecked = true;
+        await EngineBridge.saveUpdateCheckState(nowSec, null);
+        updateRuntimeState.lastCheckedAt = nowSec;
+        syncSidebarUpdateUI();
+
+        const cmp = EngineBridge.compareSemver(release.version, updateRuntimeState.currentVersion);
+        if (cmp > 0) {
+          const isSkipped =
+            updateRuntimeState.skippedVersion &&
+            EngineBridge.compareSemver(release.version, updateRuntimeState.skippedVersion) === 0;
+          if (manual) {
+            if (statusEl) {
+              statusEl.textContent = isSkipped
+                ? `发现新版本 v${release.version}（此前已跳过，可手动更新）`
+                : `发现新版本 v${release.version}！`;
+              statusEl.classList.remove('hidden');
+            }
+            updateRuntimeState.promptedVersion = release.version;
+            updateRuntimeState.pendingAutoPromptRelease = null;
+            openUpdatePromptModal(release);
+          } else if (shouldAutoPromptUpdate({
+            releaseVersion: release.version,
+            currentVersion: updateRuntimeState.currentVersion,
+            skippedVersion: updateRuntimeState.skippedVersion,
+            promptedVersion: updateRuntimeState.promptedVersion,
+            compareSemver: EngineBridge.compareSemver
+          })) {
+            triggerAutoUpdatePrompt(release);
+          }
+        } else if (manual) {
           if (statusEl) {
-            statusEl.textContent = isSkipped
-              ? `发现新版本 v${release.version}（此前已跳过，可手动更新）`
-              : `发现新版本 v${release.version}！`;
+            statusEl.textContent = `当前已是最新正式版 (v${updateRuntimeState.currentVersion} · 远端 ${release.tag_name})`;
             statusEl.classList.remove('hidden');
           }
-          openUpdatePromptModal(release);
+          Toast.show(`当前已是最新版本 (v${updateRuntimeState.currentVersion})`, 'success');
         }
-      } else if (manual) {
-        if (statusEl) {
-          statusEl.textContent = `当前已是最新正式版 (v${updateRuntimeState.currentVersion} · 远端 ${release.tag_name})`;
-          statusEl.classList.remove('hidden');
+        return release;
+      } catch (err) {
+        if (manual) {
+          if (statusEl) {
+            statusEl.textContent = '检查更新失败，请检查网络或稍后重试';
+            statusEl.classList.remove('hidden');
+          }
+          Toast.show('检查更新失败，请检查网络连接', 'error');
         }
-        Toast.show(`当前已是最新版本 (v${updateRuntimeState.currentVersion})`, 'success');
+        return null;
       }
-      return release;
-    } catch (err) {
-      if (manual) {
-        if (statusEl) {
-          statusEl.textContent = '检查更新失败，请检查网络或稍后重试';
-          statusEl.classList.remove('hidden');
-        }
-        Toast.show('检查更新失败，请检查网络连接', 'error');
-      }
-      return null;
+    } finally {
+      _updateCheckInFlight = false;
     }
   }
 
+  function triggerInteractionUpdateCheck() {
+    if (_updateCheckInFlight || _isInstallingUpdate) return;
+    if (!updateRuntimeState.autoCheckEnabled) return;
+    const modal = document.getElementById('updatePromptModal');
+    if (modal && !modal.classList.contains('hidden')) return;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const lastTs = Math.max(updateRuntimeState.lastCheckedAt || 0, _lastUpdateAttemptAt || 0);
+    if (lastTs && nowSec - lastTs < UPDATE_INTERACTION_COOLDOWN_SEC) {
+      return;
+    }
+    runUpdateCheck(false, false).catch(() => {});
+  }
+
   async function initUpdateChecker() {
+    if (!window.__omsUpdateInteractionBound) {
+      window.__omsUpdateInteractionBound = true;
+      if (document.documentElement && typeof document.documentElement.addEventListener === 'function') {
+        document.documentElement.addEventListener('mouseenter', triggerInteractionUpdateCheck, { passive: true });
+      }
+      document.addEventListener('pointerdown', triggerInteractionUpdateCheck, { passive: true });
+      document.addEventListener('keydown', triggerInteractionUpdateCheck, { passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          triggerInteractionUpdateCheck();
+        }
+      });
+      window.addEventListener('focus', triggerInteractionUpdateCheck);
+    }
     try {
-      await runUpdateCheck(false);
+      await runUpdateCheck(false, true);
     } catch (e) {
       // Silent background failure
     }
@@ -4989,6 +5055,36 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     if (skipBtn) skipBtn.disabled = !!busy;
     if (cancelBtn) cancelBtn.disabled = !!busy;
     if (dlText) dlText.textContent = busy ? '正在升级...' : '立即更新';
+  }
+
+  function isHigherPriorityModalOpen() {
+    const spotlight = document.getElementById('spotlightSearchModal');
+    if (spotlight && !spotlight.classList.contains('hidden')) return true;
+    const lightbox = document.getElementById('imageLightboxModal');
+    if (lightbox && !lightbox.classList.contains('hidden')) return true;
+    return false;
+  }
+
+  function triggerAutoUpdatePrompt(release) {
+    if (!release || !release.version || _isInstallingUpdate) return;
+    const modal = document.getElementById('updatePromptModal');
+    if (modal && !modal.classList.contains('hidden')) {
+      updateRuntimeState.promptedVersion = release.version;
+      return;
+    }
+    if (isHigherPriorityModalOpen()) {
+      updateRuntimeState.pendingAutoPromptRelease = release;
+      return;
+    }
+    updateRuntimeState.pendingAutoPromptRelease = null;
+    updateRuntimeState.promptedVersion = release.version;
+    openUpdatePromptModal(release);
+  }
+
+  function flushPendingUpdatePrompt() {
+    const pending = updateRuntimeState.pendingAutoPromptRelease;
+    if (!pending || isHigherPriorityModalOpen()) return;
+    triggerAutoUpdatePrompt(pending);
   }
 
   async function openUpdatePromptModal(release) {
@@ -5121,6 +5217,9 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     const nextState = await EngineBridge.saveUpdateCheckState(null, !!enabled);
     updateRuntimeState.autoCheckEnabled = nextState.auto_check_enabled !== false;
     syncSidebarUpdateUI();
+    if (updateRuntimeState.autoCheckEnabled) {
+      runUpdateCheck(false, true).catch(() => {});
+    }
   }
 
   async function loadReleaseHistoryIntoAboutModal(forceRefresh = false) {
@@ -5431,6 +5530,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   window.initUpdateChecker = initUpdateChecker;
   window.openUpdatePromptModal = openUpdatePromptModal;
   window.closeUpdatePromptModal = closeUpdatePromptModal;
+  window.flushPendingUpdatePrompt = flushPendingUpdatePrompt;
   window.startInAppUpdate = startInAppUpdate;
   window.skipDetectedVersion = skipDetectedVersion;
   window.openAboutUpdatesModal = openAboutUpdatesModal;
@@ -6643,6 +6743,9 @@ function closeSpotlightSearch() {
   if (!modal) return;
   modal.classList.add('hidden');
   modal.classList.remove('flex');
+  if (typeof window !== 'undefined' && typeof window.flushPendingUpdatePrompt === 'function') {
+    window.flushPendingUpdatePrompt();
+  }
 }
 
 function setSpotlightTab(tab) {
@@ -6747,6 +6850,7 @@ if (typeof module !== 'undefined' && module.exports) {
     toggleContentExpansion: AnalyticsEngine.toggleContentExpansion,
     escapeQuotes: AnalyticsEngine.escapeQuotes,
     pathBasename: AnalyticsEngine.pathBasename,
-    getCliUpgradeCommand
+    getCliUpgradeCommand,
+    shouldAutoPromptUpdate
   };
 }
