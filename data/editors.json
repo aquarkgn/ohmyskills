@@ -51,7 +51,10 @@
       "note": "Claude Code 全局技能",
       "detect_markers": [
         "~/.claude",
-        "~/Library/Application Support/Claude"
+        "~/Library/Application Support/Claude",
+        "%APPDATA%/Claude",
+        "$XDG_CONFIG_HOME/Claude",
+        "~/.config/Claude"
       ],
       "paths": {
         "macos": [
@@ -496,7 +499,10 @@
       "note": "Trae 国际版全局技能",
       "detect_markers": [
         "~/.trae",
-        "~/Library/Application Support/Trae"
+        "~/Library/Application Support/Trae",
+        "%APPDATA%/Trae",
+        "$XDG_CONFIG_HOME/Trae",
+        "~/.config/Trae"
       ],
       "paths": {
         "macos": [
@@ -529,7 +535,10 @@
       "note": "Trae 国内版全局技能",
       "detect_markers": [
         "~/.trae-cn",
-        "~/Library/Application Support/Trae CN"
+        "~/Library/Application Support/Trae CN",
+        "%APPDATA%/Trae CN",
+        "$XDG_CONFIG_HOME/Trae CN",
+        "~/.config/Trae CN"
       ],
       "paths": {
         "macos": [
@@ -787,7 +796,10 @@
       "note": "JetBrains Junie 规则",
       "detect_markers": [
         "~/.junie",
-        "~/Library/Application Support/JetBrains"
+        "~/Library/Application Support/JetBrains",
+        "%APPDATA%/JetBrains",
+        "$XDG_CONFIG_HOME/JetBrains",
+        "~/.config/JetBrains"
       ],
       "paths": {
         "macos": [

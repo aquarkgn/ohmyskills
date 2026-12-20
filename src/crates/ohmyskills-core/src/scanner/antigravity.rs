@@ -198,21 +198,11 @@ pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation
 
                     if step_type == "PLANNER_RESPONSE" && !content.trim().is_empty() {
                         if let Some(ref mut turn) = current_turn {
-                            let text = content.trim();
-                            if !text.is_empty() {
-                                if !turn.assistant_response.is_empty() {
-                                    turn.assistant_response.push_str("\n\n");
-                                }
-                                if turn.assistant_response.len() < 30000 {
-                                    let remaining = 30000 - turn.assistant_response.len();
-                                    if text.len() > remaining {
-                                        turn.assistant_response.push_str(&text[..remaining]);
-                                        turn.assistant_response.push_str("\n\n...(部分过长内容已截断)");
-                                    } else {
-                                        turn.assistant_response.push_str(text);
-                                    }
-                                }
-                            }
+                            crate::scanner::append_truncated_response(
+                                &mut turn.assistant_response,
+                                content,
+                                30000,
+                            );
                         }
                     }
 

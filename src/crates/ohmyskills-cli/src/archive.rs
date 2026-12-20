@@ -1,4 +1,5 @@
 use ohmyskills_core::catalog::{dirs_home, get_catalog_dir, get_ohmyskills_dir};
+use ohmyskills_core::skillsync::{create_link, is_link_or_junction, remove_link};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
@@ -54,7 +55,11 @@ pub fn run_archive(dry_run: bool) -> std::io::Result<ArchiveSnapshot> {
 
         let target_path = catalog_dir.join(&name);
 
-        if path.is_symlink() {
+        let is_link = fs::symlink_metadata(&path)
+            .map(|m| is_link_or_junction(&m))
+            .unwrap_or(false);
+
+        if is_link {
             if let Ok(link_target) = fs::read_link(&path) {
                 let resolved = if link_target.is_relative() {
                     source_dir.join(&link_target)
@@ -65,11 +70,14 @@ pub fn run_archive(dry_run: bool) -> std::io::Result<ArchiveSnapshot> {
                 symlinks_map.insert(name.clone(), resolved.to_string_lossy().to_string());
 
                 if !dry_run {
-                    if !target_path.exists() {
-                        #[cfg(unix)]
-                        let _ = std::os::unix::fs::symlink(&resolved, &target_path);
+                    let link_ready = if !target_path.exists() {
+                        create_link(&resolved, &target_path).is_ok()
+                    } else {
+                        true
+                    };
+                    if link_ready {
+                        let _ = remove_link(&path);
                     }
-                    let _ = fs::remove_file(&path);
                 }
                 moved_skills.push(name);
             }
@@ -121,6 +129,7 @@ pub fn run_restore() -> std::io::Result<usize> {
 
     let source_dir = Path::new(&snapshot.source_dir);
     let catalog_dir = Path::new(&snapshot.target_dir);
+    let _ = fs::create_dir_all(source_dir);
     let mut restored_count = 0;
 
     for (name, origin) in &snapshot.symlinks_map {
@@ -131,16 +140,14 @@ pub fn run_restore() -> std::io::Result<usize> {
 
         if origin == "PHYSICAL_DIR" {
             let cat_item = catalog_dir.join(name);
-            if cat_item.exists() {
-                #[cfg(unix)]
-                let _ = std::os::unix::fs::symlink(&cat_item, &dest);
+            if cat_item.exists() && create_link(&cat_item, &dest).is_ok() {
                 restored_count += 1;
             }
         } else {
             let link_target = Path::new(origin);
-            #[cfg(unix)]
-            let _ = std::os::unix::fs::symlink(link_target, &dest);
-            restored_count += 1;
+            if create_link(link_target, &dest).is_ok() {
+                restored_count += 1;
+            }
         }
     }
 

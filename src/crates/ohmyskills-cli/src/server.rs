@@ -65,12 +65,14 @@ pub fn run(port: u16, quiet: bool) {
         println!("  按 Ctrl+C 停止");
     }
 
-    if let Err(e) = crate::daemon::install_daemon() {
-        if !quiet {
-            eprintln!("提示: 后台定时扫描服务未能注册 ({}), 仅影响自动刷新，不影响本次服务", e);
+    if !crate::daemon::is_daemon_installed() {
+        if let Err(e) = crate::daemon::install_daemon() {
+            if !quiet {
+                eprintln!("提示: 后台定时扫描服务未能注册 ({}), 仅影响自动刷新，不影响本次服务", e);
+            }
+        } else if !quiet {
+            println!("  已注册后台定时扫描，技能变更后会自行刷新索引");
         }
-    } else if !quiet {
-        println!("  已注册后台定时扫描，技能变更后会自行刷新索引");
     }
 
     for stream in listener.incoming() {
@@ -632,7 +634,7 @@ fn record_json(body: &str) -> Result<String, String> {
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
         .ok_or_else(|| "missing field 'skill'".to_string())?;
-    if skill.contains('/') || skill.contains("..") {
+    if skill.contains('/') || skill.contains('\\') || skill.contains("..") {
         return Err("invalid skill name".to_string());
     }
     let prompt = value.get("prompt").and_then(|v| v.as_str()).unwrap_or("");
@@ -779,7 +781,16 @@ mod tests {
     fn rejects_path_traversal() {
         assert!(read_skill_doc("../etc/passwd", 10).is_none());
         assert!(read_skill_doc("a/b", 10).is_none());
+        assert!(read_skill_doc("a\\b", 10).is_none());
         assert!(read_skill_doc("", 10).is_none());
+    }
+
+    #[test]
+    fn record_json_rejects_traversal_and_empty_skill() {
+        assert!(record_json(r#"{"skill":"../etc/passwd"}"#).is_err());
+        assert!(record_json(r#"{"skill":"dir/skill"}"#).is_err());
+        assert!(record_json(r#"{"skill":"dir\\skill"}"#).is_err());
+        assert!(record_json(r#"{"skill":"   "}"#).is_err());
     }
 
     #[test]

@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.4.1",
-  "tag": "v0.4.1",
+  "version": "0.4.2",
+  "tag": "v0.4.2",
   "repo": "aquarkgn/ohmyskills",
-  "generated_at": "2026-12-19",
+  "generated_at": "2026-12-20",
   "releases": [
+    {
+      "version": "0.4.2",
+      "tag_name": "v0.4.2",
+      "name": "v0.4.2",
+      "published_at": "2026-12-20",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.4.2",
+      "source": "bundled_changelog",
+      "body": "- Harden cross-platform (Windows/Linux/macOS) CLI, core, and desktop runtime (`src/crates/ohmyskills-core/src/{paths,catalog,parser,skillsync,scanner/*}.rs`, `src/crates/ohmyskills-cli/src/{archive,daemon/mod,server,main}.rs`, `src/desktop/tauri/src/lib.rs`, `data/editors.json`): replace hardcoded home path fallback, unify symlink/junction creation and removal, add UTF-8 safe response truncation (`append_truncated_response`), strict `parse_iso_timestamp` validation, BOM/CRLF-safe `parser::split_frontmatter`, Windows CRLF handling in `sync_rule_file_target`, backslash traversal guard in `server::record_json`, pure-Rust `sha2::Sha256` update verification, native Windows/Linux folder pickers, and Windows/Linux editor detection paths.\n- Update cross-platform build/release toolchain and add Windows installer (`install.ps1`, `scripts/release.sh`, `.github/workflows/release.yml`, `README.md`): fix Linux Tauri dependencies and AppImage build env, align macOS/Windows release packaging, and support Windows PowerShell CLI installation.\n- Fix Web/Desktop UI compatibility and interaction bugs (`web/shared/{analytics,bridge}.js`, `web/app/app.html`, `tests/web/analytics-helpers.test.mjs`): read `CustomDirScanDetail.matched_skills` on Scan History cards, support Windows/Unix separators via `pathBasename`, harden `escapeQuotes`/`Toast` and Node `typeof window` guards, consolidate conflicting `Cmd/Ctrl+K` and z-index-ordered `Escape` handlers (`#scanRuleAddDirModal`), and adapt CLI upgrade commands between `install.ps1` and `install.sh`."
+    },
     {
       "version": "0.4.1",
       "tag_name": "v0.4.1",

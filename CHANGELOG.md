@@ -9,6 +9,12 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.4.2] - 2026-12-20
+
+- Harden cross-platform (Windows/Linux/macOS) CLI, core, and desktop runtime (`src/crates/ohmyskills-core/src/{paths,catalog,parser,skillsync,scanner/*}.rs`, `src/crates/ohmyskills-cli/src/{archive,daemon/mod,server,main}.rs`, `src/desktop/tauri/src/lib.rs`, `data/editors.json`): replace hardcoded home path fallback, unify symlink/junction creation and removal, add UTF-8 safe response truncation (`append_truncated_response`), strict `parse_iso_timestamp` validation, BOM/CRLF-safe `parser::split_frontmatter`, Windows CRLF handling in `sync_rule_file_target`, backslash traversal guard in `server::record_json`, pure-Rust `sha2::Sha256` update verification, native Windows/Linux folder pickers, and Windows/Linux editor detection paths.
+- Update cross-platform build/release toolchain and add Windows installer (`install.ps1`, `scripts/release.sh`, `.github/workflows/release.yml`, `README.md`): fix Linux Tauri dependencies and AppImage build env, align macOS/Windows release packaging, and support Windows PowerShell CLI installation.
+- Fix Web/Desktop UI compatibility and interaction bugs (`web/shared/{analytics,bridge}.js`, `web/app/app.html`, `tests/web/analytics-helpers.test.mjs`): read `CustomDirScanDetail.matched_skills` on Scan History cards, support Windows/Unix separators via `pathBasename`, harden `escapeQuotes`/`Toast` and Node `typeof window` guards, consolidate conflicting `Cmd/Ctrl+K` and z-index-ordered `Escape` handlers (`#scanRuleAddDirModal`), and adapt CLI upgrade commands between `install.ps1` and `install.sh`.
+
 ## [0.4.1] - 2026-12-19
 
 - Add native session scanners for Chinese AI assistants (`src/crates/ohmyskills-core/src/scanner/workbuddy.rs`, `qwenworkcn.rs`, `doubao.rs`, registered in `scanner/mod.rs`): parse WorkBuddy `~/.workbuddy/projects/*/*.jsonl` (`<user_query>`, `ai-title`, `Skill` tool calls, `@skill:` tags), QwenWorkCN SQLite `agents.db` (`chats`/`messages`/`tool-Skill`), and Doubao / DoubaoWork workspace chat artifacts plus IndexedDB `.log` V8 records; expand `SkillMeta.installed_editors` directory attribution in `catalog.rs` and `read_local_image_data_url` `allowed_roots` in `src/desktop/tauri/src/lib.rs`.

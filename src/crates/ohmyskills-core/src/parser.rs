@@ -17,22 +17,36 @@ pub struct SkillModel {
     pub path: String,
 }
 
+/// Split YAML frontmatter (`--- ... ---`) cleanly, handling UTF-8 BOM and CRLF.
+pub fn split_frontmatter(raw: &str) -> Option<(&str, &str)> {
+    let trimmed = raw.trim_start_matches('\u{FEFF}').trim_start();
+    let after_open = trimmed.strip_prefix("---")?;
+    let nl_pos = after_open.find('\n')?;
+    if !after_open[..nl_pos].trim().is_empty() {
+        return None;
+    }
+
+    let rest = &after_open[nl_pos + 1..];
+    let mut offset = 0usize;
+    for chunk in rest.split_inclusive('\n') {
+        let line = chunk.trim_end_matches(&['\r', '\n'][..]);
+        if line.trim() == "---" {
+            let yaml_block = &rest[..offset];
+            let body = rest[offset + chunk.len()..].trim_start_matches(['\r', '\n']);
+            return Some((yaml_block, body));
+        }
+        offset += chunk.len();
+    }
+
+    None
+}
+
 /// Parse YAML frontmatter between `---` and `---`
 pub fn parse_frontmatter(raw: &str) -> (HashMap<String, String>, Vec<String>, String) {
     let mut frontmatter = HashMap::new();
     let mut triggers = Vec::new();
 
-    let trimmed = raw.trim_start();
-    if !trimmed.starts_with("---") {
-        return (frontmatter, triggers, raw.to_string());
-    }
-
-    // Match leading frontmatter
-    let rest = &trimmed[3..];
-    if let Some(end_idx) = rest.find("\n---") {
-        let yaml_block = &rest[..end_idx];
-        let body = rest[end_idx + 4..].trim_start_matches(|c| c == '\r' || c == '\n');
-
+    if let Some((yaml_block, body)) = split_frontmatter(raw) {
         let mut current_key: Option<String> = None;
 
         for line in yaml_block.lines() {
@@ -63,7 +77,11 @@ pub fn parse_frontmatter(raw: &str) -> (HashMap<String, String>, Vec<String>, St
 
         (frontmatter, triggers, body.to_string())
     } else {
-        (frontmatter, triggers, raw.to_string())
+        (
+            frontmatter,
+            triggers,
+            raw.trim_start_matches('\u{FEFF}').to_string(),
+        )
     }
 }
 
@@ -196,5 +214,18 @@ mod tests {
         assert_eq!(skill.domain, "Frontend");
         assert_eq!(skill.platform, "cursor");
         assert!(skill.token_count > 0);
+    }
+
+    #[test]
+    fn test_parse_frontmatter_handles_bom_crlf_and_body_hr() {
+        let raw = "\u{FEFF}---\r\nname: \"win-skill\"\r\ndescription: \"value --- with dashes\"\r\n---\r\n\r\nBody intro\r\n---\r\nAfter hr\r\n";
+        let (fm, _, body) = parse_frontmatter(raw);
+        assert_eq!(fm.get("name").map(String::as_str), Some("win-skill"));
+        assert_eq!(
+            fm.get("description").map(String::as_str),
+            Some("value --- with dashes")
+        );
+        assert!(body.starts_with("Body intro"));
+        assert!(body.contains("After hr"));
     }
 }

@@ -2119,7 +2119,7 @@ dependencies = [
 
 [[package]]
 name = "ohmyskills-cli"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "ohmyskills-core",
  "serde",
@@ -2128,7 +2128,7 @@ dependencies = [
 
 [[package]]
 name = "ohmyskills-core"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "regex",
  "serde",
@@ -2137,7 +2137,7 @@ dependencies = [
 
 [[package]]
 name = "ohmyskills-desktop"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "block2",
  "objc2",
@@ -2147,6 +2147,7 @@ dependencies = [
  "ohmyskills-core",
  "serde",
  "serde_json",
+ "sha2",
  "tauri",
  "tauri-build",
 ]

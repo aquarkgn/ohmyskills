@@ -12,8 +12,14 @@
 
 ### ⚡ One-line install
 
+macOS / Linux:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh | bash
+```
+
+Windows (PowerShell):
+```powershell
+irm https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.ps1 | iex
 ```
 
 > **License at a glance**: source-available under BSL 1.1 (not OSI open source). Free for personal use and inside your company; the one restriction is a hosted competing service. Each version converts to Apache-2.0 four years after release, no later than 2030-01-01. GitHub shows "Unknown license" because BSL is not OSI-recognized; see [LICENSE](LICENSE).
@@ -86,8 +92,14 @@ Generated output (`dist-site/`, `dist-app/`, `dist/`, `rules/`, `sitemap.xml`, `
 
 ### One-Line Terminal Install
 
+macOS / Linux:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh | bash
+```
+
+Windows (PowerShell):
+```powershell
+irm https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.ps1 | iex
 ```
 
 ### Build the Web & Desktop App

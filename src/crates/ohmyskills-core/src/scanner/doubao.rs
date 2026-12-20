@@ -347,7 +347,8 @@ pub fn scan_doubao(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
         scan_doubao_chat_workspace(&chat_dir, known_skills, &mut results);
     }
 
-    let idb_dirs = [
+    #[allow(unused_mut)]
+    let mut idb_dirs = vec![
         home.join("Library")
             .join("Application Support")
             .join("Doubao")
@@ -361,7 +362,36 @@ pub fn scan_doubao(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
             .join("IndexedDB")
             .join("chrome_doubaowork-chat_0.indexeddb.leveldb"),
     ];
+    #[cfg(target_os = "windows")]
+    {
+        for tpl in [
+            "%LOCALAPPDATA%/Doubao/User Data/Default/IndexedDB/chrome_doubao-chat_0.indexeddb.leveldb",
+            "%LOCALAPPDATA%/Doubao/Default/IndexedDB/chrome_doubao-chat_0.indexeddb.leveldb",
+            "%APPDATA%/Doubao/Default/IndexedDB/chrome_doubao-chat_0.indexeddb.leveldb",
+            "%LOCALAPPDATA%/DoubaoWork/User Data/Default/IndexedDB/chrome_doubaowork-chat_0.indexeddb.leveldb",
+            "%LOCALAPPDATA%/DoubaoWork/Default/IndexedDB/chrome_doubaowork-chat_0.indexeddb.leveldb",
+            "%APPDATA%/DoubaoWork/Default/IndexedDB/chrome_doubaowork-chat_0.indexeddb.leveldb",
+        ] {
+            idb_dirs.push(crate::paths::resolve_platform_path(tpl));
+        }
+    }
+    #[cfg(target_os = "linux")]
+    {
+        for tpl in [
+            "$XDG_CONFIG_HOME/Doubao/Default/IndexedDB/chrome_doubao-chat_0.indexeddb.leveldb",
+            "~/.config/Doubao/Default/IndexedDB/chrome_doubao-chat_0.indexeddb.leveldb",
+            "$XDG_CONFIG_HOME/DoubaoWork/Default/IndexedDB/chrome_doubaowork-chat_0.indexeddb.leveldb",
+            "~/.config/DoubaoWork/Default/IndexedDB/chrome_doubaowork-chat_0.indexeddb.leveldb",
+        ] {
+            idb_dirs.push(crate::paths::resolve_platform_path(tpl));
+        }
+    }
+
+    let mut seen_idb = HashSet::new();
     for idb_dir in idb_dirs {
+        if !seen_idb.insert(idb_dir.clone()) {
+            continue;
+        }
         if let Ok(entries) = fs::read_dir(&idb_dir) {
             for entry in entries.flatten() {
                 let p = entry.path();

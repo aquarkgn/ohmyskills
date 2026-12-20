@@ -160,8 +160,30 @@ pub fn derive_session_title(explicit: Option<&str>, fallback_prompt: &str) -> St
     normalize_session_title(fallback_prompt)
 }
 
+/// 安全追加助手响应正文，严格按 UTF-8 字符边界截断，避免多字节字符处切片 panic。
+pub fn append_truncated_response(target: &mut String, text: &str, max_bytes: usize) {
+    let trimmed = text.trim();
+    if trimmed.is_empty() || target.len() >= max_bytes {
+        return;
+    }
+    if !target.is_empty() {
+        target.push_str("\n\n");
+    }
+    let remaining = max_bytes.saturating_sub(target.len());
+    if trimmed.len() > remaining {
+        let mut cut = remaining;
+        while cut > 0 && !trimmed.is_char_boundary(cut) {
+            cut -= 1;
+        }
+        target.push_str(&trimmed[..cut]);
+        target.push_str("\n\n...(部分过长内容已截断)");
+    } else {
+        target.push_str(trimmed);
+    }
+}
+
 pub fn parse_iso_timestamp(iso: &str) -> Option<i64> {
-    if iso.len() < 19 {
+    if iso.len() < 19 || !iso.is_char_boundary(19) {
         return None;
     }
     let parts: Vec<&str> = iso[..19].split('T').collect();
@@ -180,14 +202,36 @@ pub fn parse_iso_timestamp(iso: &str) -> Option<i64> {
     let min = time_parts[1];
     let s = time_parts[2];
 
-    let mut days = (y - 1970) * 365 + (y - 1969) / 4;
-    let days_in_months = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if y < 1970
+        || !(1..=12).contains(&m)
+        || !(1..=31).contains(&d)
+        || !(0..=23).contains(&h)
+        || !(0..=59).contains(&min)
+        || !(0..=60).contains(&s)
+    {
+        return None;
+    }
+
     let is_leap = (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0);
-    for i in 0..(m - 1) as usize {
-        days += days_in_months[i];
-        if i == 1 && is_leap {
-            days += 1;
-        }
+    let days_in_months = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    let max_day = if m == 2 && is_leap {
+        29
+    } else {
+        days_in_months[(m - 1) as usize]
+    };
+    if d > max_day {
+        return None;
+    }
+
+    let mut days = (y - 1970) * 365
+        + (y - 1969) / 4
+        - (y - 1901) / 100
+        + (y - 1601) / 400;
+    for &dim in &days_in_months[..(m - 1) as usize] {
+        days += dim;
+    }
+    if m > 2 && is_leap {
+        days += 1;
     }
     days += d - 1;
     Some(days * 86400 + h * 3600 + min * 60 + s)
@@ -521,14 +565,10 @@ pub fn run_full_scan_with_details(
         sessions_tree,
     };
 
-    // Persist analytics.json
+    // Persist analytics.json inside ~/.ohmyskills only (never leak into external repo trees)
     let p = get_analytics_path();
     if let Ok(bytes) = serde_json::to_vec_pretty(&report) {
         let _ = fs::write(&p, &bytes);
-        let repo_analytics = crate::catalog::dirs_home().join("Project").join("OhMySkills").join("analytics.json");
-        if repo_analytics.parent().map(|d| d.exists()).unwrap_or(false) {
-            let _ = fs::write(repo_analytics, &bytes);
-        }
     }
 
     (report, editor_details)
@@ -711,5 +751,31 @@ pub fn execute_tracked_scan(trigger: &str) -> Result<(Registry, AnalyticsReport,
             let _ = append_scan_record(record);
             Err(err_msg)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn append_truncated_response_respects_utf8_boundaries() {
+        let mut target = "前缀".to_string();
+        let text = "中文".repeat(20);
+        // 落在多字节汉字中间的上限不得 panic
+        let limit = target.len() + 7;
+        append_truncated_response(&mut target, &text, limit);
+        assert!(target.contains("...(部分过长内容已截断)"));
+    }
+
+    #[test]
+    fn parse_iso_timestamp_rejects_invalid_dates_without_panic() {
+        assert_eq!(parse_iso_timestamp("2026-00-15T12:00:00Z"), None);
+        assert_eq!(parse_iso_timestamp("2026-13-15T12:00:00Z"), None);
+        assert_eq!(parse_iso_timestamp("2026-02-30T12:00:00Z"), None);
+        assert_eq!(parse_iso_timestamp("1969-12-31T23:59:59Z"), None);
+        assert_eq!(parse_iso_timestamp("中文前缀2026-02-01T00:00:00Z"), None);
+        assert_eq!(parse_iso_timestamp("1970-01-01T00:00:00Z"), Some(0));
+        assert!(parse_iso_timestamp("2100-03-01T00:00:00Z").is_some());
     }
 }

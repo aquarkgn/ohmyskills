@@ -1,14 +1,62 @@
 use ohmyskills_core::catalog::dirs_home;
+#[cfg(target_os = "windows")]
+use ohmyskills_core::paths::hide_console_window;
+use ohmyskills_core::paths::strip_verbatim_prefix;
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 use std::fs;
 use std::process::Command;
 
 pub fn get_ohmyskills_bin() -> String {
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(stem) = exe.file_stem().and_then(|s| s.to_str()) {
+            if stem.eq_ignore_ascii_case("ohmyskills") && exe.exists() {
+                return strip_verbatim_prefix(&exe).to_string_lossy().to_string();
+            }
+        }
+    }
     let home = dirs_home();
-    let bin_path = home.join(".local").join("bin").join("ohmyskills");
+    #[cfg(windows)]
+    let bin_name = "ohmyskills.exe";
+    #[cfg(not(windows))]
+    let bin_name = "ohmyskills";
+    let bin_path = home.join(".local").join("bin").join(bin_name);
     if bin_path.exists() {
         bin_path.to_string_lossy().to_string()
     } else {
         "ohmyskills".to_string()
+    }
+}
+
+pub fn is_daemon_installed() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        dirs_home()
+            .join("Library")
+            .join("LaunchAgents")
+            .join("dev.ohmyskills.scanner.plist")
+            .exists()
+    }
+    #[cfg(target_os = "linux")]
+    {
+        dirs_home()
+            .join(".config")
+            .join("systemd")
+            .join("user")
+            .join("ohmyskills-scan.timer")
+            .exists()
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let mut cmd = Command::new("schtasks");
+        hide_console_window(&mut cmd);
+        cmd.args(["/query", "/tn", "OhMySkillsScanner"])
+            .output()
+            .map(|o| o.status.success())
+            .unwrap_or(false)
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
+    {
+        false
     }
 }
 
@@ -25,9 +73,12 @@ pub fn install_daemon() -> std::io::Result<()> {
     {
         return install_windows_schtasks();
     }
-    #[allow(unreachable_code)]
+    #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
     {
-        install_macos_launchagent()
+        Err(std::io::Error::new(
+            std::io::ErrorKind::Unsupported,
+            "当前平台暂不支持后台定时守护服务",
+        ))
     }
 }
 
@@ -44,12 +95,16 @@ pub fn uninstall_daemon() -> std::io::Result<()> {
     {
         return uninstall_windows_schtasks();
     }
-    #[allow(unreachable_code)]
+    #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
     {
-        uninstall_macos_launchagent()
+        Err(std::io::Error::new(
+            std::io::ErrorKind::Unsupported,
+            "当前平台暂不支持后台定时守护服务",
+        ))
     }
 }
 
+#[cfg(target_os = "macos")]
 fn install_macos_launchagent() -> std::io::Result<()> {
     let launch_agents_dir = dirs_home().join("Library").join("LaunchAgents");
     let _ = fs::create_dir_all(&launch_agents_dir);
@@ -109,6 +164,7 @@ fn install_macos_launchagent() -> std::io::Result<()> {
     Ok(())
 }
 
+#[cfg(target_os = "macos")]
 fn uninstall_macos_launchagent() -> std::io::Result<()> {
     let plist_path = dirs_home()
         .join("Library")
@@ -127,7 +183,7 @@ fn uninstall_macos_launchagent() -> std::io::Result<()> {
     Ok(())
 }
 
-#[allow(dead_code)]
+#[cfg(target_os = "linux")]
 fn install_linux_systemd() -> std::io::Result<()> {
     let systemd_dir = dirs_home().join(".config").join("systemd").join("user");
     let _ = fs::create_dir_all(&systemd_dir);
@@ -175,7 +231,7 @@ WantedBy=timers.target
     Ok(())
 }
 
-#[allow(dead_code)]
+#[cfg(target_os = "linux")]
 fn uninstall_linux_systemd() -> std::io::Result<()> {
     let systemd_dir = dirs_home().join(".config").join("systemd").join("user");
     let timer_path = systemd_dir.join("ohmyskills-scan.timer");
@@ -195,11 +251,13 @@ fn uninstall_linux_systemd() -> std::io::Result<()> {
     Ok(())
 }
 
-#[allow(dead_code)]
+#[cfg(target_os = "windows")]
 fn install_windows_schtasks() -> std::io::Result<()> {
     let bin_path = get_ohmyskills_bin();
-    let status = Command::new("schtasks")
-        .args(&[
+    let mut cmd = Command::new("schtasks");
+    hide_console_window(&mut cmd);
+    let output = cmd
+        .args([
             "/create",
             "/tn",
             "OhMySkillsScanner",
@@ -209,19 +267,26 @@ fn install_windows_schtasks() -> std::io::Result<()> {
             &format!("\"{}\" scan", bin_path),
             "/f",
         ])
-        .status()?;
+        .output()?;
 
-    if status.success() {
+    if output.status.success() {
         println!("成功在 Windows 任务计划程序中注册每小时增量扫描任务。");
+        Ok(())
+    } else {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::Other,
+            String::from_utf8_lossy(&output.stderr).trim().to_string(),
+        ))
     }
-    Ok(())
 }
 
-#[allow(dead_code)]
+#[cfg(target_os = "windows")]
 fn uninstall_windows_schtasks() -> std::io::Result<()> {
-    let _ = Command::new("schtasks")
-        .args(&["/delete", "/tn", "OhMySkillsScanner", "/f"])
-        .status();
+    let mut cmd = Command::new("schtasks");
+    hide_console_window(&mut cmd);
+    let _ = cmd
+        .args(["/delete", "/tn", "OhMySkillsScanner", "/f"])
+        .output();
     println!("已卸载 Windows 计划任务。");
     Ok(())
 }

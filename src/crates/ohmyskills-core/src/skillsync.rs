@@ -442,15 +442,18 @@ fn link_one(
 
     match fs::symlink_metadata(&dest) {
         Ok(meta) => {
-            if meta.file_type().is_symlink() {
+            if is_link_or_junction(&meta) {
                 let current = fs::read_link(&dest).unwrap_or_default();
-                if current == skill.path && fs::metadata(&dest).is_ok() {
+                let current_clean = crate::paths::strip_verbatim_prefix(&current);
+                let skill_clean = crate::paths::strip_verbatim_prefix(&skill.path);
+                if current_clean == skill_clean && fs::metadata(&dest).is_ok() {
                     report.kept += 1;
                     entry_detail("kept", "链接已正确，无需处理".into(), report);
                     return;
                 }
-                if current != skill.path
-                    && path_string(&current).contains("/.kymo/")
+                let current_slash = path_string(&current_clean).replace('\\', "/");
+                if current_clean != skill_clean
+                    && current_slash.contains("/.kymo/")
                     && fs::metadata(&dest).is_ok()
                 {
                     report.conflicts += 1;
@@ -477,10 +480,10 @@ fn link_one(
                 }
                 let pre_delete = if fs::metadata(&dest).is_err() {
                     // 悬空链：确认旧目标真的不存在才允许删除。
-                    let old_target = if current.is_absolute() {
-                        current.clone()
+                    let old_target = if current_clean.is_absolute() {
+                        current_clean.clone()
                     } else {
-                        target.dir.join(&current)
+                        target.dir.join(&current_clean)
                     };
                     if fs::metadata(&old_target).is_ok() {
                         report.skipped += 1;
@@ -493,7 +496,7 @@ fn link_one(
                     }
                     Some(path_string(&old_target))
                 } else {
-                    Some(path_string(&current))
+                    Some(path_string(&current_clean))
                 };
                 if let Some(prev) = pre_delete {
                     if let Err(e) = backup_link(&target.id, &dest, &prev) {
@@ -502,8 +505,8 @@ fn link_one(
                         return;
                     }
                 }
-                let _ = fs::remove_file(&dest);
-                if fs::create_dir_all(&target.dir).is_err() || symlink(&skill.path, &dest).is_err() {
+                let _ = remove_link(&dest);
+                if fs::create_dir_all(&target.dir).is_err() || create_link(&skill.path, &dest).is_err() {
                     report.skipped += 1;
                     entry_detail("backed_up_skip", format!("重建链接失败: {}", reason), report);
                     return;
@@ -529,7 +532,7 @@ fn link_one(
                 entry_detail("linked", "[dry-run] 将新建链接".into(), report);
                 return;
             }
-            if let Err(e) = fs::create_dir_all(&target.dir).and_then(|_| symlink(&skill.path, &dest)) {
+            if let Err(e) = fs::create_dir_all(&target.dir).and_then(|_| create_link(&skill.path, &dest)) {
                 report.skipped += 1;
                 entry_detail("backed_up_skip", format!("建链失败: {}", e), report);
                 return;
@@ -540,14 +543,95 @@ fn link_one(
     }
 }
 
-#[cfg(unix)]
-fn symlink(src: &Path, dest: &Path) -> std::io::Result<()> {
-    std::os::unix::fs::symlink(src, dest)
+/// 判断元数据是否指向符号链接（含 Windows 目录联接点 NTFS Junction）。
+pub fn is_link_or_junction(meta: &fs::Metadata) -> bool {
+    if meta.file_type().is_symlink() {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+        if (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0 {
+            return true;
+        }
+    }
+    false
 }
 
-#[cfg(windows)]
-fn symlink(src: &Path, dest: &Path) -> std::io::Result<()> {
-    std::os::windows::fs::symlink_dir(src, dest)
+/// 跨平台创建目录/文件软链接；Windows 非特权模式下目录自动回退为 NTFS Junction，文件回退硬链接。
+pub fn create_link(src: &Path, dest: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(src, dest)
+    }
+    #[cfg(windows)]
+    {
+        let is_file_src = fs::metadata(src).map(|m| m.is_file()).unwrap_or_else(|_| {
+            src.extension()
+                .and_then(|e| e.to_str())
+                .map_or(false, |ext| ext.eq_ignore_ascii_case("md"))
+        });
+
+        if is_file_src {
+            match std::os::windows::fs::symlink_file(src, dest) {
+                Ok(()) => return Ok(()),
+                Err(err) if err.raw_os_error() == Some(1314) || err.kind() == ErrorKind::PermissionDenied => {
+                    return fs::hard_link(src, dest);
+                }
+                Err(err) => return Err(err),
+            }
+        }
+
+        match std::os::windows::fs::symlink_dir(src, dest) {
+            Ok(()) => Ok(()),
+            Err(err) if err.raw_os_error() == Some(1314) || err.kind() == ErrorKind::PermissionDenied => {
+                // Windows 未启用开发者模式时，mklink /J 无需管理员权限即可创建目录联接
+                let mut cmd = std::process::Command::new("cmd");
+                crate::paths::hide_console_window(&mut cmd);
+                let out = cmd
+                    .arg("/C")
+                    .arg("mklink")
+                    .arg("/J")
+                    .arg(dest)
+                    .arg(src)
+                    .output()?;
+                if out.status.success() {
+                    Ok(())
+                } else {
+                    Err(std::io::Error::new(
+                        ErrorKind::PermissionDenied,
+                        format!(
+                            "mklink /J 失败: {}",
+                            String::from_utf8_lossy(&out.stderr).trim()
+                        ),
+                    ))
+                }
+            }
+            Err(err) => Err(err),
+        }
+    }
+}
+
+/// 跨平台删除链接本身（绝不递归删除目标目录内容）。
+pub fn remove_link(path: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        fs::remove_file(path)
+    }
+    #[cfg(windows)]
+    {
+        match fs::symlink_metadata(path) {
+            Ok(meta) => {
+                if meta.is_dir() {
+                    fs::remove_dir(path)
+                } else {
+                    fs::remove_file(path).or_else(|_| fs::remove_dir(path))
+                }
+            }
+            Err(e) => Err(e),
+        }
+    }
 }
 
 /// 回读校验：逐个确认目标端链接可解析到真身。
@@ -568,7 +652,7 @@ fn verify_target(target: &EditorTarget) -> (usize, Vec<String>) {
             Ok(m) => m,
             Err(_) => continue,
         };
-        if meta.file_type().is_symlink() {
+        if is_link_or_junction(&meta) {
             if fs::metadata(&path).is_ok() {
                 ok += 1;
             } else {
@@ -607,7 +691,7 @@ fn sync_rule_file_target(
     {
         if end > start {
             let after_end = end + RULE_BLOCK_END.len();
-            let tail = existing[after_end..].trim_start_matches('\n');
+            let tail = existing[after_end..].trim_start_matches(['\r', '\n']);
             if tail.is_empty() {
                 format!("{}{}", &existing[..start], block)
             } else {
@@ -879,5 +963,51 @@ mod tests {
         assert_eq!(sources.len(), 3);
         assert!(sources[0].ends_with("Skills/catalog"));
         assert!(sources[2].ends_with(".agents/skills"));
+    }
+
+    #[test]
+    fn sync_rule_file_target_strips_crlf_after_marker() {
+        let dir = std::env::temp_dir().join("oms_test_rule_crlf");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("CLAUDE.md");
+        fs::write(
+            &file,
+            format!("Header\r\n\r\n{}\r\nold\r\n{}\r\n\r\nTail line\r\n", RULE_BLOCK_START, RULE_BLOCK_END),
+        )
+        .unwrap();
+
+        let target = EditorTarget {
+            id: "claude".into(),
+            name: "Claude Code".into(),
+            dir: file.clone(),
+            note: String::new(),
+            default_enabled: true,
+            vendor: String::new(),
+            product: String::new(),
+            region: "global".into(),
+            kind: "cli".into(),
+            sync_mode: "rule_file".into(),
+            aliases: vec![],
+            installed: true,
+            verified: true,
+        };
+        let mut report = EditorReport {
+            id: "claude".into(),
+            name: "Claude Code".into(),
+            dir: path_string(&file),
+            note: String::new(),
+            created: 0,
+            repaired: 0,
+            kept: 0,
+            conflicts: 0,
+            skipped: 0,
+            entries: vec![],
+        };
+        sync_rule_file_target(&[], &target, false, &mut report);
+        let updated = fs::read_to_string(&file).unwrap();
+        assert!(!updated.contains(&format!("{}\n\r", RULE_BLOCK_END)));
+        assert!(updated.ends_with("Tail line\r\n"));
+        let _ = fs::remove_dir_all(&dir);
     }
 }

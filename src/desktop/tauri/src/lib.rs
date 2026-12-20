@@ -13,6 +13,7 @@ use ohmyskills_core::scanner::{
     load_scan_history as core_load_scan_history,
     save_auto_scan_config as core_save_auto_scan_config,
 };
+use ohmyskills_core::paths::{hide_console_window, resolve_platform_path, strip_verbatim_prefix};
 use ohmyskills_core::skillsync::{default_targets, run_sync, SyncReport};
 use ohmyskills_core::{
     compile_router as core_compile_router, diagnose_skills as core_diagnose_skills,
@@ -21,8 +22,10 @@ use ohmyskills_core::{
     SkillModel, SponsorInfo, UpdateState,
 };
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use tauri::Emitter;
 
@@ -75,6 +78,7 @@ pub struct UpdateStatePayload {
 pub struct PlatformInfoPayload {
     pub os: String,
     pub arch: String,
+    pub is_appimage: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -300,6 +304,7 @@ fn get_platform_info() -> PlatformInfoPayload {
     PlatformInfoPayload {
         os: std::env::consts::OS.to_string(),
         arch: std::env::consts::ARCH.to_string(),
+        is_appimage: cfg!(target_os = "linux") && std::env::var_os("APPIMAGE").is_some(),
     }
 }
 
@@ -332,7 +337,9 @@ fn emit_update_progress(app: &tauri::AppHandle, stage: &str, message: &str) {
 }
 
 fn download_file_via_curl(url: &str, dest: &Path) -> Result<(), String> {
-    let status = std::process::Command::new("curl")
+    let mut cmd = std::process::Command::new("curl");
+    hide_console_window(&mut cmd);
+    let status = cmd
         .args([
             "-fSL",
             "--connect-timeout",
@@ -358,58 +365,21 @@ fn download_file_via_curl(url: &str, dest: &Path) -> Result<(), String> {
 }
 
 fn compute_file_sha256(path: &Path) -> Result<String, String> {
-    #[cfg(target_os = "macos")]
-    {
-        let out = std::process::Command::new("shasum")
-            .args(["-a", "256"])
-            .arg(path)
-            .output()
-            .map_err(|e| format!("无法执行 shasum: {e}"))?;
-        if !out.status.success() {
-            return Err("计算 SHA256 校验和失败".to_string());
+    let mut file =
+        fs::File::open(path).map_err(|e| format!("无法打开文件计算 SHA256: {e}"))?;
+    let mut hasher = Sha256::new();
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let n = file
+            .read(&mut buf)
+            .map_err(|e| format!("读取文件计算 SHA256 失败: {e}"))?;
+        if n == 0 {
+            break;
         }
-        let text = String::from_utf8_lossy(&out.stdout);
-        return text
-            .split_whitespace()
-            .next()
-            .map(|s| s.to_ascii_lowercase())
-            .ok_or_else(|| "无法解析 shasum 输出".to_string());
+        hasher.update(&buf[..n]);
     }
-    #[cfg(target_os = "linux")]
-    {
-        let out = std::process::Command::new("sha256sum")
-            .arg(path)
-            .output()
-            .map_err(|e| format!("无法执行 sha256sum: {e}"))?;
-        if !out.status.success() {
-            return Err("计算 SHA256 校验和失败".to_string());
-        }
-        let text = String::from_utf8_lossy(&out.stdout);
-        return text
-            .split_whitespace()
-            .next()
-            .map(|s| s.to_ascii_lowercase())
-            .ok_or_else(|| "无法解析 sha256sum 输出".to_string());
-    }
-    #[cfg(target_os = "windows")]
-    {
-        let script = format!(
-            "(Get-FileHash -Algorithm SHA256 -LiteralPath '{}').Hash.ToLower()",
-            path.to_string_lossy().replace('\'', "''")
-        );
-        let out = std::process::Command::new("powershell")
-            .args(["-NoProfile", "-Command", &script])
-            .output()
-            .map_err(|e| format!("无法执行 PowerShell 校验: {e}"))?;
-        if !out.status.success() {
-            return Err("计算 SHA256 校验和失败".to_string());
-        }
-        let hash = String::from_utf8_lossy(&out.stdout).trim().to_ascii_lowercase();
-        if hash.len() == 64 {
-            return Ok(hash);
-        }
-        return Err("无法解析 SHA256 校验输出".to_string());
-    }
+    let digest = hasher.finalize();
+    Ok(digest.iter().map(|b| format!("{:02x}", b)).collect())
 }
 
 fn verify_downloaded_sha256(
@@ -591,8 +561,9 @@ async fn install_release_update(
         #[cfg(target_os = "windows")]
         {
             emit_update_progress(&app_handle, "installing", "正在启动安装向导...");
-            std::process::Command::new("cmd")
-                .args(["/C", "start", ""])
+            let mut cmd = std::process::Command::new("cmd");
+            hide_console_window(&mut cmd);
+            cmd.args(["/C", "start", ""])
                 .arg(&downloaded_file)
                 .spawn()
                 .map_err(|e| format!("无法启动安装程序: {e}"))?;
@@ -605,23 +576,48 @@ async fn install_release_update(
 
         #[cfg(target_os = "linux")]
         {
+            use std::os::unix::fs::PermissionsExt;
             if name.ends_with(".AppImage") {
-                let _ = std::process::Command::new("chmod")
-                    .args(["+x"])
-                    .arg(&downloaded_file)
-                    .status();
+                if let Ok(mut perms) = fs::metadata(&downloaded_file).map(|m| m.permissions()) {
+                    perms.set_mode(0o755);
+                    let _ = fs::set_permissions(&downloaded_file, perms);
+                }
                 if let Ok(appimage_path) = std::env::var("APPIMAGE") {
                     let target = PathBuf::from(&appimage_path);
+                    let parent = target.parent().unwrap_or_else(|| Path::new("/"));
+                    let probe = parent.join(".oms_write_probe");
+                    let writable = fs::OpenOptions::new()
+                        .create(true)
+                        .write(true)
+                        .open(&probe)
+                        .map(|_| {
+                            let _ = fs::remove_file(&probe);
+                            true
+                        })
+                        .unwrap_or(false);
+                    if !writable {
+                        return Err(format!(
+                            "当前 AppImage 所在目录不可写（{}），请手动使用 {} 替换",
+                            parent.display(),
+                            downloaded_file.display()
+                        ));
+                    }
+
                     let pid = std::process::id();
                     let script_path = updates_dir.join("apply_update.sh");
                     let script_content = format!(
-                        "#!/bin/bash\nset -e\nPID={pid}\nNEW_IMG={new_img}\nTARGET_IMG={target_img}\nfor _ in $(seq 1 50); do\n  if ! kill -0 \"$PID\" 2>/dev/null; then break; fi\n  sleep 0.2\ndone\nmv -f \"$NEW_IMG\" \"$TARGET_IMG\"\nchmod +x \"$TARGET_IMG\"\nnohup \"$TARGET_IMG\" >/dev/null 2>&1 &\n",
+                        "#!/bin/bash\nset -e\nPID={pid}\nNEW_IMG={new_img}\nTARGET_IMG={target_img}\nfor _ in $(seq 1 50); do\n  if ! kill -0 \"$PID\" 2>/dev/null; then break; fi\n  sleep 0.2\ndone\nmv -f \"$NEW_IMG\" \"$TARGET_IMG\" 2>/dev/null || cp -f \"$NEW_IMG\" \"$TARGET_IMG\"\nchmod +x \"$TARGET_IMG\"\nnohup \"$TARGET_IMG\" >/dev/null 2>&1 &\n",
                         pid = pid,
                         new_img = shell_single_quote(&downloaded_file.to_string_lossy()),
                         target_img = shell_single_quote(&target.to_string_lossy()),
                     );
                     fs::write(&script_path, script_content)
                         .map_err(|e| format!("无法写入升级脚本: {e}"))?;
+                    if let Ok(mut perms) = fs::metadata(&script_path).map(|m| m.permissions()) {
+                        perms.set_mode(0o755);
+                        let _ = fs::set_permissions(&script_path, perms);
+                    }
+                    emit_update_progress(&app_handle, "restarting", "更新准备就绪，即将自动重启...");
                     std::process::Command::new("nohup")
                         .arg("bash")
                         .arg(&script_path)
@@ -637,9 +633,24 @@ async fn install_release_update(
                     });
                 }
             }
+
+            if std::process::Command::new("xdg-open")
+                .arg(&downloaded_file)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn()
+                .is_ok()
+            {
+                return Ok(UpdateInstallResult {
+                    action: "opened_installer".to_string(),
+                    message: format!("安装包已下载并校验通过，已拉起系统打开 {}", downloaded_file.to_string_lossy()),
+                    file_path: Some(downloaded_file.to_string_lossy().to_string()),
+                });
+            }
             return Ok(UpdateInstallResult {
                 action: "downloaded".to_string(),
-                message: format!("安装包已下载至 {}", downloaded_file.to_string_lossy()),
+                message: format!("安装包已下载并校验至 {}", downloaded_file.to_string_lossy()),
                 file_path: Some(downloaded_file.to_string_lossy().to_string()),
             });
         }
@@ -757,7 +768,93 @@ async fn pick_scan_directory() -> Result<Option<String>, String> {
         }
         return Ok(None);
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
+    {
+        let output = tauri::async_runtime::spawn_blocking(|| {
+            let script = r#"
+Add-Type -AssemblyName System.Windows.Forms
+$owner = New-Object System.Windows.Forms.Form -Property @{ TopMost = $true; ShowInTaskbar = $false; Width = 1; Height = 1; StartPosition = 'Manual'; Location = New-Object System.Drawing.Point(-32000, -32000) }
+$dlg = New-Object System.Windows.Forms.FolderBrowserDialog
+$dlg.Description = '选择自定义技能扫描目录'
+$dlg.UseDescriptionForTitle = $true
+if ($dlg.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) {
+  [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+  Write-Output $dlg.SelectedPath
+}
+$owner.Dispose()
+"#;
+            let mut cmd = std::process::Command::new("powershell");
+            hide_console_window(&mut cmd);
+            cmd.args(["-NoProfile", "-Sta", "-Command", script])
+                .output()
+        })
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| format!("无法拉起 Windows 目录选择器: {e}"))?;
+
+        if output.status.success() {
+            let p = String::from_utf8_lossy(&output.stdout).trim().to_string();
+            if !p.is_empty() {
+                return Ok(Some(p));
+            }
+        }
+        return Ok(None);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let res = tauri::async_runtime::spawn_blocking(|| -> Result<Option<String>, String> {
+            match std::process::Command::new("zenity")
+                .args([
+                    "--file-selection",
+                    "--directory",
+                    "--title=选择自定义技能扫描目录",
+                ])
+                .output()
+            {
+                Ok(out) => {
+                    if out.status.success() {
+                        let p = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                        if !p.is_empty() {
+                            return Ok(Some(p));
+                        }
+                    }
+                    return Ok(None);
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(format!("调用 zenity 目录选择器失败: {e}")),
+            }
+
+            let home = ohmyskills_core::catalog::dirs_home();
+            match std::process::Command::new("kdialog")
+                .args([
+                    "--getexistingdirectory",
+                    &home.to_string_lossy(),
+                    "--title",
+                    "选择自定义技能扫描目录",
+                ])
+                .output()
+            {
+                Ok(out) => {
+                    if out.status.success() {
+                        let p = String::from_utf8_lossy(&out.stdout).trim().to_string();
+                        if !p.is_empty() {
+                            return Ok(Some(p));
+                        }
+                    }
+                    Ok(None)
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => Err(
+                    "未检测到系统目录选择工具（zenity 或 kdialog），请在输入框直接填写路径"
+                        .to_string(),
+                ),
+                Err(e) => Err(format!("调用 kdialog 目录选择器失败: {e}")),
+            }
+        })
+        .await
+        .map_err(|e| e.to_string())??;
+        return Ok(res);
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
     {
         Ok(None)
     }
@@ -787,8 +884,9 @@ fn open_external_url(url: String) -> Result<(), String> {
     }
     #[cfg(target_os = "windows")]
     {
-        std::process::Command::new("cmd")
-            .args(["/C", "start", "", trimmed])
+        let mut cmd = std::process::Command::new("cmd");
+        hide_console_window(&mut cmd);
+        cmd.args(["/C", "start", "", trimmed])
             .spawn()
             .map_err(|e| format!("Failed to open URL: {e}"))?;
         return Ok(());
@@ -818,16 +916,9 @@ async fn read_local_image_data_url(path: String) -> Result<String, String> {
         .map_err(|e| e.to_string())?
 }
 
-fn read_local_image_data_url_sync(path: String) -> Result<String, String> {
-    let trimmed = path.trim();
-    if trimmed.is_empty() {
-        return Err("Empty image path".to_string());
-    }
-    let candidate = std::path::PathBuf::from(trimmed);
-    let canonical = std::fs::canonicalize(&candidate)
-        .map_err(|e| format!("Image not accessible: {e}"))?;
+fn allowed_image_roots() -> Vec<PathBuf> {
     let home = ohmyskills_core::catalog::dirs_home();
-    let allowed_roots = [
+    let mut roots = vec![
         home.join(".gemini"),
         home.join(".claude"),
         home.join(".codex"),
@@ -845,7 +936,42 @@ fn read_local_image_data_url_sync(path: String) -> Result<String, String> {
         home.join(".codebuddy-cn"),
         home.join(".kimi"),
     ];
-    if !allowed_roots.iter().any(|root| canonical.starts_with(root)) {
+    for tpl in [
+        "%APPDATA%/Claude",
+        "%APPDATA%/Doubao",
+        "%LOCALAPPDATA%/Doubao",
+        "%APPDATA%/DoubaoWork",
+        "%LOCALAPPDATA%/DoubaoWork",
+        "%APPDATA%/QwenWorkCN",
+        "%LOCALAPPDATA%/QwenWorkCN",
+        "$XDG_CONFIG_HOME/Doubao",
+        "$XDG_CONFIG_HOME/QwenWorkCN",
+    ] {
+        roots.push(resolve_platform_path(tpl));
+    }
+    roots
+}
+
+fn is_path_within_allowed_roots(canonical: &Path, roots: &[PathBuf]) -> bool {
+    let clean_canonical = strip_verbatim_prefix(canonical);
+    roots.iter().any(|root| {
+        let clean_root = fs::canonicalize(root)
+            .map(|p| strip_verbatim_prefix(&p))
+            .unwrap_or_else(|_| strip_verbatim_prefix(root));
+        clean_canonical.starts_with(&clean_root)
+    })
+}
+
+fn read_local_image_data_url_sync(path: String) -> Result<String, String> {
+    let trimmed = path.trim();
+    if trimmed.is_empty() {
+        return Err("Empty image path".to_string());
+    }
+    let candidate = std::path::PathBuf::from(trimmed);
+    let canonical = std::fs::canonicalize(&candidate)
+        .map_err(|e| format!("Image not accessible: {e}"))?;
+    let roots = allowed_image_roots();
+    if !is_path_within_allowed_roots(&canonical, &roots) {
         return Err("Image path outside allowed AI assistant directories".to_string());
     }
     let ext = canonical
@@ -905,4 +1031,34 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn compute_file_sha256_matches_known_digest() {
+        let tmp = std::env::temp_dir().join("oms_test_sha256_check.txt");
+        fs::write(&tmp, b"ohmyskills-sha256").unwrap();
+        let hash = compute_file_sha256(&tmp).unwrap();
+        assert_eq!(hash.len(), 64);
+        assert_eq!(
+            hash,
+            "3d4a0d2a9803dbca6d4ebea0781a9997d1bd8949ab900935fd03c51b17afb796"
+        );
+        let _ = fs::remove_file(&tmp);
+    }
+
+    #[test]
+    fn allowed_roots_matches_existing_temp_subdir() {
+        let base = std::env::temp_dir().join("oms_test_allowed_roots");
+        let _ = fs::remove_dir_all(&base);
+        let img = base.join("sub").join("shot.png");
+        fs::create_dir_all(img.parent().unwrap()).unwrap();
+        fs::write(&img, b"png").unwrap();
+        let canonical = fs::canonicalize(&img).unwrap();
+        assert!(is_path_within_allowed_roots(&canonical, &[base.clone()]));
+        let _ = fs::remove_dir_all(&base);
+    }
 }

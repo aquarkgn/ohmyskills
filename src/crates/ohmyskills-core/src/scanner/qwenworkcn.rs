@@ -33,18 +33,29 @@ fn candidate_qwenwork_dbs() -> Vec<PathBuf> {
             .join("data")
             .join("agents_1.db"),
         home.join(".qwenworkcn").join("data").join("agents.db"),
+        home.join(".qwenworkcn").join("data").join("agents_1.db"),
     ];
     #[cfg(target_os = "windows")]
     {
-        paths.push(crate::paths::resolve_platform_path(
+        for tpl in [
             "%APPDATA%/QwenWorkCN/data/agents.db",
-        ));
+            "%APPDATA%/QwenWorkCN/data/agents_1.db",
+            "%LOCALAPPDATA%/QwenWorkCN/data/agents.db",
+            "%LOCALAPPDATA%/QwenWorkCN/data/agents_1.db",
+        ] {
+            paths.push(crate::paths::resolve_platform_path(tpl));
+        }
     }
     #[cfg(target_os = "linux")]
     {
-        paths.push(crate::paths::resolve_platform_path(
+        for tpl in [
             "$XDG_CONFIG_HOME/QwenWorkCN/data/agents.db",
-        ));
+            "$XDG_CONFIG_HOME/QwenWorkCN/data/agents_1.db",
+            "~/.config/QwenWorkCN/data/agents.db",
+            "~/.config/QwenWorkCN/data/agents_1.db",
+        ] {
+            paths.push(crate::paths::resolve_platform_path(tpl));
+        }
     }
     paths
 }
@@ -53,7 +64,9 @@ fn query_sqlite_json(db_path: &Path, sql: &str) -> Option<Vec<Value>> {
     if !db_path.exists() {
         return None;
     }
-    let output = Command::new("sqlite3")
+    let mut cmd = Command::new("sqlite3");
+    crate::paths::hide_console_window(&mut cmd);
+    let output = cmd
         .arg("-readonly")
         .arg("-json")
         .arg(db_path)
@@ -265,23 +278,11 @@ pub fn scan_qwenwork_sqlite_db(
                 });
             } else if role == "assistant" {
                 if let Some(ref mut turn) = current_turn {
-                    if !text.trim().is_empty() {
-                        if !turn.assistant_response.is_empty() {
-                            turn.assistant_response.push_str("\n\n");
-                        }
-                        if turn.assistant_response.len() < 30000 {
-                            let rem = 30000usize.saturating_sub(turn.assistant_response.len());
-                            if text.len() > rem {
-                                let mut cut = rem;
-                                while cut > 0 && !text.is_char_boundary(cut) {
-                                    cut -= 1;
-                                }
-                                turn.assistant_response.push_str(&text[..cut]);
-                            } else {
-                                turn.assistant_response.push_str(&text);
-                            }
-                        }
-                    }
+                    crate::scanner::append_truncated_response(
+                        &mut turn.assistant_response,
+                        &text,
+                        30000,
+                    );
                     for sk in row_skills {
                         if !turn.matched_skills.contains(&sk) {
                             turn.matched_skills.push(sk);

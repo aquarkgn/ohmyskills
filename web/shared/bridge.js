@@ -272,7 +272,7 @@
     },
 
     _readLocalUpdateState() {
-      const bundledVer = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.3.2';
+      const bundledVer = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.2';
       const defaults = {
         current_version: bundledVer,
         repo: 'aquarkgn/ohmyskills',
@@ -421,11 +421,7 @@
 
     async pickScanDirectory() {
       if (this.isNative()) {
-        try {
-          return await this._invoke('pick_scan_directory');
-        } catch (err) {
-          console.warn('[EngineBridge] Native pick_scan_directory failed:', err);
-        }
+        return await this._invoke('pick_scan_directory');
       }
       return null;
     },

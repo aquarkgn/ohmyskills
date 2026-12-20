@@ -16,7 +16,9 @@ const Toast = {
     if (!container) return;
     const toast = document.createElement('div');
     toast.className = `pointer-events-auto flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-medium border shadow-2xl backdrop-blur-md transition-all duration-300 transform translate-y-2 opacity-0 bg-dark-900/95 border-emerald-500/50 text-emerald-200`;
-    toast.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i><span>${message}</span>`;
+    toast.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i><span></span>`;
+    const span = toast.querySelector('span');
+    if (span) span.textContent = String(message || '');
     container.appendChild(toast);
     refreshIcons(toast);
     requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
@@ -24,6 +26,46 @@ const Toast = {
       toast.classList.add('opacity-0', 'translate-x-4');
       setTimeout(() => toast.remove(), 300);
     }, duration);
+  },
+  _fallbackCopyText(clean) {
+    const textarea = document.createElement("textarea");
+    textarea.value = clean;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.left = "-9999px";
+    textarea.style.top = "-9999px";
+    document.body.appendChild(textarea);
+    textarea.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (_) {
+      ok = false;
+    }
+    document.body.removeChild(textarea);
+    return ok;
+  },
+  copyText(text, onSuccess, onError) {
+    const clean = String(text || "").trim();
+    if (!clean) {
+      if (typeof onError === 'function') onError();
+      return;
+    }
+    const finishSuccess = () => {
+      if (typeof onSuccess === 'function') onSuccess(clean);
+    };
+    const fallback = () => {
+      if (this._fallbackCopyText(clean)) {
+        finishSuccess();
+      } else if (typeof onError === 'function') {
+        onError();
+      }
+    };
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(clean).then(finishSuccess).catch(fallback);
+    } else {
+      fallback();
+    }
   },
   copy(text, markGuided = false) {
     if (!text) return;
@@ -39,21 +81,17 @@ const Toast = {
       }
     };
 
-    navigator.clipboard.writeText(clean).then(() => {
-      const snippet = clean.slice(0, 36) + (clean.length > 36 ? '...' : '');
-      Toast.show(_bi(`已复制提示词: ${snippet}`, `Copied prompt: ${snippet}`));
-      if (markGuided) markOnboardingDone();
-    }).catch(() => {
-      const input = document.createElement("input");
-      input.value = clean;
-      document.body.appendChild(input);
-      input.select();
-      document.execCommand("copy");
-      document.body.removeChild(input);
-      const snippet = clean.slice(0, 36) + (clean.length > 36 ? '...' : '');
-      Toast.show(_bi(`已复制提示词: ${snippet}`, `Copied prompt: ${snippet}`));
-      if (markGuided) markOnboardingDone();
-    });
+    this.copyText(
+      clean,
+      () => {
+        const snippet = clean.slice(0, 36) + (clean.length > 36 ? '...' : '');
+        Toast.show(_bi(`已复制提示词: ${snippet}`, `Copied prompt: ${snippet}`));
+        if (markGuided) markOnboardingDone();
+      },
+      () => {
+        Toast.show(_bi('复制失败，请手动选择内容', 'Copy failed, please select text manually'), 'warn');
+      }
+    );
   }
 };
 
@@ -333,7 +371,19 @@ const AnalyticsEngine = (() => {
 
   function escapeQuotes(str) {
     if (!str) return "";
-    return String(str).replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/\n/g, " ");
+    return String(str)
+      .replace(/\\/g, "\\x5c")
+      .replace(/'/g, "\\x27")
+      .replace(/"/g, "\\x22")
+      .replace(/</g, "\\x3c")
+      .replace(/>/g, "\\x3e")
+      .replace(/&/g, "\\x26")
+      .replace(/\r/g, " ")
+      .replace(/\n/g, " ");
+  }
+
+  function pathBasename(path, fallback = "") {
+    return String(path || "").split(/[\\/]/).filter(Boolean).pop() || fallback;
   }
 
   function tokenizeSearchQuery(query) {
@@ -3188,33 +3238,61 @@ const AnalyticsEngine = (() => {
   if (typeof window !== 'undefined' && !window.__omsEscBound) {
     window.__omsEscBound = true;
     window.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && String(e.key || "").toLowerCase() === "k") {
+        e.preventDefault();
+        if (typeof window.openSpotlightSearch === "function" && typeof window.closeSpotlightSearch === "function") {
+          const spot = document.getElementById("spotlightSearchModal");
+          const isOpen = spot && !spot.classList.contains("hidden");
+          if (isOpen) {
+            window.closeSpotlightSearch();
+          } else {
+            window.openSpotlightSearch("all");
+          }
+        } else {
+          const s = document.getElementById("skillSearchInput");
+          if (s) s.focus();
+        }
+        return;
+      }
       if (e.key !== "Escape") return;
+
+      // Close strictly in visual z-index order (topmost overlay first)
       const lightbox = document.getElementById("imageLightboxModal");
-      if (lightbox && !lightbox.classList.contains("hidden")) {
+      if (lightbox && !lightbox.classList.contains("hidden") && typeof window.closeImageLightbox === "function") {
         e.preventDefault();
-        closeImageLightbox();
+        window.closeImageLightbox();
         return;
       }
-      const drawer = document.getElementById("skillPopover");
-      if (drawer && drawer.classList.contains("active")) {
+      const spotlight = document.getElementById("spotlightSearchModal");
+      if (spotlight && !spotlight.classList.contains("hidden") && typeof window.closeSpotlightSearch === "function") {
         e.preventDefault();
-        closeSkillInspector();
+        window.closeSpotlightSearch();
         return;
       }
-      const modalChecks = [
-        ["scanDetailModal", "closeScanDetailModal"],
-        ["scanRuleAddModal", "closeScanRuleAddModal"],
-        ["customScanDirsModal", "closeCustomScanDirsModal"],
+      const highZModals = [
         ["updatePromptModal", "closeUpdatePromptModal"],
+        ["scanRuleAddDirModal", "closeScanRuleAddModal"],
+        ["customScanDirsModal", "closeCustomScanDirsModal"],
         ["registriesModal", "closeRegistriesModal"]
       ];
-      for (const [modalId, closeFn] of modalChecks) {
+      for (const [modalId, closeFn] of highZModals) {
         const el = document.getElementById(modalId);
         if (el && !el.classList.contains("hidden") && typeof window[closeFn] === "function") {
           e.preventDefault();
           window[closeFn]();
           return;
         }
+      }
+      const drawer = document.getElementById("skillPopover");
+      if (drawer && drawer.classList.contains("active") && typeof window.closeSkillInspector === "function") {
+        e.preventDefault();
+        window.closeSkillInspector();
+        return;
+      }
+      const detailModal = document.getElementById("scanDetailModal");
+      if (detailModal && !detailModal.classList.contains("hidden") && typeof window.closeScanDetailModal === "function") {
+        e.preventDefault();
+        window.closeScanDetailModal();
       }
     });
   }
@@ -3268,21 +3346,6 @@ const AnalyticsEngine = (() => {
       case "qoder": return "Qoder";
       default: return ed;
     }
-  }
-
-  function escapeHtml(str) {
-    if (!str) return "";
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
-  }
-
-  function escapeQuotes(str) {
-    if (!str) return "";
-    return String(str).replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/\n/g, " ");
   }
 
   function searchSpotlight(query, tab = "all", limit = 40) {
@@ -3464,6 +3527,7 @@ const AnalyticsEngine = (() => {
     formatExecutablePrompt,
     escapeHtml,
     escapeQuotes,
+    pathBasename,
     registerAction,
     refreshViaScan,
     renderPaginationBar,
@@ -4033,7 +4097,7 @@ function openSkillInspector(skillName, fallbackSkill = null, options = {}) {
   }
 
   const escapeHtml = AnalyticsEngine.escapeHtml || (str => String(str || ''));
-  const escapeQuotes = AnalyticsEngine.escapeQuotes || (str => String(str || '').replace(/'/g, "\\'"));
+  const escapeQuotes = AnalyticsEngine.escapeQuotes || (str => String(str || '').replace(/\\/g, '\\x5c').replace(/'/g, '\\x27').replace(/"/g, '\\x22').replace(/</g, '\\x3c').replace(/>/g, '\\x3e').replace(/&/g, '\\x26').replace(/[\r\n]/g, ' '));
   const isMeaninglessPrompt = AnalyticsEngine.isMeaninglessPrompt || (p => false);
   const formatExecutablePrompt = AnalyticsEngine.formatExecutablePrompt || ((name, p) => p);
   const hlQuery = String((options && options.highlightQuery) || "").trim();
@@ -4335,7 +4399,7 @@ function openResponseInspector(title, responseText, meta = '', options = {}) {
     if (imgs.length > 0 && hasPrompt) {
       imagesContainer.classList.remove("hidden");
       imagesContainer.innerHTML = imgs.map((imgPath, i) => {
-        const fileName = String(imgPath).split('/').pop() || `image-${i + 1}`;
+        const fileName = AnalyticsEngine.pathBasename(imgPath, `image-${i + 1}`);
         return `
           <div data-oms-img-idx="${i}" class="rounded-lg border p-2 flex items-center space-x-2.5 max-w-[270px] transition" style="background: var(--surface-card); border-color: var(--border-subtle);" title="${escapeHtml(imgPath)}">
             <div class="w-12 h-12 rounded-md overflow-hidden flex items-center justify-center flex-shrink-0 bg-slate-500/10 text-[10px] font-mono opacity-70" data-img-slot>加载中</div>
@@ -4443,7 +4507,7 @@ function openImageLightbox(dataUrl, imgPath = '') {
   const copyBtn = document.getElementById("imageLightboxCopyPathBtn");
   if (!modal || !imgEl) return;
 
-  const fileName = String(imgPath || '').split('/').pop() || '图片预览';
+  const fileName = AnalyticsEngine.pathBasename(imgPath, '图片预览');
   imgEl.src = dataUrl;
   if (titleEl) titleEl.textContent = fileName;
   if (pathEl) pathEl.textContent = imgPath || '';
@@ -4545,25 +4609,33 @@ function closeRegistriesModal() {
   }
 }
 
-if (typeof window !== 'undefined' && window.addEventListener) {
-  window.addEventListener("keydown", (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-      e.preventDefault();
-      const s = document.getElementById("skillSearchInput");
-      if (s) s.focus();
-    }
-    if (e.key === "Escape") {
-      closeSkillInspector();
-    }
-  });
+function detectClientOsName(platformInfo) {
+  if (platformInfo && platformInfo.os) return String(platformInfo.os).toLowerCase();
+  if (typeof navigator !== 'undefined') {
+    const ua = `${navigator.platform || ''} ${navigator.userAgent || ''}`.toLowerCase();
+    if (ua.includes('win')) return 'windows';
+    if (ua.includes('linux')) return 'linux';
+  }
+  return 'macos';
+}
 
+function getCliUpgradeCommand(platformInfo, repo) {
+  const safeRepo = repo || 'aquarkgn/ohmyskills';
+  const osName = detectClientOsName(platformInfo);
+  if (osName === 'windows') {
+    return `irm https://raw.githubusercontent.com/${safeRepo}/main/install.ps1 | iex`;
+  }
+  return `curl -fsSL https://raw.githubusercontent.com/${safeRepo}/main/install.sh | bash`;
+}
+
+if (typeof window !== 'undefined' && window.addEventListener) {
   const escHtml = (typeof AnalyticsEngine !== 'undefined' && typeof AnalyticsEngine.escapeHtml === 'function')
     ? AnalyticsEngine.escapeHtml
     : (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 
   const UPDATE_CHECK_COOLDOWN_SEC = 4 * 60 * 60;
   let updateRuntimeState = {
-    currentVersion: '0.3.2',
+    currentVersion: (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.2',
     repo: 'aquarkgn/ohmyskills',
     skippedVersion: null,
     lastCheckedAt: null,
@@ -4632,10 +4704,18 @@ if (typeof window !== 'undefined' && window.addEventListener) {
         assets.find((a) => /\.(msi|exe)$/i.test(a.name));
     } else {
       const archRe = isArm ? /(aarch64|arm64)/i : /(amd64|x86_64|x64)/i;
-      preferred =
-        assets.find((a) => /\.AppImage$/i.test(a.name) && archRe.test(a.name)) ||
-        assets.find((a) => /\.(deb|rpm)$/i.test(a.name) && archRe.test(a.name)) ||
-        assets.find((a) => /\.(appimage|deb|tar\.gz)$/i.test(a.name));
+      const preferAppImage = !(mode === 'auto_update' && platformInfo && platformInfo.is_appimage === false);
+      if (preferAppImage) {
+        preferred =
+          assets.find((a) => /\.AppImage$/i.test(a.name) && archRe.test(a.name)) ||
+          assets.find((a) => /\.(deb|rpm)$/i.test(a.name) && archRe.test(a.name)) ||
+          assets.find((a) => /\.(appimage|deb|tar\.gz)$/i.test(a.name));
+      } else {
+        preferred =
+          assets.find((a) => /\.(deb|rpm)$/i.test(a.name) && archRe.test(a.name)) ||
+          assets.find((a) => /\.AppImage$/i.test(a.name) && archRe.test(a.name)) ||
+          assets.find((a) => /\.(deb|rpm|appimage|tar\.gz)$/i.test(a.name));
+      }
     }
 
     if (preferred && preferred.download_url) {
@@ -4772,12 +4852,13 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     };
     syncBadge(badge, badgeText);
     syncBadge(topbarBadge, topbarBadgeText);
+    syncCliUpgradeCommandUI(_cachedPlatformInfo);
   }
 
   async function runUpdateCheck(manual = false, bypassCooldown = false) {
     if (typeof EngineBridge === 'undefined' || typeof EngineBridge.getUpdateState !== 'function') return null;
     const state = await EngineBridge.getUpdateState();
-    const bundledVer = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.3.2';
+    const bundledVer = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.2';
     updateRuntimeState.currentVersion = EngineBridge.normalizeVersion(state.current_version || bundledVer);
     updateRuntimeState.repo = state.repo || 'aquarkgn/ohmyskills';
     updateRuntimeState.skippedVersion = state.skipped_version ? EngineBridge.normalizeVersion(state.skipped_version) : null;
@@ -4856,6 +4937,13 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   let _isInstallingUpdate = false;
   let _cachedPlatformInfo = null;
 
+  function syncCliUpgradeCommandUI(platformInfo) {
+    const el = document.getElementById('updateCliCommandText');
+    if (el) {
+      el.textContent = getCliUpgradeCommand(platformInfo || _cachedPlatformInfo, updateRuntimeState.repo);
+    }
+  }
+
   function formatPlatformArchLabel(info) {
     if (!info) return '';
     const osLabel = info.os === 'macos' ? 'macOS' : info.os === 'windows' ? 'Windows' : 'Linux';
@@ -4927,6 +5015,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     setUpdateModalProgress(false);
 
     _cachedPlatformInfo = await EngineBridge.getPlatformInfo();
+    syncCliUpgradeCommandUI(_cachedPlatformInfo);
     if (archBadge) {
       archBadge.textContent = formatPlatformArchLabel(_cachedPlatformInfo);
     }
@@ -5139,14 +5228,12 @@ if (typeof window !== 'undefined' && window.addEventListener) {
 
   function copyCliUpgradeCommand() {
     const el = document.getElementById('updateCliCommandText');
-    const cmd = el ? el.textContent.trim() : 'curl -fsSL https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh | bash';
-    if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(cmd).then(() => {
-        Toast.show('已复制 CLI 升级命令', 'success');
-      }).catch(() => {
-        Toast.show('复制失败，请手动选择命令', 'error');
-      });
-    }
+    const cmd = (el && el.textContent && el.textContent.trim()) || getCliUpgradeCommand(_cachedPlatformInfo, updateRuntimeState.repo);
+    Toast.copyText(
+      cmd,
+      () => Toast.show('已复制 CLI 升级命令', 'success'),
+      () => Toast.show('复制失败，请手动选择命令', 'error')
+    );
   }
 
   window.addEventListener("hashchange", () => {
@@ -5157,6 +5244,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   });
 
   document.addEventListener("DOMContentLoaded", () => {
+    syncSidebarUpdateUI();
     AnalyticsEngine.init();
   });
 
@@ -5257,11 +5345,16 @@ if (typeof window !== 'undefined' && window.addEventListener) {
 
   async function browseCustomScanDir() {
     if (typeof EngineBridge === 'undefined' || typeof EngineBridge.pickScanDirectory !== 'function') return;
-    const picked = await EngineBridge.pickScanDirectory();
-    if (picked) {
-      const inp = document.getElementById("customScanDirInput");
-      if (inp) inp.value = picked;
-      addCustomScanDirFromInput();
+    try {
+      const picked = await EngineBridge.pickScanDirectory();
+      if (picked) {
+        const inp = document.getElementById("customScanDirInput");
+        if (inp) inp.value = picked;
+        addCustomScanDirFromInput();
+      }
+    } catch (err) {
+      const msg = (err && err.message) ? err.message : String(err || '无法打开目录选择器，请手动输入路径');
+      if (typeof Toast !== 'undefined' && Toast.show) Toast.show(msg, 'warn', 4500);
     }
   }
 
@@ -5348,6 +5441,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   window.toggleAutoUpdateCheck = toggleAutoUpdateCheck;
   window.clearSkippedVersion = clearSkippedVersion;
   window.copyCliUpgradeCommand = copyCliUpgradeCommand;
+  window.getCliUpgradeCommand = (p, r) => getCliUpgradeCommand(p || _cachedPlatformInfo, r || updateRuntimeState.repo);
   window.openSkillInspector = openSkillInspector;
   window.closeSkillInspector = closeSkillInspector;
   window.openPromptInspector = openPromptInspector;
@@ -5884,7 +5978,7 @@ function addScanRuleCustomDir() {
   _scanRulesDraft.directories.push({
     id: `custom_${Date.now()}`,
     path: val,
-    label: val.split('/').filter(Boolean).pop() || val,
+    label: AnalyticsEngine.pathBasename(val, val),
     kind: 'custom',
     enabled: true,
     include_in_auto_scan: autoToggle ? Boolean(autoToggle.checked) : true,
@@ -5901,13 +5995,18 @@ function addScanRuleCustomDir() {
 
 async function browseScanRuleDir() {
   if (typeof EngineBridge === 'undefined' || typeof EngineBridge.pickScanDirectory !== 'function') return;
-  const picked = await EngineBridge.pickScanDirectory();
-  if (picked) {
-    const inp = document.getElementById('scanRuleAddDirInput');
-    if (inp) inp.value = picked;
-    const depthSel = document.getElementById('scanRuleAddDepthSelect');
-    if (depthSel) depthSel.focus();
-    Toast.show('已选择目录，请确认扫描深度后点击「添加目录」');
+  try {
+    const picked = await EngineBridge.pickScanDirectory();
+    if (picked) {
+      const inp = document.getElementById('scanRuleAddDirInput');
+      if (inp) inp.value = picked;
+      const depthSel = document.getElementById('scanRuleAddDepthSelect');
+      if (depthSel) depthSel.focus();
+      Toast.show('已选择目录，请确认扫描深度后点击「添加目录」');
+    }
+  } catch (err) {
+    const msg = (err && err.message) ? err.message : String(err || '无法打开目录选择器，请手动输入路径');
+    Toast.show(msg, 'warn', 4500);
   }
 }
 
@@ -5945,26 +6044,28 @@ async function saveScanRulesFromUI(andScan = false) {
   }
 }
 
-window.toggleScanRulesPanel = toggleScanRulesPanel;
-window.switchScanSubTab = switchScanSubTab;
-window.toggleAllScanRulesEnabled = toggleAllScanRulesEnabled;
-window.updateDefaultScanRuleDraft = updateDefaultScanRuleDraft;
-window.toggleScanRuleDirEnabled = toggleScanRuleDirEnabled;
-window.toggleScanRuleDirAuto = toggleScanRuleDirAuto;
-window.toggleScanRuleOverrideEditor = toggleScanRuleOverrideEditor;
-window.updateScanRuleDirOverride = updateScanRuleDirOverride;
-window.updateScanRuleDirDepthOption = updateScanRuleDirDepthOption;
-window.openScanRuleAddModal = openScanRuleAddModal;
-window.closeScanRuleAddModal = closeScanRuleAddModal;
-window.setScanRulesSearchQuery = setScanRulesSearchQuery;
-window.setScanRulesFilterType = setScanRulesFilterType;
-window.resetScanRulesSearchAndFilter = resetScanRulesSearchAndFilter;
-window.prefillScanRuleCustomDir = prefillScanRuleCustomDir;
-window.resetScanRuleDirOverride = resetScanRuleDirOverride;
-window.addScanRuleCustomDir = addScanRuleCustomDir;
-window.browseScanRuleDir = browseScanRuleDir;
-window.removeScanRuleDir = removeScanRuleDir;
-window.saveScanRulesFromUI = saveScanRulesFromUI;
+if (typeof window !== 'undefined') {
+  window.toggleScanRulesPanel = toggleScanRulesPanel;
+  window.switchScanSubTab = switchScanSubTab;
+  window.toggleAllScanRulesEnabled = toggleAllScanRulesEnabled;
+  window.updateDefaultScanRuleDraft = updateDefaultScanRuleDraft;
+  window.toggleScanRuleDirEnabled = toggleScanRuleDirEnabled;
+  window.toggleScanRuleDirAuto = toggleScanRuleDirAuto;
+  window.toggleScanRuleOverrideEditor = toggleScanRuleOverrideEditor;
+  window.updateScanRuleDirOverride = updateScanRuleDirOverride;
+  window.updateScanRuleDirDepthOption = updateScanRuleDirDepthOption;
+  window.openScanRuleAddModal = openScanRuleAddModal;
+  window.closeScanRuleAddModal = closeScanRuleAddModal;
+  window.setScanRulesSearchQuery = setScanRulesSearchQuery;
+  window.setScanRulesFilterType = setScanRulesFilterType;
+  window.resetScanRulesSearchAndFilter = resetScanRulesSearchAndFilter;
+  window.prefillScanRuleCustomDir = prefillScanRuleCustomDir;
+  window.resetScanRuleDirOverride = resetScanRuleDirOverride;
+  window.addScanRuleCustomDir = addScanRuleCustomDir;
+  window.browseScanRuleDir = browseScanRuleDir;
+  window.removeScanRuleDir = removeScanRuleDir;
+  window.saveScanRulesFromUI = saveScanRulesFromUI;
+}
 
 function formatScanTriggerBadge(trigger) {
   switch (trigger) {
@@ -6122,7 +6223,7 @@ async function renderScanHistoryView() {
       packageBadges.push(`<span class="px-2 py-0.5 rounded-md text-[10px] font-mono border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">覆盖助手: ${esc(topEditors)}${activeEditors.length > 4 ? ` 等${activeEditors.length}端` : ''}</span>`);
     }
     if (activeDirs.length > 0) {
-      const dirSkills = activeDirs.reduce((sum, d) => sum + Number(d.skills_found || 0), 0);
+      const dirSkills = activeDirs.reduce((sum, d) => sum + Number((d.matched_skills !== undefined ? d.matched_skills : d.skills_found) || 0), 0);
       packageBadges.push(`<span class="px-2 py-0.5 rounded-md text-[10px] font-mono border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">目录规则: ${activeDirs.length} 个 (${dirSkills} 项技能)</span>`);
     }
     if (warnings.length > 0) {
@@ -6130,7 +6231,7 @@ async function renderScanHistoryView() {
     }
 
     return `
-      <div onclick="openScanDetailModal('${esc(rec.id)}')" class="prism-surface-card rounded-2xl p-4 cursor-pointer transition hover:border-sky-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div onclick="openScanDetailModal('${AnalyticsEngine.escapeQuotes(rec.id)}')" class="prism-surface-card rounded-2xl p-4 cursor-pointer transition hover:border-sky-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="min-w-0 space-y-1.5 flex-1">
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-sm font-bold truncate max-w-full" style="color: var(--ink-primary);">${esc(scanTitle)}</span>
@@ -6634,22 +6735,6 @@ if (typeof window !== 'undefined' && !window.__omsSpotlightBound) {
     }
   });
 
-  window.addEventListener('keydown', (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
-      if (_spotlightOpen) {
-        closeSpotlightSearch();
-      } else {
-        openSpotlightSearch('all');
-      }
-      return;
-    }
-    if (e.key === 'Escape' && _spotlightOpen) {
-      e.preventDefault();
-      closeSpotlightSearch();
-    }
-  });
-
   window.openSpotlightSearch = openSpotlightSearch;
   window.closeSpotlightSearch = closeSpotlightSearch;
   window.setSpotlightTab = setSpotlightTab;
@@ -6668,6 +6753,9 @@ if (typeof module !== 'undefined' && module.exports) {
     openResponseInspector,
     toggleAnswerPreview,
     renderMarkdown: AnalyticsEngine.renderMarkdown,
-    toggleContentExpansion: AnalyticsEngine.toggleContentExpansion
+    toggleContentExpansion: AnalyticsEngine.toggleContentExpansion,
+    escapeQuotes: AnalyticsEngine.escapeQuotes,
+    pathBasename: AnalyticsEngine.pathBasename,
+    getCliUpgradeCommand
   };
 }

@@ -56,30 +56,10 @@ fn clean_claude_command_tags(raw: &str) -> String {
 }
 
 fn append_response_text(target: &mut String, text: &str) {
-    let trimmed = text.trim();
-    if trimmed.is_empty() || trimmed == "No response requested." {
+    if text.trim() == "No response requested." {
         return;
     }
-    if target.len() >= 30000 {
-        return;
-    }
-    if !target.is_empty() {
-        target.push_str("\n\n");
-    }
-    let remaining = 30000usize.saturating_sub(target.len());
-    if trimmed.len() > remaining {
-        let mut cut = 0;
-        for (idx, ch) in trimmed.char_indices() {
-            if idx + ch.len_utf8() > remaining {
-                break;
-            }
-            cut = idx + ch.len_utf8();
-        }
-        target.push_str(&trimmed[..cut]);
-        target.push_str("\n\n...(部分过长内容已截断)");
-    } else {
-        target.push_str(trimmed);
-    }
+    crate::scanner::append_truncated_response(target, text, 30000);
 }
 
 pub fn scan_claude(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {

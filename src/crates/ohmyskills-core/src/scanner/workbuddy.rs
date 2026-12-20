@@ -92,27 +92,6 @@ fn extract_wb_assistant_text(content_val: &Value) -> String {
     String::new()
 }
 
-fn append_wb_response(target: &mut String, text: &str) {
-    let trimmed = text.trim();
-    if trimmed.is_empty() || target.len() >= 30000 {
-        return;
-    }
-    if !target.is_empty() {
-        target.push_str("\n\n");
-    }
-    let remaining = 30000usize.saturating_sub(target.len());
-    if trimmed.len() > remaining {
-        let mut cut = remaining;
-        while cut > 0 && !trimmed.is_char_boundary(cut) {
-            cut -= 1;
-        }
-        target.push_str(&trimmed[..cut]);
-        target.push_str("\n\n...(部分过长内容已截断)");
-    } else {
-        target.push_str(trimmed);
-    }
-}
-
 fn push_skill_if_known(
     raw_name: &str,
     known_skills: &HashSet<String>,
@@ -311,7 +290,11 @@ fn parse_workbuddy_jsonl_file(
                 if let Some(ref mut turn) = current_turn {
                     if let Some(content_val) = val.get("content") {
                         let text = extract_wb_assistant_text(content_val);
-                        append_wb_response(&mut turn.assistant_response, &text);
+                        crate::scanner::append_truncated_response(
+                            &mut turn.assistant_response,
+                            &text,
+                            30000,
+                        );
                         match_wb_text_skills(&text, known_skills, &mut turn.matched_skills);
                     }
                 }

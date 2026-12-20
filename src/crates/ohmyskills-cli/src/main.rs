@@ -457,8 +457,17 @@ fn handle_open(landing: bool) {
     if landing {
         let local_site = PathBuf::from("dist-site/index.html");
         let target_url = if local_site.exists() {
-            let abs = fs::canonicalize(&local_site).unwrap_or(local_site);
-            format!("file://{}", abs.display())
+            let abs = ohmyskills_core::paths::strip_verbatim_prefix(
+                &fs::canonicalize(&local_site).unwrap_or(local_site),
+            );
+            #[cfg(windows)]
+            {
+                format!("file:///{}", abs.to_string_lossy().replace('\\', "/"))
+            }
+            #[cfg(not(windows))]
+            {
+                format!("file://{}", abs.display())
+            }
         } else {
             "https://ohmyskills.dev".to_string()
         };
@@ -468,7 +477,11 @@ fn handle_open(landing: bool) {
         #[cfg(target_os = "linux")]
         let _ = Command::new("xdg-open").arg(&target_url).status();
         #[cfg(target_os = "windows")]
-        let _ = Command::new("cmd").args(&["/c", "start", "", &target_url]).status();
+        {
+            let mut cmd = Command::new("cmd");
+            ohmyskills_core::paths::hide_console_window(&mut cmd);
+            let _ = cmd.args(["/c", "start", "", &target_url]).status();
+        }
         return;
     }
 
@@ -488,7 +501,77 @@ fn handle_open(landing: bool) {
         std::process::exit(1);
     }
 
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "linux")]
+    {
+        let home = catalog::dirs_home();
+        let mut candidates = vec![
+            PathBuf::from("target/release/ohmyskills-desktop"),
+            home.join(".local/bin/ohmyskills-desktop"),
+            PathBuf::from("/usr/local/bin/ohmyskills-desktop"),
+            PathBuf::from("/usr/bin/ohmyskills-desktop"),
+        ];
+        for dir in [home.join(".local/bin"), home.join("Applications")] {
+            if let Ok(entries) = fs::read_dir(dir) {
+                for entry in entries.flatten() {
+                    let p = entry.path();
+                    if let Some(name) = p.file_name().and_then(|n| n.to_str()) {
+                        if name.starts_with("OhMySkills") && name.ends_with(".AppImage") {
+                            candidates.push(p);
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(bin) = candidates.into_iter().find(|p| p.is_file()) {
+            println!("正在启动 Linux 桌面应用: {}", bin.display());
+            if Command::new(&bin)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn()
+                .is_ok()
+            {
+                return;
+            }
+        }
+        if Command::new("ohmyskills-desktop")
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .is_ok()
+        {
+            return;
+        }
+        eprintln!("未找到 Linux 桌面应用 OhMySkills（请安装 .deb/.rpm/.AppImage 或在仓库执行 `cargo run -p ohmyskills-desktop`）。");
+        std::process::exit(1);
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        use ohmyskills_core::paths::resolve_platform_path;
+        let candidates = [
+            PathBuf::from(r"target\release\ohmyskills-desktop.exe"),
+            resolve_platform_path(r"%LOCALAPPDATA%\OhMySkills\OhMySkills.exe"),
+            resolve_platform_path(r"%LOCALAPPDATA%\OhMySkills\ohmyskills-desktop.exe"),
+            resolve_platform_path(r"%LOCALAPPDATA%\Programs\OhMySkills\OhMySkills.exe"),
+            PathBuf::from(r"C:\Program Files\OhMySkills\OhMySkills.exe"),
+            PathBuf::from(r"C:\Program Files\OhMySkills\ohmyskills-desktop.exe"),
+        ];
+        if let Some(bin) = candidates.into_iter().find(|p| p.is_file()) {
+            println!("正在启动 Windows 桌面应用: {}", bin.display());
+            if Command::new(&bin).spawn().is_ok() {
+                return;
+            }
+        }
+        if Command::new("ohmyskills-desktop.exe").spawn().is_ok() {
+            return;
+        }
+        eprintln!("未找到 Windows 桌面应用 OhMySkills.exe（请安装桌面端安装包或在仓库执行 `cargo run -p ohmyskills-desktop`）。");
+        std::process::exit(1);
+    }
+
+    #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
     {
         eprintln!("请安装并启动对应平台的 OhMySkills 桌面端，或在仓库中运行 `cargo run -p ohmyskills-desktop`。");
         std::process::exit(1);

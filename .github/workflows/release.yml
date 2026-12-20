@@ -121,6 +121,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path artifacts, stage | Out-Null
           Copy-Item "target/${{ matrix.target }}/release/ohmyskills.exe" stage/ohmyskills.exe
           Compress-Archive -Path stage/ohmyskills.exe -DestinationPath "artifacts/ohmyskills-cli_${ver}_${{ matrix.platform }}_${{ matrix.arch }}.zip" -Force
+          Copy-Item "artifacts/ohmyskills-cli_${ver}_${{ matrix.platform }}_${{ matrix.arch }}.zip" "artifacts/ohmyskills-${{ matrix.target }}.zip" -Force
 
       - uses: actions/upload-artifact@v4
         with:
@@ -185,10 +186,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             libwebkit2gtk-4.1-dev \
-            libappindicator3-dev \
+            libayatana-appindicator3-dev \
             librsvg2-dev \
             patchelf \
             libssl-dev \
+            libxdo-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
             rpm
 
       - name: Build desktop frontend (dist-app)
@@ -202,18 +208,29 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
+          EXTRA_ARGS=()
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            printf '{"bundle":{"createUpdaterArtifacts":true}}\n' > "$RUNNER_TEMP/updater.json"
+            EXTRA_ARGS+=(--config "$RUNNER_TEMP/updater.json")
+          fi
           cd src/desktop/tauri
-          npx --yes @tauri-apps/cli@2 build --target ${{ matrix.target }} --bundles dmg,app --ci
+          npx --yes @tauri-apps/cli@2 build --target ${{ matrix.target }} --bundles dmg,app --ci "${EXTRA_ARGS[@]}"
 
       - name: Build Tauri bundle (Linux)
         if: matrix.platform == 'linux'
         shell: bash
         env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
+          EXTRA_ARGS=()
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            printf '{"bundle":{"createUpdaterArtifacts":true}}\n' > "$RUNNER_TEMP/updater.json"
+            EXTRA_ARGS+=(--config "$RUNNER_TEMP/updater.json")
+          fi
           cd src/desktop/tauri
-          npx --yes @tauri-apps/cli@2 build --target ${{ matrix.target }} --bundles deb,rpm,appimage --ci
+          npx --yes @tauri-apps/cli@2 build --target ${{ matrix.target }} --bundles deb,rpm,appimage --ci "${EXTRA_ARGS[@]}"
 
       - name: Build Tauri bundle (Windows x64)
         if: matrix.platform == 'windows' && matrix.arch == 'x86_64'
@@ -222,8 +239,14 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
+          $extraArgs = @()
+          if ($env:TAURI_SIGNING_PRIVATE_KEY) {
+            $cfg = Join-Path $env:RUNNER_TEMP "updater.json"
+            '{"bundle":{"createUpdaterArtifacts":true}}' | Set-Content -Path $cfg -Encoding UTF8
+            $extraArgs += @("--config", $cfg)
+          }
           Push-Location src/desktop/tauri
-          npx --yes @tauri-apps/cli@2 build --target x86_64-pc-windows-msvc --bundles nsis,msi --ci
+          npx --yes @tauri-apps/cli@2 build --target x86_64-pc-windows-msvc --bundles nsis,msi --ci @extraArgs
           Pop-Location
 
       - name: Build Tauri bundle (Windows arm64)
@@ -233,8 +256,14 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
+          $extraArgs = @()
+          if ($env:TAURI_SIGNING_PRIVATE_KEY) {
+            $cfg = Join-Path $env:RUNNER_TEMP "updater.json"
+            '{"bundle":{"createUpdaterArtifacts":true}}' | Set-Content -Path $cfg -Encoding UTF8
+            $extraArgs += @("--config", $cfg)
+          }
           Push-Location src/desktop/tauri
-          npx --yes @tauri-apps/cli@2 build --target aarch64-pc-windows-msvc --bundles nsis --ci
+          npx --yes @tauri-apps/cli@2 build --target aarch64-pc-windows-msvc --bundles nsis --ci @extraArgs
           Pop-Location
 
       - name: Collect desktop artifacts (Unix)
@@ -247,14 +276,22 @@ jobs:
           if [ "${{ matrix.platform }}" = "darwin" ]; then
             ARCH_TAG="${{ matrix.arch == 'x86_64' && 'x64' || matrix.arch }}"
             if [ -d "$BUNDLE_DIR/macos/OhMySkills.app" ]; then
-              if ! codesign --verify --deep --strict "$BUNDLE_DIR/macos/OhMySkills.app" 2>/dev/null; then
+              if codesign --verify --deep --strict "$BUNDLE_DIR/macos/OhMySkills.app" 2>/dev/null; then
+                if [ -f "$BUNDLE_DIR/macos/OhMySkills.app.tar.gz" ]; then
+                  cp "$BUNDLE_DIR/macos/OhMySkills.app.tar.gz" "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz"
+                  if [ -f "$BUNDLE_DIR/macos/OhMySkills.app.tar.gz.sig" ]; then
+                    cp "$BUNDLE_DIR/macos/OhMySkills.app.tar.gz.sig" "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz.sig"
+                  fi
+                else
+                  tar -C "$BUNDLE_DIR/macos" -czf "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz" OhMySkills.app
+                fi
+              else
                 xattr -cr "$BUNDLE_DIR/macos/OhMySkills.app" || true
                 codesign --force --deep --sign - "$BUNDLE_DIR/macos/OhMySkills.app"
+                tar -C "$BUNDLE_DIR/macos" -czf "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz" OhMySkills.app
               fi
-              tar -C "$BUNDLE_DIR/macos" -czf "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz" OhMySkills.app
             fi
             find "$BUNDLE_DIR/dmg" -maxdepth 1 -name '*.dmg' -exec cp {} "artifacts/OhMySkills_${VER}_${ARCH_TAG}.dmg" \; 2>/dev/null || true
-            find "$BUNDLE_DIR/macos" -maxdepth 1 -name '*.app.tar.gz.sig' -exec cp {} "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz.sig" \; 2>/dev/null || true
           else
             find "$BUNDLE_DIR" -type f \( -name '*.AppImage' -o -name '*.AppImage.sig' -o -name '*.deb' -o -name '*.deb.sig' -o -name '*.rpm' -o -name '*.rpm.sig' \) -exec cp {} artifacts/ \;
           fi
@@ -331,6 +368,7 @@ jobs:
             const mappings = [
               { key: "darwin-aarch64", manifest: "latest-darwin-aarch64-app.json", re: /^OhMySkills_aarch64\.app\.tar\.gz$/ },
               { key: "darwin-x86_64", manifest: "latest-darwin-x86_64-app.json", re: /^OhMySkills_x64\.app\.tar\.gz$/ },
+              { key: "darwin-universal", manifest: "latest-darwin-universal-app.json", re: /^OhMySkills_universal\.app\.tar\.gz$/ },
               { key: "linux-aarch64", manifest: "latest-linux-aarch64-appimage.json", re: /_(aarch64|arm64)\.AppImage$/ },
               { key: "linux-aarch64", manifest: "latest-linux-aarch64-deb.json", re: /_(aarch64|arm64)\.deb$/ },
               { key: "linux-aarch64", manifest: "latest-linux-aarch64-rpm.json", re: /\.aarch64\.rpm$/ },

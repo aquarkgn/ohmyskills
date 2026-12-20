@@ -54,7 +54,7 @@ compare_semver() {
 
 collect_effective_changes() {
   local base_ref="$1"
-  local effective_paths=(src web integrations scripts Cargo.toml Cargo.lock install.sh)
+  local effective_paths=(src web integrations scripts Cargo.toml Cargo.lock install.sh install.ps1)
   if [ -n "$base_ref" ]; then
     {
       git diff --name-only "$base_ref"..HEAD -- "${effective_paths[@]}" 2>/dev/null || true
@@ -150,23 +150,53 @@ bump_version() {
 do_cli() {
   echo "==> cargo build --release -p ohmyskills-cli"
   cargo build --release -p ohmyskills-cli
-  echo "    target/release/ohmyskills ($(target/release/ohmyskills --version | head -1))"
 
-  local os arch archive_name compat_name
-  os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+  local uname_s os arch ext bin_name archive_name compat_name
+  uname_s="$(uname -s)"
+  case "$uname_s" in
+    Darwin) os="darwin"; ext="tar.gz"; bin_name="ohmyskills" ;;
+    Linux)  os="linux";  ext="tar.gz"; bin_name="ohmyskills" ;;
+    MINGW*|MSYS*|CYGWIN*) os="windows"; ext="zip"; bin_name="ohmyskills.exe" ;;
+    *)
+      os="$(printf '%s' "$uname_s" | tr '[:upper:]' '[:lower:]')"
+      ext="tar.gz"
+      bin_name="ohmyskills"
+      ;;
+  esac
+
   arch="$(uname -m)"
   case "$arch" in
     arm64|aarch64) arch="aarch64" ;;
     x86_64|amd64) arch="x86_64" ;;
   esac
+
+  echo "    target/release/${bin_name} ($(target/release/${bin_name} --version | head -1))"
   mkdir -p dist/release
-  archive_name="dist/release/ohmyskills-cli_${VERSION}_${os}_${arch}.tar.gz"
-  tar -C target/release -czf "$archive_name" ohmyskills
-  if [ "$os" = "darwin" ]; then
-    compat_name="dist/release/ohmyskills-${arch}-apple-darwin.tar.gz"
+
+  if [ "$os" = "windows" ]; then
+    archive_name="dist/release/ohmyskills-cli_${VERSION}_windows_${arch}.zip"
+    compat_name="dist/release/ohmyskills-${arch}-pc-windows-msvc.zip"
+    if command -v pwsh >/dev/null 2>&1; then
+      pwsh -NoProfile -Command "Compress-Archive -Path 'target/release/${bin_name}' -DestinationPath '${archive_name}' -Force"
+    elif command -v powershell.exe >/dev/null 2>&1; then
+      powershell.exe -NoProfile -Command "Compress-Archive -Path 'target/release/${bin_name}' -DestinationPath '${archive_name}' -Force"
+    elif command -v zip >/dev/null 2>&1; then
+      (cd target/release && zip -q "../../${archive_name}" "${bin_name}")
+    else
+      archive_name="dist/release/ohmyskills-cli_${VERSION}_windows_${arch}.tar.gz"
+      compat_name="dist/release/ohmyskills-${arch}-pc-windows-msvc.tar.gz"
+      tar -C target/release -czf "$archive_name" "$bin_name"
+    fi
   else
-    compat_name="dist/release/ohmyskills-${arch}-unknown-linux-gnu.tar.gz"
+    archive_name="dist/release/ohmyskills-cli_${VERSION}_${os}_${arch}.tar.gz"
+    tar -C target/release -czf "$archive_name" "$bin_name"
+    if [ "$os" = "darwin" ]; then
+      compat_name="dist/release/ohmyskills-${arch}-apple-darwin.tar.gz"
+    else
+      compat_name="dist/release/ohmyskills-${arch}-unknown-linux-gnu.tar.gz"
+    fi
   fi
+
   cp "$archive_name" "$compat_name"
   echo "    archive: $archive_name"
 }
@@ -174,21 +204,37 @@ do_cli() {
 do_desktop() {
   # The embedded frontend is ../../../dist-app, so build the desktop frontend first.
   [ -f dist-app/app.html ] || bash scripts/build-web.sh --app
-  echo "==> building desktop app (src/desktop/tauri)"
-  if ( cd src/desktop/tauri && npx --yes @tauri-apps/cli@2 build --bundles app --no-sign --ci ) 2>/dev/null; then
+  local uname_s bundles=""
+  uname_s="$(uname -s)"
+  case "$uname_s" in
+    Darwin) bundles="app" ;;
+    Linux)  bundles="deb,appimage" ;;
+    MINGW*|MSYS*|CYGWIN*) bundles="nsis,msi" ;;
+    *) bundles="all" ;;
+  esac
+
+  echo "==> building desktop app (src/desktop/tauri, bundles: $bundles)"
+  if [ "$uname_s" = "Linux" ]; then
+    export APPIMAGE_EXTRACT_AND_RUN="${APPIMAGE_EXTRACT_AND_RUN:-1}"
+  fi
+  if ( cd src/desktop/tauri && npx --yes @tauri-apps/cli@2 build --bundles "$bundles" --no-sign --ci ) 2>/dev/null; then
     echo "    built via tauri cli"
   else
     echo "    offline / fallback mode: compiling via cargo workspace"
     cargo build --release -p ohmyskills-desktop
-    if [ -d "target/release/bundle/macos/OhMySkills.app/Contents/MacOS" ]; then
+    if [ "$uname_s" = "Darwin" ] && [ -d "target/release/bundle/macos/OhMySkills.app/Contents/MacOS" ]; then
       cp target/release/ohmyskills-desktop target/release/bundle/macos/OhMySkills.app/Contents/MacOS/ohmyskills-desktop
     fi
   fi
-  if [ "$(uname)" = "Darwin" ] && [ -d "target/release/bundle/macos/OhMySkills.app" ]; then
+  if [ "$uname_s" = "Darwin" ] && [ -d "target/release/bundle/macos/OhMySkills.app" ]; then
     echo "==> applying ad-hoc codesign to OhMySkills.app"
     codesign --force --deep -s - target/release/bundle/macos/OhMySkills.app
+    echo "    bundle: target/release/bundle/macos/OhMySkills.app"
+  elif [ -d "target/release/bundle" ]; then
+    echo "    bundles directory: target/release/bundle"
+  else
+    echo "    binary: target/release/ohmyskills-desktop"
   fi
-  echo "    bundle: target/release/bundle/macos/OhMySkills.app"
 }
 
 do_plugin() {

@@ -30,14 +30,7 @@ pub fn get_scan_rules_config_path() -> PathBuf {
 }
 
 pub fn expand_scan_path(raw: &str) -> PathBuf {
-    let trimmed = raw.trim();
-    if let Some(rest) = trimmed.strip_prefix("~/") {
-        dirs_home().join(rest)
-    } else if trimmed == "~" {
-        dirs_home()
-    } else {
-        PathBuf::from(trimmed)
-    }
+    crate::paths::resolve_platform_path(raw)
 }
 
 pub fn normalize_scan_rule_options(opts: &ScanRuleOptions) -> ScanRuleOptions {
@@ -332,15 +325,11 @@ pub fn determine_domain(name: &str, desc: &str) -> (&'static str, &'static str) 
 /// frontmatter block. Flat scalars are ignored; only list items are returned.
 pub fn parse_frontmatter_list(content: &str, key: &str) -> Vec<String> {
     let mut items = Vec::new();
-    if !content.starts_with("---") {
+    let Some((yaml_block, _)) = crate::parser::split_frontmatter(content) else {
         return items;
-    }
-    let parts: Vec<&str> = content.splitn(3, "---").collect();
-    if parts.len() < 3 {
-        return items;
-    }
+    };
     let mut inside = false;
-    for line in parts[1].lines() {
+    for line in yaml_block.lines() {
         let trimmed = line.trim_end();
         if trimmed.trim_start().starts_with(&format!("{}:", key)) && !trimmed.starts_with(' ') {
             inside = true;
@@ -540,43 +529,43 @@ pub fn parse_skill_file(skill_path: &Path) -> Option<SkillMeta> {
     let content = fs::read_to_string(&skill_md).ok()?;
     let mut name = skill_path.file_name()?.to_string_lossy().to_string();
     let mut description = String::new();
+    let parsed_frontmatter = crate::parser::split_frontmatter(&content);
+    let body_for_fallback = parsed_frontmatter
+        .map(|(_, body)| body)
+        .unwrap_or_else(|| content.trim_start_matches('\u{FEFF}'));
 
     // 解析 frontmatter (--- ... ---)
-    if content.starts_with("---") {
-        let parts: Vec<&str> = content.splitn(3, "---").collect();
-        if parts.len() >= 3 {
-            let yaml = parts[1];
-            for line in yaml.lines() {
-                let trimmed = line.trim();
-                if trimmed.starts_with("name:") {
-                    let n = trimmed.trim_start_matches("name:").trim();
-                    if !n.is_empty() {
-                        name = n.to_string();
+    if let Some((yaml, _)) = parsed_frontmatter {
+        for line in yaml.lines() {
+            let trimmed = line.trim();
+            if let Some(rest) = trimmed.strip_prefix("name:") {
+                let n = rest.trim().trim_matches(|c| c == '"' || c == '\'');
+                if !n.is_empty() {
+                    name = n.to_string();
+                }
+            } else if let Some(rest) = trimmed.strip_prefix("description:") {
+                let raw = rest.trim();
+                // `description: |` opens a block scalar; keep the following indented lines.
+                if matches!(raw, "|" | ">" | "|-" | ">-" | "|+" | ">+") {
+                    let mut block: Vec<&str> = Vec::new();
+                    for line in yaml.lines().skip_while(|l| l.trim() != trimmed).skip(1) {
+                        if line.trim().is_empty() {
+                            block.push("");
+                            continue;
+                        }
+                        if !line.starts_with(' ') && !line.starts_with('\t') {
+                            break;
+                        }
+                        block.push(line.trim());
                     }
-                } else if trimmed.starts_with("description:") {
-                    let raw = trimmed.trim_start_matches("description:").trim();
-                    // `description: |` opens a block scalar; keep the following indented lines.
-                    if matches!(raw, "|" | ">" | "|-" | ">-" | "|+" | ">+") {
-                        let mut block: Vec<&str> = Vec::new();
-                        for line in yaml.lines().skip_while(|l| l.trim() != trimmed).skip(1) {
-                            if line.trim().is_empty() {
-                                block.push("");
-                                continue;
-                            }
-                            if !line.starts_with(' ') && !line.starts_with('\t') {
-                                break;
-                            }
-                            block.push(line.trim());
-                        }
-                        let joined = block.join(" ").trim().to_string();
-                        if !joined.is_empty() {
-                            description = joined;
-                        }
-                    } else {
-                        let d = raw.trim_matches(|c| c == '"' || c == '\'').to_string();
-                        if !d.is_empty() {
-                            description = d;
-                        }
+                    let joined = block.join(" ").trim().to_string();
+                    if !joined.is_empty() {
+                        description = joined;
+                    }
+                } else {
+                    let d = raw.trim_matches(|c| c == '"' || c == '\'').to_string();
+                    if !d.is_empty() {
+                        description = d;
                     }
                 }
             }
@@ -585,7 +574,7 @@ pub fn parse_skill_file(skill_path: &Path) -> Option<SkillMeta> {
 
     if description.is_empty() {
         // 取第一段正文
-        for line in content.lines() {
+        for line in body_for_fallback.lines() {
             let trimmed = line.trim();
             if !trimmed.starts_with('#') && !trimmed.starts_with("---") && !trimmed.is_empty() {
                 description = trimmed.chars().take(80).collect();
@@ -674,13 +663,61 @@ pub fn matches_file_pattern(file_name: &str, patterns: &[String]) -> bool {
     false
 }
 
+fn is_known_assistant_dot_dir(name: &str) -> bool {
+    matches!(
+        name.to_ascii_lowercase().as_str(),
+        ".cursor"
+            | ".claude"
+            | ".codex"
+            | ".gemini"
+            | ".agents"
+            | ".opencode"
+            | ".trae"
+            | ".trae-cn"
+            | ".trae-solo"
+            | ".trae-solo-cn"
+            | ".qoder"
+            | ".qoder-cn"
+            | ".workbuddy"
+            | ".codebuddy"
+            | ".codebuddy-cn"
+            | ".kiro"
+            | ".aws"
+            | ".copilot"
+            | ".windsurf"
+            | ".cline"
+            | ".doubao"
+            | ".qwenworkcn"
+            | ".kimi"
+            | ".lingma"
+            | ".comate"
+            | ".codegeex"
+            | ".codearts"
+            | ".minimax"
+            | ".amp"
+            | ".augment"
+            | ".warp"
+            | ".factory"
+            | ".tabnine"
+            | ".marscode"
+            | ".iflycode"
+            | ".joycode"
+            | ".grok"
+            | ".junie"
+    )
+}
+
 fn should_exclude_dir(name: &str, exclude_dirs: &[String]) -> bool {
-    if name.starts_with('.') {
-        return true;
-    }
-    exclude_dirs
+    if exclude_dirs
         .iter()
         .any(|ex| ex.trim().eq_ignore_ascii_case(name))
+    {
+        return true;
+    }
+    if name.starts_with('.') && !is_known_assistant_dot_dir(name) {
+        return true;
+    }
+    false
 }
 
 pub fn scan_dir_with_rule_for_editor(
@@ -908,6 +945,58 @@ mod tests {
         assert!(!reg.skills.contains_key("ignored-skill"));
         assert!(!reg.skills.contains_key("plain-note"));
 
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn test_scan_dir_discovers_known_assistant_dot_dirs() {
+        let base = std::env::temp_dir().join("oms_test_assistant_dot_dirs");
+        let _ = fs::remove_dir_all(&base);
+        let cursor_skill = base.join(".cursor").join("skills").join("dot-skill");
+        fs::create_dir_all(&cursor_skill).unwrap();
+        fs::write(
+            cursor_skill.join("SKILL.md"),
+            "---\nname: dot-skill\ndescription: Skill inside .cursor\n---\n# Dot\n",
+        )
+        .unwrap();
+        let git_dir = base.join(".git").join("hidden-skill");
+        fs::create_dir_all(&git_dir).unwrap();
+        fs::write(
+            git_dir.join("SKILL.md"),
+            "---\nname: hidden-skill\ndescription: Should be skipped\n---\n",
+        )
+        .unwrap();
+
+        let rule = ScanRuleOptions {
+            max_depth: 3,
+            ..ScanRuleOptions::default()
+        };
+        let mut reg = Registry::default();
+        let mut counts = HashMap::new();
+        let matched = scan_dir_with_rule(&base, 0, &rule, &mut reg, &mut counts);
+
+        assert_eq!(matched, 1);
+        assert!(reg.skills.contains_key("dot-skill"));
+        assert!(!reg.skills.contains_key("hidden-skill"));
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn test_parse_skill_file_handles_bom_crlf_and_body_fallback() {
+        let base = std::env::temp_dir().join("oms_test_bom_crlf_skill");
+        let _ = fs::remove_dir_all(&base);
+        let skill_dir = base.join("bom-skill");
+        fs::create_dir_all(&skill_dir).unwrap();
+        fs::write(
+            skill_dir.join("SKILL.md"),
+            "\u{FEFF}---\r\nname: \"bom-skill\"\r\ntriggers:\r\n  - win-bom\r\n---\r\n\r\n# Heading\r\nFirst real paragraph after --- marker\r\n",
+        )
+        .unwrap();
+
+        let meta = parse_skill_file(&skill_dir).expect("should parse BOM SKILL.md");
+        assert_eq!(meta.name, "bom-skill");
+        assert_eq!(meta.description, "First real paragraph after --- marker");
+        assert!(meta.triggers.iter().any(|t| t == "win-bom"));
         let _ = fs::remove_dir_all(&base);
     }
 }
