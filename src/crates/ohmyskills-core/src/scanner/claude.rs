@@ -160,6 +160,83 @@ pub fn scan_claude(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
     results
 }
 
+fn is_random_claude_slug(s: &str) -> bool {
+    let parts: Vec<&str> = s.trim().split('-').collect();
+    parts.len() == 3
+        && parts
+            .iter()
+            .all(|p| p.len() >= 3 && p.bytes().all(|b| b.is_ascii_lowercase()))
+}
+
+fn update_claude_title(
+    val: &Value,
+    msg_type: &str,
+    session_title: &mut String,
+    title_priority: &mut u8,
+) {
+    // 优先级：custom-title / customTitle (3) > ai-title / aiTitle (2) > summary (1)
+    // 绝不采纳随机 3 段小写连字符 slug（如 dazzling-yawning-dragonfly）
+    if msg_type == "custom-title" {
+        if let Some(s) = val
+            .get("customTitle")
+            .or_else(|| val.get("title"))
+            .and_then(|v| v.as_str())
+        {
+            let cleaned = normalize_session_title(s);
+            if !cleaned.is_empty() && !is_random_claude_slug(&cleaned) {
+                *session_title = cleaned;
+                *title_priority = 3;
+            }
+        }
+        return;
+    }
+    if let Some(s) = val.get("customTitle").and_then(|v| v.as_str()) {
+        let cleaned = normalize_session_title(s);
+        if !cleaned.is_empty() && !is_random_claude_slug(&cleaned) {
+            *session_title = cleaned;
+            *title_priority = 3;
+            return;
+        }
+    }
+
+    if msg_type == "ai-title" {
+        if *title_priority <= 2 {
+            if let Some(s) = val
+                .get("aiTitle")
+                .or_else(|| val.get("title"))
+                .and_then(|v| v.as_str())
+            {
+                let cleaned = normalize_session_title(s);
+                if !cleaned.is_empty() && !is_random_claude_slug(&cleaned) {
+                    *session_title = cleaned;
+                    *title_priority = 2;
+                }
+            }
+        }
+        return;
+    }
+    if *title_priority <= 2 {
+        if let Some(s) = val.get("aiTitle").and_then(|v| v.as_str()) {
+            let cleaned = normalize_session_title(s);
+            if !cleaned.is_empty() && !is_random_claude_slug(&cleaned) {
+                *session_title = cleaned;
+                *title_priority = 2;
+                return;
+            }
+        }
+    }
+
+    if msg_type == "summary" && *title_priority <= 1 {
+        if let Some(s) = val.get("summary").and_then(|v| v.as_str()) {
+            let cleaned = normalize_session_title(s);
+            if !cleaned.is_empty() && !is_random_claude_slug(&cleaned) {
+                *session_title = cleaned;
+                *title_priority = 1;
+            }
+        }
+    }
+}
+
 fn scan_claude_project_dir(
     dir: &Path,
     known_skills: &HashSet<String>,
@@ -180,6 +257,7 @@ fn scan_claude_project_dir(
                 let mut current_turn: Option<ClaudeTurn> = None;
                 let mut had_turns = false;
                 let mut session_title = String::new();
+                let mut title_priority: u8 = 0;
                 let start_idx = results.len();
 
                 let mut commit_turn = |turn_opt: Option<ClaudeTurn>, title_hint: &str, out: &mut Vec<SessionInvocation>| {
@@ -240,27 +318,10 @@ fn scan_claude_project_dir(
                         let op = val.get("operation").and_then(|v| v.as_str()).unwrap_or("");
                         let ts_str = val.get("timestamp").and_then(|v| v.as_str()).unwrap_or("");
 
-                        // 0. 提取 Claude 会话级标题（summary / customTitle / slug）
-                        if msg_type == "summary" {
-                            if let Some(s) = val.get("summary").and_then(|v| v.as_str()) {
-                                let cleaned = normalize_session_title(s);
-                                if !cleaned.is_empty() {
-                                    session_title = cleaned;
-                                }
-                            }
+                        // 0. 提取 Claude 会话级标题（customTitle > aiTitle > summary，跳过随机 slug）
+                        update_claude_title(&val, msg_type, &mut session_title, &mut title_priority);
+                        if matches!(msg_type, "summary" | "custom-title" | "ai-title") {
                             continue;
-                        }
-                        if session_title.is_empty() {
-                            if let Some(s) = val
-                                .get("customTitle")
-                                .or_else(|| val.get("slug"))
-                                .and_then(|v| v.as_str())
-                            {
-                                let cleaned = normalize_session_title(s);
-                                if !cleaned.is_empty() {
-                                    session_title = cleaned;
-                                }
-                            }
                         }
 
                         // 1. User prompt: legacy queue-operation enqueue OR standard type == "user"
@@ -363,5 +424,48 @@ fn scan_claude_project_dir(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn claude_title_priority_prefers_custom_over_ai_over_summary_and_ignores_slug() {
+        let mut title = String::new();
+        let mut prio = 0u8;
+
+        let slug_line: Value =
+            serde_json::from_str(r#"{"type":"user","slug":"dazzling-yawning-dragonfly"}"#).unwrap();
+        update_claude_title(&slug_line, "user", &mut title, &mut prio);
+        assert_eq!(title, "");
+        assert_eq!(prio, 0);
+
+        let sum_line: Value =
+            serde_json::from_str(r#"{"type":"summary","summary":"旧摘要标题"}"#).unwrap();
+        update_claude_title(&sum_line, "summary", &mut title, &mut prio);
+        assert_eq!(title, "旧摘要标题");
+        assert_eq!(prio, 1);
+
+        let ai_line: Value =
+            serde_json::from_str(r#"{"type":"ai-title","aiTitle":"独立 CLI 启动失败原因与修复"}"#)
+                .unwrap();
+        update_claude_title(&ai_line, "ai-title", &mut title, &mut prio);
+        assert_eq!(title, "独立 CLI 启动失败原因与修复");
+        assert_eq!(prio, 2);
+
+        let custom_line: Value =
+            serde_json::from_str(r#"{"type":"custom-title","customTitle":"独立 CLI 启动失败与代理配置"}"#)
+                .unwrap();
+        update_claude_title(&custom_line, "custom-title", &mut title, &mut prio);
+        assert_eq!(title, "独立 CLI 启动失败与代理配置");
+        assert_eq!(prio, 3);
+
+        // 低优先级 ai-title 不得覆盖 custom-title
+        let ai_line_2: Value =
+            serde_json::from_str(r#"{"type":"ai-title","aiTitle":"被覆盖的AI标题"}"#).unwrap();
+        update_claude_title(&ai_line_2, "ai-title", &mut title, &mut prio);
+        assert_eq!(title, "独立 CLI 启动失败与代理配置");
     }
 }

@@ -121,7 +121,71 @@ pub fn clean_prompt_text(text: &str) -> String {
     }
 }
 
-/// 清洗并截断会话标题，过滤空值与纯符号噪音
+/// 从语音会话的 `<talker_agent_context>` 中提取首条真实用户发言作为标题候选
+fn extract_voice_user_utterance(raw: &str) -> Option<String> {
+    let start = raw.find("<talker_agent_context>")?;
+    let rest = &raw[start + "<talker_agent_context>".len()..];
+    let end = rest.find("</talker_agent_context>").unwrap_or(rest.len());
+    let block = &rest[..end];
+    for line in block.lines() {
+        let trimmed = line.trim();
+        if let Some(pos) = trimmed.find("user:") {
+            let after = trimmed[pos + 5..].trim();
+            let unquoted = after
+                .strip_prefix('"')
+                .and_then(|s| s.strip_suffix('"'))
+                .unwrap_or(after)
+                .trim();
+            if !unquoted.is_empty() && unquoted != "." && unquoted != "..." && unquoted != "-" {
+                return Some(unquoted.to_string());
+            }
+        }
+    }
+    None
+}
+
+/// 剥离 `<tag>...</tag>` 成对包装块（忽略大小写，按字面边界安全切片）
+fn strip_xml_block(input: &str, tag: &str) -> String {
+    let open = format!("<{}>", tag);
+    let close = format!("</{}>", tag);
+    let mut out = input.to_string();
+    loop {
+        let Some(start) = out.find(&open) else {
+            break;
+        };
+        if let Some(end_rel) = out[start..].find(&close) {
+            let end = start + end_rel + close.len();
+            out.replace_range(start..end, "\n");
+        } else {
+            out.truncate(start);
+            break;
+        }
+    }
+    out
+}
+
+/// 剥离行首协议前缀（如 `@image#1:foo.png`、`@share-html#...`、`@skill:name`）
+fn strip_leading_at_tokens(line: &str) -> &str {
+    let mut cur = line.trim();
+    while let Some(rest) = cur.strip_prefix('@') {
+        if rest.starts_with("image#")
+            || rest.starts_with("share-html#")
+            || rest.starts_with("skill:")
+            || rest.starts_with("file#")
+        {
+            if let Some(ws) = rest.find(char::is_whitespace) {
+                cur = rest[ws..].trim_start();
+            } else {
+                return "";
+            }
+        } else {
+            break;
+        }
+    }
+    cur
+}
+
+/// 清洗并截断会话标题，过滤空值、语音指令与纯标签噪音
 pub fn normalize_session_title(raw: &str) -> String {
     let mut s = raw.trim();
     if let Some(pos) = s.find("<USER_REQUEST>") {
@@ -130,11 +194,45 @@ pub fn normalize_session_title(raw: &str) -> String {
     if let Some(pos) = s.find("</USER_REQUEST>") {
         s = &s[..pos];
     }
-    let first_line = s
+
+    let owned_voice = if s.contains("<voice_instructions>") || s.contains("<talker_agent_context>") {
+        if let Some(utterance) = extract_voice_user_utterance(s) {
+            utterance
+        } else {
+            let tmp = strip_xml_block(s, "voice_instructions");
+            strip_xml_block(&tmp, "talker_agent_context")
+        }
+    } else {
+        s.to_string()
+    };
+
+    let cleaned_blocks = strip_xml_block(
+        &strip_xml_block(&owned_voice, "system-reminder"),
+        "task-notification",
+    );
+
+    let first_line = cleaned_blocks
         .lines()
         .map(|l| l.trim().trim_start_matches('#').trim())
-        .find(|l| !l.is_empty())
+        .filter(|l| {
+            if l.is_empty() {
+                return false;
+            }
+            if l.starts_with('<') && l.ends_with('>') {
+                return false;
+            }
+            if l.starts_with("<local-command-")
+                || l.starts_with("<command-name>")
+                || l.starts_with("<command-message>")
+            {
+                return false;
+            }
+            true
+        })
+        .map(strip_leading_at_tokens)
+        .find(|l| !l.is_empty() && *l != "." && *l != "..." && *l != "/")
         .unwrap_or("");
+
     let compact: String = first_line.split_whitespace().collect::<Vec<&str>>().join(" ");
     if compact.is_empty() || compact == "." || compact == "..." || compact == "/" {
         return String::new();
@@ -777,5 +875,26 @@ mod tests {
         assert_eq!(parse_iso_timestamp("中文前缀2026-02-01T00:00:00Z"), None);
         assert_eq!(parse_iso_timestamp("1970-01-01T00:00:00Z"), Some(0));
         assert!(parse_iso_timestamp("2100-03-01T00:00:00Z").is_some());
+    }
+
+    #[test]
+    fn normalize_session_title_strips_voice_and_protocol_noise() {
+        let voice_raw = "<voice_instructions>\nWith <talker_agent_context>, handle chat.\n</voice_instructions>\n<talker_agent_context>\n[2026-12-20T12:00:00Z] user: \"排查搜索框问题\"\n[2026-12-20T12:00:02Z] talker: \"收到\"\n</talker_agent_context>";
+        assert_eq!(normalize_session_title(voice_raw), "排查搜索框问题");
+
+        let only_tag = "<voice_instructions>\nWith rules\n</voice_instructions>\n真实标题行";
+        assert_eq!(normalize_session_title(only_tag), "真实标题行");
+
+        let with_at = "@image#1:Clipboard_Screenshot.png workbuddy 个人如何发布付费技能？";
+        assert_eq!(
+            normalize_session_title(with_at),
+            "workbuddy 个人如何发布付费技能？"
+        );
+
+        let with_share = "@share-html#%E5%88%97%E5%87%BA 分析开发知识库默认模型ID";
+        assert_eq!(
+            normalize_session_title(with_share),
+            "分析开发知识库默认模型ID"
+        );
     }
 }

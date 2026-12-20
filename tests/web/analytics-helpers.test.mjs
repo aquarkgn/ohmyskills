@@ -400,4 +400,156 @@ const mod = require(analyticsPath);
   assert.equal(fetchCalls, 3, "关闭自动检测开关后启动首检不应发起网络请求");
 }
 
-console.log("web/analytics-helpers: 7/7 checks passed");
+// 8. 浏览器全局 <script> 模式 DOMContentLoaded 全链路回归（防 window.getCliUpgradeCommand 同名自递归阻塞 init）
+{
+  const appHtml = fs.readFileSync(path.resolve(here, "../../web/app/app.html"), "utf8");
+  const ids = new Set([...appHtml.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
+  const makeClassList = () => {
+    const set = new Set();
+    return {
+      add: (...cls) => cls.forEach((c) => set.add(c)),
+      remove: (...cls) => cls.forEach((c) => set.delete(c)),
+      contains: (c) => set.has(c),
+      toggle: (c, force) => {
+        if (force === undefined) {
+          if (set.has(c)) { set.delete(c); return false; }
+          set.add(c); return true;
+        }
+        if (force) set.add(c); else set.delete(c);
+        return !!force;
+      }
+    };
+  };
+  const makeEl = (id) => ({
+    id,
+    textContent: "",
+    innerHTML: "",
+    value: "",
+    href: "",
+    checked: false,
+    disabled: false,
+    style: {},
+    dataset: {},
+    children: [],
+    classList: makeClassList(),
+    addEventListener() {},
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    appendChild(child) {
+      this.children.push(child);
+      return child;
+    },
+    setAttribute() {},
+    getAttribute: () => null
+  });
+  const elMap = new Map([...ids].map((id) => [id, makeEl(id)]));
+  const dclHandlers = [];
+  const ctx = {
+    console,
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    setInterval: () => 0,
+    clearInterval: () => {},
+    requestAnimationFrame: (fn) => fn(),
+    localStorage: { getItem: () => null, setItem: () => {} },
+    navigator: { language: "zh-CN", userAgent: "Macintosh arm64" },
+    location: { hash: "" },
+    history: { replaceState: () => {} },
+    document: {
+      documentElement: makeEl("html"),
+      title: "",
+      visibilityState: "visible",
+      getElementById: (id) => elMap.get(id) || null,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      createElement: (tag) => makeEl(tag),
+      addEventListener(ev, fn) {
+        if (ev === "DOMContentLoaded") dclHandlers.push(fn);
+      }
+    },
+    window: null,
+    fetch: async () => ({ ok: false, status: 404 })
+  };
+  ctx.window = ctx;
+  ctx.globalThis = ctx;
+  ctx.window.addEventListener = () => {};
+
+  const scripts = [
+    "../../web/shared/i18n.js",
+    "../../web/shared/editors.js",
+    "../../web/shared/bridge.js",
+    "../../web/shared/release-fallback.js",
+    "../../web/shared/analytics.js"
+  ];
+  for (const rel of scripts) {
+    vm.runInNewContext(fs.readFileSync(path.resolve(here, rel), "utf8"), ctx, { filename: rel });
+  }
+
+  // 验证 window.getCliUpgradeCommand 不发生同名自递归栈溢出
+  assert.match(ctx.window.getCliUpgradeCommand(), /^curl -fsSL https:\/\/raw\.githubusercontent\.com\/aquarkgn\/ohmyskills\/main\/install\.sh \| bash$/);
+  assert.match(ctx.window.getCliUpgradeCommand({ os: "windows" }, "aquarkgn/ohmyskills"), /^irm /);
+
+  let workbenchCalled = 0;
+  // 注入模拟工作台数据（含已安装助手与技能），触发全部 DOMContentLoaded
+  ctx.EngineBridge.getWorkbenchData = async () => {
+    workbenchCalled++;
+    return {
+      detected_editors: [
+        { id: "claude", name: "Claude", installed: true, default_enabled: true },
+        { id: "antigravity", name: "Antigravity", installed: true, default_enabled: true },
+        { id: "workbuddy", name: "WorkBuddy", installed: true, default_enabled: false },
+        { id: "doubao", name: "Doubao", installed: true, default_enabled: false }
+      ],
+      registry: {
+        total: 1,
+        skills: {
+          ohmyskills: {
+            name: "ohmyskills",
+            domain: "governance",
+            domain_name: "治理与开发底座",
+            description: "Global skill router",
+            triggers: ["ohmyskills"],
+            prompts: [],
+            installed_editors: ["claude", "antigravity", "workbuddy", "doubao"]
+          }
+        }
+      },
+      analytics: {
+        updated_at: "2026-12-20 21:20:00",
+        total_invocations: 12,
+        skills_summary: {},
+        editor_stats: { claude: { total_calls: 12, sessions_count: 2 } },
+        sessions_tree: []
+      },
+      history: { records: [] },
+      scan_history: [],
+      auto_scan_config: { enabled: false, scan_on_startup: false, interval_minutes: 0 },
+      scan_rules_config: { directories: [] }
+    };
+  };
+
+  const flush = () => new Promise((resolve) => setImmediate(resolve));
+  for (const fn of dclHandlers) {
+    await fn();
+  }
+  await flush();
+  await flush();
+
+  assert.equal(workbenchCalled, 1, "DOMContentLoaded 应成功执行 AnalyticsEngine.init() 并拉取工作台数据");
+  assert.equal(elMap.get("stat-analytics-total").textContent, "12", "全局总调用数应正常更新");
+
+  // 切换到技能库 Tab 并验证渲染
+  elMap.set("aiAssistantDropdownTabs", makeEl("aiAssistantDropdownTabs"));
+  elMap.set("aiAssistantDropdownList", makeEl("aiAssistantDropdownList"));
+  ctx.switchMainTab("skills");
+  const skillsCountText = elMap.get("filtered-skills-count").textContent;
+  assert.match(skillsCountText, /(?:共 [1-9]\d* 项|[1-9]\d* items)/, `技能库应正常渲染技能数，实际: ${skillsCountText}`);
+  const gridEl = elMap.get("skillsCatalogGrid");
+  assert.equal(gridEl.innerHTML.includes("未找到匹配的技能"), false, "技能库不应处于未找到匹配的技能空态");
+  assert.equal(gridEl.innerHTML.includes("No matching skills found"), false, "技能库不应处于 No matching skills found 空态");
+  assert.ok(gridEl.children.length > 0, `技能库应渲染至少 1 张技能卡片，实际: ${gridEl.children.length}`);
+  assert.match(elMap.get("skillEditorFilterBar").innerHTML, /(?:全部 AI 助手|All Assistants)/, "AI 助手筛选栏应正常渲染");
+  assert.equal(elMap.get("cold-start-editors-list").innerHTML.includes("WorkBuddy"), false, "hasData 为真时冷启动列表不应渲染");
+}
+
+console.log("web/analytics-helpers: 8/8 checks passed");

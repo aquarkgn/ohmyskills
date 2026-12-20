@@ -2,10 +2,67 @@ use crate::catalog::dirs_home;
 use crate::models::SessionInvocation;
 use crate::scanner::{clean_prompt_full, clean_prompt_text, derive_session_title, format_unix_timestamp, normalize_session_title, parse_iso_timestamp};
 use serde_json::Value;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
+use std::process::Command;
+
+/// 从 Antigravity 官方 `conversation_summaries.db` 只读加载 `conversation_id -> title` 映射
+fn load_antigravity_db_titles() -> HashMap<String, String> {
+    let mut map = HashMap::new();
+    let db_path = dirs_home()
+        .join(".gemini")
+        .join("antigravity")
+        .join("conversation_summaries.db");
+    if !db_path.exists() {
+        return map;
+    }
+
+    let sql = "SELECT conversation_id, title FROM conversation_summaries WHERE length(trim(title)) > 0;";
+    let db_str = db_path.to_string_lossy().replace('\\', "/");
+    let uri = if db_str.starts_with('/') {
+        format!("file:{}?mode=ro&immutable=1", db_str)
+    } else {
+        format!("file:///{}?mode=ro&immutable=1", db_str)
+    };
+
+    let run_query = |target: &str, use_readonly_flag: bool| -> Option<Vec<Value>> {
+        let mut cmd = Command::new("sqlite3");
+        crate::paths::hide_console_window(&mut cmd);
+        if use_readonly_flag {
+            cmd.arg("-readonly");
+        }
+        let out = cmd.arg("-json").arg(target).arg(sql).output().ok()?;
+        if !out.status.success() {
+            return None;
+        }
+        let text = String::from_utf8_lossy(&out.stdout);
+        let trimmed = text.trim();
+        if trimmed.is_empty() {
+            return Some(Vec::new());
+        }
+        serde_json::from_str::<Vec<Value>>(trimmed).ok()
+    };
+
+    let rows = run_query(&uri, false)
+        .or_else(|| run_query(&db_path.to_string_lossy(), true))
+        .unwrap_or_default();
+
+    for row in rows {
+        let Some(cid) = row.get("conversation_id").and_then(|v| v.as_str()) else {
+            continue;
+        };
+        let Some(title) = row.get("title").and_then(|v| v.as_str()) else {
+            continue;
+        };
+        let cleaned = normalize_session_title(title);
+        if !cid.trim().is_empty() && !cleaned.is_empty() {
+            map.insert(cid.trim().to_string(), cleaned);
+        }
+    }
+    map
+}
 
 fn extract_antigravity_session_title(session_dir: &Path) -> Option<String> {
     // 1. 优先尝试读取 .metadata.json 中的 title / summary
@@ -92,6 +149,8 @@ pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation
         Err(_) => return results,
     };
 
+    let db_titles = load_antigravity_db_titles();
+
     for entry in entries.flatten() {
         let path = entry.path();
         if !path.is_dir() {
@@ -103,7 +162,11 @@ pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation
         if !transcript_path.exists() {
             continue;
         }
-        let mut resolved_title = extract_antigravity_session_title(&path);
+        let mut resolved_title = db_titles
+            .get(&session_id)
+            .cloned()
+            .or_else(|| extract_antigravity_session_title(&path));
+        let start_idx = results.len();
 
         if let Ok(file) = File::open(&transcript_path) {
             let reader = BufReader::new(file);
@@ -255,6 +318,11 @@ pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation
 
             // 结算文件最后一个回合
             commit_turn(current_turn.take(), &mut resolved_title, &mut results);
+            if let Some(final_title) = resolved_title.filter(|t| !t.trim().is_empty()) {
+                for inv in results[start_idx..].iter_mut() {
+                    inv.session_title = final_title.clone();
+                }
+            }
         }
     }
 

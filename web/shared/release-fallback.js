@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.4.4",
-  "tag": "v0.4.4",
+  "version": "0.4.5",
+  "tag": "v0.4.5",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-20",
   "releases": [
+    {
+      "version": "0.4.5",
+      "tag_name": "v0.4.5",
+      "name": "v0.4.5",
+      "published_at": "2026-12-20",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.4.5",
+      "source": "bundled_changelog",
+      "body": "- Fix P0 desktop startup crash (`web/shared/analytics.js`, `tests/web/analytics-helpers.test.mjs`): rename top-level `getCliUpgradeCommand` to `resolveCliUpgradeCommand` to eliminate global `window.getCliUpgradeCommand` self-recursion (`RangeError: Maximum call stack size exceeded`) that broke assistant scanning display (`本机已安装 (0)`), skills list rendering, and auto-update checks; wrap `syncSidebarUpdateUI()` in `try/catch` during `DOMContentLoaded` and add a browser-global `DOMContentLoaded` regression test.\n- Fix cross-assistant real session title extraction and display (`src/crates/ohmyskills-core/src/scanner/{mod,antigravity,claude,codex}.rs`, `web/shared/analytics.js`, `web/assets/app.tailwind.css`): read Antigravity official titles from `conversation_summaries.db` via read-only immutable SQLite URI, enforce Claude title priority (`custom-title > ai-title > summary`) while discarding random 3-word `slug`s, support Codex `session_index.jsonl` exact and `rollout-*` suffix lookup, strip `<voice_instructions>`, `<talker_agent_context>`, `@image#`, and `@share-html#` noise, and sharpen session list title typography.\n- Rewrite Doubao conversation history scanner (`src/crates/ohmyskills-core/src/scanner/doubao.rs`): parse plaintext `sdk_storage/log/saman_frontend_*.log` (`update_conv_info_notify` titles and deduplicated multi-turn `new_message_notify` messages), add pure Rust Snappy decompression for IndexedDB LevelDB `.ldb`/`.log` V8 records with strict `cid`/title cross-channel deduplication, and filter `confirm`/`confirm3`/short workspace draft noise."
+    },
     {
       "version": "0.4.4",
       "tag_name": "v0.4.4",

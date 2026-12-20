@@ -351,11 +351,24 @@ const AnalyticsEngine = (() => {
 
   function sanitizePromptText(str) {
     if (!str || typeof str !== 'string') return "";
-    return str
+    let out = str
       .replace(/<task-notification>[\s\S]*?<\/task-notification>/gi, '')
       .replace(/<system-reminder>[\s\S]*?<\/system-reminder>/gi, '')
+      .replace(/<voice_instructions>[\s\S]*?<\/voice_instructions>/gi, '')
       .replace(/<tool-use-id>[\s\S]*?<\/tool-use-id>/gi, '')
-      .replace(/<task-id>[\s\S]*?<\/task-id>/gi, '')
+      .replace(/<task-id>[\s\S]*?<\/task-id>/gi, '');
+    const talkerMatch = out.match(/<talker_agent_context>([\s\S]*?)<\/talker_agent_context>/i);
+    if (talkerMatch) {
+      const userLine = talkerMatch[1].split(/\r?\n/).find(l => l.includes('user:'));
+      if (userLine) {
+        const after = userLine.slice(userLine.indexOf('user:') + 5).trim().replace(/^"|"$/g, '').trim();
+        out = out.replace(/<talker_agent_context>[\s\S]*?<\/talker_agent_context>/gi, after);
+      } else {
+        out = out.replace(/<talker_agent_context>[\s\S]*?<\/talker_agent_context>/gi, '');
+      }
+    }
+    return out
+      .replace(/^(?:@(?:image|share-html|file)#\S+\s*|@skill:\S+\s*)+/i, '')
       .trim();
   }
 
@@ -2734,10 +2747,17 @@ const AnalyticsEngine = (() => {
         : `<span class="px-2 py-0.5 rounded bg-dark-950 text-slate-400 font-mono text-[10px] border border-dark-800">${_bi('无关联技能', 'No skills')}</span>`;
 
       const cleanedFirst = sanitizePromptText((g.messages && g.messages[0] && g.messages[0].user_prompt) || '');
-      const firstPromptPreview = cleanedFirst.replace(/\s+/g, ' ').slice(0, 120);
+      const firstPromptPreview = cleanedFirst.replace(/\s+/g, ' ').slice(0, 140);
       const rawSessionTitle = String(g.session_title || '').trim();
-      const sessionTitle = rawSessionTitle || firstPromptPreview.slice(0, 60) || g.session_id;
-      const showSubPreview = Boolean(firstPromptPreview && firstPromptPreview !== sessionTitle && !sessionTitle.startsWith(firstPromptPreview.slice(0, 30)));
+      const sessionTitle = rawSessionTitle || firstPromptPreview.slice(0, 64) || g.session_id;
+      const normTitleCmp = sessionTitle.replace(/\s+/g, ' ').toLowerCase();
+      const normFirstCmp = firstPromptPreview.replace(/\s+/g, ' ').toLowerCase();
+      const showSubPreview = Boolean(
+        firstPromptPreview &&
+        normFirstCmp !== normTitleCmp &&
+        !normTitleCmp.startsWith(normFirstCmp.slice(0, 28)) &&
+        !normFirstCmp.startsWith(normTitleCmp.slice(0, 28))
+      );
       const openSessionAct = registerAction('openSession', { sessionId: g.session_id });
       const copyIdAct = registerAction('copy', { text: g.session_id });
 
@@ -2766,11 +2786,11 @@ const AnalyticsEngine = (() => {
                   ${skillsBadges}
                 </div>
               </div>
-              <div class="text-[13px] font-semibold truncate" style="color: var(--ink-primary);" title="${escapeHtml(sessionTitle)}">
+              <div class="text-sm font-bold leading-snug truncate" style="color: var(--ink-primary);" title="${escapeHtml(sessionTitle)}">
                 ${escapeHtml(sessionTitle)}
               </div>
               ${showSubPreview ? `
-                <div class="text-xs text-slate-400 truncate font-mono">
+                <div class="text-xs opacity-70 truncate" style="color: var(--ink-secondary);" title="${escapeHtml(firstPromptPreview)}">
                   ${escapeHtml(firstPromptPreview)}
                 </div>
               ` : ''}
@@ -3177,7 +3197,7 @@ const AnalyticsEngine = (() => {
             ${editorLogo}
             <span>${escapeHtml(editorLabel)}</span>
           </span>
-          ${sessionTitle ? `<span class="text-xs font-bold truncate max-w-[320px]" style="color: var(--ink-primary);" title="${escapeHtml(sessionTitle)}">${renderedTitle}</span>` : ''}
+          ${sessionTitle ? `<span class="text-sm font-bold truncate max-w-[420px]" style="color: var(--ink-primary);" title="${escapeHtml(sessionTitle)}">${renderedTitle}</span>` : ''}
           <span class="text-xs font-mono text-slate-300">${escapeHtml(g.formatted_last_time)}</span>
           <span class="text-[11px] font-mono text-purple-300">${g.message_count} 轮</span>
           ${skillsBadges ? `<div class="flex items-center gap-1 flex-wrap">${skillsBadges}</div>` : ''}
@@ -4622,7 +4642,7 @@ function detectClientOsName(platformInfo) {
   return 'macos';
 }
 
-function getCliUpgradeCommand(platformInfo, repo) {
+function resolveCliUpgradeCommand(platformInfo, repo) {
   const safeRepo = repo || 'aquarkgn/ohmyskills';
   const osName = detectClientOsName(platformInfo);
   if (osName === 'windows') {
@@ -4654,7 +4674,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   let _updateCheckInFlight = false;
   let _lastUpdateAttemptAt = 0;
   let updateRuntimeState = {
-    currentVersion: (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.4',
+    currentVersion: (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.5',
     repo: 'aquarkgn/ohmyskills',
     skippedVersion: null,
     lastCheckedAt: null,
@@ -4882,7 +4902,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     _updateCheckInFlight = true;
     try {
       const state = await EngineBridge.getUpdateState();
-      const bundledVer = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.4';
+      const bundledVer = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.5';
       updateRuntimeState.currentVersion = EngineBridge.normalizeVersion(state.current_version || bundledVer);
       updateRuntimeState.repo = state.repo || 'aquarkgn/ohmyskills';
       updateRuntimeState.skippedVersion = state.skipped_version ? EngineBridge.normalizeVersion(state.skipped_version) : null;
@@ -5006,7 +5026,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   function syncCliUpgradeCommandUI(platformInfo) {
     const el = document.getElementById('updateCliCommandText');
     if (el) {
-      el.textContent = getCliUpgradeCommand(platformInfo || _cachedPlatformInfo, updateRuntimeState.repo);
+      el.textContent = resolveCliUpgradeCommand(platformInfo || _cachedPlatformInfo, updateRuntimeState.repo);
     }
   }
 
@@ -5327,7 +5347,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
 
   function copyCliUpgradeCommand() {
     const el = document.getElementById('updateCliCommandText');
-    const cmd = (el && el.textContent && el.textContent.trim()) || getCliUpgradeCommand(_cachedPlatformInfo, updateRuntimeState.repo);
+    const cmd = (el && el.textContent && el.textContent.trim()) || resolveCliUpgradeCommand(_cachedPlatformInfo, updateRuntimeState.repo);
     Toast.copyText(
       cmd,
       () => Toast.show('已复制 CLI 升级命令', 'success'),
@@ -5343,7 +5363,11 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   });
 
   document.addEventListener("DOMContentLoaded", () => {
-    syncSidebarUpdateUI();
+    try {
+      syncSidebarUpdateUI();
+    } catch (e) {
+      console.warn("syncSidebarUpdateUI init warning:", e);
+    }
     AnalyticsEngine.init();
   });
 
@@ -5541,7 +5565,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   window.toggleAutoUpdateCheck = toggleAutoUpdateCheck;
   window.clearSkippedVersion = clearSkippedVersion;
   window.copyCliUpgradeCommand = copyCliUpgradeCommand;
-  window.getCliUpgradeCommand = (p, r) => getCliUpgradeCommand(p || _cachedPlatformInfo, r || updateRuntimeState.repo);
+  window.getCliUpgradeCommand = (p, r) => resolveCliUpgradeCommand(p || _cachedPlatformInfo, r || updateRuntimeState.repo);
   window.openSkillInspector = openSkillInspector;
   window.closeSkillInspector = closeSkillInspector;
   window.openPromptInspector = openPromptInspector;
@@ -6850,7 +6874,7 @@ if (typeof module !== 'undefined' && module.exports) {
     toggleContentExpansion: AnalyticsEngine.toggleContentExpansion,
     escapeQuotes: AnalyticsEngine.escapeQuotes,
     pathBasename: AnalyticsEngine.pathBasename,
-    getCliUpgradeCommand,
+    getCliUpgradeCommand: resolveCliUpgradeCommand,
     shouldAutoPromptUpdate
   };
 }

@@ -2,10 +2,50 @@ use crate::catalog::dirs_home;
 use crate::models::SessionInvocation;
 use crate::scanner::{clean_prompt_full, clean_prompt_text, derive_session_title, format_unix_timestamp, normalize_session_title, parse_iso_timestamp};
 use serde_json::Value;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
+
+fn load_codex_session_index_titles(codex_dir: &Path) -> HashMap<String, String> {
+    let mut map = HashMap::new();
+    let idx_path = codex_dir.join("session_index.jsonl");
+    let Ok(file) = File::open(&idx_path) else {
+        return map;
+    };
+    for line in BufReader::new(file).lines().flatten() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        if let Ok(val) = serde_json::from_str::<Value>(&line) {
+            let Some(id) = val.get("id").and_then(|v| v.as_str()) else {
+                continue;
+            };
+            let Some(name) = val
+                .get("thread_name")
+                .or_else(|| val.get("title"))
+                .and_then(|v| v.as_str())
+            else {
+                continue;
+            };
+            let cleaned = normalize_session_title(name);
+            if !id.trim().is_empty() && !cleaned.is_empty() {
+                map.insert(id.trim().to_string(), cleaned);
+            }
+        }
+    }
+    map
+}
+
+fn lookup_codex_title(titles: &HashMap<String, String>, session_id: &str) -> Option<String> {
+    if let Some(exact) = titles.get(session_id) {
+        return Some(exact.clone());
+    }
+    titles
+        .iter()
+        .find(|(id, _)| !id.is_empty() && session_id.ends_with(id.as_str()))
+        .map(|(_, t)| t.clone())
+}
 
 struct CodexTurn {
     user_input: String,
@@ -22,6 +62,8 @@ pub fn scan_codex(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
     if !codex_dir.exists() {
         return results;
     }
+
+    let index_titles = load_codex_session_index_titles(&codex_dir);
 
     // 1. Scan history.jsonl
     let history_file = codex_dir.join("history.jsonl");
@@ -51,11 +93,13 @@ pub fn scan_codex(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
                         }
                     }
 
-                    let explicit_title = val
-                        .get("thread_name")
-                        .or_else(|| val.get("title"))
-                        .and_then(|v| v.as_str());
-                    let session_title = derive_session_title(explicit_title, &full);
+                    let explicit_title = lookup_codex_title(&index_titles, session_id).or_else(|| {
+                        val.get("thread_name")
+                            .or_else(|| val.get("title"))
+                            .and_then(|v| v.as_str())
+                            .map(|s| s.to_string())
+                    });
+                    let session_title = derive_session_title(explicit_title.as_deref(), &full);
 
                     if matched.is_empty() {
                         results.push(SessionInvocation {
@@ -96,13 +140,18 @@ pub fn scan_codex(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
     // 2. Scan sessions/YYYY/MM/DD/rollout-*.jsonl
     let sessions_dir = codex_dir.join("sessions");
     if sessions_dir.exists() {
-        walk_codex_sessions(&sessions_dir, known_skills, &mut results);
+        walk_codex_sessions(&sessions_dir, known_skills, &index_titles, &mut results);
     }
 
     results
 }
 
-fn walk_codex_sessions(dir: &Path, known_skills: &HashSet<String>, results: &mut Vec<SessionInvocation>) {
+fn walk_codex_sessions(
+    dir: &Path,
+    known_skills: &HashSet<String>,
+    index_titles: &HashMap<String, String>,
+    results: &mut Vec<SessionInvocation>,
+) {
     let entries = match std::fs::read_dir(dir) {
         Ok(e) => e,
         Err(_) => return,
@@ -111,13 +160,13 @@ fn walk_codex_sessions(dir: &Path, known_skills: &HashSet<String>, results: &mut
     for entry in entries.flatten() {
         let p = entry.path();
         if p.is_dir() {
-            walk_codex_sessions(&p, known_skills, results);
+            walk_codex_sessions(&p, known_skills, index_titles, results);
         } else if p.extension().map(|s| s == "jsonl").unwrap_or(false) {
             let session_id = p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
             if let Ok(file) = File::open(&p) {
                 let reader = BufReader::new(file);
                 let mut current_turn: Option<CodexTurn> = None;
-                let mut session_title = String::new();
+                let mut session_title = lookup_codex_title(index_titles, &session_id).unwrap_or_default();
                 let start_idx = results.len();
 
                 let commit_turn = |turn_opt: Option<CodexTurn>, title_hint: &str, out: &mut Vec<SessionInvocation>| {
@@ -237,5 +286,32 @@ fn walk_codex_sessions(dir: &Path, known_skills: &HashSet<String>, results: &mut
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn codex_session_index_supports_exact_and_rollout_suffix_lookup() {
+        let mut titles = HashMap::new();
+        titles.insert(
+            "01a0f118-e0a2-7f32-9cc0-007cfed5f301".to_string(),
+            "检查代理出口 IP 配置".to_string(),
+        );
+        assert_eq!(
+            lookup_codex_title(&titles, "01a0f118-e0a2-7f32-9cc0-007cfed5f301").as_deref(),
+            Some("检查代理出口 IP 配置")
+        );
+        assert_eq!(
+            lookup_codex_title(
+                &titles,
+                "rollout-2026-09-30T14-55-00-01a0f118-e0a2-7f32-9cc0-007cfed5f301"
+            )
+            .as_deref(),
+            Some("检查代理出口 IP 配置")
+        );
+        assert_eq!(lookup_codex_title(&titles, "unknown-id"), None);
     }
 }
