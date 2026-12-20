@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.4.5",
-  "tag": "v0.4.5",
+  "version": "0.4.6",
+  "tag": "v0.4.6",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-20",
   "releases": [
+    {
+      "version": "0.4.6",
+      "tag_name": "v0.4.6",
+      "name": "v0.4.6",
+      "published_at": "2026-12-20",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.4.6",
+      "source": "bundled_changelog",
+      "body": "- Fix Doubao / DoubaoWork conversation history mismatch against client sidebar (`src/crates/ohmyskills-core/src/scanner/doubao.rs`): add Chromium IndexedDB value-level Snappy envelope decompression (`\\xff\\x11\\x02`), LevelDB WAL WriteBatch and SSTable `.ldb` KV extraction, strict `conversation_id`-anchored V8 record parsing (eliminating `skillDomainData` UI noise such as `视频生成`), `logifier-report` `meta.conversation_info` parsing (including nested JSON strings), deletion synchronization (`conversation_status == 8` / `deletedT` / `conversation_status_change_notify`), and microsecond/millisecond/second timestamp normalization without falling back to file `mtime`."
+    },
     {
       "version": "0.4.5",
       "tag_name": "v0.4.5",

@@ -13,7 +13,7 @@ const MAX_SNAPPY_OUT_BYTES: usize = 30 * 1024 * 1024;
 #[derive(Debug, Clone)]
 struct DoubaoConvTitle {
     title: String,
-    create_time: i64,
+    last_time: i64,
 }
 
 #[derive(Debug, Clone)]
@@ -30,8 +30,9 @@ enum FrontendLogEvent {
     ConvInfo {
         conversation_id: String,
         title: String,
-        create_time: i64,
+        last_time: i64,
     },
+    Deleted(Vec<String>),
     Message(DoubaoMessageRecord),
 }
 
@@ -45,10 +46,21 @@ fn file_mtime_unix(path: &Path) -> i64 {
 }
 
 fn normalize_unix_ts(raw: i64) -> i64 {
-    if raw > 1_000_000_000_000 {
-        raw / 1000
+    if raw > 1_000_000_000_000_000 {
+        raw / 1_000_000
+    } else if raw > 1_000_000_000_000 {
+        raw / 1_000
     } else {
         raw
+    }
+}
+
+fn valid_unix_ts(raw: i64) -> i64 {
+    let t = normalize_unix_ts(raw);
+    if t > 1_600_000_000 && t < 2_000_000_000 {
+        t
+    } else {
+        0
     }
 }
 
@@ -159,6 +171,7 @@ fn is_draft_workspace_file(stem: &str, trimmed_content: &str) -> bool {
 
 fn scan_doubao_chat_workspace(
     chats_root: &Path,
+    covered_titles: &HashSet<String>,
     known_skills: &HashSet<String>,
     results: &mut Vec<SessionInvocation>,
 ) {
@@ -198,6 +211,7 @@ fn scan_doubao_chat_workspace(
                 &chat_dir,
                 &format!("doubao-ws-{}-{}", date_name, chat_name),
                 &date_name,
+                covered_titles,
                 known_skills,
                 results,
             );
@@ -209,6 +223,7 @@ fn collect_doubao_workspace_files(
     dir: &Path,
     session_id: &str,
     date_label: &str,
+    covered_titles: &HashSet<String>,
     known_skills: &HashSet<String>,
     results: &mut Vec<SessionInvocation>,
 ) {
@@ -220,7 +235,14 @@ fn collect_doubao_workspace_files(
     for entry in entries.flatten() {
         let p = entry.path();
         if p.is_dir() {
-            collect_doubao_workspace_files(&p, session_id, date_label, known_skills, results);
+            collect_doubao_workspace_files(
+                &p,
+                session_id,
+                date_label,
+                covered_titles,
+                known_skills,
+                results,
+            );
         } else if p.is_file() {
             let ext = p
                 .extension()
@@ -254,6 +276,9 @@ fn collect_doubao_workspace_files(
             Some(stem),
             &format!("豆包会话 ({}) {}", date_label, stem),
         );
+        if covered_titles.contains(&title) {
+            continue;
+        }
         let snippet: String = trimmed.lines().take(3).collect::<Vec<&str>>().join(" ");
         let prompt_snippet: String = snippet.chars().take(140).collect();
         let response: String = trimmed.chars().take(12000).collect();
@@ -349,38 +374,94 @@ fn extract_doubao_message_text(msg: &Value) -> String {
     texts.join("\n").trim().to_string()
 }
 
+fn parse_conversation_info_obj(ci: &Value) -> Option<FrontendLogEvent> {
+    let cid = ci.get("conversation_id").and_then(parse_json_id)?;
+    let conv_status = ci
+        .get("conversation_status")
+        .and_then(parse_json_i64)
+        .unwrap_or(0);
+    let status = ci.get("status").and_then(parse_json_i64).unwrap_or(0);
+    if conv_status == 8 || status == 8 {
+        return Some(FrontendLogEvent::Deleted(vec![cid]));
+    }
+    let name_raw = ci.get("name").and_then(|v| v.as_str()).unwrap_or("");
+    let title = normalize_session_title(name_raw);
+    if title.is_empty() || !is_valid_doubao_title(&title) {
+        return None;
+    }
+    let ct = ci
+        .get("create_time")
+        .and_then(parse_json_i64)
+        .map(valid_unix_ts)
+        .unwrap_or(0);
+    let ut = ci
+        .get("update_time")
+        .and_then(parse_json_i64)
+        .map(valid_unix_ts)
+        .unwrap_or(0);
+    let ver = ci
+        .get("version")
+        .and_then(parse_json_i64)
+        .map(valid_unix_ts)
+        .unwrap_or(0);
+    let last_time = [ct, ut, ver].into_iter().max().unwrap_or(0);
+    Some(FrontendLogEvent::ConvInfo {
+        conversation_id: cid,
+        title,
+        last_time,
+    })
+}
+
 fn parse_doubao_frontend_log_line(line: &str) -> Option<FrontendLogEvent> {
+    let has_status_change = line.contains("\"conversation_status_change_notify\"");
     let has_conv = line.contains("\"update_conv_info_notify\"");
+    let has_conv_info = line.contains("\"conversation_info\"");
     let has_msg = line.contains("\"new_message_notify\"");
-    if !has_conv && !has_msg {
+    if !has_status_change && !has_conv && !has_conv_info && !has_msg {
         return None;
     }
     let start = line.find('{')?;
     let mut de = serde_json::Deserializer::from_str(&line[start..]).into_iter::<Value>();
     let obj = de.next()?.ok()?;
 
+    if has_status_change {
+        if let Some(scn) = obj.get("conversation_status_change_notify") {
+            let status = scn.get("status").and_then(parse_json_i64).unwrap_or(0);
+            if status == 8 {
+                let mut deleted = Vec::new();
+                if let Some(list) = scn.get("conversation_list").and_then(|v| v.as_array()) {
+                    for item in list {
+                        if let Some(cid) = item.get("conversation_id").and_then(parse_json_id) {
+                            deleted.push(cid);
+                        }
+                    }
+                }
+                if !deleted.is_empty() {
+                    return Some(FrontendLogEvent::Deleted(deleted));
+                }
+            }
+            return None;
+        }
+    }
+
     if has_conv {
         if let Some(ci) = obj
             .get("update_conv_info_notify")
             .and_then(|n| n.get("conversation_info"))
         {
-            let cid = ci.get("conversation_id").and_then(parse_json_id)?;
-            let name_raw = ci.get("name").and_then(|v| v.as_str()).unwrap_or("");
-            let title = normalize_session_title(name_raw);
-            if title.is_empty() || title == "新对话" || !is_valid_doubao_title(&title) {
-                return None;
+            return parse_conversation_info_obj(ci);
+        }
+    }
+
+    if has_conv_info {
+        if let Some(meta_ci) = obj.get("meta").and_then(|m| m.get("conversation_info")) {
+            if let Some(s) = meta_ci.as_str() {
+                if let Ok(parsed_ci) = serde_json::from_str::<Value>(s) {
+                    return parse_conversation_info_obj(&parsed_ci);
+                }
+            } else if meta_ci.is_object() {
+                return parse_conversation_info_obj(meta_ci);
             }
-            let ts = ci
-                .get("create_time")
-                .and_then(parse_json_i64)
-                .map(normalize_unix_ts)
-                .filter(|&t| t > 1_600_000_000 && t < 2_100_000_000)
-                .unwrap_or(0);
-            return Some(FrontendLogEvent::ConvInfo {
-                conversation_id: cid,
-                title,
-                create_time: ts,
-            });
         }
     }
 
@@ -405,8 +486,7 @@ fn parse_doubao_frontend_log_line(line: &str) -> Option<FrontendLogEvent> {
             let ts = msg
                 .get("create_time")
                 .and_then(parse_json_i64)
-                .map(normalize_unix_ts)
-                .filter(|&t| t > 1_600_000_000 && t < 2_100_000_000)
+                .map(valid_unix_ts)
                 .unwrap_or(0);
             let text = extract_doubao_message_text(msg);
             if text.is_empty() {
@@ -471,6 +551,7 @@ fn scan_doubao_frontend_logs(
     log_dirs: &[PathBuf],
     conv_titles: &mut HashMap<String, DoubaoConvTitle>,
     messages_by_conv: &mut HashMap<String, Vec<DoubaoMessageRecord>>,
+    deleted_cids: &mut HashSet<String>,
 ) {
     let mut seen_msg_ids: HashSet<(String, String)> = HashSet::new();
     let mut seen_dirs: HashSet<PathBuf> = HashSet::new();
@@ -493,13 +574,15 @@ fn scan_doubao_frontend_logs(
         log_files.sort();
 
         for path in log_files {
-            let fallback_ts = file_mtime_unix(&path);
             let Ok(file) = File::open(&path) else {
                 continue;
             };
             let reader = BufReader::new(file);
             for line in reader.lines().flatten() {
-                if !line.contains("update_conv_info_notify") && !line.contains("new_message_notify")
+                if !line.contains("conversation_status_change_notify")
+                    && !line.contains("update_conv_info_notify")
+                    && !line.contains("conversation_info")
+                    && !line.contains("new_message_notify")
                 {
                     continue;
                 }
@@ -507,32 +590,29 @@ fn scan_doubao_frontend_logs(
                     continue;
                 };
                 match ev {
+                    FrontendLogEvent::Deleted(cids) => {
+                        for cid in cids {
+                            deleted_cids.insert(cid);
+                        }
+                    }
                     FrontendLogEvent::ConvInfo {
                         conversation_id,
                         title,
-                        create_time,
+                        last_time,
                     } => {
-                        let ts = if create_time > 0 {
-                            create_time
-                        } else {
-                            fallback_ts
-                        };
                         conv_titles
                             .entry(conversation_id)
                             .and_modify(|e| {
-                                e.title = title.clone();
-                                if ts > 0 && (e.create_time == 0 || ts < e.create_time) {
-                                    e.create_time = ts;
+                                if last_time >= e.last_time {
+                                    e.title = title.clone();
+                                    e.last_time = last_time;
                                 }
                             })
-                            .or_insert(DoubaoConvTitle {
-                                title,
-                                create_time: ts,
-                            });
+                            .or_insert(DoubaoConvTitle { title, last_time });
                     }
-                    FrontendLogEvent::Message(mut msg) => {
+                    FrontendLogEvent::Message(msg) => {
                         if msg.timestamp == 0 {
-                            msg.timestamp = fallback_ts;
+                            continue;
                         }
                         let dedup_key = if !msg.message_id.is_empty() {
                             (msg.conversation_id.clone(), msg.message_id.clone())
@@ -751,11 +831,254 @@ fn extract_ldb_data_blocks(path: &Path) -> Vec<Vec<u8>> {
     blocks
 }
 
-fn extract_log_records(path: &Path) -> Vec<Vec<u8>> {
-    let mut out = Vec::new();
+fn find_subslice(haystack: &[u8], needle: &[u8]) -> Option<usize> {
+    if needle.is_empty() || needle.len() > haystack.len() {
+        return None;
+    }
+    haystack.windows(needle.len()).position(|w| w == needle)
+}
+
+fn parse_writebatch_kvs(rec: &[u8]) -> Vec<(Vec<u8>, Vec<u8>)> {
+    let mut kvs = Vec::new();
+    if rec.len() < 12 {
+        return kvs;
+    }
+    let count = u32::from_le_bytes([rec[8], rec[9], rec[10], rec[11]]) as usize;
+    if count == 0 || count > 100_000 {
+        return kvs;
+    }
+    let mut p = 12usize;
+    for _ in 0..count {
+        if p >= rec.len() {
+            break;
+        }
+        let tag = rec[p];
+        p += 1;
+        match tag {
+            1 => {
+                // Put
+                let Some((klen, next_p)) = read_varint(rec, p) else {
+                    break;
+                };
+                let Ok(klen) = usize::try_from(klen) else {
+                    break;
+                };
+                let Some(kend) = next_p.checked_add(klen) else {
+                    break;
+                };
+                if kend > rec.len() {
+                    break;
+                }
+                let k = rec[next_p..kend].to_vec();
+                let Some((vlen, next_p)) = read_varint(rec, kend) else {
+                    break;
+                };
+                let Ok(vlen) = usize::try_from(vlen) else {
+                    break;
+                };
+                let Some(vend) = next_p.checked_add(vlen) else {
+                    break;
+                };
+                if vend > rec.len() {
+                    break;
+                }
+                let v = rec[next_p..vend].to_vec();
+                p = vend;
+                kvs.push((k, v));
+            }
+            0 => {
+                // Delete
+                let Some((klen, next_p)) = read_varint(rec, p) else {
+                    break;
+                };
+                let Ok(klen) = usize::try_from(klen) else {
+                    break;
+                };
+                let Some(kend) = next_p.checked_add(klen) else {
+                    break;
+                };
+                if kend > rec.len() {
+                    break;
+                }
+                p = kend;
+            }
+            _ => break,
+        }
+    }
+    kvs
+}
+
+fn extract_wal_kvs(path: &Path) -> Vec<(Vec<u8>, Vec<u8>)> {
+    let mut kvs = Vec::new();
     let Ok(raw) = fs::read(path) else {
-        return out;
+        return kvs;
     };
+    if raw.is_empty() {
+        return kvs;
+    }
+    for rec in extract_log_records(&raw) {
+        kvs.extend(parse_writebatch_kvs(&rec));
+    }
+    if kvs.is_empty() {
+        kvs.push((Vec::new(), raw));
+    }
+    kvs
+}
+
+fn extract_ldb_kvs(path: &Path) -> Vec<(Vec<u8>, Vec<u8>)> {
+    let mut kvs = Vec::new();
+    for db in extract_ldb_data_blocks(path) {
+        if db.len() < 4 {
+            continue;
+        }
+        let num_restarts = u32::from_le_bytes([
+            db[db.len() - 4],
+            db[db.len() - 3],
+            db[db.len() - 2],
+            db[db.len() - 1],
+        ]) as usize;
+        let footer_bytes = 4usize.saturating_add(num_restarts.saturating_mul(4));
+        if footer_bytes > db.len() {
+            continue;
+        }
+        let limit = db.len() - footer_bytes;
+        let mut p = 0usize;
+        let mut prev_k: Vec<u8> = Vec::new();
+        while p < limit {
+            let Some((shared, p_next)) = read_varint(&db, p) else {
+                break;
+            };
+            let Some((non_shared, p_next)) = read_varint(&db, p_next) else {
+                break;
+            };
+            let Some((vlen, p_next)) = read_varint(&db, p_next) else {
+                break;
+            };
+            let (Ok(shared), Ok(non_shared), Ok(vlen)) = (
+                usize::try_from(shared),
+                usize::try_from(non_shared),
+                usize::try_from(vlen),
+            ) else {
+                break;
+            };
+            if shared > prev_k.len() {
+                break;
+            }
+            let Some(k_end) = p_next.checked_add(non_shared) else {
+                break;
+            };
+            let Some(v_end) = k_end.checked_add(vlen) else {
+                break;
+            };
+            if v_end > limit {
+                break;
+            }
+            let mut key = Vec::with_capacity(shared + non_shared);
+            key.extend_from_slice(&prev_k[..shared]);
+            key.extend_from_slice(&db[p_next..k_end]);
+            let val = db[k_end..v_end].to_vec();
+            prev_k = key.clone();
+            kvs.push((key, val));
+            p = v_end;
+        }
+    }
+    kvs
+}
+
+fn decompress_idb_value(val: &[u8]) -> Option<Vec<u8>> {
+    let pos = find_subslice(val, b"\xff\x11\x02")?;
+    snappy_uncompress(&val[pos + 3..])
+}
+
+fn read_v8_string(buf: &[u8], mut pos: usize) -> Option<(String, usize)> {
+    if pos >= buf.len() {
+        return None;
+    }
+    if buf[pos] == 0x00 {
+        pos += 1;
+    }
+    if pos >= buf.len() {
+        return None;
+    }
+    let tag = buf[pos];
+    pos += 1;
+    match tag {
+        0x22 => {
+            let (ln_u64, next_pos) = read_varint(buf, pos)?;
+            let ln = usize::try_from(ln_u64).ok()?;
+            let end = next_pos.checked_add(ln)?;
+            if ln > 256 || end > buf.len() {
+                return None;
+            }
+            let s: String = buf[next_pos..end].iter().map(|&b| b as char).collect();
+            Some((s, end))
+        }
+        0x63 => {
+            let (ln_u64, next_pos) = read_varint(buf, pos)?;
+            let ln = usize::try_from(ln_u64).ok()?;
+            let end = next_pos.checked_add(ln)?;
+            if ln == 0 || ln > 256 || ln % 2 != 0 || end > buf.len() {
+                return None;
+            }
+            let units: Vec<u16> = buf[next_pos..end]
+                .chunks_exact(2)
+                .map(|c| u16::from_le_bytes([c[0], c[1]]))
+                .collect();
+            let s = String::from_utf16(&units).ok()?;
+            Some((s, end))
+        }
+        _ => None,
+    }
+}
+
+fn read_v8_timestamp(chunk: &[u8], key: &[u8]) -> i64 {
+    let Some(ki) = find_subslice(chunk, key) else {
+        return 0;
+    };
+    let tpos = ki + key.len();
+    if tpos >= chunk.len() {
+        return 0;
+    }
+    match chunk[tpos] {
+        0x22 => {
+            if let Some((s, _)) = read_v8_string(chunk, tpos) {
+                if let Ok(v) = s.trim().parse::<i64>() {
+                    return valid_unix_ts(v);
+                }
+            }
+        }
+        0x4e if tpos + 9 <= chunk.len() => {
+            let val = f64::from_le_bytes([
+                chunk[tpos + 1],
+                chunk[tpos + 2],
+                chunk[tpos + 3],
+                chunk[tpos + 4],
+                chunk[tpos + 5],
+                chunk[tpos + 6],
+                chunk[tpos + 7],
+                chunk[tpos + 8],
+            ]);
+            if val.is_finite() && val > 1e9 && val < 1e18 {
+                return valid_unix_ts(val as i64);
+            }
+        }
+        _ => {}
+    }
+    0
+}
+
+fn read_v8_smi(chunk: &[u8], key: &[u8]) -> Option<i64> {
+    let ki = find_subslice(chunk, key)?;
+    let tpos = ki + key.len();
+    if tpos + 1 < chunk.len() && chunk[tpos] == 0x49 {
+        let (raw_v, _) = read_varint(chunk, tpos + 1)?;
+        return Some(((raw_v >> 1) as i64) ^ -((raw_v & 1) as i64));
+    }
+    None
+}
+
+fn extract_log_records(raw: &[u8]) -> Vec<Vec<u8>> {
+    let mut out = Vec::new();
     let mut pos = 0usize;
     let mut cur = Vec::new();
     while pos + 7 <= raw.len() {
@@ -785,82 +1108,116 @@ fn extract_log_records(path: &Path) -> Vec<Vec<u8>> {
         }
     }
     if out.is_empty() && !raw.is_empty() {
-        out.push(raw);
+        out.push(raw.to_vec());
     }
     out
 }
 
-fn extract_v8_titles_from_bytes(
+fn extract_v8_conversations_from_bytes(
     bytes: &[u8],
-    fallback_ts: i64,
-    by_title: &mut HashMap<String, (String, i64)>,
+    convs: &mut HashMap<String, DoubaoConvTitle>,
+    deleted_cids: &mut HashSet<String>,
 ) {
-    let marker = b"\x04name";
-    let mut i = 0usize;
-    while i + marker.len() + 4 < bytes.len() {
-        if &bytes[i..i + marker.len()] == marker {
-            let mut pos = i + marker.len();
-            if bytes[pos] == 0x00 {
-                pos += 1;
-            }
-            if pos + 2 < bytes.len() && bytes[pos] == 0x63 {
-                let blen = bytes[pos + 1] as usize;
-                let str_start = pos + 2;
-                if (4..=96).contains(&blen) && blen % 2 == 0 && str_start + blen <= bytes.len() {
-                    let units: Vec<u16> = bytes[str_start..str_start + blen]
-                        .chunks_exact(2)
-                        .map(|c| u16::from_le_bytes([c[0], c[1]]))
-                        .collect();
-                    if let Ok(title_raw) = String::from_utf16(&units) {
-                        let title = normalize_session_title(&title_raw);
-                        if is_valid_doubao_title(&title) {
-                            let tail_end = (str_start + blen + 180).min(bytes.len());
-                            let tail = &bytes[str_start + blen..tail_end];
-                            let head_start = i.saturating_sub(180);
-                            let head = &bytes[head_start..i];
-                            let cid = extract_ascii_digits_after(head, b"id\"\x11", 15, 20)
-                                .or_else(|| extract_ascii_digits_after(head, b"id\"", 15, 20))
-                                .unwrap_or_else(|| format!("doubao-idx-{}", stable_hash(&title)));
-                            let ts = extract_ascii_digits_after(tail, b"create_time\"", 10, 10)
-                                .and_then(|s| s.parse::<i64>().ok())
-                                .filter(|&t| t > 1_600_000_000 && t < 2_000_000_000)
-                                .unwrap_or(fallback_ts);
+    let marker = b"\"\x0fconversation_id\"";
+    let name_key = b"\"\x04name";
+    let create_key = b"\"\x0bcreate_time";
+    let update_key = b"\"\x0bupdate_time";
+    let version_key = b"\"\x0cconv_version";
+    let status_key = b"\"\x13conversation_status";
 
-                            by_title
-                                .entry(title)
-                                .and_modify(|existing| {
-                                    if ts > existing.1 {
-                                        existing.1 = ts;
-                                    }
-                                    if existing.0.starts_with("doubao-idx-")
-                                        && !cid.starts_with("doubao-idx-")
-                                    {
-                                        existing.0 = cid.clone();
-                                    }
-                                })
-                                .or_insert((cid, ts));
-                        }
-                    }
-                }
-            }
+    let mut pos = 0usize;
+    while let Some(rel) = find_subslice(&bytes[pos..], marker) {
+        let idx = pos + rel;
+        let after_marker = idx + marker.len();
+        pos = after_marker;
+
+        let Some((clen_u64, p)) = read_varint(bytes, after_marker) else {
+            continue;
+        };
+        let Ok(clen) = usize::try_from(clen_u64) else {
+            continue;
+        };
+        if !(10..=24).contains(&clen) || p.saturating_add(clen) > bytes.len() {
+            continue;
         }
-        i += 1;
+        let cid_bytes = &bytes[p..p + clen];
+        if !cid_bytes.iter().all(|b| b.is_ascii_digit()) {
+            continue;
+        }
+        let Ok(cid) = std::str::from_utf8(cid_bytes) else {
+            continue;
+        };
+
+        let chunk_start = p + clen;
+        let max_end = (chunk_start + 8000).min(bytes.len());
+        let chunk_end = find_subslice(&bytes[chunk_start..max_end], marker)
+            .map(|next_rel| chunk_start + next_rel)
+            .unwrap_or(max_end);
+        let chunk = &bytes[chunk_start..chunk_end];
+
+        let deleted = find_subslice(chunk, b"\"\x07deletedT").is_some()
+            || read_v8_smi(chunk, status_key) == Some(8);
+        if deleted {
+            deleted_cids.insert(cid.to_string());
+            continue;
+        }
+
+        let Some(ni) = find_subslice(chunk, name_key) else {
+            continue;
+        };
+        let Some((title_raw, _)) = read_v8_string(chunk, ni + name_key.len()) else {
+            continue;
+        };
+        let title = normalize_session_title(&title_raw);
+        if !is_valid_doubao_title(&title) {
+            continue;
+        }
+
+        let ct = read_v8_timestamp(chunk, create_key);
+        let ut = read_v8_timestamp(chunk, update_key);
+        let cv = read_v8_timestamp(chunk, version_key);
+        let last_time = [ct, ut, cv].into_iter().max().unwrap_or(0);
+
+        convs
+            .entry(cid.to_string())
+            .and_modify(|existing| {
+                if last_time >= existing.last_time {
+                    existing.title = title.clone();
+                    existing.last_time = last_time;
+                }
+            })
+            .or_insert(DoubaoConvTitle { title, last_time });
     }
 }
 
-/// 从 Chromium IndexedDB `.log` WAL 中按 V8 TwoByteString 安全提取未压缩的会话标题与创建时间。
+/// 从 Chromium IndexedDB `.log` WAL 中解压 WriteBatch / Snappy 信封并按真实 `conversation_id` 提取会话标题与时间戳。
 pub fn scan_doubao_indexeddb_log(
     log_path: &Path,
     known_skills: &HashSet<String>,
 ) -> Vec<SessionInvocation> {
-    let fallback_ts = file_mtime_unix(log_path);
-    let mut by_title: HashMap<String, (String, i64)> = HashMap::new();
-    for rec in extract_log_records(log_path) {
-        extract_v8_titles_from_bytes(&rec, fallback_ts, &mut by_title);
+    let mut convs: HashMap<String, DoubaoConvTitle> = HashMap::new();
+    let mut deleted_cids: HashSet<String> = HashSet::new();
+    for (_, val) in extract_wal_kvs(log_path) {
+        if let Some(dec) = decompress_idb_value(&val) {
+            extract_v8_conversations_from_bytes(&dec, &mut convs, &mut deleted_cids);
+        } else {
+            extract_v8_conversations_from_bytes(&val, &mut convs, &mut deleted_cids);
+        }
     }
     let mut out = Vec::new();
-    for (title, (cid, ts)) in by_title {
-        push_doubao_title_only_invocation(&cid, &title, ts, known_skills, &mut out);
+    let mut sorted_cids: Vec<String> = convs.keys().cloned().collect();
+    sorted_cids.sort();
+    for cid in sorted_cids {
+        if deleted_cids.contains(&cid) {
+            continue;
+        }
+        let Some(entry) = convs.get(&cid) else {
+            continue;
+        };
+        if entry.last_time <= 0 {
+            continue;
+        }
+        push_doubao_title_only_invocation(&cid, &entry.title, entry.last_time, known_skills, &mut out);
     }
     out
 }
@@ -910,23 +1267,41 @@ fn push_doubao_title_only_invocation(
 fn merge_doubao_sources(
     conv_titles: &HashMap<String, DoubaoConvTitle>,
     messages_by_conv: &mut HashMap<String, Vec<DoubaoMessageRecord>>,
-    idb_by_title: &HashMap<String, (String, i64)>,
+    idb_convs: &HashMap<String, DoubaoConvTitle>,
+    deleted_cids: &HashSet<String>,
     known_skills: &HashSet<String>,
     results: &mut Vec<SessionInvocation>,
-) {
-    let mut covered_cids: HashSet<String> = HashSet::new();
+) -> HashSet<String> {
     let mut covered_titles: HashSet<String> = HashSet::new();
 
-    // 1. 优先输出 saman_frontend 明文日志解析到的真实多轮会话
-    let mut all_log_cids: HashSet<String> = conv_titles.keys().cloned().collect();
-    for cid in messages_by_conv.keys() {
-        all_log_cids.insert(cid.clone());
+    // 按真实 conversation_id 融合 saman_frontend 与 IndexedDB 两通道元数据
+    let mut merged_meta: HashMap<String, DoubaoConvTitle> = idb_convs.clone();
+    for (cid, te) in conv_titles {
+        merged_meta
+            .entry(cid.clone())
+            .and_modify(|existing| {
+                if te.last_time >= existing.last_time && !te.title.is_empty() {
+                    existing.title = te.title.clone();
+                    existing.last_time = te.last_time;
+                } else if existing.title.is_empty() && !te.title.is_empty() {
+                    existing.title = te.title.clone();
+                }
+            })
+            .or_insert_with(|| te.clone());
     }
-    let mut sorted_cids: Vec<String> = all_log_cids.into_iter().collect();
+
+    let mut all_cids: HashSet<String> = merged_meta.keys().cloned().collect();
+    for cid in messages_by_conv.keys() {
+        all_cids.insert(cid.clone());
+    }
+    let mut sorted_cids: Vec<String> = all_cids.into_iter().collect();
     sorted_cids.sort();
 
     for cid in sorted_cids {
-        let title_entry = conv_titles.get(&cid);
+        if deleted_cids.contains(&cid) {
+            continue;
+        }
+        let title_entry = merged_meta.get(&cid);
         let msgs_opt = messages_by_conv.get_mut(&cid);
 
         if let Some(msgs) = msgs_opt {
@@ -945,7 +1320,6 @@ fn merge_doubao_sources(
                 if title.is_empty() {
                     continue;
                 }
-                covered_cids.insert(cid.clone());
                 covered_titles.insert(title.clone());
 
                 for m in msgs.iter() {
@@ -959,12 +1333,14 @@ fn merge_doubao_sources(
                         .chars()
                         .take(150)
                         .collect();
-                    let matched = match_doubao_skills(&format!("{}\n{}", title, m.text), known_skills);
-                    let (user_input, assistant_response) = if m.user_type == "1" || m.user_type.is_empty() {
-                        (m.text.clone(), String::new())
-                    } else {
-                        (String::new(), m.text.clone())
-                    };
+                    let matched =
+                        match_doubao_skills(&format!("{}\n{}", title, m.text), known_skills);
+                    let (user_input, assistant_response) =
+                        if m.user_type == "1" || m.user_type.is_empty() {
+                            (m.text.clone(), String::new())
+                        } else {
+                            (String::new(), m.text.clone())
+                        };
                     if user_input.is_empty() && assistant_response.is_empty() {
                         continue;
                     }
@@ -1010,13 +1386,12 @@ fn merge_doubao_sources(
         }
 
         if let Some(te) = title_entry {
-            if !te.title.is_empty() {
-                covered_cids.insert(cid.clone());
+            if !te.title.is_empty() && te.last_time > 0 {
                 covered_titles.insert(te.title.clone());
                 push_doubao_title_only_invocation(
                     &cid,
                     &te.title,
-                    te.create_time,
+                    te.last_time,
                     known_skills,
                     results,
                 );
@@ -1024,40 +1399,7 @@ fn merge_doubao_sources(
         }
     }
 
-    // 2. 补充 IndexedDB `.ldb` / `.log` 中早于前端日志滚动期的历史会话（按 cid 与 title 严格去重）
-    for (title, (cid, ts)) in idb_by_title {
-        if covered_cids.contains(cid) || covered_titles.contains(title) {
-            continue;
-        }
-        covered_cids.insert(cid.clone());
-        covered_titles.insert(title.clone());
-        push_doubao_title_only_invocation(cid, title, *ts, known_skills, results);
-    }
-}
-
-fn extract_ascii_digits_after(
-    haystack: &[u8],
-    needle: &[u8],
-    min_len: usize,
-    max_len: usize,
-) -> Option<String> {
-    let pos = haystack.windows(needle.len()).position(|w| w == needle)?;
-    let mut idx = pos + needle.len();
-    for _ in 0..2 {
-        if idx < haystack.len() && !haystack[idx].is_ascii_digit() {
-            idx += 1;
-        }
-    }
-    let mut digits = String::new();
-    while idx < haystack.len() && haystack[idx].is_ascii_digit() && digits.len() < max_len {
-        digits.push(haystack[idx] as char);
-        idx += 1;
-    }
-    if digits.len() >= min_len {
-        Some(digits)
-    } else {
-        None
-    }
+    covered_titles
 }
 
 fn stable_hash(s: &str) -> u64 {
@@ -1072,18 +1414,20 @@ fn stable_hash(s: &str) -> u64 {
 pub fn scan_doubao(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
     let home = dirs_home();
     let mut results = Vec::new();
+    let mut deleted_cids: HashSet<String> = HashSet::new();
 
-    for chat_dir in [home.join("Doubao").join("chats"), home.join("DoubaoWork").join("chats")] {
-        scan_doubao_chat_workspace(&chat_dir, known_skills, &mut results);
-    }
-
-    // 主通道 1: saman_frontend_*.log 明文多轮消息 + 精确会话标题
+    // 主通道 1: saman_frontend_*.log 明文多轮消息 + 精确会话标题 + 删除事件
     let mut conv_titles: HashMap<String, DoubaoConvTitle> = HashMap::new();
     let mut messages_by_conv: HashMap<String, Vec<DoubaoMessageRecord>> = HashMap::new();
     let log_dirs = candidate_doubao_log_dirs();
-    scan_doubao_frontend_logs(&log_dirs, &mut conv_titles, &mut messages_by_conv);
+    scan_doubao_frontend_logs(
+        &log_dirs,
+        &mut conv_titles,
+        &mut messages_by_conv,
+        &mut deleted_cids,
+    );
 
-    // 主通道 2: Chromium IndexedDB LevelDB (.ldb SSTable + .log WAL) 纯 Rust Snappy 解压
+    // 主通道 2: Chromium IndexedDB LevelDB (.ldb SSTable + .log WAL) Snappy 解包与严格 conversation_id 锚定
     #[allow(unused_mut)]
     let mut idb_dirs = vec![
         home.join("Library")
@@ -1124,40 +1468,44 @@ pub fn scan_doubao(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
         }
     }
 
-    let mut idb_by_title: HashMap<String, (String, i64)> = HashMap::new();
+    let mut idb_convs: HashMap<String, DoubaoConvTitle> = HashMap::new();
     let mut seen_idb = HashSet::new();
     for idb_dir in idb_dirs {
         if !seen_idb.insert(idb_dir.clone()) {
             continue;
         }
         if let Ok(entries) = fs::read_dir(&idb_dir) {
-            for entry in entries.flatten() {
-                let p = entry.path();
-                let fallback_ts = file_mtime_unix(&p);
-                match p.extension().and_then(|s| s.to_str()) {
-                    Some("log") => {
-                        for rec in extract_log_records(&p) {
-                            extract_v8_titles_from_bytes(&rec, fallback_ts, &mut idb_by_title);
-                        }
+            let mut paths: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
+            paths.sort();
+            for p in paths {
+                let kvs = match p.extension().and_then(|s| s.to_str()) {
+                    Some("log") => extract_wal_kvs(&p),
+                    Some("ldb") => extract_ldb_kvs(&p),
+                    _ => continue,
+                };
+                for (_, val) in kvs {
+                    if let Some(dec) = decompress_idb_value(&val) {
+                        extract_v8_conversations_from_bytes(&dec, &mut idb_convs, &mut deleted_cids);
+                    } else {
+                        extract_v8_conversations_from_bytes(&val, &mut idb_convs, &mut deleted_cids);
                     }
-                    Some("ldb") => {
-                        for blk in extract_ldb_data_blocks(&p) {
-                            extract_v8_titles_from_bytes(&blk, fallback_ts, &mut idb_by_title);
-                        }
-                    }
-                    _ => {}
                 }
             }
         }
     }
 
-    merge_doubao_sources(
+    let covered_titles = merge_doubao_sources(
         &conv_titles,
         &mut messages_by_conv,
-        &idb_by_title,
+        &idb_convs,
+        &deleted_cids,
         known_skills,
         &mut results,
     );
+
+    for chat_dir in [home.join("Doubao").join("chats"), home.join("DoubaoWork").join("chats")] {
+        scan_doubao_chat_workspace(&chat_dir, &covered_titles, known_skills, &mut results);
+    }
 
     results
 }
@@ -1165,6 +1513,60 @@ pub fn scan_doubao(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn encode_varint(mut v: usize, out: &mut Vec<u8>) {
+        loop {
+            let mut b = (v & 0x7f) as u8;
+            v >>= 7;
+            if v != 0 {
+                b |= 0x80;
+            }
+            out.push(b);
+            if v == 0 {
+                break;
+            }
+        }
+    }
+
+    fn encode_snappy_literal(data: &[u8]) -> Vec<u8> {
+        let mut out = Vec::new();
+        encode_varint(data.len(), &mut out);
+        let len_m1 = data.len() - 1;
+        if len_m1 < 60 {
+            out.push(((len_m1 as u8) << 2) | 0);
+        } else if len_m1 < 256 {
+            out.push((60u8 << 2) | 0);
+            out.push(len_m1 as u8);
+        } else {
+            out.push((61u8 << 2) | 0);
+            out.extend_from_slice(&(len_m1 as u16).to_le_bytes());
+        }
+        out.extend_from_slice(data);
+        out
+    }
+
+    fn build_v8_conv_record(cid: &str, name: &str, ct: &str, ut_f64: f64, cv_us: &str, status: i64) -> Vec<u8> {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(b"o\"\x0fconversation_id\"");
+        buf.push(cid.len() as u8);
+        buf.extend_from_slice(cid.as_bytes());
+        buf.extend_from_slice(b"\"\x04name\x00c");
+        let utf16: Vec<u8> = name.encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
+        buf.push(utf16.len() as u8);
+        buf.extend_from_slice(&utf16);
+        buf.extend_from_slice(b"\"\x0bcreate_time\"");
+        buf.push(ct.len() as u8);
+        buf.extend_from_slice(ct.as_bytes());
+        buf.extend_from_slice(b"\"\x0bupdate_timeN");
+        buf.extend_from_slice(&ut_f64.to_le_bytes());
+        buf.extend_from_slice(b"\"\x0cconv_version\"");
+        buf.push(cv_us.len() as u8);
+        buf.extend_from_slice(cv_us.as_bytes());
+        buf.extend_from_slice(b"\"\x13conversation_statusI");
+        let zz = ((status << 1) ^ (status >> 63)) as usize;
+        encode_varint(zz, &mut buf);
+        buf
+    }
 
     #[test]
     fn parses_doubao_indexeddb_v8_title_and_timestamp() {
@@ -1174,24 +1576,82 @@ mod tests {
         let log_path = base.join("000001.log");
 
         let mut payload = Vec::new();
-        payload.extend_from_slice(b"id\"\x11");
-        payload.extend_from_slice(b"38460557611211778");
-        payload.extend_from_slice(b"\"\x04name\x00c");
-        let utf16: Vec<u8> = "物业起诉应诉与权益保障"
-            .encode_utf16()
-            .flat_map(|u| u.to_le_bytes())
-            .collect();
-        payload.push(utf16.len() as u8);
-        payload.extend_from_slice(&utf16);
-        payload.extend_from_slice(b"\"\x0bcreate_time\"\n1795075460");
+        // 噪声条目: skillDomainData.inputItems 无 conversation_id
+        payload.extend_from_slice(b"o\"\x06itemId\"\x1145337547893174274\"\x04namec\x08");
+        let vid_utf16: Vec<u8> = "视频生成".encode_utf16().flat_map(|u| u.to_le_bytes()).collect();
+        payload.extend_from_slice(&vid_utf16);
+        // 正常会话
+        payload.extend_from_slice(&build_v8_conv_record(
+            "38460557611211778",
+            "云效流水线费用问题",
+            "1797335442",
+            1797335443000.0,
+            "1797335456000000",
+            1,
+        ));
+        // 已删除会话 (conversation_status = 8 -> ZigZag I\x10)
+        payload.extend_from_slice(&build_v8_conv_record(
+            "38461099070840322",
+            "四季酒店钟点房及价格",
+            "1797579152",
+            1797579152000.0,
+            "1797579948000000",
+            8,
+        ));
 
         fs::write(&log_path, &payload).unwrap();
         let items = scan_doubao_indexeddb_log(&log_path, &HashSet::new());
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].editor, "doubao");
         assert_eq!(items[0].session_id, "38460557611211778");
-        assert_eq!(items[0].session_title, "物业起诉应诉与权益保障");
-        assert_eq!(items[0].timestamp, 1795075460);
+        assert_eq!(items[0].session_title, "云效流水线费用问题");
+        assert_eq!(items[0].timestamp, 1797335456);
+
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn decompresses_chromium_idb_snappy_envelope_in_wal() {
+        let base = std::env::temp_dir().join("oms_test_doubao_idb_snappy");
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(&base).unwrap();
+        let log_path = base.join("000002.log");
+
+        let v8_bytes = build_v8_conv_record(
+            "38460808600696834",
+            "询问公司执行事项",
+            "1797410339",
+            1797410340000.0,
+            "1797412184751000",
+            1,
+        );
+        let mut idb_val = vec![0xac, 0x8f, 0x03, 0xff, 0x11, 0x02];
+        idb_val.extend_from_slice(&encode_snappy_literal(&v8_bytes));
+
+        // 构造 LevelDB WriteBatch: seq(8) + count(4) + Put(1) + klen + key + vlen + val
+        let mut batch = Vec::new();
+        batch.extend_from_slice(&1u64.to_le_bytes());
+        batch.extend_from_slice(&1u32.to_le_bytes());
+        batch.push(1u8);
+        let key = b"overall";
+        encode_varint(key.len(), &mut batch);
+        batch.extend_from_slice(key);
+        encode_varint(idb_val.len(), &mut batch);
+        batch.extend_from_slice(&idb_val);
+
+        // 封装进 WAL FULL record: crc(4) + len(2) + type=1(1) + data
+        let mut wal = Vec::new();
+        wal.extend_from_slice(&0u32.to_le_bytes());
+        wal.extend_from_slice(&(batch.len() as u16).to_le_bytes());
+        wal.push(1u8);
+        wal.extend_from_slice(&batch);
+
+        fs::write(&log_path, &wal).unwrap();
+        let items = scan_doubao_indexeddb_log(&log_path, &HashSet::new());
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].session_id, "38460808600696834");
+        assert_eq!(items[0].session_title, "询问公司执行事项");
+        assert_eq!(items[0].timestamp, 1797412184);
 
         let _ = fs::remove_dir_all(&base);
     }
@@ -1199,6 +1659,8 @@ mod tests {
     #[test]
     fn parses_doubao_frontend_log_lines_and_deduplicates() {
         let conv_line = r#"[1888:16577:1220/102357.254:INFO:FRONTEND(0)] [neotix] "Event: agent_runtime_chat_cmd_delivery {"phase":"payload_extracted","update_conv_info_notify":{"conversation_info":{"conversation_id":"38461263431038722","name":"屏幕内容查看","create_time":1797733422000}}} trailing"#;
+        let logifier_line = r#"[70783:18943730:1218/174040.1:INFO:FRONTEND(0)] [neotix] "[webview][flow-web][logifier-report]: {"version":1,"message":"Cmd: ConversationUpdate","meta":{"conversation_id":"38460553676081410","conversation_info":"{\"conversation_id\":\"38460553676081410\",\"name\":\"飞书创建分组告警\",\"create_time\":1797321481000,\"update_time\":1797321509000,\"version\":1797321509123456}"}}"#;
+        let delete_line = r#"[27898:4056861:1218/154548.821:INFO:FRONTEND(0)] [neotix] "Event: agent_runtime_chat_cmd_delivery {"conversation_status_change_notify":{"status":8,"conversation_list":[{"conversation_id":"38461099070840322","success":true}]}}"#;
         let msg_line = r#"[1888:16577:1220/102420.693:INFO:FRONTEND(0)] [neotix] "Event: agent_runtime_chat_cmd_delivery {"phase":"payload_extracted","new_message_notify":{"message":{"conversation_id":"38461263431038722","message_id":"64705059164331266","user_type":"1","create_time":"1797733451","content":"[{\"block_type\":10000,\"content\":{\"text_block\":{\"text\":\"Midjourney 的这四个套餐都有什么区别？\"}}}]"}}} trailing"#;
         let new_chat_line = r#"[1888:16577:1220/102300.000:INFO:FRONTEND(0)] [neotix] "Event: agent_runtime_chat_cmd_delivery {"update_conv_info_notify":{"conversation_info":{"conversation_id":"38461263431038722","name":"新对话","create_time":1797733422000}}}"#;
 
@@ -1206,13 +1668,33 @@ mod tests {
             Some(FrontendLogEvent::ConvInfo {
                 conversation_id,
                 title,
-                create_time,
+                last_time,
             }) => {
                 assert_eq!(conversation_id, "38461263431038722");
                 assert_eq!(title, "屏幕内容查看");
-                assert_eq!(create_time, 1797733422);
+                assert_eq!(last_time, 1797733422);
             }
             other => panic!("expected ConvInfo, got {:?}", other),
+        }
+
+        match parse_doubao_frontend_log_line(logifier_line) {
+            Some(FrontendLogEvent::ConvInfo {
+                conversation_id,
+                title,
+                last_time,
+            }) => {
+                assert_eq!(conversation_id, "38460553676081410");
+                assert_eq!(title, "飞书创建分组告警");
+                assert_eq!(last_time, 1797321509);
+            }
+            other => panic!("expected logifier ConvInfo, got {:?}", other),
+        }
+
+        match parse_doubao_frontend_log_line(delete_line) {
+            Some(FrontendLogEvent::Deleted(cids)) => {
+                assert_eq!(cids, vec!["38461099070840322".to_string()]);
+            }
+            other => panic!("expected Deleted, got {:?}", other),
         }
 
         assert!(parse_doubao_frontend_log_line(new_chat_line).is_none());
@@ -1229,40 +1711,55 @@ mod tests {
             "38461263431038722".to_string(),
             DoubaoConvTitle {
                 title: "屏幕内容查看".to_string(),
-                create_time: 1797733422,
+                last_time: 1797733422,
             },
         );
         let mut messages_by_conv = HashMap::new();
         messages_by_conv.insert("38461263431038722".to_string(), vec![msg_ev]);
 
-        // 同 conversation_id 与同标题不得从 IndexedDB 重复生成
-        let mut idb_by_title = HashMap::new();
-        idb_by_title.insert(
-            "屏幕内容查看".to_string(),
-            ("doubao-idx-999".to_string(), 1797733422),
+        // 按真实 cid 合并并过滤已删除会话
+        let mut idb_convs = HashMap::new();
+        idb_convs.insert(
+            "38461263431038722".to_string(),
+            DoubaoConvTitle {
+                title: "旧标题".to_string(),
+                last_time: 1797733400,
+            },
         );
-        idb_by_title.insert(
-            "旧历史标题".to_string(),
-            ("38460000000000001".to_string(), 1797000000),
+        idb_convs.insert(
+            "38460000000000001".to_string(),
+            DoubaoConvTitle {
+                title: "旧历史标题".to_string(),
+                last_time: 1797000000,
+            },
         );
+        idb_convs.insert(
+            "38461099070840322".to_string(),
+            DoubaoConvTitle {
+                title: "四季酒店钟点房及价格".to_string(),
+                last_time: 1797579152,
+            },
+        );
+        let mut deleted_cids = HashSet::new();
+        deleted_cids.insert("38461099070840322".to_string());
 
         let mut out = Vec::new();
         merge_doubao_sources(
             &conv_titles,
             &mut messages_by_conv,
-            &idb_by_title,
+            &idb_convs,
+            &deleted_cids,
             &HashSet::new(),
             &mut out,
         );
         assert_eq!(out.len(), 2);
-        assert!(out
-            .iter()
-            .any(|i| i.session_id == "38461263431038722"
-                && i.session_title == "屏幕内容查看"
-                && i.user_input.contains("Midjourney")));
+        assert!(out.iter().any(|i| i.session_id == "38461263431038722"
+            && i.session_title == "屏幕内容查看"
+            && i.user_input.contains("Midjourney")));
         assert!(out
             .iter()
             .any(|i| i.session_id == "38460000000000001" && i.session_title == "旧历史标题"));
+        assert!(!out.iter().any(|i| i.session_id == "38461099070840322"));
     }
 
     #[test]

@@ -4674,7 +4674,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   let _updateCheckInFlight = false;
   let _lastUpdateAttemptAt = 0;
   let updateRuntimeState = {
-    currentVersion: (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.5',
+    currentVersion: (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.6',
     repo: 'aquarkgn/ohmyskills',
     skippedVersion: null,
     lastCheckedAt: null,
@@ -4902,7 +4902,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     _updateCheckInFlight = true;
     try {
       const state = await EngineBridge.getUpdateState();
-      const bundledVer = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.5';
+      const bundledVer = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.6';
       updateRuntimeState.currentVersion = EngineBridge.normalizeVersion(state.current_version || bundledVer);
       updateRuntimeState.repo = state.repo || 'aquarkgn/ohmyskills';
       updateRuntimeState.skippedVersion = state.skipped_version ? EngineBridge.normalizeVersion(state.skipped_version) : null;

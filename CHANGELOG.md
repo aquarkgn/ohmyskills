@@ -9,6 +9,10 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.4.6] - 2026-12-20
+
+- Fix Doubao / DoubaoWork conversation history mismatch against client sidebar (`src/crates/ohmyskills-core/src/scanner/doubao.rs`): add Chromium IndexedDB value-level Snappy envelope decompression (`\xff\x11\x02`), LevelDB WAL WriteBatch and SSTable `.ldb` KV extraction, strict `conversation_id`-anchored V8 record parsing (eliminating `skillDomainData` UI noise such as `视频生成`), `logifier-report` `meta.conversation_info` parsing (including nested JSON strings), deletion synchronization (`conversation_status == 8` / `deletedT` / `conversation_status_change_notify`), and microsecond/millisecond/second timestamp normalization without falling back to file `mtime`.
+
 ## [0.4.5] - 2026-12-20
 
 - Fix P0 desktop startup crash (`web/shared/analytics.js`, `tests/web/analytics-helpers.test.mjs`): rename top-level `getCliUpgradeCommand` to `resolveCliUpgradeCommand` to eliminate global `window.getCliUpgradeCommand` self-recursion (`RangeError: Maximum call stack size exceeded`) that broke assistant scanning display (`本机已安装 (0)`), skills list rendering, and auto-update checks; wrap `syncSidebarUpdateUI()` in `try/catch` during `DOMContentLoaded` and add a browser-global `DOMContentLoaded` regression test.
