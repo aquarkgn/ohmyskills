@@ -893,6 +893,88 @@ fn open_external_url(url: String) -> Result<(), String> {
     }
 }
 
+fn build_session_deep_link(editor: &str, session_id: &str, target: &str) -> Result<String, String> {
+    let ed = editor.trim().to_lowercase();
+    if ed != "doubao" {
+        return Err(format!("Unsupported assistant for deep-link jump: {ed}"));
+    }
+    let sid = session_id.trim();
+    if sid.is_empty() || sid.len() > 32 || !sid.chars().all(|c| c.is_ascii_digit()) {
+        return Err("Invalid Doubao session_id: digits only (1-32 chars)".to_string());
+    }
+    match target.trim().to_lowercase().as_str() {
+        "doubaowork" | "work" => Ok(format!("doubaowork://doubaowork-chat/chat/{sid}")),
+        "web" => Ok(format!("https://www.doubao.com/chat/{sid}")),
+        "" | "doubao" | "app" => Ok(format!("doubao://doubao-chat/chat/{sid}")),
+        other => Err(format!("Unsupported jump target: {other}")),
+    }
+}
+
+#[tauri::command]
+fn open_session_in_app(
+    editor: String,
+    session_id: String,
+    target: Option<String>,
+) -> Result<String, String> {
+    let req_target = target.unwrap_or_else(|| "doubao".to_string());
+    let primary_url = build_session_deep_link(&editor, &session_id, &req_target)?;
+    let normalized_target = req_target.trim().to_lowercase();
+
+    #[cfg(target_os = "macos")]
+    {
+        let mut cmd = std::process::Command::new("open");
+        let chosen_url = match normalized_target.as_str() {
+            "doubaowork" | "work" => {
+                if Path::new("/Applications/DoubaoWork.app").exists() {
+                    cmd.args(["-b", "com.work.pc.doubao", &primary_url]);
+                } else {
+                    cmd.arg(&primary_url);
+                }
+                primary_url
+            }
+            "web" => {
+                cmd.arg(&primary_url);
+                primary_url
+            }
+            _ => {
+                if Path::new("/Applications/Doubao.app").exists() {
+                    cmd.args(["-b", "com.bot.pc.doubao", &primary_url]);
+                    primary_url
+                } else if Path::new("/Applications/DoubaoWork.app").exists() {
+                    let work_url = build_session_deep_link(&editor, &session_id, "doubaowork")?;
+                    cmd.args(["-b", "com.work.pc.doubao", &work_url]);
+                    work_url
+                } else {
+                    cmd.arg(&primary_url);
+                    primary_url
+                }
+            }
+        };
+        cmd.spawn()
+            .map_err(|e| format!("Failed to open Doubao session: {e}"))?;
+        return Ok(chosen_url);
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(&primary_url)
+            .spawn()
+            .map_err(|e| format!("Failed to open Doubao session: {e}"))?;
+        return Ok(primary_url);
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let mut cmd = std::process::Command::new("cmd");
+        hide_console_window(&mut cmd);
+        cmd.args(["/C", "start", "", &primary_url])
+            .spawn()
+            .map_err(|e| format!("Failed to open Doubao session: {e}"))?;
+        return Ok(primary_url);
+    }
+}
+
 fn encode_base64(bytes: &[u8]) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(((bytes.len() + 2) / 3) * 4);
@@ -1027,6 +1109,7 @@ pub fn run() {
             get_default_scan_targets,
             pick_scan_directory,
             open_external_url,
+            open_session_in_app,
             read_local_image_data_url,
         ])
         .run(tauri::generate_context!())
@@ -1060,5 +1143,24 @@ mod tests {
         let canonical = fs::canonicalize(&img).unwrap();
         assert!(is_path_within_allowed_roots(&canonical, &[base.clone()]));
         let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn build_session_deep_link_handles_doubao_targets_and_rejects_invalid_ids() {
+        assert_eq!(
+            build_session_deep_link("doubao", "38461323188531714", "doubao").unwrap(),
+            "doubao://doubao-chat/chat/38461323188531714"
+        );
+        assert_eq!(
+            build_session_deep_link("doubao", "38461216667699458", "doubaowork").unwrap(),
+            "doubaowork://doubaowork-chat/chat/38461216667699458"
+        );
+        assert_eq!(
+            build_session_deep_link("doubao", "38461323188531714", "web").unwrap(),
+            "https://www.doubao.com/chat/38461323188531714"
+        );
+        assert!(build_session_deep_link("doubao", "123;rm -rf /", "doubao").is_err());
+        assert!(build_session_deep_link("doubao", "", "doubao").is_err());
+        assert!(build_session_deep_link("claude", "38461323188531714", "doubao").is_err());
     }
 }

@@ -552,4 +552,114 @@ const mod = require(analyticsPath);
   assert.equal(elMap.get("cold-start-editors-list").innerHTML.includes("WorkBuddy"), false, "hasData 为真时冷启动列表不应渲染");
 }
 
-console.log("web/analytics-helpers: 8/8 checks passed");
+// 9. AI 助手频次与主推融合排序 + 对话历史 2 层卡片顶部合并行源码契约
+{
+  const cmp = mod.compareAssistantsByUsageAndPriority;
+  assert.equal(typeof cmp, "function", "应导出 compareAssistantsByUsageAndPriority");
+
+  // 9a. 真实频次场景：高频非主推助手排在低频/零使用主推助手前面
+  const realLike = [
+    { id: "workbuddy", calls: 0, sessions: 0, detected: false, langPriority: 1000, en: "WorkBuddy" },
+    { id: "qoder", calls: 2, sessions: 2, detected: true, langPriority: 700, en: "Qoder" },
+    { id: "codex", calls: 3, sessions: 2, detected: true, langPriority: 0, en: "Codex" },
+    { id: "claude", calls: 1125, sessions: 220, detected: true, langPriority: 0, en: "Claude" },
+    { id: "antigravity", calls: 1164, sessions: 245, detected: true, langPriority: 0, en: "Antigravity" }
+  ];
+  realLike.sort((a, b) => cmp(a, b, "calls", "sessions"));
+  assert.deepEqual(
+    realLike.map(i => i.id),
+    ["antigravity", "claude", "codex", "qoder", "workbuddy"],
+    "有实际使用记录的助手应按频次降序排在零使用主推助手之前"
+  );
+
+  // 9b. 同频平局：calls/sessions 相同时，按 langPriority 默认主推顺序排序
+  const tied = [
+    { id: "alpha", calls: 5, sessions: 2, detected: true, langPriority: 0, en: "Alpha" },
+    { id: "qoder", calls: 5, sessions: 2, detected: true, langPriority: 700, en: "Qoder" }
+  ];
+  tied.sort((a, b) => cmp(a, b, "calls", "sessions"));
+  assert.deepEqual(tied.map(i => i.id), ["qoder", "alpha"], "同频时主推助手应优先");
+
+  // 9c. 冷启动场景：全 0 使用记录时，按已安装 -> 主推默认顺序 -> 英文名排序
+  const cold = [
+    { id: "zed", calls: 0, sessions: 0, detected: false, langPriority: 0, en: "Zed" },
+    { id: "workbuddy", calls: 0, sessions: 0, detected: false, langPriority: 1000, en: "WorkBuddy" },
+    { id: "doubao", calls: 0, sessions: 0, detected: false, langPriority: 900, en: "Doubao" },
+    { id: "cursor", calls: 0, sessions: 0, detected: true, langPriority: 0, en: "Cursor" }
+  ];
+  cold.sort((a, b) => cmp(a, b, "calls", "sessions"));
+  assert.deepEqual(
+    cold.map(i => i.id),
+    ["cursor", "workbuddy", "doubao", "zed"],
+    "冷启动全 0 时应回退为已安装优先 + 语言主推默认顺序"
+  );
+
+  // 9d. 双维度切换：对话历史下拉传入 sessions 主指标时优先按会话数排序
+  const bySessions = [
+    { id: "high-calls-low-sess", calls: 500, sessions: 2, detected: true, langPriority: 0, en: "A" },
+    { id: "low-calls-high-sess", calls: 20, sessions: 30, detected: true, langPriority: 0, en: "B" }
+  ];
+  bySessions.sort((a, b) => cmp(a, b, "sessions", "calls"));
+  assert.deepEqual(
+    bySessions.map(i => i.id),
+    ["low-calls-high-sess", "high-calls-low-sess"],
+    "主指标为 sessions 时应优先按会话数降序"
+  );
+
+  // 9e. 源码契约：renderSessionsTree 采用无裁切 2 层结构（Row 1: 徽章+标题|时间+轮次+操作；Row 2: 摘要+技能）
+  const src = fs.readFileSync(analyticsPath, "utf8");
+  const treeStart = src.indexOf("function renderSessionsTree(");
+  const treeEnd = src.indexOf("function initSessionSkillOptions(");
+  assert.ok(treeStart > 0 && treeEnd > treeStart, "应能定位 renderSessionsTree 函数范围");
+  const treeFn = src.slice(treeStart, treeEnd);
+
+  const row1Marker = treeFn.indexOf("<!-- Row 1: Assistant Badge + Title");
+  const row2Marker = treeFn.indexOf("<!-- Row 2: First Prompt Preview + Skills Badges");
+  assert.ok(row1Marker > 0 && row2Marker > row1Marker, "renderSessionsTree 应显式包含无裁切 Row 1 与 Row 2");
+  const row1Block = treeFn.slice(row1Marker, row2Marker);
+  for (const token of ["editorLabel", "sessionTitle", "fullTime", "compactTime", "message_count", "copyIdAct"]) {
+    assert.ok(row1Block.includes(token), `第 1 行应包含 ${token}`);
+  }
+  assert.equal(row1Block.includes("skillsBadges"), false, "技能胶囊应移至第 2 行防止窄视口下被挤成单字符");
+  const row2Block = treeFn.slice(row2Marker);
+  assert.ok(row2Block.includes("firstPromptPreview") && row2Block.includes("skillsBadges"), "第 2 行应包含摘要与技能胶囊");
+  assert.equal(treeFn.includes("hidden xl:inline max-w-[120px] truncate"), false, "不应再常驻渲染独立长 session_id 文本挤占第 1 行宽度");
+  assert.ok(src.includes("sm:w-[560px]"), "AI 助手下拉浮层应放宽至 sm:w-[560px] 避免助手名截断");
+
+  // 9f. 源码契约：仪表盘最近会话活动同步采用 2 层结构并复用 getSessionCardMeta 展示 session_title
+  const dashStart = src.indexOf("function renderDashboardView(");
+  const dashEnd = src.indexOf("function renderGuideCards(");
+  assert.ok(dashStart > 0 && dashEnd > dashStart, "应能定位 renderDashboardView 函数范围");
+  const dashFn = src.slice(dashStart, dashEnd);
+  assert.ok(dashFn.includes("getSessionCardMeta(g)"), "仪表盘最近会话应复用 getSessionCardMeta 展示 session_title 与去重摘要");
+  const dashRow1 = dashFn.indexOf("<!-- Row 1 (2-Layer aligned):");
+  const dashRow2 = dashFn.indexOf("<!-- Row 2: First Prompt Preview");
+  assert.ok(dashRow1 > 0 && dashRow2 > dashRow1, "仪表盘最近会话应显式采用 2 层结构");
+  const dashRow1Block = dashFn.slice(dashRow1, dashRow2);
+  for (const token of ["logo", "sessionTitle", "compactTime", "message_count"]) {
+    assert.ok(dashRow1Block.includes(token), `仪表盘最近会话第 1 行应包含 ${token}`);
+  }
+}
+
+// 10. 豆包原应用深链跳转契约与校验（bridge.js + analytics.js + Tauri lib.rs）
+{
+  const bridgeSrc = fs.readFileSync(path.resolve(here, "../../web/shared/bridge.js"), "utf8");
+  const analyticsSrc = fs.readFileSync(analyticsPath, "utf8");
+  const tauriLibSrc = fs.readFileSync(path.resolve(here, "../../src/desktop/tauri/src/lib.rs"), "utf8");
+
+  assert.ok(bridgeSrc.includes("buildSessionDeepLink("), "bridge.js 应提供 buildSessionDeepLink");
+  assert.ok(bridgeSrc.includes("openSessionInApp("), "bridge.js 应提供 openSessionInApp");
+  assert.ok(bridgeSrc.includes("doubao://doubao-chat/chat/"), "bridge.js 应使用实测有效的 doubao:// 路由");
+  assert.ok(bridgeSrc.includes("doubaowork://doubaowork-chat/chat/"), "bridge.js 应使用实测有效的 doubaowork:// 路由");
+
+  assert.ok(analyticsSrc.includes("canOpenSessionInApp(g)"), "analytics.js 应校验可跳转的豆包会话");
+  assert.ok(analyticsSrc.includes("openSessionInOriginalApp("), "analytics.js 应提供统一原应用跳转入口");
+  assert.ok(analyticsSrc.includes("在豆包打开"), "会话详情页应提供「在豆包打开」按钮");
+
+  assert.ok(tauriLibSrc.includes("fn open_session_in_app("), "Tauri lib.rs 应新增 open_session_in_app command");
+  assert.ok(tauriLibSrc.includes("open_session_in_app,"), "Tauri invoke_handler 应注册 open_session_in_app");
+  assert.ok(tauriLibSrc.includes("com.bot.pc.doubao"), "macOS 应定向拉起 Doubao.app 避免 Link Router 抢占");
+  assert.ok(tauriLibSrc.includes("com.work.pc.doubao"), "macOS 应定向拉起 DoubaoWork.app");
+}
+
+console.log("web/analytics-helpers: 10/10 checks passed");

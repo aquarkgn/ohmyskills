@@ -250,6 +250,8 @@ const AnalyticsEngine = (() => {
         openSkillInspector(payload.name, payload.fallback || null);
       } else if (type === 'openSession') {
         AnalyticsEngine.openSessionPage(payload.sessionId);
+      } else if (type === 'openSessionInApp') {
+        openSessionInOriginalApp(payload.editor, payload.sessionId, payload.target || 'doubao');
       } else if (type === 'filterSkill') {
         AnalyticsEngine.setSessionSkillFilter(payload.skill);
       } else if (type === 'jumpToSkill') {
@@ -1306,11 +1308,26 @@ const AnalyticsEngine = (() => {
 
     if (hudLogos && typeof getEditorLogoSvg === 'function') {
       const langPrio = (id) => (typeof getEditorLanguagePriority === 'function' ? getEditorLanguagePriority(id) : 0);
-      const rankedIds = Array.from(new Set([
-        ...Object.entries(editorStats).sort((a, b) => (langPrio(b[0]) - langPrio(a[0])) || ((b[1]?.total_calls || 0) - (a[1]?.total_calls || 0))).map(([id]) => id),
-        ...installedList.sort((a, b) => langPrio(b.id) - langPrio(a.id)).map(e => e.id),
-        ...(_isZh() ? ["workbuddy", "doubao", "qwenworkcn", "qoder"] : ["claude", "codex", "cursor", "antigravity"])
-      ])).filter(id => id && id !== "vscode").slice(0, 4);
+      const fallbackFeatured = _isZh() ? ["workbuddy", "doubao", "qwenworkcn", "qoder"] : ["claude", "codex", "cursor", "antigravity"];
+      const candidateIds = Array.from(new Set([
+        ...Object.keys(editorStats),
+        ...installedList.map(e => e.id),
+        ...fallbackFeatured
+      ])).filter(id => id && id !== "vscode");
+      const rankedIds = candidateIds.map(id => {
+        const st = editorStats[id] || {};
+        const meta = typeof getEditorMeta === 'function' ? getEditorMeta(id) : { en: id };
+        return {
+          id,
+          calls: Number(st.total_calls || st.invocations || st.calls || 0),
+          sessions: Number(st.sessions_count || 0),
+          detected: isEditorDetected(id),
+          langPriority: langPrio(id),
+          en: meta.en || id
+        };
+      }).sort((a, b) => compareAssistantsByUsageAndPriority(a, b, "calls", "sessions"))
+        .map(item => item.id)
+        .slice(0, 4);
 
       hudLogos.innerHTML = rankedIds.map(id => `
         <div class="w-8 h-8 rounded-lg border flex items-center justify-center hover:border-emerald-500/40 transition" style="background: var(--surface-input); border-color: var(--border-subtle);" title="${escapeHtml(getEditorDisplayName(id))}">${getEditorLogoSvg(id, 'w-6 h-6')}</div>
@@ -1386,13 +1403,10 @@ const AnalyticsEngine = (() => {
         const latestSession = sessionsTree.find(g => g.editor === id);
         const lastTime = latestSession ? (latestSession.formatted_last_time || "-") : "-";
         const meta = typeof getEditorMeta === 'function' ? getEditorMeta(id) : { id, zh: getEditorDisplayName(id), en: id };
-        return { id, meta, calls, sessionsCount, installed, topSkills, lastTime };
+        const langPriority = typeof getEditorLanguagePriority === 'function' ? getEditorLanguagePriority(id) : 0;
+        return { id, meta, calls, sessions: sessionsCount, sessionsCount, installed, detected: installed, langPriority, en: meta.en || id, topSkills, lastTime };
       }).filter(item => item.installed || item.calls > 0 || item.sessionsCount > 0)
-        .sort((a, b) => {
-          const prioDiff = (typeof getEditorLanguagePriority === 'function' ? (getEditorLanguagePriority(b.id) - getEditorLanguagePriority(a.id)) : 0);
-          if (prioDiff !== 0) return prioDiff;
-          return (b.calls - a.calls) || (Number(b.installed) - Number(a.installed)) || (b.sessionsCount - a.sessionsCount);
-        });
+        .sort((a, b) => compareAssistantsByUsageAndPriority(a, b, "calls", "sessions"));
 
       if (cards.length === 0) {
         matrixEl.innerHTML = `<div class="col-span-full p-6 text-center text-xs opacity-60">${_bi('暂无 AI 助手数据，请点击「立即扫描」发现本机已安装助手与对话记录。', 'No AI assistant data yet. Click "Scan Now" to discover local assistants and chat logs.')}</div>`;
@@ -1515,19 +1529,23 @@ const AnalyticsEngine = (() => {
       } else {
         recentSessionsEl.innerHTML = groups.map(g => {
           const actId = registerAction('openSession', { sessionId: g.session_id });
-          const rawFirst = sanitizePromptText((g.messages && g.messages[0] && g.messages[0].user_prompt) || '');
-          const preview = rawFirst.replace(/\s+/g, ' ').slice(0, 56) || _bi('(系统会话)', '(System session)');
-          const logo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(g.editor, 'w-5 h-5') : '';
+          const editorName = getEditorDisplayName(g.editor);
+          const logo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(g.editor, 'w-4 h-4') : '';
+          const { sessionTitle, firstPromptPreview, showSubPreview } = getSessionCardMeta(g);
+          const fullTime = String(g.formatted_last_time || '');
+          const compactTime = fullTime.length >= 16 ? fullTime.slice(5, 16) : fullTime;
           return `
-            <div data-oms-action="${actId}" class="p-2.5 rounded-xl border border-white/10 hover:border-purple-500/40 cursor-pointer transition space-y-1.5" style="background: var(--surface-subtle);">
-              <div class="flex items-center justify-between text-[11px] font-mono">
-                <span class="flex items-center space-x-2 font-bold text-indigo-600 dark:text-purple-400">
-                  ${logo}
-                  <span>${escapeHtml(getEditorDisplayName(g.editor))}</span>
-                </span>
-                <span class="opacity-65">${escapeHtml(g.formatted_last_time || '')} · ${g.message_count || 0} ${_bi('轮', 'turns')}</span>
+            <div data-oms-action="${actId}" class="px-3 py-2.5 rounded-xl border border-white/10 hover:border-purple-500/40 cursor-pointer transition space-y-1" style="background: var(--surface-subtle);">
+              <!-- Row 1 (2-Layer aligned): Assistant Icon + Session Title | Compact Time + Turns -->
+              <div class="flex items-center justify-between gap-2 min-w-0">
+                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                  <span class="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0 border" style="border-color: var(--border-subtle); background: var(--surface-card);" title="${escapeHtml(editorName)}">${logo}</span>
+                  <span class="text-xs font-bold leading-snug truncate" style="color: var(--ink-primary);" title="${escapeHtml(sessionTitle)}">${escapeHtml(sessionTitle)}</span>
+                </div>
+                <span class="text-[10px] font-mono tabular-nums opacity-70 whitespace-nowrap flex-shrink-0" style="color: var(--ink-secondary);" title="${escapeHtml(fullTime)}">${escapeHtml(compactTime)}${compactTime ? ' · ' : ''}${g.message_count || 0} ${_bi('轮', 'turns')}</span>
               </div>
-              <p class="text-xs truncate opacity-85">${escapeHtml(preview)}</p>
+              <!-- Row 2: First Prompt Preview (hidden when duplicate of title) -->
+              ${showSubPreview ? `<p class="text-[11px] truncate opacity-75" style="color: var(--ink-secondary);" title="${escapeHtml(firstPromptPreview)}">${escapeHtml(firstPromptPreview)}</p>` : ''}
             </div>
           `;
         }).join("");
@@ -1900,9 +1918,44 @@ const AnalyticsEngine = (() => {
   }
 
   /**
+   * 分层混合排序：融合实际使用频率与语言主推默认顺序
+   * 1. 有实际使用记录（主频次 > 0 或次频次 > 0）排在零使用记录之前
+   * 2. 有使用记录组内：主频次降序 -> 次频次降序 -> langPriority 降序 -> 已安装 -> 英文名
+   * 3. 零使用记录组内（含冷启动）：已安装 -> langPriority 降序 -> 英文名
+   */
+  function compareAssistantsByUsageAndPriority(a, b, primaryField = "calls", secondaryField = "sessions") {
+    const aPrimary = Number((a && a[primaryField]) || 0);
+    const bPrimary = Number((b && b[primaryField]) || 0);
+    const aSecondary = Number((a && a[secondaryField]) || 0);
+    const bSecondary = Number((b && b[secondaryField]) || 0);
+    const aHasUsage = aPrimary > 0 || aSecondary > 0;
+    const bHasUsage = bPrimary > 0 || bSecondary > 0;
+
+    if (aHasUsage !== bHasUsage) {
+      return Number(bHasUsage) - Number(aHasUsage);
+    }
+    if (aHasUsage && bHasUsage) {
+      if (bPrimary !== aPrimary) return bPrimary - aPrimary;
+      if (bSecondary !== aSecondary) return bSecondary - aSecondary;
+      const prioDiff = Number((b && b.langPriority) || 0) - Number((a && a.langPriority) || 0);
+      if (prioDiff !== 0) return prioDiff;
+      const detDiff = Number(Boolean(b && b.detected)) - Number(Boolean(a && a.detected));
+      if (detDiff !== 0) return detDiff;
+      return String((a && a.en) || (a && a.id) || "").localeCompare(String((b && b.en) || (b && b.id) || ""));
+    }
+    const detDiff = Number(Boolean(b && b.detected)) - Number(Boolean(a && a.detected));
+    if (detDiff !== 0) return detDiff;
+    const prioDiff = Number((b && b.langPriority) || 0) - Number((a && a.langPriority) || 0);
+    if (prioDiff !== 0) return prioDiff;
+    return String((a && a.en) || (a && a.id) || "").localeCompare(String((b && b.en) || (b && b.id) || ""));
+  }
+
+  /**
    * Build unified, deduplicated AI assistant platform catalog for dropdown
    */
-  function getAiAssistantCatalogItems() {
+  function getAiAssistantCatalogItems(metricField = "calls") {
+    const primaryField = metricField === "sessions" ? "sessions" : "calls";
+    const secondaryField = primaryField === "sessions" ? "calls" : "sessions";
     const map = (typeof EDITORS_BILINGUAL_MAP !== 'undefined' && EDITORS_BILINGUAL_MAP) || {};
     const canonicalIds = Object.keys(map);
     const detectedIds = (detectedEditors || []).map(e => e.id).filter(Boolean);
@@ -1929,12 +1982,7 @@ const AnalyticsEngine = (() => {
         hasBuiltins,
         langPriority
       };
-    }).sort((a, b) =>
-      (b.langPriority - a.langPriority) ||
-      (Number(b.detected) - Number(a.detected)) ||
-      (b.calls - a.calls) ||
-      a.en.localeCompare(b.en)
-    );
+    }).sort((a, b) => compareAssistantsByUsageAndPriority(a, b, primaryField, secondaryField));
   }
 
   /**
@@ -1958,7 +2006,7 @@ const AnalyticsEngine = (() => {
     const tabsEl = document.getElementById(tabsId);
     if (!listEl) return;
 
-    const items = getAiAssistantCatalogItems();
+    const items = getAiAssistantCatalogItems(metricField);
     const q = (query || "").trim().toLowerCase();
 
     if (tabsEl) {
@@ -2023,21 +2071,27 @@ const AnalyticsEngine = (() => {
           ? `<span class="px-1 py-0.5 rounded text-[9px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25 flex-shrink-0">${_bi('主推', 'Top')}</span>`
           : "";
         const metricVal = Number(item[metricField] || 0);
+        const metricBadge = metricVal > 0
+          ? `<span class="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded-md opacity-75 flex-shrink-0 border whitespace-nowrap" style="border-color: var(--border-subtle); background: var(--surface-subtle);">${metricVal}${escapeHtml(metricSuffix)}</span>`
+          : "";
         const act = registerAction(selectAction, { editor: item.id });
         return `
           <button type="button" data-oms-action="${act}" class="w-full px-2.5 py-2 rounded-xl text-left transition flex items-center justify-between gap-2 border ${active ? 'bg-emerald-500/15 border-emerald-500/45 shadow-sm' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/10'}">
-            <div class="flex items-center space-x-2.5 min-w-0">
+            <div class="flex items-center space-x-2.5 min-w-0 flex-1">
               <span class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 border" style="border-color: var(--border-subtle); background: var(--surface-card);">${iconSvg}</span>
-              <div class="min-w-0">
-                <div class="flex items-center space-x-1 min-w-0">
-                  <span class="text-xs font-semibold truncate">${escapeHtml(primary)}</span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-xs font-semibold truncate" title="${escapeHtml(primary)}">${escapeHtml(primary)}</span>
+                </div>
+                <div class="flex items-center gap-1 min-w-0 mt-0.5">
+                  <span class="text-[10px] opacity-60 truncate">${escapeHtml(sub)}</span>
                   ${featuredTag}
                   ${dot}
                   ${cnTag}
                 </div>
-                <div class="text-[10px] opacity-60 truncate">${escapeHtml(sub)}</div>
               </div>
             </div>
+            ${metricBadge}
           </button>
         `;
       }).join("");
@@ -2059,7 +2113,7 @@ const AnalyticsEngine = (() => {
       allSubLabel: "All AI Assistant Platforms",
       totalCount: rawAnalytics.total_invocations || Object.keys(fusedSkillsMap).length,
       metricField: "calls",
-      metricSuffix: "次"
+      metricSuffix: _bi("次", "x")
     });
   }
 
@@ -2077,7 +2131,7 @@ const AnalyticsEngine = (() => {
       allSubLabel: _bi("全部 AI 助手对话记录", "All AI Assistant Conversations"),
       totalCount: totalSess,
       metricField: "sessions",
-      metricSuffix: _bi("会话", "chats")
+      metricSuffix: _bi("会话", " chats")
     });
   }
 
@@ -2131,7 +2185,7 @@ const AnalyticsEngine = (() => {
         ${!isAll ? `<button type="button" data-oms-action="${clearAct}" title="${_bi('清除 AI 助手筛选', 'Clear assistant filter')}" class="ml-1 p-1.5 rounded-lg opacity-65 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition flex-shrink-0"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
       </div>
       ${isOpen ? `
-        <div id="${panelId}" class="absolute left-0 top-full mt-2 w-[340px] sm:w-[480px] z-[70] rounded-2xl border shadow-2xl backdrop-blur-2xl overflow-hidden" style="background: var(--surface-popover); border-color: var(--border-subtle); color: var(--ink-primary);">
+        <div id="${panelId}" class="absolute left-0 top-full mt-2 w-[360px] sm:w-[560px] max-w-[calc(100vw-2rem)] z-[70] rounded-2xl border shadow-2xl backdrop-blur-2xl overflow-hidden" style="background: var(--surface-popover); border-color: var(--border-subtle); color: var(--ink-primary);">
           <div class="p-2.5 border-b space-y-2" style="border-color: var(--border-subtle);">
             <div class="relative">
               <i data-lucide="search" class="w-3.5 h-3.5 opacity-50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -2625,6 +2679,46 @@ const AnalyticsEngine = (() => {
     refreshIcons(feedGrid);
   }
 
+  function canOpenSessionInApp(g) {
+    if (!g) return false;
+    const ed = String(g.editor || '').trim().toLowerCase();
+    const sid = String(g.session_id || '').trim();
+    return ed === 'doubao' && /^\d{1,32}$/.test(sid);
+  }
+
+  async function openSessionInOriginalApp(editor, sessionId, target = 'doubao') {
+    if (typeof EngineBridge === 'undefined' || typeof EngineBridge.openSessionInApp !== 'function') {
+      Toast.show(_bi('当前环境不支持原应用跳转', 'App jump is unavailable in this environment'), 'warning');
+      return;
+    }
+    const res = await EngineBridge.openSessionInApp(editor, sessionId, target);
+    if (res && res.ok) {
+      const label = target === 'doubaowork'
+        ? _bi('豆包工作版', 'DoubaoWork')
+        : (target === 'web' ? _bi('豆包网页版', 'Doubao Web') : _bi('豆包', 'Doubao'));
+      Toast.show(_bi(`正在${label}中打开该对话...`, `Opening conversation in ${label}...`), 'success');
+    } else {
+      Toast.show(_bi(`无法打开原应用: ${(res && res.error) || '未知错误'}`, `Failed to open app: ${(res && res.error) || 'unknown error'}`), 'error');
+    }
+  }
+
+  function getSessionCardMeta(g) {
+    const cleanedFirst = sanitizePromptText((g && g.messages && g.messages[0] && g.messages[0].user_prompt) || '');
+    const firstPromptPreview = cleanedFirst.replace(/\s+/g, ' ').slice(0, 140);
+    const rawSessionTitle = String((g && g.session_title) || '').trim();
+    const fallbackTitle = firstPromptPreview.slice(0, 64) || String((g && g.session_id) || '') || _bi('(系统会话)', '(System session)');
+    const sessionTitle = rawSessionTitle || fallbackTitle;
+    const normTitleCmp = sessionTitle.replace(/\s+/g, ' ').toLowerCase();
+    const normFirstCmp = firstPromptPreview.replace(/\s+/g, ' ').toLowerCase();
+    const showSubPreview = Boolean(
+      firstPromptPreview &&
+      normFirstCmp !== normTitleCmp &&
+      !normTitleCmp.startsWith(normFirstCmp.slice(0, 28)) &&
+      !normFirstCmp.startsWith(normTitleCmp.slice(0, 28))
+    );
+    return { sessionTitle, firstPromptPreview, showSubPreview };
+  }
+
   function renderSessionsTree(countEl) {
     const treeContainer = document.getElementById("sessionsTreeContainer");
     if (!treeContainer) return;
@@ -2735,83 +2829,83 @@ const AnalyticsEngine = (() => {
       const editorLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(g.editor, "w-5 h-5") : '';
       const hasSkills = Boolean(g.skills_used && g.skills_used.length > 0);
 
-      const visibleSkills = hasSkills ? g.skills_used.slice(0, 3) : [];
-      const extraSkillsCount = hasSkills && g.skills_used.length > 3 ? g.skills_used.length - 3 : 0;
+      const visibleSkills = hasSkills ? g.skills_used.slice(0, 2) : [];
+      const extraSkillsCount = hasSkills && g.skills_used.length > 2 ? g.skills_used.length - 2 : 0;
 
       const skillsBadges = hasSkills
         ? visibleSkills.map(s => `
-            <button data-oms-action="${registerAction('jumpToSkill', { skill: s })}" data-oms-stop="1" title="${_bi('点击跳转到技能库搜索并查看详情', 'Jump to skill in catalog')}" class="px-2 py-0.5 rounded bg-brand-500/20 hover:bg-brand-500/30 text-brand-300 font-mono text-[10px] font-bold border border-brand-500/30 transition flex items-center space-x-1 max-w-[130px] truncate cursor-pointer">
+            <button data-oms-action="${registerAction('jumpToSkill', { skill: s })}" data-oms-stop="1" title="${_bi('点击跳转到技能库搜索并查看详情', 'Jump to skill in catalog')}: ${escapeHtml(s)}" class="px-1.5 py-0.5 rounded bg-brand-500/20 hover:bg-brand-500/30 text-brand-300 font-mono text-[10px] font-bold border border-brand-500/30 transition flex items-center space-x-1 max-w-[125px] truncate cursor-pointer flex-shrink-0">
               <span class="truncate">${escapeHtml(s)}</span>
             </button>
-          `).join("") + (extraSkillsCount > 0 ? `<span class="px-1.5 py-0.5 rounded bg-dark-950 text-slate-400 font-mono text-[10px] border border-dark-800" title="${escapeHtml(g.skills_used.slice(3).join(', '))}">+${extraSkillsCount}</span>` : '')
-        : `<span class="px-2 py-0.5 rounded bg-dark-950 text-slate-400 font-mono text-[10px] border border-dark-800">${_bi('无关联技能', 'No skills')}</span>`;
+          `).join("") + (extraSkillsCount > 0 ? `<span class="px-1.5 py-0.5 rounded bg-dark-950 text-slate-400 font-mono text-[10px] border border-dark-800 flex-shrink-0" title="${escapeHtml(g.skills_used.slice(2).join(', '))}">+${extraSkillsCount}</span>` : '')
+        : `<span class="px-1.5 py-0.5 rounded bg-dark-950 text-slate-400 font-mono text-[10px] border border-dark-800 whitespace-nowrap flex-shrink-0">${_bi('无关联技能', 'No skills')}</span>`;
 
-      const cleanedFirst = sanitizePromptText((g.messages && g.messages[0] && g.messages[0].user_prompt) || '');
-      const firstPromptPreview = cleanedFirst.replace(/\s+/g, ' ').slice(0, 140);
-      const rawSessionTitle = String(g.session_title || '').trim();
-      const sessionTitle = rawSessionTitle || firstPromptPreview.slice(0, 64) || g.session_id;
-      const normTitleCmp = sessionTitle.replace(/\s+/g, ' ').toLowerCase();
-      const normFirstCmp = firstPromptPreview.replace(/\s+/g, ' ').toLowerCase();
-      const showSubPreview = Boolean(
-        firstPromptPreview &&
-        normFirstCmp !== normTitleCmp &&
-        !normTitleCmp.startsWith(normFirstCmp.slice(0, 28)) &&
-        !normFirstCmp.startsWith(normTitleCmp.slice(0, 28))
-      );
+      const { sessionTitle, firstPromptPreview, showSubPreview } = getSessionCardMeta(g);
       const openSessionAct = registerAction('openSession', { sessionId: g.session_id });
       const copyIdAct = registerAction('copy', { text: g.session_id });
 
+      const fullTime = String(g.formatted_last_time || '');
+      const compactTime = fullTime.length >= 16 ? fullTime.slice(5, 16) : fullTime;
+      const showRow2 = Boolean(showSubPreview || hasSkills);
+      const jumpBtnHtml = canOpenSessionInApp(g)
+        ? `<button type="button" data-oms-action="${registerAction('openSessionInApp', { editor: g.editor, sessionId: g.session_id, target: 'doubao' })}" data-oms-stop="1" title="${escapeHtml(_bi('在豆包原应用打开此对话', 'Open in Doubao app'))}" aria-label="${_bi('在豆包原应用打开此对话', 'Open in Doubao app')}" class="p-1.5 rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 text-xs font-mono transition flex items-center justify-center flex-shrink-0">
+             <i data-lucide="external-link" class="w-3 h-3"></i>
+           </button>`
+        : '';
+
       return `
         <div class="bg-white dark:bg-[#0e1626] border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-brand-500/50 rounded-xl overflow-hidden shadow-sm transition">
-          <!-- Session Header / Open Dedicated Q&A Page -->
-          <div data-oms-action="${openSessionAct}" class="p-4 cursor-pointer hover:bg-dark-850/60 transition flex flex-col md:flex-row md:items-center justify-between gap-3 select-none">
-            
-            <!-- Left Info -->
-            <div class="space-y-1.5 min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2.5 py-1 rounded text-xs font-mono font-bold uppercase ${badgeColor} flex items-center space-x-1.5 flex-shrink-0">
+          <!-- Session Card: 2-Layer Layout (Row 1: Badge + Title | Time + Turns + Copy ID + Details; Row 2: Prompt preview + Skills) -->
+          <div data-oms-action="${openSessionAct}" class="px-4 py-3 cursor-pointer hover:bg-dark-850/60 transition space-y-1.5 select-none">
+            <!-- Row 1: Assistant Badge + Title | Time + Turns + Actions -->
+            <div class="flex items-center justify-between gap-2.5 min-w-0">
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold uppercase ${badgeColor} flex items-center space-x-1.5 flex-shrink-0">
                   ${editorLogo}
                   <span>${escapeHtml(editorLabel)}</span>
                 </span>
 
-                <div class="text-xs font-mono text-slate-300 flex-shrink-0">
-                  <span>${escapeHtml(g.formatted_last_time)}</span>
+                <div class="text-sm sm:text-[15px] font-bold leading-snug truncate min-w-0" style="color: var(--ink-primary);" title="${escapeHtml(sessionTitle)}">
+                  ${escapeHtml(sessionTitle)}
                 </div>
+              </div>
 
-                <span class="px-2 py-0.5 rounded bg-dark-950 text-purple-300 border border-purple-500/30 font-mono text-[11px] font-bold flex-shrink-0">
+              <div class="flex items-center gap-2 flex-shrink-0">
+                <span class="text-[11px] font-mono tabular-nums whitespace-nowrap opacity-80" style="color: var(--ink-secondary);" title="${escapeHtml(fullTime)}">
+                  <span class="hidden lg:inline">${escapeHtml(fullTime)}</span>
+                  <span class="lg:hidden">${escapeHtml(compactTime)}</span>
+                </span>
+
+                <span class="px-1.5 py-0.5 rounded bg-dark-950 text-purple-300 border border-purple-500/30 font-mono text-[11px] font-bold whitespace-nowrap flex-shrink-0">
                   ${g.message_count} ${_bi('轮', 'turns')}
                 </span>
 
-                <div class="flex items-center gap-1.5 flex-nowrap overflow-hidden">
+                ${jumpBtnHtml}
+
+                <button type="button" data-oms-action="${copyIdAct}" data-oms-stop="1" title="${escapeHtml(_bi('复制此会话 ID', 'Copy Session ID') + ': ' + g.session_id)}" aria-label="${_bi('复制此会话 ID', 'Copy Session ID')}" class="p-1.5 rounded bg-dark-950 hover:bg-dark-800 text-slate-400 hover:text-white border border-dark-700 text-xs font-mono transition flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="copy" class="w-3 h-3"></i>
+                </button>
+
+                <span class="px-2 py-1 rounded-lg bg-brand-600/20 text-brand-300 border border-brand-500/30 text-[11px] font-mono font-semibold flex items-center space-x-1 whitespace-nowrap flex-shrink-0">
+                  <span>${_bi('详情', 'Details')}</span>
+                  <i data-lucide="arrow-up-right" class="w-3 h-3"></i>
+                </span>
+              </div>
+            </div>
+
+            <!-- Row 2: First Prompt Preview + Skills Badges (no single-letter clipping) -->
+            ${showRow2 ? `
+              <div class="flex items-center justify-between gap-2.5 min-w-0">
+                ${showSubPreview ? `
+                  <div class="text-xs leading-relaxed truncate opacity-75 min-w-0 flex-1" style="color: var(--ink-secondary);" title="${escapeHtml(firstPromptPreview)}">
+                    ${escapeHtml(firstPromptPreview)}
+                  </div>
+                ` : ''}
+                <div class="flex items-center gap-1 flex-shrink-0">
                   ${skillsBadges}
                 </div>
               </div>
-              <div class="text-sm font-bold leading-snug truncate" style="color: var(--ink-primary);" title="${escapeHtml(sessionTitle)}">
-                ${escapeHtml(sessionTitle)}
-              </div>
-              ${showSubPreview ? `
-                <div class="text-xs opacity-70 truncate" style="color: var(--ink-secondary);" title="${escapeHtml(firstPromptPreview)}">
-                  ${escapeHtml(firstPromptPreview)}
-                </div>
-              ` : ''}
-            </div>
-
-            <!-- Right Actions & Open Page Indicator -->
-            <div class="flex items-center space-x-2 flex-shrink-0">
-              <span class="text-[10px] text-slate-500 font-mono hidden xl:inline max-w-[120px] truncate" title="${escapeHtml(g.session_id)}">
-                ${escapeHtml(g.session_id)}
-              </span>
-
-              <button data-oms-action="${copyIdAct}" data-oms-stop="1" title="${_bi('复制此会话 ID', 'Copy Session ID')}" class="px-2 py-1 rounded bg-dark-950 hover:bg-dark-800 text-slate-400 hover:text-white border border-dark-700 text-xs font-mono transition flex items-center space-x-1">
-                <i data-lucide="copy" class="w-3 h-3"></i>
-                <span class="hidden md:inline">${_bi('复制ID', 'Copy ID')}</span>
-              </button>
-
-              <span class="px-2.5 py-1 rounded-lg bg-brand-600/20 text-brand-300 border border-brand-500/30 text-xs font-mono font-semibold flex items-center space-x-1">
-                <span>${_bi('查看详情', 'Details')}</span>
-                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
-              </span>
-            </div>
+            ` : ''}
           </div>
         </div>
       `;
@@ -3185,6 +3279,20 @@ const AnalyticsEngine = (() => {
 
     const sessionTitle = String(g.session_title || '').trim();
     const renderedTitle = highlightQuery ? highlightKeywords(sessionTitle, highlightQuery) : escapeHtml(sessionTitle);
+    const detailJumpBtns = canOpenSessionInApp(g)
+      ? `
+        <button type="button" data-oms-action="${registerAction('openSessionInApp', { editor: g.editor, sessionId: g.session_id, target: 'doubao' })}" class="px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 text-[11px] font-mono font-semibold transition flex items-center space-x-1" title="${_bi('在豆包桌面端打开此对话', 'Open in Doubao desktop app')}">
+          <i data-lucide="external-link" class="w-3 h-3"></i>
+          <span>${_bi('在豆包打开', 'Open in Doubao')}</span>
+        </button>
+        <button type="button" data-oms-action="${registerAction('openSessionInApp', { editor: g.editor, sessionId: g.session_id, target: 'doubaowork' })}" class="px-2 py-1 rounded-lg bg-dark-900 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700 text-[11px] font-mono transition" title="${_bi('在豆包工作版打开此对话', 'Open in DoubaoWork desktop app')}">
+          <span>${_bi('工作版', 'Work')}</span>
+        </button>
+        <button type="button" data-oms-action="${registerAction('openSessionInApp', { editor: g.editor, sessionId: g.session_id, target: 'web' })}" class="px-2 py-1 rounded-lg bg-dark-900 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700 text-[11px] font-mono transition" title="${_bi('在浏览器网页版打开此对话', 'Open in Doubao Web')}">
+          <span>${_bi('网页版', 'Web')}</span>
+        </button>
+      `
+      : '';
 
     detailContainer.innerHTML = `
       <div class="prism-surface-card rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
@@ -3203,6 +3311,7 @@ const AnalyticsEngine = (() => {
           ${skillsBadges ? `<div class="flex items-center gap-1 flex-wrap">${skillsBadges}</div>` : ''}
         </div>
         <div class="flex items-center space-x-1.5 flex-shrink-0">
+          ${detailJumpBtns}
           <span class="text-[11px] text-slate-500 font-mono hidden md:inline max-w-[180px] truncate" title="${escapeHtml(g.session_id)}">${escapeHtml(g.session_id)}</span>
           <button data-oms-action="${registerAction('copy', { text: g.session_id })}" class="px-2 py-1 rounded-lg bg-dark-900 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700 text-[11px] font-mono transition flex items-center space-x-1" title="复制完整会话 ID">
             <i data-lucide="copy" class="w-3 h-3"></i>
@@ -3542,6 +3651,7 @@ const AnalyticsEngine = (() => {
     getFusedSkill,
     getSessionGroup: (sessionId) => ((rawAnalytics && rawAnalytics.sessions_tree) || []).find(item => item.session_id === sessionId) || null,
     getEditorDisplayName,
+    compareAssistantsByUsageAndPriority,
     getSortedPromptsForSkill,
     isMeaninglessPrompt,
     formatExecutablePrompt,
@@ -4674,7 +4784,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   let _updateCheckInFlight = false;
   let _lastUpdateAttemptAt = 0;
   let updateRuntimeState = {
-    currentVersion: (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.6',
+    currentVersion: (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.7',
     repo: 'aquarkgn/ohmyskills',
     skippedVersion: null,
     lastCheckedAt: null,
@@ -4902,7 +5012,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     _updateCheckInFlight = true;
     try {
       const state = await EngineBridge.getUpdateState();
-      const bundledVer = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.6';
+      const bundledVer = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.7';
       updateRuntimeState.currentVersion = EngineBridge.normalizeVersion(state.current_version || bundledVer);
       updateRuntimeState.repo = state.repo || 'aquarkgn/ohmyskills';
       updateRuntimeState.skippedVersion = state.skipped_version ? EngineBridge.normalizeVersion(state.skipped_version) : null;
@@ -6875,6 +6985,7 @@ if (typeof module !== 'undefined' && module.exports) {
     escapeQuotes: AnalyticsEngine.escapeQuotes,
     pathBasename: AnalyticsEngine.pathBasename,
     getCliUpgradeCommand: resolveCliUpgradeCommand,
+    compareAssistantsByUsageAndPriority: AnalyticsEngine.compareAssistantsByUsageAndPriority,
     shouldAutoPromptUpdate
   };
 }

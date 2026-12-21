@@ -852,6 +852,61 @@
         return true;
       }
       return false;
+    },
+
+    buildSessionDeepLink(editor, sessionId, target = 'doubao') {
+      const ed = String(editor || '').trim().toLowerCase();
+      const sid = String(sessionId || '').trim();
+      if (ed !== 'doubao' || !/^\d{1,32}$/.test(sid)) return null;
+      const mode = String(target || 'doubao').trim().toLowerCase();
+      if (mode === 'doubaowork' || mode === 'work') {
+        return `doubaowork://doubaowork-chat/chat/${sid}`;
+      }
+      if (mode === 'web') {
+        return `https://www.doubao.com/chat/${sid}`;
+      }
+      return `doubao://doubao-chat/chat/${sid}`;
+    },
+
+    async openSessionInApp(editor, sessionId, target = 'doubao') {
+      const ed = String(editor || '').trim().toLowerCase();
+      const sid = String(sessionId || '').trim();
+      const mode = String(target || 'doubao').trim().toLowerCase();
+      const url = this.buildSessionDeepLink(ed, sid, mode);
+      if (!url) return { ok: false, error: 'Unsupported session or invalid session_id' };
+
+      if (this.isNative()) {
+        try {
+          const openedUrl = await this._invoke('open_session_in_app', {
+            editor: ed,
+            sessionId: sid,
+            target: mode
+          });
+          return { ok: true, mode: 'native', url: openedUrl || url };
+        } catch (err) {
+          console.warn('[EngineBridge] Native open_session_in_app failed:', err);
+          return { ok: false, error: String(err && err.message ? err.message : err) };
+        }
+      }
+
+      if (mode === 'web') {
+        if (typeof window !== 'undefined' && typeof window.open === 'function') {
+          window.open(url, '_blank', 'noopener,noreferrer');
+          return { ok: true, mode: 'web', url };
+        }
+        return { ok: false, error: 'window.open unavailable' };
+      }
+
+      if (typeof document !== 'undefined') {
+        const a = document.createElement('a');
+        a.href = url;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => a.remove(), 0);
+        return { ok: true, mode: 'protocol', url };
+      }
+      return { ok: false, error: 'No opener available' };
     }
   };
 

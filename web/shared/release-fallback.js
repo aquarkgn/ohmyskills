@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.4.6",
-  "tag": "v0.4.6",
+  "version": "0.4.7",
+  "tag": "v0.4.7",
   "repo": "aquarkgn/ohmyskills",
-  "generated_at": "2026-12-20",
+  "generated_at": "2026-12-21",
   "releases": [
+    {
+      "version": "0.4.7",
+      "tag_name": "v0.4.7",
+      "name": "v0.4.7",
+      "published_at": "2026-12-21",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.4.7",
+      "source": "bundled_changelog",
+      "body": "- Redesign conversation history and dashboard recent session cards into a clipping-free 2-layer layout (`web/shared/analytics.js`, `tests/web/analytics-helpers.test.mjs`): extract shared `getSessionCardMeta` helper for `session_title` priority and deduplicated prompt previews; show assistant badge + title and time + turns + copy/detail actions on Row 1 (switching to compact `MM-DD HH:mm` below `lg` to prevent narrow-viewport collisions), and move skill pills (`<= 2` + `+N`) to Row 2 alongside the prompt preview; align Dashboard `最近会话活动` (`lg:col-span-5`) to the same 2-layer layout.\n- Unify AI assistant ordering with hybrid usage-frequency + language-featured ranking (`compareAssistantsByUsageAndPriority` in `web/shared/analytics.js`): sort assistants with recorded usage ahead of zero-usage entries across HUD top icons, Dashboard assistant matrix, and Skills/Sessions dropdowns (`calls` for Skills, `sessions` for Sessions), falling back to installed status and `LANGUAGE_FEATURED_EDITORS` default order on ties and cold starts; widen the dropdown popover to `sm:w-[560px]`, move `主推`/installed/`CN` badges to the subtitle row to prevent name truncation, and display subtle frequency pills when `> 0`.\n- Add verified Doubao & DoubaoWork native conversation deep-link jump (`src/desktop/tauri/src/lib.rs`, `web/shared/bridge.js`, `web/shared/analytics.js`, `tests/web/analytics-helpers.test.mjs`): implement Tauri command `open_session_in_app` with strict numeric `session_id` validation (`doubao://doubao-chat/chat/<id>`, `doubaowork://doubaowork-chat/chat/<id>`, web fallback `https://www.doubao.com/chat/<id>`) and macOS targeted `open -b com.bot.pc.doubao` / `com.work.pc.doubao` dispatch to avoid Link Router hijacking; expose `EngineBridge.openSessionInApp` (native command in desktop, protocol link fallback in web); add compact quick-jump icon button on Doubao cards and `在豆包打开` / `工作版` / `网页版` actions in the session detail header."
+    },
     {
       "version": "0.4.6",
       "tag_name": "v0.4.6",
