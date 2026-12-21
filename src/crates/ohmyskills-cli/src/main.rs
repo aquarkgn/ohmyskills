@@ -210,7 +210,7 @@ fn main() {
             handle_doctor();
         }
         "--version" | "-v" | "version" => {
-            println!("ohmyskills CLI v{} (Business Source License 1.1)", env!("CARGO_PKG_VERSION"));
+            println!("ohmyskills CLI v{} (MIT License)", env!("CARGO_PKG_VERSION"));
             println!("Copyright (c) 2026 OhMySkills Contributors");
         }
         "-h" | "--help" | "help" => {

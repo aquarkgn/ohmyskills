@@ -10,7 +10,7 @@ resolver = "2"
 version = "0.4.7"
 edition = "2021"
 authors = ["OhMySkills Contributors"]
-license = "BSL-1.1"
+license = "MIT"
 repository = "https://github.com/aquarkgn/ohmyskills"
 
 [profile.release]

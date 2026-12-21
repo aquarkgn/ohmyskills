@@ -8,8 +8,8 @@ const I18N_TRANSLATIONS = {
   en: {
     // Page & Brand & Header
     "page.title": "OhMySkills — One Local App for All Your AI Assistants & Skills",
-    "brand.open_source": "Source Available",
-    "brand.badge": "Forever Free • BSL 1.1",
+    "brand.open_source": "MIT Open Source",
+    "brand.badge": "Forever Free • MIT",
     "brand.tagline": "Local AI Skills & Chat History Hub • Zero Cloud Upload",
     "nav.features": "Features",
     "nav.showcase": "Showcase",
@@ -30,11 +30,11 @@ const I18N_TRANSLATIONS = {
 
     // Hero Section
     "hero.badge_private": "Free Desktop App • 100% Local • Zero Upload",
-    "hero.badge_free": "Source Available • Forever Free",
+    "hero.badge_free": "MIT Open Source • Forever Free",
     "hero.badge_zero_config": "No Account • No Cloud Server",
     "hero.title_part1": "Using several AI assistants?",
     "hero.title_gradient": "Keep every skill and chat in one local app.",
-    "hero.subtitle": "Free, visual, and source-available on GitHub. Organize your skills once and sync them across Cursor, Claude Code, Codex, Antigravity, and 40+ AI assistants. Search past conversations in one timeline, and download new skills from built-in hubs—all offline on your own computer.",
+    "hero.subtitle": "Free, visual, and open-source on GitHub (MIT). Organize your skills once and sync them across Cursor, Claude Code, Codex, Antigravity, and 40+ AI assistants. Search past conversations in one timeline, and download new skills from built-in hubs—all offline on your own computer.",
     "hero.desktop_console_title": "Desktop Installer • Auto-Detected System",
     "hero.btn_download_os": "Download for {os}",
     "hero.detected_hint": "Detected: {device} · {version} · Choose other systems",
@@ -95,8 +95,8 @@ const I18N_TRANSLATIONS = {
     "features.card3_title": "Built-In Skill Hubs for Easy Downloads",
     "features.card3_desc": "Need a ready-made skill? Browse skills.sh, cursor.directory, and Smithery from inside the app, pick what you want, download it locally, and sync it to every assistant.",
     "features.card3_badge": "Scene Prompts • Public Hubs • Download & Sync",
-    "features.card4_title": "Free, Source-Available, and 100% Local",
-    "features.card4_desc": "No account, no cloud server, and zero telemetry. Your chats, code, and private skills stay on your own disk. Source code is public on GitHub under BSL 1.1, free for personal and internal company use.",
+    "features.card4_title": "Free, Open-Source (MIT), and 100% Local",
+    "features.card4_desc": "No account, no cloud server, and zero telemetry. Your chats, code, and private skills stay on your own disk. Source code is open-source on GitHub under the MIT License.",
     "features.card4_badge": "Forever Free • No Login • Public Source • Zero Upload",
 
     // Demos & Interactive Showcase
@@ -243,7 +243,7 @@ const I18N_TRANSLATIONS = {
     "faq.title_html": "QUESTIONS, <span class=\"text-[#d1fe17]\">ANSWERED.</span>",
     "faq.subtitle": "Straight answers about pricing, local privacy, backups, and getting started without the terminal.",
     "faq.q1": "Is it really free? Will I have to sign up later?",
-    "faq.a1": "Forever free for personal and internal team use. No account or login is required, and there is no limit on how many skills you keep. The source code is public on GitHub under BSL 1.1, and each version converts to Apache 2.0 four years after its release, no later than 2030-01-01.",
+    "faq.a1": "Forever free for personal and commercial use. No account or login is required, and there is no limit on how many skills you keep. The source code is open-source on GitHub under the MIT License.",
     "faq.q2": "Does OhMySkills upload my chats, code, or skills to any server?",
     "faq.a2": "No. There is no backend server and zero telemetry. Scanning, syncing, and chat search run 100% offline on your own hard drive.",
     "faq.q3": "Can I use it without knowing terminal commands?",
@@ -269,7 +269,7 @@ const I18N_TRANSLATIONS = {
     "sponsor.link": "Claim $100 Credits →",
 
     // Footer
-    "footer.desc": "Free, source-available, local desktop app to organize skills and search chat history across all your AI assistants.",
+    "footer.desc": "Free, open-source (MIT), local desktop app to organize skills and search chat history across all your AI assistants.",
     "footer.cta_download": "Download Now",
     "footer.col_product": "PRODUCT",
     "footer.col_resources": "RESOURCES",
@@ -284,7 +284,7 @@ const I18N_TRANSLATIONS = {
     "footer.link_sitemap": "Sitemap",
     "footer.link_releases": "Releases",
     "footer.link_issues": "Issues",
-    "footer.copyright": "© 2026 OhMySkills. Source Available under BSL 1.1.",
+    "footer.copyright": "© 2026 OhMySkills. Open Source under MIT License.",
     "footer.rights": "• Private AI Skill Hub • 100% Local Execution",
     "footer.cli": "Local CLI",
     "footer.changelog": "Changelog",
@@ -500,7 +500,7 @@ const I18N_TRANSLATIONS = {
     "app.faq.q4": "What if I forget a skill's exact name?",
     "app.faq.a4": "Just describe what you need (e.g. 'write my weekly report') or copy a prompt from Quick Start → Common Scenarios. Your assistant will pick the right skill.",
     "app.faq.q5": "Are my chats or private skills uploaded anywhere?",
-    "app.faq.a5": "Never. Everything runs 100% locally on your machine with zero cloud servers or telemetry. Source code is public on GitHub under BSL 1.1 and converts to Apache 2.0 four years after each release, no later than 2030-01-01.",
+    "app.faq.a5": "Never. Everything runs 100% locally on your machine with zero cloud servers or telemetry. Source code is open-source on GitHub under the MIT License.",
     "app.faq.q6": "How do I find new skills if none match locally?",
     "app.faq.a6": "Browse built-in hubs (skills.sh, cursor.directory, Smithery) from Quick Start, or let your AI assistant search, verify safety, and install locally.",
     "app.faq.q7": "Which AI assistants and chat logs are supported?",
@@ -586,8 +586,8 @@ const I18N_TRANSLATIONS = {
   zh: {
     // Page & Brand & Header
     "page.title": "OhMySkills — 把多个 AI 助手的技能和历史对话收在一起的免费本地工具",
-    "brand.open_source": "源码公开",
-    "brand.badge": "永久免费 • 源码公开",
+    "brand.open_source": "MIT 开源",
+    "brand.badge": "永久免费 • MIT 开源",
     "brand.tagline": "免费可视化 · 纯本地运行 · 不上报数据",
     "nav.features": "核心功能",
     "nav.showcase": "真实界面",
@@ -608,7 +608,7 @@ const I18N_TRANSLATIONS = {
 
     // Hero Section
     "hero.badge_private": "免费桌面软件 · 纯本地运行 · 不上报数据",
-    "hero.badge_free": "源码公开 · 个人永久免费",
+    "hero.badge_free": "MIT 开源 · 永久免费",
     "hero.badge_zero_config": "不用登录 · 没有后台服务器",
     "hero.title_part1": "同时用好几个 AI 助手，技能总乱放、对话找不着？",
     "hero.title_gradient": "装一个本地桌面端，全部收好并同步。",
@@ -674,7 +674,7 @@ const I18N_TRANSLATIONS = {
     "features.card3_desc": "不知道写什么技能，或者电脑里缺某个功能？内置 skills.sh、cursor.directory、Smithery 等平台入口和常用场景提示词，找到口碑好的技能下载到本地，所有助手立刻一起能用。",
     "features.card3_badge": "常用场景模板 • 公开技能平台 • 下载后全端通用",
     "features.card4_title": "免费、源码公开、纯本地运行，绝不上报数据",
-    "features.card4_desc": "没有后台服务器，不要求注册登录，也不会把你的聊天记录、代码和私有技能传到网上。项目源码在 GitHub 公开（BSL 1.1 协议，个人和公司内部使用免费），安全心里有数。",
+    "features.card4_desc": "没有后台服务器，不要求注册登录，也不会把你的聊天记录、代码和私有技能传到网上。项目源码在 GitHub 开源（MIT 协议），安全心里有数。",
     "features.card4_badge": "永久免费 • 不用登录 • 源码公开 • 零数据上传",
 
     // Demos & Interactive Showcase
@@ -821,7 +821,7 @@ const I18N_TRANSLATIONS = {
     "faq.title_html": "下载前你可能想问的 <span class=\"text-[#d1fe17]\">几件事</span>",
     "faq.subtitle": "关于是否收费、数据安不安全、不会命令行能不能用，都在这里说清楚。",
     "faq.q1": "真的免费吗？以后会不会强制登录或限制数量？",
-    "faq.a1": "个人和公司内部使用免费，不用注册登录，也没有技能数量限制。代码在 GitHub 上公开（BSL 1.1 协议，每个版本发布满 4 年后转 Apache 2.0，最晚 2030 年），不存在隐藏收费。",
+    "faq.a1": "永久免费，不用注册登录，也没有技能数量限制。代码在 GitHub 上开源（MIT 协议），不存在隐藏收费。",
     "faq.q2": "我的历史对话和私有技能会上传到你们的服务器吗？",
     "faq.a2": "不会。软件根本没有云端服务器，扫描本机、同步目录、看历史对话全部在你自己电脑上离线完成，不收集任何统计数据，也不上传一句话。",
     "faq.q3": "我不懂命令行，只用鼠标点能学会吗？",
@@ -862,7 +862,7 @@ const I18N_TRANSLATIONS = {
     "footer.link_sitemap": "站点地图",
     "footer.link_releases": "版本发布",
     "footer.link_issues": "问题反馈",
-    "footer.copyright": "© 2026 OhMySkills · 个人免费使用 · BSL 1.1 源码公开（发布满 4 年转 Apache 2.0，最晚 2030 年）",
+    "footer.copyright": "© 2026 OhMySkills · MIT 开源协议 · 免费使用",
     "footer.rights": "• 本地技能与对话中心 • 100% 离线运行",
     "footer.cli": "本地 CLI",
     "footer.changelog": "更新日志",
@@ -1078,7 +1078,7 @@ const I18N_TRANSLATIONS = {
     "app.faq.q4": "我不记得技能叫什么名字，怎么让 AI 助手帮我用？",
     "app.faq.a4": "不用背名字。直接说你要办什么事（比如「帮我写周报」「把会议记录整理成待办」），或者去「快速上手 → 常用场景」里复制一段话发给 AI 助手，它会自己找最合适的那一个。",
     "app.faq.q5": "我的对话记录和私有技能会传到外部服务器吗？",
-    "app.faq.a5": "不会。软件 100% 在你的电脑本地运行，没有任何云端服务器或统计上报。源码在 GitHub 公开（BSL 1.1 协议，发布满 4 年后转为 Apache 2.0，最晚 2030 年），随时可查。",
+    "app.faq.a5": "不会。软件 100% 在你的电脑本地运行，没有任何云端服务器或统计上报。源码在 GitHub 开源（MIT 协议），随时可查。",
     "app.faq.q6": "电脑里没有现成技能，怎么去技能平台找新的？",
     "app.faq.a6": "可以从「快速上手」点开技能平台（skills.sh、cursor.directory、Smithery），也可以直接复制带平台检索的引导词发给 AI 助手，让它帮你在网上找高口碑技能、先查安全再装进本机。",
     "app.faq.q7": "支持哪些 AI 助手？历史对话都能找回来吗？",

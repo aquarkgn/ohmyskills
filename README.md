@@ -1,10 +1,10 @@
 # OhMySkills ⚡
 
 > **The Oh-My-Zsh for your Multi-Editor AI Agent Skills & Rules.**  
-> Source-available, privacy-first. Sync one canonical skill library across Cursor, Claude Code, Codex, and Antigravity, analyze cross-editor session invocations, route skills on demand, and audit project `.cursor/rules/` in one unified Tauri desktop workbench & Rust CLI.
+> Open-source (MIT), privacy-first. Sync one canonical skill library across Cursor, Claude Code, Codex, and Antigravity, analyze cross-editor session invocations, route skills on demand, and audit project `.cursor/rules/` in one unified Tauri desktop workbench & Rust CLI.
 
-[![License: BSL 1.1](https://img.shields.io/badge/License-BSL%201.1-amber.svg)](LICENSE)
-[![Source Available](https://img.shields.io/badge/Source--Available-yes-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Open Source](https://img.shields.io/badge/Open--Source-MIT-blue.svg)](LICENSE)
 [![Zero Backend](https://img.shields.io/badge/Zero--Backend-100%25%20Client--Side-green.svg)](https://github.com/aquarkgn/ohmyskills)
 [![Privacy First](https://img.shields.io/badge/Privacy-100%25%20Local-indigo.svg)](https://github.com/aquarkgn/ohmyskills)
 
@@ -22,7 +22,7 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.ps1 | iex
 ```
 
-> **License at a glance**: source-available under BSL 1.1 (not OSI open source). Free for personal use and inside your company; the one restriction is a hosted competing service. Each version converts to Apache-2.0 four years after release, no later than 2030-01-01. GitHub shows "Unknown license" because BSL is not OSI-recognized; see [LICENSE](LICENSE).
+> **License**: Open-source under the [MIT License](LICENSE). Free for personal, academic, and commercial use.
 
 ---
 
@@ -42,7 +42,7 @@ As AI coding workflows evolve from simple prompts to dozens of `.cursor/rules/*.
 | **Skills out of sync across editors** | Maintains one canonical skill library and syncs absolute symlinks across Cursor, Claude Code, Codex & Antigravity | `ohmyskills sync --dry-run` / `ohmyskills sync` |
 | **Forgotten prompts & scattered chats** | Indexes local session history across editors and routes skills on demand with history-weighted scoring | `ohmyskills route "<intent>"` / `ohmyskills open` |
 
-> **100% Local & Privacy-First**: The CLI binary and desktop workbench run 100% locally with zero cloud backend and zero telemetry, forever free for personal and internal team use under BSL 1.1 (converts to Apache 2.0 on 2030-01-01). Only `install.sh` sends a single anonymous install ping (`os`, `arch`, `version`) after setup succeeds, which can be disabled with `OHMYSKILLS_NO_TELEMETRY=1` or `DO_NOT_TRACK=1`.
+> **100% Local & Privacy-First**: The CLI binary and desktop workbench run 100% locally with zero cloud backend and zero telemetry, open-source under the MIT License. Only `install.sh` sends a single anonymous install ping (`os`, `arch`, `version`) after setup succeeds, which can be disabled with `OHMYSKILLS_NO_TELEMETRY=1` or `DO_NOT_TRACK=1`.
 
 <!-- Optional: replace with a 15-second terminal + workbench demo GIF once recorded -->
 <!-- ![OhMySkills Demo](docs/assets/demo.gif) -->
@@ -158,10 +158,8 @@ the per-target coverage.
 
 ---
 
-## 📄 License & Commercial Terms
+## 📄 License
 
-OhMySkills is **source-available** under the [Business Source License 1.1 (BSL 1.1)](LICENSE). It is not an OSI-approved open-source license until the Change Date.
+OhMySkills is open-source software licensed under the [MIT License](LICENSE).
 
-- **100% Free for Personal & Internal Use**: Free forever for individual developers, research, and internal engineering within organizations.
-- **Non-Compete Boundary**: You may not offer OhMySkills or derivative works as a hosted commercial SaaS or competitive managed cloud service to third parties.
-- **Open Conversion**: Automatically converts to Apache License 2.0 on 2030-01-01.
+- **Permissive & Free**: Free to use, modify, distribute, and use commercially without restriction, subject to keeping the copyright and license notice.

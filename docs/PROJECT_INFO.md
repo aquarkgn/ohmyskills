@@ -1,7 +1,7 @@
 # OhMySkills 项目全景与运维发布手册
 
 > [!IMPORTANT]
-> **Source-Available 与轻量工具属性**：本项目许可为 BSL 1.1（source-available，2030-01-01 转为 Apache 2.0）。核心交付面为浏览器客户端工作台（Client-side Web Workbench），无服务端；Rust CLI 与 Tauri 桌面端只做本地能力，不引入托管后端。
+> **MIT 开源与轻量工具属性**：本项目采用 MIT 开源协议。核心交付面为浏览器客户端工作台（Client-side Web Workbench），无服务端；Rust CLI 与 Tauri 桌面端只做本地能力，不引入托管后端。
 
 ---
 
@@ -37,7 +37,7 @@ OhMySkills/
 ├── VERSION                 # 唯一版本号来源（Cargo / Tauri / 插件构建时读取）
 ├── Cargo.toml              # Rust workspace（crates + desktop）
 ├── README.md
-├── LICENSE                 # BSL 1.1
+├── LICENSE                 # MIT License
 ├── docs/                   # 本手册、路线图、部署指南
 │   ├── PROJECT_INFO.md
 │   ├── PROJECT_PLAN.md
