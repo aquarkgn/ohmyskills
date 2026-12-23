@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "repo": "aquarkgn/ohmyskills",
-  "date": "2026-12-22",
-  "generated_at": "2026-12-22T06:17:20.830Z",
+  "date": "2026-12-23",
+  "generated_at": "2026-12-23T05:38:17.289Z",
   "repo_metrics": {
     "stars": 3,
     "forks": 1,
@@ -10,14 +10,14 @@
     "open_issues": 0
   },
   "delta": {
-    "stars": 2,
-    "forks": 1,
-    "installer_downloads": 24
+    "stars": 0,
+    "forks": 0,
+    "installer_downloads": 0
   },
   "downloads": {
     "release_count": 18,
     "installer_downloads": 418,
-    "metadata_downloads": 262,
+    "metadata_downloads": 263,
     "by_product": {
       "cli": 113,
       "desktop": 305
@@ -408,7 +408,7 @@
         "published_at": "2026-12-20T14:36:49Z",
         "prerelease": false,
         "installer_downloads": 24,
-        "metadata_downloads": 16,
+        "metadata_downloads": 17,
         "assets": [
           {
             "name": "latest-darwin-aarch64-app.json",
@@ -768,7 +768,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 3
+            "download_count": 4
           }
         ]
       },
