@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
   "repo": "aquarkgn/ohmyskills",
-  "date": "2026-12-23",
-  "generated_at": "2026-12-23T05:38:17.289Z",
+  "date": "2026-12-24",
+  "generated_at": "2026-12-24T05:41:32.655Z",
   "repo_metrics": {
-    "stars": 3,
+    "stars": 5,
     "forks": 1,
     "watchers": 0,
     "open_issues": 0
   },
   "delta": {
-    "stars": 0,
+    "stars": 2,
     "forks": 0,
     "installer_downloads": 0
   },
@@ -6320,20 +6320,20 @@
   },
   "traffic": {
     "available": true,
-    "views_14d": 120,
-    "uniques_14d": 28,
-    "clones_14d": 722,
-    "clone_uniques_14d": 203,
+    "views_14d": 142,
+    "uniques_14d": 46,
+    "clones_14d": 768,
+    "clone_uniques_14d": 226,
     "top_referrers": [
+      {
+        "referrer": "github.com",
+        "count": 17,
+        "uniques": 6
+      },
       {
         "referrer": "ohmyskills-ten.vercel.app",
         "count": 15,
         "uniques": 1
-      },
-      {
-        "referrer": "github.com",
-        "count": 12,
-        "uniques": 4
       },
       {
         "referrer": "linux.do",
@@ -6350,8 +6350,8 @@
       {
         "path": "/aquarkgn/ohmyskills",
         "title": "Overview",
-        "count": 48,
-        "uniques": 12
+        "count": 55,
+        "uniques": 16
       },
       {
         "path": "/aquarkgn/ohmyskills/releases",
@@ -6366,46 +6366,46 @@
         "uniques": 1
       },
       {
+        "path": "/aquarkgn/ohmyskills/releases/tag/v0.3.4",
+        "title": "/releases/tag/v0.3.4",
+        "count": 3,
+        "uniques": 3
+      },
+      {
         "path": "/aquarkgn/ohmyskills/actions/workflows/release.yml",
         "title": "/actions/workflows/release.yml",
         "count": 3,
         "uniques": 1
       },
       {
-        "path": "/aquarkgn/ohmyskills/releases/tag/v0.3.4",
-        "title": "/releases/tag/v0.3.4",
+        "path": "/aquarkgn/ohmyskills/releases/tag/v0.2.1",
+        "title": "/releases/tag/v0.2.1",
         "count": 2,
         "uniques": 2
       },
       {
-        "path": "/aquarkgn/ohmyskills/actions/runs/50512103348",
-        "title": "/actions/runs/50512103348",
+        "path": "/aquarkgn/ohmyskills/releases/tag/v0.3.1",
+        "title": "/releases/tag/v0.3.1",
         "count": 2,
-        "uniques": 1
+        "uniques": 2
       },
       {
-        "path": "/aquarkgn/ohmyskills/actions/workflows/stats-archive.yml",
-        "title": "/actions/workflows/stats-archive.yml",
+        "path": "/aquarkgn/ohmyskills/releases/tag/v0.3.10",
+        "title": "/releases/tag/v0.3.10",
         "count": 2,
-        "uniques": 1
+        "uniques": 2
       },
       {
-        "path": "/aquarkgn/ohmyskills/branches",
-        "title": "/branches",
+        "path": "/aquarkgn/ohmyskills/releases/tag/v0.3.2",
+        "title": "/releases/tag/v0.3.2",
         "count": 2,
-        "uniques": 1
+        "uniques": 2
       },
       {
-        "path": "/aquarkgn/ohmyskills/commit/5c764752094908e9e95e54badc80dfc1ecd869c1",
-        "title": "/commit/5c764752094908e9e95e54badc80dfc1ecd869c1",
+        "path": "/aquarkgn/ohmyskills/releases/tag/v0.3.5",
+        "title": "/releases/tag/v0.3.5",
         "count": 2,
-        "uniques": 1
-      },
-      {
-        "path": "/aquarkgn/ohmyskills/pulls",
-        "title": "/pulls",
-        "count": 2,
-        "uniques": 1
+        "uniques": 2
       }
     ]
   }
