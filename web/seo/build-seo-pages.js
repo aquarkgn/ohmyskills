@@ -623,6 +623,96 @@ Sitemap: ${BASE_URL}/sitemap.xml
 `;
 }
 
+const EN_CATEGORY_LABELS = {
+  lang: 'Languages & Runtimes',
+  frontend: 'Frontend Frameworks',
+  styling: 'Styling & Design Systems',
+  backend: 'Backend Services',
+  runtime: 'Runtimes & Background Jobs',
+  mobile: 'Mobile Apps',
+  api: 'APIs & Protocols',
+  database: 'Databases & Storage',
+  queue: 'Queues & Messaging',
+  data: 'Data Pipelines',
+  testing: 'Testing & QA',
+  quality: 'Code Quality & Review',
+  infra: 'Infrastructure & Ops',
+  ci: 'CI/CD Pipelines',
+  observability: 'Observability & Alerting',
+  security: 'Security & Permissions',
+  ai: 'AI Agents & LLM Tooling',
+  team: 'Team Conventions',
+  tools: 'Developer Tooling'
+};
+
+function generateLlmsTxt(pages, site) {
+  const repoUrl = 'https://github.com/aquarkgn/ohmyskills';
+  const rawMainUrl = 'https://raw.githubusercontent.com/aquarkgn/ohmyskills/main';
+  const coreStacks = pages.filter((p) => !p.concept);
+  const longTailCount = pages.length - coreStacks.length;
+
+  const grouped = new Map();
+  for (const p of coreStacks) {
+    const list = grouped.get(p.category) || [];
+    list.push(p);
+    grouped.set(p.category, list);
+  }
+
+  const lines = [
+    `# ${SITE_NAME}`,
+    '',
+    `> Open-source (MIT), local-first AI agent skill and rule manager (v${site.version}). Sync one canonical skill library across Cursor, Claude Code, Codex, and Antigravity, analyze multi-editor session logs, route skills on demand, and audit project rules from a Tauri desktop workbench and Rust CLI.`,
+    '',
+    'Key facts:',
+    '- License: MIT (free for personal, academic, and commercial use).',
+    '- Runtime: 100% local Rust CLI and Tauri desktop workbench with zero cloud backend. Only `install.sh` sends a single anonymous install ping (`os`, `arch`, `version`) after setup succeeds, opt-out via `OHMYSKILLS_NO_TELEMETRY=1` or `DO_NOT_TRACK=1`.',
+    '- Core CLI commands: `ohmyskills sync` (cross-editor symlink sync), `ohmyskills route "<intent>"` (history-weighted skill routing), `ohmyskills audit .` (A-F rule health and token waste check), `ohmyskills compile` (Meta-Router prompt generation), `ohmyskills doctor` (per-target coverage check), `ohmyskills scan`, `ohmyskills open`.',
+    '- Install (macOS / Linux): `curl -fsSL https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.sh | bash`',
+    '- Install (Windows PowerShell): `irm https://raw.githubusercontent.com/aquarkgn/ohmyskills/main/install.ps1 | iex`',
+    `- Public site index: ${pages.length} generated rule guide pages (${coreStacks.length} core stacks + ${longTailCount} stack-by-concept guides).`,
+    '',
+    '## Site & Docs',
+    '',
+    `- [Home](${BASE_URL}/): Product landing page covering features, supported editors, and desktop/CLI downloads.`,
+    `- [Rules Directory](${BASE_URL}/directory.html): Searchable index of all ${pages.length} engineering rule guides for AI coding agents.`,
+    `- [Changelog](${BASE_URL}/changelog/): Release history and version notes.`,
+    `- [GitHub Repository](${repoUrl}): Source code for the Rust CLI, core engine, Tauri desktop app, and DSH plugin.`,
+    `- [README](${repoUrl}/blob/main/README.md): Overview, repository layout, quick start, and skill sync behavior.`,
+    `- [Project Overview](${repoUrl}/blob/main/docs/PROJECT_INFO.md): Architecture, surfaces, and deployment topology.`,
+    `- [MIT License](${repoUrl}/blob/main/LICENSE): Open-source licensing terms.`,
+    `- [macOS/Linux Installer](${rawMainUrl}/install.sh): One-line shell installer script.`,
+    `- [Windows Installer](${rawMainUrl}/install.ps1): One-line PowerShell installer script.`,
+    '',
+    '## Core Rule Guides',
+    ''
+  ];
+
+  const categoryOrder = [
+    ...Object.keys(EN_CATEGORY_LABELS).filter((k) => grouped.has(k)),
+    ...[...grouped.keys()].filter((k) => !(k in EN_CATEGORY_LABELS))
+  ];
+
+  for (const cat of categoryOrder) {
+    const label = EN_CATEGORY_LABELS[cat] || cat;
+    lines.push(`### ${label}`);
+    for (const p of grouped.get(cat)) {
+      const desc = String(p.metaDesc || '').replace(/\s+/g, ' ').trim();
+      lines.push(`- [${p.name}](${BASE_URL}/rules/${p.slug}/): ${desc}`);
+    }
+    lines.push('');
+  }
+
+  lines.push(
+    '## Optional',
+    '',
+    `- [Sitemap](${BASE_URL}/sitemap.xml): Complete XML sitemap including all ${longTailCount} stack-by-concept rule guides.`,
+    `- [Skill Registry JSON](${BASE_URL}/data/registry.json): Publishable metadata registry of indexed skills (no private paths).`,
+    ''
+  );
+
+  return lines.join('\n');
+}
+
 /* ============================================================================
  * Build
  * ========================================================================== */
@@ -712,10 +802,11 @@ function build() {
   }
   console.log(`-> Generated ${all.length} rule pages under /rules/<slug>/index.html`);
 
-  // 5. sitemap / robots
+  // 5. sitemap / robots / llms.txt
   fs.writeFileSync(path.join(DIST, 'sitemap.xml'), generateSitemap(all), 'utf8');
   fs.writeFileSync(path.join(DIST, 'robots.txt'), generateRobotsTxt(), 'utf8');
-  console.log('-> Generated sitemap.xml, robots.txt');
+  fs.writeFileSync(path.join(DIST, 'llms.txt'), generateLlmsTxt(all, site), 'utf8');
+  console.log('-> Generated sitemap.xml, robots.txt, llms.txt');
 
   const seconds = ((Date.now() - startedAt) / 1000).toFixed(1);
   console.log(`Site data build completed: dist-site/ (${all.length} pages, ${seconds}s)`);
