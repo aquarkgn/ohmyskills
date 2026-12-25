@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "repo": "aquarkgn/ohmyskills",
-  "date": "2026-12-24",
-  "generated_at": "2026-12-24T05:41:32.655Z",
+  "date": "2026-12-25",
+  "generated_at": "2026-12-25T05:29:50.349Z",
   "repo_metrics": {
     "stars": 5,
     "forks": 1,
@@ -10,7 +10,7 @@
     "open_issues": 0
   },
   "delta": {
-    "stars": 2,
+    "stars": 0,
     "forks": 0,
     "installer_downloads": 0
   },
