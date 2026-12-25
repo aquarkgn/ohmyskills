@@ -828,7 +828,10 @@ pub fn run_sync_with_options(
                 name: "__project_export__".into(),
                 source: path_string(&target.dir),
                 status: "skipped".into(),
-                detail: "云端/项目级端不参与全局同步，请在项目目录导出".into(),
+                detail: format!(
+                    "项目级端不写入主目录，请执行 `ohmyskills export --target {} --project <dir>`",
+                    target.id
+                ),
             });
             report.editors.push(editor_report);
             continue;
@@ -904,6 +907,109 @@ pub fn run_sync_with_options(
             let _ = fs::write(path, bytes);
         }
     }
+    Ok(report)
+}
+
+fn resolve_project_export_path(
+    target_id: &str,
+    raw_path: &str,
+    project_dir: &Path,
+) -> Result<PathBuf, String> {
+    let trimmed = raw_path.trim();
+    let rel_str = trimmed
+        .strip_prefix("~/")
+        .or_else(|| trimmed.strip_prefix("~\\"))
+        .unwrap_or(trimmed);
+    let rel = Path::new(rel_str);
+    if rel.is_absolute()
+        || rel_str.is_empty()
+        || rel
+            .components()
+            .any(|c| matches!(c, std::path::Component::ParentDir))
+    {
+        return Err(format!(
+            "目标 {} 的导出路径不安全或无效: {}",
+            target_id, raw_path
+        ));
+    }
+    let dest = project_dir.join(rel);
+    Ok(if dest.extension().is_some() {
+        dest
+    } else {
+        dest.join("ohmyskills-rules.md")
+    })
+}
+
+/// 将冷库技能导出为指定项目目录下的规则文件（支持 `project_export` 与 `rule_file` 目标，绝不写入用户主目录）
+pub fn export_project_rules(
+    target_id: &str,
+    project_dir: &Path,
+    dry_run: bool,
+) -> Result<EditorReport, String> {
+    if !project_dir.exists() || !project_dir.is_dir() {
+        return Err(format!(
+            "项目目录不存在或不可读: {}",
+            project_dir.display()
+        ));
+    }
+    let manifests: EditorsRegistryFile = serde_json::from_str(EDITORS_MANIFEST_JSON)
+        .map_err(|e| format!("解析 editors.json 失败: {}", e))?;
+    let wanted = target_id.trim().to_lowercase();
+    let dashed = wanted.replace(['_', ' '], "-");
+    let manifest = manifests
+        .editors
+        .into_iter()
+        .find(|m| {
+            m.id.to_lowercase() == wanted
+                || m.id.to_lowercase() == dashed
+                || m.aliases
+                    .iter()
+                    .any(|a| a.to_lowercase() == wanted || a.to_lowercase() == dashed)
+        })
+        .ok_or_else(|| format!("未找到目标助手: {}", target_id))?;
+
+    if manifest.sync_mode != "project_export" && manifest.sync_mode != "rule_file" {
+        return Err(format!(
+            "目标 {} 的同步模式为 {}，请使用 `ohmyskills sync --only {}`",
+            manifest.id, manifest.sync_mode, manifest.id
+        ));
+    }
+
+    let raw_tpl = select_os_candidates(&manifest.paths)
+        .first()
+        .cloned()
+        .unwrap_or_else(|| format!(".{}/instructions.md", manifest.id));
+    let dest = resolve_project_export_path(&manifest.id, &raw_tpl, project_dir)?;
+
+    let (skills, _) = collect_sources(&default_sources());
+    let target = EditorTarget {
+        id: manifest.id.clone(),
+        name: manifest.name.clone(),
+        dir: dest.clone(),
+        note: manifest.note,
+        default_enabled: manifest.default_enabled,
+        vendor: manifest.vendor,
+        product: manifest.product,
+        region: manifest.region,
+        kind: manifest.kind,
+        sync_mode: "rule_file".into(),
+        aliases: manifest.aliases,
+        installed: true,
+        verified: manifest.verified,
+    };
+    let mut report = EditorReport {
+        id: target.id.clone(),
+        name: target.name.clone(),
+        dir: path_string(&dest),
+        note: format!("项目级导出（dry_run={}）", dry_run),
+        created: 0,
+        repaired: 0,
+        kept: 0,
+        conflicts: 0,
+        skipped: 0,
+        entries: Vec::new(),
+    };
+    sync_rule_file_target(&skills, &target, dry_run, &mut report);
     Ok(report)
 }
 
@@ -1008,6 +1114,37 @@ mod tests {
         let updated = fs::read_to_string(&file).unwrap();
         assert!(!updated.contains(&format!("{}\n\r", RULE_BLOCK_END)));
         assert!(updated.ends_with("Tail line\r\n"));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn export_project_rules_handles_all_project_export_targets_and_dry_run() {
+        let dir = std::env::temp_dir().join(format!("oms_test_project_export_{}", unix_ts()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+
+        for id in ["devin", "tabnine", "replit", "bolt", "v0"] {
+            let dry = export_project_rules(id, &dir, true).expect("dry-run export should succeed");
+            let out_path = PathBuf::from(&dry.dir);
+            assert!(
+                out_path.starts_with(&dir),
+                "export path must stay inside project dir: {} not in {}",
+                out_path.display(),
+                dir.display()
+            );
+            assert!(
+                !out_path.exists(),
+                "dry-run must not write {}",
+                out_path.display()
+            );
+        }
+
+        let real = export_project_rules("devin", &dir, false).expect("real export should succeed");
+        let real_path = PathBuf::from(&real.dir);
+        assert!(real_path.exists());
+        let content = fs::read_to_string(&real_path).unwrap();
+        assert!(content.contains(RULE_BLOCK_START));
+        assert!(content.contains(RULE_BLOCK_END));
         let _ = fs::remove_dir_all(&dir);
     }
 }

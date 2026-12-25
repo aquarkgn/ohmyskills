@@ -18,7 +18,7 @@ struct QwenTurn {
     assistant_response: String,
 }
 
-fn candidate_qwenwork_dbs() -> Vec<PathBuf> {
+pub(crate) fn candidate_qwenwork_dbs() -> Vec<PathBuf> {
     let home = dirs_home();
     #[allow(unused_mut)]
     let mut paths = vec![
@@ -225,6 +225,7 @@ pub fn scan_qwenwork_sqlite_db(
                         prompt_snippet: t.prompt_snippet,
                         assistant_response: t.assistant_response,
                         images: Vec::new(),
+                        source_app: None,
                     });
                 } else {
                     for skill in &t.matched_skills {
@@ -240,6 +241,7 @@ pub fn scan_qwenwork_sqlite_db(
                             prompt_snippet: t.prompt_snippet.clone(),
                             assistant_response: t.assistant_response.clone(),
                             images: Vec::new(),
+                            source_app: None,
                         });
                     }
                 }

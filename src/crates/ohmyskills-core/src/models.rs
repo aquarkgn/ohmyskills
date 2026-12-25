@@ -75,6 +75,8 @@ pub struct SessionInvocation {
     pub assistant_response: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub images: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_app: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -121,6 +123,8 @@ pub struct SessionGroup {
     pub message_count: usize,
     pub skills_used: Vec<String>,
     pub messages: Vec<SessionMessageItem>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_app: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -129,9 +133,33 @@ pub struct AnalyticsReport {
     pub total_invocations: u64,
     pub skills_summary: HashMap<String, SkillAnalytics>,
     pub editor_stats: HashMap<String, EditorStats>,
+    #[serde(default)]
     pub recent_invocations: Vec<SessionInvocation>,
     #[serde(default)]
     pub sessions_tree: Vec<SessionGroup>,
+}
+
+/// 文件/目录级增量扫描缓存条目
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct ScanCacheEntry {
+    pub mtime_secs: u64,
+    #[serde(default)]
+    pub mtime_nanos: u32,
+    pub file_size: u64,
+    #[serde(default)]
+    pub file_count: u64,
+    #[serde(default)]
+    pub invocations: Vec<SessionInvocation>,
+}
+
+/// 持久化在 `~/.ohmyskills/scan_cache.json` 的增量扫描缓存
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct ScanCacheStore {
+    pub schema_version: u32,
+    #[serde(default)]
+    pub skills_hash: String,
+    #[serde(default)]
+    pub entries: HashMap<String, ScanCacheEntry>,
 }
 
 #[allow(dead_code)]

@@ -35,6 +35,7 @@ pub fn scan_qoder(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
                                 prompt_snippet: format!("Qoder 自动调用技能 {}", skill),
                                 assistant_response: String::new(),
                                 images: Vec::new(),
+                                source_app: None,
                             });
                         }
                     }

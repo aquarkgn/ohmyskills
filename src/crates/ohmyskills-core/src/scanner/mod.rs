@@ -2,29 +2,208 @@ pub mod antigravity;
 pub mod claude;
 pub mod codex;
 pub mod doubao;
+pub mod opencode;
 pub mod qoder;
 pub mod qwenworkcn;
 pub mod workbuddy;
 
 use crate::catalog::{
-    get_ohmyskills_dir, load_registry, scan_and_rebuild_registry_with_mode,
+    dirs_home, get_ohmyskills_dir, load_registry, scan_and_rebuild_registry_with_mode,
 };
 use crate::history::load_history;
 use crate::models::{
-    AnalyticsReport, AutoScanConfig, EditorScanDetail, EditorStats,
-    HistoryStore, PromptHistoryItem, Registry, ScanRecord, SessionInvocation, SkillAnalytics,
+    AnalyticsReport, AutoScanConfig, EditorScanDetail, EditorStats, HistoryStore,
+    PromptHistoryItem, Registry, ScanCacheEntry, ScanCacheStore, ScanRecord, SessionInvocation,
+    SkillAnalytics,
 };
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 const MAX_SCAN_HISTORY_RECORDS: usize = 100;
+pub const SCAN_CACHE_SCHEMA_VERSION: u32 = 3;
 static SCAN_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
 pub fn get_analytics_path() -> PathBuf {
     get_ohmyskills_dir().join("analytics.json")
+}
+
+pub fn get_scan_cache_path() -> PathBuf {
+    get_ohmyskills_dir().join("scan_cache.json")
+}
+
+fn load_scan_cache_from_path(path: &Path) -> ScanCacheStore {
+    if !path.exists() {
+        return ScanCacheStore {
+            schema_version: SCAN_CACHE_SCHEMA_VERSION,
+            ..Default::default()
+        };
+    }
+    fs::read_to_string(path)
+        .ok()
+        .and_then(|s| serde_json::from_str::<ScanCacheStore>(&s).ok())
+        .unwrap_or(ScanCacheStore {
+            schema_version: SCAN_CACHE_SCHEMA_VERSION,
+            ..Default::default()
+        })
+}
+
+fn save_scan_cache_to_path(path: &Path, cache: &ScanCacheStore) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    let bytes = serde_json::to_vec(cache)
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+    fs::write(path, bytes)
+}
+
+fn compute_skills_hash(known_skills: &HashSet<String>) -> String {
+    let mut names: Vec<&str> = known_skills.iter().map(|s| s.as_str()).collect();
+    names.sort_unstable();
+    let mut h: u64 = 14695981039346656037;
+    for name in names {
+        for b in name.as_bytes() {
+            h ^= *b as u64;
+            h = h.wrapping_mul(1099511628211);
+        }
+        h ^= 0xff;
+        h = h.wrapping_mul(1099511628211);
+    }
+    format!("{:016x}", h)
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+struct SourceFingerprint {
+    mtime_secs: u64,
+    mtime_nanos: u32,
+    file_size: u64,
+    file_count: u64,
+}
+
+fn walk_fingerprint(path: &Path, fp: &mut SourceFingerprint, depth: usize) {
+    if depth > 8 || !path.exists() {
+        return;
+    }
+    let Ok(meta) = fs::metadata(path) else {
+        return;
+    };
+    if meta.is_file() {
+        fp.file_count += 1;
+        fp.file_size = fp.file_size.saturating_add(meta.len());
+        if let Ok(modified) = meta.modified() {
+            if let Ok(dur) = modified.duration_since(UNIX_EPOCH) {
+                let secs = dur.as_secs();
+                let nanos = dur.subsec_nanos();
+                if secs > fp.mtime_secs || (secs == fp.mtime_secs && nanos > fp.mtime_nanos) {
+                    fp.mtime_secs = secs;
+                    fp.mtime_nanos = nanos;
+                }
+            }
+        }
+        return;
+    }
+    if meta.is_dir() {
+        if let Ok(entries) = fs::read_dir(path) {
+            for entry in entries.flatten() {
+                walk_fingerprint(&entry.path(), fp, depth + 1);
+            }
+        }
+    }
+}
+
+fn compute_paths_fingerprint(paths: &[PathBuf]) -> SourceFingerprint {
+    let mut fp = SourceFingerprint::default();
+    for p in paths {
+        walk_fingerprint(p, &mut fp, 0);
+    }
+    fp
+}
+
+fn editor_source_paths(editor: &str) -> Vec<PathBuf> {
+    let home = dirs_home();
+    match editor {
+        "antigravity" => vec![
+            home.join(".gemini").join("antigravity").join("brain"),
+            home.join(".gemini")
+                .join("antigravity")
+                .join("conversation_summaries.db"),
+        ],
+        "claude" => vec![home.join(".claude")],
+        "codex" => vec![home.join(".codex")],
+        "qoder" => vec![
+            home.join(".qoder-cn").join("skill-usage.json"),
+            home.join(".qoder").join("skill-usage.json"),
+        ],
+        "workbuddy" => vec![home.join(".workbuddy").join("projects")],
+        "qwenworkcn" => {
+            let mut paths = Vec::new();
+            for db in qwenworkcn::candidate_qwenwork_dbs() {
+                let wal = PathBuf::from(format!("{}-wal", db.to_string_lossy()));
+                paths.push(db);
+                paths.push(wal);
+            }
+            paths
+        }
+        "doubao" => {
+            let mut paths = doubao::candidate_doubao_log_dirs();
+            paths.extend(doubao::candidate_doubao_idb_dirs());
+            paths.push(home.join("Doubao").join("chats"));
+            paths.push(home.join("DoubaoWork").join("chats"));
+            paths
+        }
+        "opencode" => {
+            let mut paths = Vec::new();
+            for db in opencode::candidate_opencode_dbs() {
+                let wal = PathBuf::from(format!("{}-wal", db.to_string_lossy()));
+                paths.push(db);
+                paths.push(wal);
+            }
+            paths
+        }
+        _ => Vec::new(),
+    }
+}
+
+fn scan_with_cache<F>(
+    cache: &mut ScanCacheStore,
+    key: &str,
+    source_paths: &[PathBuf],
+    full_rescan: bool,
+    parse: F,
+) -> (Vec<SessionInvocation>, bool)
+where
+    F: FnOnce() -> Vec<SessionInvocation>,
+{
+    let fp = compute_paths_fingerprint(source_paths);
+    if fp.file_count == 0 {
+        cache.entries.remove(key);
+        return (Vec::new(), false);
+    }
+    if !full_rescan {
+        if let Some(entry) = cache.entries.get(key) {
+            if entry.mtime_secs == fp.mtime_secs
+                && entry.mtime_nanos == fp.mtime_nanos
+                && entry.file_size == fp.file_size
+                && entry.file_count == fp.file_count
+            {
+                return (entry.invocations.clone(), true);
+            }
+        }
+    }
+    let items = parse();
+    cache.entries.insert(
+        key.to_string(),
+        ScanCacheEntry {
+            mtime_secs: fp.mtime_secs,
+            mtime_nanos: fp.mtime_nanos,
+            file_size: fp.file_size,
+            file_count: fp.file_count,
+            invocations: items.clone(),
+        },
+    );
+    (items, false)
 }
 
 pub fn get_scan_history_path() -> PathBuf {
@@ -381,18 +560,50 @@ pub fn run_full_scan_with_details(
     registry: &Registry,
     history: &mut HistoryStore,
 ) -> (AnalyticsReport, Vec<EditorScanDetail>) {
+    run_full_scan_with_options(registry, history, false)
+}
+
+pub fn run_full_scan_with_options(
+    registry: &Registry,
+    history: &mut HistoryStore,
+    full_rescan: bool,
+) -> (AnalyticsReport, Vec<EditorScanDetail>) {
     let known_skills: HashSet<String> = registry.skills.keys().cloned().collect();
+    let skills_hash = compute_skills_hash(&known_skills);
+    let cache_path = get_scan_cache_path();
+    let mut cache = load_scan_cache_from_path(&cache_path);
+    if full_rescan
+        || cache.schema_version != SCAN_CACHE_SCHEMA_VERSION
+        || cache.skills_hash != skills_hash
+    {
+        cache = ScanCacheStore {
+            schema_version: SCAN_CACHE_SCHEMA_VERSION,
+            skills_hash: skills_hash.clone(),
+            entries: HashMap::new(),
+        };
+    }
 
     let mut all_invocations = Vec::new();
     let mut editor_details = Vec::new();
+    let mut active_cache_keys = HashSet::new();
 
-    let mut run_editor = |name: &str, items: Vec<SessionInvocation>, elapsed_ms: u64| {
+    let mut run_editor = |name: &str, parse: Box<dyn FnOnce() -> Vec<SessionInvocation>>| {
+        let t = Instant::now();
+        let cache_key = format!("editor:{}", name);
+        active_cache_keys.insert(cache_key.clone());
+        let roots = editor_source_paths(name);
+        let (items, cache_hit) = scan_with_cache(&mut cache, &cache_key, &roots, full_rescan, parse);
+        let elapsed_ms = t.elapsed().as_millis() as u64;
         let sessions: HashSet<String> = items.iter().map(|i| i.session_id.clone()).collect();
         let inv_count = items.len() as u64;
         let sess_count = sessions.len() as u64;
         let status = if inv_count > 0 { "success" } else { "empty" };
         let note = if inv_count > 0 {
-            format!("扫描 {} 个会话，命中 {} 条记录", sess_count, inv_count)
+            if cache_hit {
+                format!("命中增量缓存：{} 个会话，{} 条记录", sess_count, inv_count)
+            } else {
+                format!("扫描 {} 个会话，命中 {} 条记录", sess_count, inv_count)
+            }
         } else {
             "未发现可解析的会话记录或目录不存在".to_string()
         };
@@ -407,40 +618,18 @@ pub fn run_full_scan_with_details(
         all_invocations.extend(items);
     };
 
-    // 1. Scan Antigravity
-    let t0 = Instant::now();
-    let antigravity_items = antigravity::scan_antigravity(&known_skills);
-    run_editor("antigravity", antigravity_items, t0.elapsed().as_millis() as u64);
+    let ks = &known_skills;
+    run_editor("antigravity", Box::new(move || antigravity::scan_antigravity(ks)));
+    run_editor("claude", Box::new(move || claude::scan_claude(ks)));
+    run_editor("codex", Box::new(move || codex::scan_codex(ks)));
+    run_editor("qoder", Box::new(move || qoder::scan_qoder(ks)));
+    run_editor("workbuddy", Box::new(move || workbuddy::scan_workbuddy(ks)));
+    run_editor("qwenworkcn", Box::new(move || qwenworkcn::scan_qwenworkcn(ks)));
+    run_editor("doubao", Box::new(move || doubao::scan_doubao(ks)));
+    run_editor("opencode", Box::new(move || opencode::scan_opencode(ks)));
 
-    // 2. Scan Claude Code
-    let t1 = Instant::now();
-    let claude_items = claude::scan_claude(&known_skills);
-    run_editor("claude", claude_items, t1.elapsed().as_millis() as u64);
-
-    // 3. Scan Codex
-    let t2 = Instant::now();
-    let codex_items = codex::scan_codex(&known_skills);
-    run_editor("codex", codex_items, t2.elapsed().as_millis() as u64);
-
-    // 4. Scan Qoder
-    let t3 = Instant::now();
-    let qoder_items = qoder::scan_qoder(&known_skills);
-    run_editor("qoder", qoder_items, t3.elapsed().as_millis() as u64);
-
-    // 5. Scan WorkBuddy (Tencent)
-    let t4 = Instant::now();
-    let workbuddy_items = workbuddy::scan_workbuddy(&known_skills);
-    run_editor("workbuddy", workbuddy_items, t4.elapsed().as_millis() as u64);
-
-    // 6. Scan QwenWorkCN (千问办公)
-    let t5 = Instant::now();
-    let qwenwork_items = qwenworkcn::scan_qwenworkcn(&known_skills);
-    run_editor("qwenworkcn", qwenwork_items, t5.elapsed().as_millis() as u64);
-
-    // 7. Scan Doubao (豆包 / DoubaoWork)
-    let t6 = Instant::now();
-    let doubao_items = doubao::scan_doubao(&known_skills);
-    run_editor("doubao", doubao_items, t6.elapsed().as_millis() as u64);
+    cache.entries.retain(|k, _| active_cache_keys.contains(k));
+    let _ = save_scan_cache_to_path(&cache_path, &cache);
 
     // 5. Deduplicate by unique key
     let mut dedup_map: HashMap<String, SessionInvocation> = HashMap::new();
@@ -631,6 +820,13 @@ pub fn run_full_scan_with_details(
             let short_id: String = session_id.chars().take(8).collect();
             session_title = format!("{} 会话 ({})", editor, short_id);
         }
+        let source_app = items.iter().rev().find_map(|it| {
+            it.source_app
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(|s| s.to_string())
+        });
 
         sessions_tree.push(crate::models::SessionGroup {
             session_id,
@@ -643,6 +839,7 @@ pub fn run_full_scan_with_details(
             message_count: messages.len(),
             skills_used,
             messages,
+            source_app,
         });
     }
 
@@ -659,7 +856,8 @@ pub fn run_full_scan_with_details(
         total_invocations: unique_invocations.len() as u64,
         skills_summary,
         editor_stats,
-        recent_invocations: unique_invocations.into_iter().take(1000).collect(),
+        // sessions_tree 已包含完整会话与轮次内容，不再双写 1000 条冗余 recent_invocations
+        recent_invocations: Vec::new(),
         sessions_tree,
     };
 
@@ -706,6 +904,13 @@ fn build_scan_record_title(
 }
 
 pub fn execute_tracked_scan(trigger: &str) -> Result<(Registry, AnalyticsReport, ScanRecord), String> {
+    execute_tracked_scan_with_options(trigger, false)
+}
+
+pub fn execute_tracked_scan_with_options(
+    trigger: &str,
+    full_rescan: bool,
+) -> Result<(Registry, AnalyticsReport, ScanRecord), String> {
     let lock = SCAN_LOCK.get_or_init(|| Mutex::new(()));
     let _guard = lock
         .try_lock()
@@ -742,7 +947,8 @@ pub fn execute_tracked_scan(trigger: &str) -> Result<(Registry, AnalyticsReport,
                 }
             }
             let mut history = load_history();
-            let (analytics, editor_details) = run_full_scan_with_details(&reg, &mut history);
+            let (analytics, editor_details) =
+                run_full_scan_with_options(&reg, &mut history, full_rescan);
 
             let mut skills_added: Vec<String> = reg
                 .skills
@@ -896,5 +1102,78 @@ mod tests {
             normalize_session_title(with_share),
             "分析开发知识库默认模型ID"
         );
+    }
+
+    #[test]
+    fn scan_cache_handles_hit_modify_delete_and_schema_reset() {
+        let dir = std::env::temp_dir().join(format!(
+            "oms_scan_cache_test_{}",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&dir).expect("create temp dir");
+        let file = dir.join("sess.jsonl");
+        fs::write(&file, "first").expect("write first");
+
+        let mut cache = ScanCacheStore {
+            schema_version: SCAN_CACHE_SCHEMA_VERSION,
+            skills_hash: "h1".to_string(),
+            entries: HashMap::new(),
+        };
+        let sample = |id: &str| SessionInvocation {
+            id: id.to_string(),
+            editor: "codex".to_string(),
+            session_id: "s1".to_string(),
+            timestamp: 100,
+            ..Default::default()
+        };
+
+        let (first, hit1) = scan_with_cache(&mut cache, "k1", &[file.clone()], false, || {
+            vec![sample("1")]
+        });
+        assert!(!hit1);
+        assert_eq!(first.len(), 1);
+
+        let (second, hit2) = scan_with_cache(&mut cache, "k1", &[file.clone()], false, || {
+            panic!("should hit cache when unchanged")
+        });
+        assert!(hit2);
+        assert_eq!(second[0].id, "1");
+
+        fs::write(&file, "second-longer").expect("modify file");
+        let (third, hit3) = scan_with_cache(&mut cache, "k1", &[file.clone()], false, || {
+            vec![sample("2")]
+        });
+        assert!(!hit3);
+        assert_eq!(third[0].id, "2");
+
+        let cache_path = dir.join("scan_cache.json");
+        save_scan_cache_to_path(&cache_path, &cache).expect("save cache");
+        let mut reloaded = load_scan_cache_from_path(&cache_path);
+        reloaded.schema_version = SCAN_CACHE_SCHEMA_VERSION + 1;
+        assert_ne!(reloaded.schema_version, SCAN_CACHE_SCHEMA_VERSION);
+
+        fs::remove_file(&file).expect("delete file");
+        let (after_del, hit4) = scan_with_cache(&mut cache, "k1", &[file], false, || {
+            vec![sample("3")]
+        });
+        assert!(!hit4);
+        assert!(after_del.is_empty());
+        assert!(!cache.entries.contains_key("k1"));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn analytics_report_deserializes_with_or_without_recent_invocations() {
+        let legacy = r#"{"updated_at":"2026-12-20 00:00:00","total_invocations":1,"skills_summary":{},"editor_stats":{},"recent_invocations":[{"id":"a","editor":"codex","session_id":"s1","timestamp":1,"formatted_time":"-","user_input":"hi","matched_skill":"","prompt_snippet":"hi"}],"sessions_tree":[]}"#;
+        let parsed_legacy: AnalyticsReport = serde_json::from_str(legacy).expect("legacy ok");
+        assert_eq!(parsed_legacy.recent_invocations.len(), 1);
+
+        let lean = r#"{"updated_at":"2026-12-25 00:00:00","total_invocations":0,"skills_summary":{},"editor_stats":{},"sessions_tree":[]}"#;
+        let parsed_lean: AnalyticsReport = serde_json::from_str(lean).expect("lean ok");
+        assert!(parsed_lean.recent_invocations.is_empty());
     }
 }

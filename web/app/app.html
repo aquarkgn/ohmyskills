@@ -15,7 +15,7 @@
 
   <!-- Tailwind CSS (Precompiled Static Stylesheet) & Lucide Icons -->
   <link rel="stylesheet" href="assets/app.tailwind.css">
-  <script src="assets/lucide.min.js" onerror="this.onerror=null;this.src='https://unpkg.com/lucide@latest';"></script>
+  <script src="assets/lucide.min.js"></script>
 
   <!-- i18n, Editors Registry, Release Fallback, Native Engine Bridge & Analytics Engine -->
   <script src="i18n.js"></script>
@@ -23,6 +23,7 @@
   <script src="release-fallback.js"></script>
   <script src="bridge.js"></script>
   <script src="analytics.js"></script>
+  <script src="audit.js"></script>
 
   <style>
     /* ========================================================================= */
@@ -1153,6 +1154,10 @@
             <i data-lucide="radar" class="w-4 h-4 flex-shrink-0"></i>
             <span class="sidebar-label truncate" data-i18n="app.nav.scans">扫描记录</span>
           </button>
+          <button id="side-btn-audit" onclick="selectSidebarNav('audit')" title="规则体检" data-i18n-title="app.nav.audit" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
+            <i data-lucide="stethoscope" class="w-4 h-4 flex-shrink-0"></i>
+            <span class="sidebar-label truncate" data-i18n="app.nav.audit">规则体检</span>
+          </button>
           <button id="side-btn-guide" onclick="selectSidebarNav('guide')" title="快速上手（快速接入）" data-i18n-title="app.nav.guide_title" class="sidebar-item sidebar-item-amber pressable tap-target w-full flex items-center justify-between px-3 py-2 text-left">
             <span class="flex items-center space-x-2.5 min-w-0">
               <i data-lucide="compass" class="w-4 h-4 flex-shrink-0 text-amber-500"></i>
@@ -1911,6 +1916,26 @@
           </div>
         </section>
       </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- VIEW 3-B: RULE AUDIT & META-ROUTER COMPILER (TAB: 规则体检)                -->
+    <!-- ========================================================================= -->
+    <div id="tab-view-audit" class="space-y-4 hidden">
+      <div class="prism-glass-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold" data-i18n="app.audit.title">项目规则体检与 Meta-Router 编译</h2>
+            <p class="text-xs opacity-75 mt-0.5" data-i18n="app.audit.subtitle">扫描项目目录中的 .cursor/rules、CLAUDE.md 与 AGENTS.md，量化常驻 Token 膨胀并生成按需路由 Prompt。</p>
+          </div>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto lg:min-w-[440px]">
+            <input id="auditDirInput" type="text" placeholder="/path/to/your/project" onkeydown="if(event.key==='Enter')runProjectAudit()" class="flex-1 min-w-0 px-3 py-2 rounded-xl text-xs font-mono border outline-none focus:ring-2 focus:ring-emerald-500/50" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
+            <button id="auditRunBtn" type="button" onclick="runProjectAudit()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex-shrink-0" data-i18n="app.audit.run_btn">开始规则体检</button>
+          </div>
+        </div>
+        <div id="auditErrorBox" class="hidden rounded-xl px-3 py-2 text-xs border border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300"></div>
+      </div>
+      <div id="auditResultContainer" class="space-y-3.5"></div>
     </div>
 
     <!-- ========================================================================= -->

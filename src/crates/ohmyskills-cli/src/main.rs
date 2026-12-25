@@ -27,14 +27,15 @@ fn main() {
 
     match args[1].as_str() {
         "scan" => {
-            if args.len() > 2 && !args[2].starts_with('-') {
+            if let Some(bad) = args.iter().skip(2).find(|a| !a.starts_with('-')) {
                 eprintln!(
                     "提示: `ohmyskills scan` 专责个人技能冷库与多端会话扫描；如需审计项目规则目录，请使用 `ohmyskills audit {}`。",
-                    args[2]
+                    bad
                 );
                 std::process::exit(2);
             }
-            handle_scan();
+            let full_rescan = args.iter().skip(2).any(|a| a == "--full");
+            handle_scan(full_rescan);
         }
         "audit" => {
             let dir = if args.len() > 2 { &args[2] } else { "." };
@@ -172,6 +173,25 @@ fn main() {
             let quiet = args.iter().any(|a| a == "--quiet" || a == "-q");
             handle_sync(dry_run, only.as_deref(), quiet, detect);
         }
+        "export" => {
+            let dry_run = args.iter().any(|a| a == "--dry-run" || a == "-n");
+            let target = args
+                .iter()
+                .position(|a| a == "--target" || a == "-t")
+                .and_then(|i| args.get(i + 1))
+                .map(|s| s.as_str());
+            let project = args
+                .iter()
+                .position(|a| a == "--project" || a == "-p")
+                .and_then(|i| args.get(i + 1))
+                .map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from("."));
+            let Some(target_id) = target else {
+                eprintln!("错误: 请指定导出目标, 例如: ohmyskills export --target devin --project . [--dry-run]");
+                std::process::exit(2);
+            };
+            handle_export(target_id, &project, dry_run);
+        }
         "telemetry" => {
             telemetry::handle_command(&args);
         }
@@ -251,6 +271,7 @@ fn print_help() {
 
 技能冷库与多端治理命令:
   ohmyskills scan                  扫描冷库与多端日志、分析调用并重建本地索引
+  ohmyskills scan --full           忽略增量缓存，强制全量重新解析所有会话源
   ohmyskills doctor                检查冷库、注册表与各编辑器全局目录同步状态
   ohmyskills route "<query>" [--limit N]
                                    智能意图与历史加权路由（复用 ohmyskills-core 评分）
@@ -264,6 +285,8 @@ fn print_help() {
   ohmyskills restore               从归档快照一键无损还原平铺状态
   ohmyskills sync [--dry-run] [--only <editors|all>]
                                    将冷库技能软链同步到各编辑器全局技能目录
+  ohmyskills export --target <id> [--project <dir>] [--dry-run]
+                                   将冷库技能导出为项目级规则文件（不写入用户主目录）
   ohmyskills daemon <install|uninstall>
                                    注册或卸载跨平台后台定时扫描服务
   ohmyskills serve [--port N]      启动本地 HTTP 服务 (默认 127.0.0.1:39091)
@@ -430,9 +453,13 @@ fn handle_tree(domain_filter: Option<&str>) {
     println!("\n提示: 运行 `ohmyskills open` 在桌面端工作台查看全量分析。");
 }
 
-fn handle_scan() {
-    println!("正在全量扫描冷库目录: {:?} ...", get_catalog_dir());
-    match scanner::execute_tracked_scan("cli") {
+fn handle_scan(full_rescan: bool) {
+    if full_rescan {
+        println!("正在全量重扫冷库目录 (忽略增量缓存): {:?} ...", get_catalog_dir());
+    } else {
+        println!("正在增量扫描冷库目录: {:?} ...", get_catalog_dir());
+    }
+    match scanner::execute_tracked_scan_with_options("cli", full_rescan) {
         Ok((reg, analytics, record)) => {
             println!("索引构建完成！纳管技能总数: {} (耗时 {} ms)", reg.total, record.duration_ms);
             for (dom, count) in &reg.domains {
@@ -599,7 +626,7 @@ fn handle_archive(dry_run: bool) {
             }
             if !dry_run {
                 println!("快照已生成。随时可执行 `ohmyskills restore` 恢复初始平铺状态。");
-                handle_scan();
+                handle_scan(false);
             }
         }
         Err(e) => {
@@ -666,6 +693,36 @@ fn handle_doctor() {
         );
     }
     println!("体检完成。");
+}
+
+fn handle_export(target_id: &str, project_dir: &Path, dry_run: bool) {
+    println!(
+        "{}导出项目规则 [{}] -> {} ...",
+        if dry_run { "正在模拟 (dry-run) " } else { "正在" },
+        target_id,
+        project_dir.display()
+    );
+    match skillsync::export_project_rules(target_id, project_dir, dry_run) {
+        Ok(report) => {
+            println!(
+                "导出完成: {} [{}] -> {} (新建 {} / 更新 {} / 已存在 {} / 冲突 {})",
+                report.name,
+                report.id,
+                report.dir,
+                report.created,
+                report.repaired,
+                report.kept,
+                report.conflicts
+            );
+            if dry_run {
+                println!("dry-run 未写入任何文件；去掉 --dry-run 即真实写入。");
+            }
+        }
+        Err(e) => {
+            eprintln!("导出失败: {}", e);
+            std::process::exit(1);
+        }
+    }
 }
 
 fn handle_sync(dry_run: bool, only: Option<&[String]>, quiet: bool, detect_only: bool) {

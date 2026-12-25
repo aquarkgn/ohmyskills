@@ -50,8 +50,8 @@ OhMySkills 采用**双引擎协同架构**：纯客户端浏览器工作台（We
 
 | 页面文件 | 物理定位 | 核心职责与边界 | 唤起/部署方式 |
 | :--- | :--- | :--- | :--- |
-| **`index.html`** | 对外宣传推广落地页 (Landing Page) | 面向 Cloudflare Pages / GitHub Pages 等公开托管发布。聚焦品牌介绍、极速安装命令盒、特性卡片、三维度调用全景/Token减负效果演示（Showcase & Demos）与架构图解。绝无本地重型分析或未安装报错。 | 部署至公网，或本地执行 `ohmyskills open --landing` 预览 |
-| **`app.html`** | 服务治理与三维度分析平台 (Workbench & Analytics) | 面向开发者日常治理与数据透视的高频工作台。首屏默认呈现三维度会话调用分析专区（996+ 真实会话归集、技能画像、时间轴溯源），配合规则 AST 静态体检与公共规则市场。绝不包含任何安装 CLI 冗余提示。 | 本地执行 `ohmyskills open` 默认打开 |
+| **`index.html`** | 对外宣传推广落地页 (Landing Page) | 面向 Vercel（`dist-site/`）公开托管发布。聚焦品牌介绍、极速安装命令盒、特性卡片、三维度调用全景/Token减负效果演示（Showcase & Demos）与架构图解。绝无本地重型分析或未安装报错。 | 部署至公网，或本地执行 `ohmyskills open --landing` 打开 `dist-site/index.html` 预览 |
+| **`app.html`** | 服务治理与三维度分析平台 (Workbench & Analytics) | 面向开发者日常治理与数据透视的高频工作台。源码模板位于 `web/app/app.html`，须经 `bash scripts/build-web.sh --app` 构建为 `dist-app/` 后内嵌至 Tauri 桌面端；请勿直接双击打开 `web/app/app.html`。 | 本地执行 `ohmyskills open` 启动 `OhMySkills.app`（内嵌 `dist-app/app.html`） |
 
 ### 仓库物理布局（2026-11 整理）
 

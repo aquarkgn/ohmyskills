@@ -7,6 +7,109 @@
 (function (global) {
   'use strict';
 
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const NUMERIC_RE = /^\d{1,32}$/;
+  const OPENCODE_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
+  const QWENWORK_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+  const SESSION_JUMP_SPECS = {
+    doubao: {
+      tier: 'A',
+      isValidId: (sid) => NUMERIC_RE.test(sid),
+      buildDeepLink: (sid, target, sourceApp) => {
+        const mode = String(target || '').trim().toLowerCase();
+        const src = String(sourceApp || '').trim().toLowerCase();
+        const effective = mode || (src === 'doubaowork' ? 'doubaowork' : 'doubao');
+        if (effective === 'doubaowork' || effective === 'work') {
+          return `doubaowork://doubaowork-chat/chat/${sid}`;
+        }
+        if (effective === 'web') {
+          return `https://www.doubao.com/chat/${sid}`;
+        }
+        if (effective === 'doubao' || effective === 'app') {
+          return `doubao://doubao-chat/chat/${sid}`;
+        }
+        return null;
+      },
+      webFallbackUrl: (sid) => `https://www.doubao.com/chat/${sid}`,
+      cliCommand: null,
+      detailOnly: false,
+      requireCliForCard: false
+    },
+    codex: {
+      tier: 'A',
+      isValidId: (sid) => UUID_RE.test(sid),
+      buildDeepLink: (sid, target) => {
+        const mode = String(target || '').trim().toLowerCase();
+        if (!mode || mode === 'codex' || mode === 'app' || mode === 'codex_app') {
+          return `codex://threads/${sid}`;
+        }
+        return null;
+      },
+      webFallbackUrl: null,
+      cliCommand: (sid) => `codex resume ${sid}`,
+      detailOnly: false,
+      requireCliForCard: false
+    },
+    claude: {
+      tier: 'B',
+      isValidId: (sid) => UUID_RE.test(sid),
+      buildDeepLink: null,
+      webFallbackUrl: null,
+      cliCommand: (sid) => `claude --resume ${sid}`,
+      detailOnly: false,
+      requireCliForCard: false
+    },
+    antigravity: {
+      tier: 'B',
+      isValidId: (sid) => UUID_RE.test(sid),
+      buildDeepLink: null,
+      webFallbackUrl: null,
+      cliCommand: (sid) => `agy --resume ${sid}`,
+      detailOnly: false,
+      requireCliForCard: false
+    },
+    opencode: {
+      tier: 'B',
+      isValidId: (sid) => OPENCODE_ID_RE.test(sid) && !sid.startsWith('-'),
+      buildDeepLink: null,
+      webFallbackUrl: null,
+      cliCommand: (sid) => `opencode --session ${sid}`,
+      detailOnly: false,
+      requireCliForCard: true
+    },
+    workbuddy: {
+      tier: 'A',
+      isValidId: (sid) => UUID_RE.test(sid),
+      buildDeepLink: (sid, target) => {
+        const mode = String(target || '').trim().toLowerCase();
+        if (!mode || mode === 'workbuddy' || mode === 'app' || mode === 'app_home') {
+          return `workbuddy://chat/${sid}`;
+        }
+        return null;
+      },
+      webFallbackUrl: null,
+      cliCommand: null,
+      detailOnly: false,
+      requireCliForCard: false
+    },
+    qwenworkcn: {
+      tier: 'A',
+      isValidId: (sid) => QWENWORK_ID_RE.test(sid) && !sid.startsWith('-'),
+      buildDeepLink: (sid, target) => {
+        const mode = String(target || '').trim().toLowerCase();
+        if (!mode || mode === 'qwenworkcn' || mode === 'app' || mode === 'app_home') {
+          return `qwenwork-cn://notification-click?chatId=${sid}`;
+        }
+        return null;
+      },
+      webFallbackUrl: null,
+      cliCommand: null,
+      detailOnly: false,
+      requireCliForCard: false
+    }
+  };
+
   const EngineBridge = {
     /**
      * Check if running inside native Tauri 2.0 runtime
@@ -854,59 +957,187 @@
       return false;
     },
 
-    buildSessionDeepLink(editor, sessionId, target = 'doubao') {
+    SESSION_JUMP_SPECS,
+
+    buildSessionDeepLink(editor, sessionId, target = '', sourceApp = '') {
       const ed = String(editor || '').trim().toLowerCase();
       const sid = String(sessionId || '').trim();
-      if (ed !== 'doubao' || !/^\d{1,32}$/.test(sid)) return null;
-      const mode = String(target || 'doubao').trim().toLowerCase();
-      if (mode === 'doubaowork' || mode === 'work') {
-        return `doubaowork://doubaowork-chat/chat/${sid}`;
-      }
-      if (mode === 'web') {
-        return `https://www.doubao.com/chat/${sid}`;
-      }
-      return `doubao://doubao-chat/chat/${sid}`;
+      const spec = SESSION_JUMP_SPECS[ed];
+      if (!spec || !spec.buildDeepLink || !spec.isValidId(sid)) return null;
+      return spec.buildDeepLink(sid, target, sourceApp);
     },
 
-    async openSessionInApp(editor, sessionId, target = 'doubao') {
+    getSessionJumpCommand(editor, sessionId) {
       const ed = String(editor || '').trim().toLowerCase();
       const sid = String(sessionId || '').trim();
-      const mode = String(target || 'doubao').trim().toLowerCase();
-      const url = this.buildSessionDeepLink(ed, sid, mode);
-      if (!url) return { ok: false, error: 'Unsupported session or invalid session_id' };
+      const spec = SESSION_JUMP_SPECS[ed];
+      if (!spec || !spec.cliCommand || !spec.isValidId(sid)) return null;
+      return spec.cliCommand(sid);
+    },
 
+    async getJumpCapabilities() {
       if (this.isNative()) {
         try {
-          const openedUrl = await this._invoke('open_session_in_app', {
-            editor: ed,
-            sessionId: sid,
-            target: mode
-          });
-          return { ok: true, mode: 'native', url: openedUrl || url };
+          return await this._invoke('get_jump_capabilities');
         } catch (err) {
-          console.warn('[EngineBridge] Native open_session_in_app failed:', err);
-          return { ok: false, error: String(err && err.message ? err.message : err) };
+          console.warn('[EngineBridge] Native get_jump_capabilities failed:', err);
         }
       }
+      return {
+        os: 'web',
+        is_web: true,
+        doubao: false,
+        doubaowork: false,
+        codex_app: false,
+        codex_cli: false,
+        claude_cli: false,
+        agy_cli: false,
+        opencode_cli: false,
+        workbuddy: false,
+        qwenworkcn: false
+      };
+    },
 
-      if (mode === 'web') {
-        if (typeof window !== 'undefined' && typeof window.open === 'function') {
-          window.open(url, '_blank', 'noopener,noreferrer');
-          return { ok: true, mode: 'web', url };
+    _triggerProtocolWithCheck(url, timeoutMs = 1200) {
+      return new Promise((resolve) => {
+        if (typeof document === 'undefined') {
+          resolve(false);
+          return;
         }
-        return { ok: false, error: 'window.open unavailable' };
-      }
-
-      if (typeof document !== 'undefined') {
+        let settled = false;
+        let leftPage = false;
+        const finish = (opened) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+            window.removeEventListener('blur', onBlur);
+          }
+          document.removeEventListener('visibilitychange', onVis);
+          resolve(opened);
+        };
+        const onBlur = () => {
+          leftPage = true;
+          finish(true);
+        };
+        const onVis = () => {
+          if (document.hidden) {
+            leftPage = true;
+            finish(true);
+          }
+        };
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+          window.addEventListener('blur', onBlur);
+        }
+        document.addEventListener('visibilitychange', onVis);
         const a = document.createElement('a');
         a.href = url;
         a.style.display = 'none';
         document.body.appendChild(a);
         a.click();
         setTimeout(() => a.remove(), 0);
-        return { ok: true, mode: 'protocol', url };
+        const timer = setTimeout(() => {
+          const unfocused = typeof document.hasFocus === 'function' ? !document.hasFocus() : false;
+          finish(Boolean(leftPage || document.hidden || unfocused));
+        }, timeoutMs);
+      });
+    },
+
+    async openSessionInApp(editor, sessionId, target = '', sourceApp = '') {
+      const ed = String(editor || '').trim().toLowerCase();
+      const sid = String(sessionId || '').trim();
+      const mode = String(target || '').trim().toLowerCase();
+      const src = String(sourceApp || '').trim().toLowerCase();
+      const spec = SESSION_JUMP_SPECS[ed];
+      if (!spec || !spec.isValidId(sid)) {
+        return { ok: false, error: 'Unsupported session or invalid session_id' };
       }
-      return { ok: false, error: 'No opener available' };
+
+      if (this.isNative()) {
+        try {
+          const res = await this._invoke('open_session_in_app', {
+            editor: ed,
+            sessionId: sid,
+            target: mode || null,
+            sourceApp: src || null
+          });
+          if (res && typeof res === 'object') {
+            return { mode: 'native', ...res };
+          }
+          return { ok: true, mode: 'native', action: 'deep_link', target_used: mode || src || ed, url_or_command: res || '' };
+        } catch (err) {
+          console.warn('[EngineBridge] Native open_session_in_app failed:', err);
+          return { ok: false, error: String(err && err.message ? err.message : err) };
+        }
+      }
+
+      // Web 模式分支：浏览器无法确定性探测本地客户端安装状态，提供非阻塞回退提示
+      if (ed === 'doubao') {
+        const webUrl = spec.webFallbackUrl(sid);
+        if (mode === 'web') {
+          if (typeof window !== 'undefined' && typeof window.open === 'function') {
+            window.open(webUrl, '_blank', 'noopener,noreferrer');
+            return { ok: true, mode: 'web', action: 'browser', target_used: 'web', url_or_command: webUrl };
+          }
+          return { ok: false, error: 'window.open unavailable' };
+        }
+        const effectiveTarget = (mode === 'doubaowork' || mode === 'work')
+          ? 'doubaowork'
+          : (mode === 'doubao' || mode === 'app' ? 'doubao' : (src === 'doubaowork' ? 'doubaowork' : 'doubao'));
+        const url = spec.buildDeepLink(sid, effectiveTarget, src);
+        if (!url) return { ok: false, error: 'Unsupported jump target' };
+        const opened = await this._triggerProtocolWithCheck(url, 1200);
+        return {
+          ok: true,
+          mode: 'protocol',
+          action: opened ? 'deep_link' : 'protocol_unconfirmed',
+          target_used: effectiveTarget,
+          url_or_command: url,
+          fallback_browser_url: webUrl,
+          fallback_reason: opened ? undefined : 'client_not_detected'
+        };
+      }
+
+      if (ed === 'codex') {
+        const cmd = spec.cliCommand(sid);
+        if (mode === 'cli' || mode === 'terminal' || mode === 'copy') {
+          return { ok: true, mode: 'web', action: 'copy_command', target_used: 'codex_cli', url_or_command: cmd, fallback_reason: 'web_mode' };
+        }
+        const url = spec.buildDeepLink(sid, 'codex_app', src);
+        const opened = await this._triggerProtocolWithCheck(url, 1200);
+        return {
+          ok: true,
+          mode: 'protocol',
+          action: opened ? 'deep_link' : 'protocol_unconfirmed',
+          target_used: 'codex_app',
+          url_or_command: url,
+          fallback_command: cmd,
+          fallback_reason: opened ? undefined : 'web_mode'
+        };
+      }
+
+      if (spec.cliCommand) {
+        const cmd = spec.cliCommand(sid);
+        return { ok: true, mode: 'web', action: 'copy_command', target_used: `${ed}_cli`, url_or_command: cmd, fallback_reason: 'web_mode' };
+      }
+
+      if (spec.buildDeepLink) {
+        const url = spec.buildDeepLink(sid, mode, src);
+        if (url) {
+          const opened = await this._triggerProtocolWithCheck(url, 1200);
+          return {
+            ok: true,
+            mode: 'protocol',
+            action: opened ? 'deep_link' : 'protocol_unconfirmed',
+            target_used: ed,
+            url_or_command: url,
+            fallback_command: sid,
+            fallback_reason: opened ? undefined : 'web_mode'
+          };
+        }
+      }
+
+      return { ok: true, mode: 'web', action: 'copy_command', target_used: ed, url_or_command: sid, fallback_reason: 'web_mode' };
     }
   };
 
@@ -931,4 +1162,7 @@
   }
 
   global.EngineBridge = EngineBridge;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { EngineBridge, SESSION_JUMP_SPECS };
+  }
 })(typeof window !== 'undefined' ? window : (typeof global !== 'undefined' ? global : this));

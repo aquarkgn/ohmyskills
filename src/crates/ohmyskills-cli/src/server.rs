@@ -93,6 +93,7 @@ struct Request {
     method: String,
     path: String,
     query: HashMap<String, String>,
+    origin: Option<String>,
     body: Vec<u8>,
 }
 
@@ -126,6 +127,7 @@ fn handle_connection(mut stream: TcpStream) -> std::io::Result<()> {
     };
 
     let mut content_length = 0usize;
+    let mut origin: Option<String> = None;
     loop {
         let mut line = String::new();
         if reader.read_line(&mut line)? == 0 {
@@ -138,6 +140,11 @@ fn handle_connection(mut stream: TcpStream) -> std::io::Result<()> {
         if let Some((name, value)) = trimmed.split_once(':') {
             if name.eq_ignore_ascii_case("content-length") {
                 content_length = value.trim().parse().unwrap_or(0);
+            } else if name.eq_ignore_ascii_case("origin") {
+                let v = value.trim();
+                if !v.is_empty() {
+                    origin = Some(v.to_string());
+                }
             }
         }
     }
@@ -147,6 +154,7 @@ fn handle_connection(mut stream: TcpStream) -> std::io::Result<()> {
             413,
             "application/json",
             "{\"error\":\"body too large\"}",
+            origin.as_deref(),
         );
     }
     let mut body = vec![0u8; content_length];
@@ -158,13 +166,72 @@ fn handle_connection(mut stream: TcpStream) -> std::io::Result<()> {
         method,
         path: percent_decode(&raw_path),
         query: parse_query(&raw_query),
+        origin,
         body,
     };
 
     respond(&mut stream, request)
 }
 
+fn is_loopback_host(host_port: &str) -> bool {
+    if host_port.starts_with('[') {
+        let Some((host, rest)) = host_port.split_once(']') else {
+            return false;
+        };
+        if host != "[::1" {
+            return false;
+        }
+        return rest.is_empty()
+            || rest
+                .strip_prefix(':')
+                .map(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))
+                .unwrap_or(false);
+    }
+    let (host, port) = match host_port.split_once(':') {
+        Some((h, p)) => (h, Some(p)),
+        None => (host_port, None),
+    };
+    if !matches!(host, "127.0.0.1" | "localhost") {
+        return false;
+    }
+    port.map(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))
+        .unwrap_or(true)
+}
+
+fn is_allowed_origin_with_extra(origin: Option<&str>, extra_csv: &str) -> bool {
+    let Some(raw) = origin else {
+        return true;
+    };
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return true;
+    }
+    if matches!(
+        trimmed,
+        "tauri://localhost" | "https://tauri.localhost" | "http://tauri.localhost"
+    ) {
+        return true;
+    }
+    if let Some(rest) = trimmed.strip_prefix("http://") {
+        if is_loopback_host(rest) {
+            return true;
+        }
+    }
+    extra_csv
+        .split(',')
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .any(|allowed| allowed == trimmed)
+}
+
+fn is_allowed_origin(origin: Option<&str>) -> bool {
+    let extra = std::env::var("OHMYSKILLS_CORS_ORIGINS").unwrap_or_default();
+    is_allowed_origin_with_extra(origin, &extra)
+}
+
 fn respond(stream: &mut TcpStream, req: Request) -> std::io::Result<()> {
+    let req_origin = req.origin.as_deref();
+    let allowed_origin = is_allowed_origin(req_origin);
     match (req.method.as_str(), req.path.as_str()) {
         ("GET", "/health") => {
             let skills = load_registry().map(|r| r.total).unwrap_or(0);
@@ -175,7 +242,7 @@ fn respond(stream: &mut TcpStream, req: Request) -> std::io::Result<()> {
                 skills,
                 history.records.len()
             );
-            write_response(stream, 200, "application/json", &payload)
+            write_response(stream, 200, "application/json", &payload, req_origin)
         }
         ("GET", "/route") => {
             let query = req.param("q").unwrap_or("").to_string();
@@ -183,7 +250,13 @@ fn respond(stream: &mut TcpStream, req: Request) -> std::io::Result<()> {
             let registry = registry_or_scan();
             let history = load_history();
             let candidates = rank_skills(&query, &registry, &history, limit);
-            write_response(stream, 200, "application/json", &route_json(&candidates))
+            write_response(
+                stream,
+                200,
+                "application/json",
+                &route_json(&candidates),
+                req_origin,
+            )
         }
         ("GET", "/search") => {
             let query = req.param("q").unwrap_or("").to_string();
@@ -196,12 +269,14 @@ fn respond(stream: &mut TcpStream, req: Request) -> std::io::Result<()> {
                     200,
                     "application/json",
                     &search_sessions_json(&query, &registry, limit),
+                    req_origin,
                 ),
                 "prompt" => write_response(
                     stream,
                     200,
                     "application/json",
                     &search_prompts_json(&query, &registry, limit),
+                    req_origin,
                 ),
                 other => write_response(
                     stream,
@@ -211,6 +286,7 @@ fn respond(stream: &mut TcpStream, req: Request) -> std::io::Result<()> {
                         "{{\"error\":\"unknown kind '{}'\",\"kinds\":[\"session\",\"prompt\"]}}",
                         escape_json(other)
                     ),
+                    req_origin,
                 ),
             }
         }
@@ -221,16 +297,26 @@ fn respond(stream: &mut TcpStream, req: Request) -> std::io::Result<()> {
                 .trim_end_matches('/');
             let lines = req.param_usize("lines", 40);
             match read_skill_doc(name, lines) {
-                Some(json) => write_response(stream, 200, "application/json", &json),
+                Some(json) => write_response(stream, 200, "application/json", &json, req_origin),
                 None => write_response(
                     stream,
                     404,
                     "application/json",
                     &format!("{{\"error\":\"skill not found: {}\"}}", escape_json(name)),
+                    req_origin,
                 ),
             }
         }
         ("POST", "/record") => {
+            if !allowed_origin {
+                return write_response(
+                    stream,
+                    403,
+                    "application/json",
+                    "{\"error\":\"origin not allowed\"}",
+                    None,
+                );
+            }
             let text = String::from_utf8_lossy(&req.body).to_string();
             match record_json(&text) {
                 Ok(skill) => write_response(
@@ -238,26 +324,57 @@ fn respond(stream: &mut TcpStream, req: Request) -> std::io::Result<()> {
                     200,
                     "application/json",
                     &format!("{{\"ok\":true,\"skill\":\"{}\"}}", escape_json(&skill)),
+                    req_origin,
                 ),
                 Err(message) => write_response(
                     stream,
                     400,
                     "application/json",
                     &format!("{{\"error\":\"{}\"}}", escape_json(&message)),
+                    req_origin,
                 ),
             }
         }
-        ("OPTIONS", _) => write_response(stream, 204, "text/plain", ""),
+        ("OPTIONS", _) => {
+            if !allowed_origin {
+                return write_response(
+                    stream,
+                    403,
+                    "application/json",
+                    "{\"error\":\"origin not allowed\"}",
+                    None,
+                );
+            }
+            write_response(stream, 204, "text/plain", "", req_origin)
+        }
         ("GET", path) => {
-            if !try_serve_static(stream, path)? {
-                write_response(stream, 404, "application/json", "{\"error\":\"not found\"}")?;
+            if !try_serve_static(stream, path, req_origin)? {
+                write_response(
+                    stream,
+                    404,
+                    "application/json",
+                    "{\"error\":\"not found\"}",
+                    req_origin,
+                )?;
             }
             Ok(())
         }
         ("POST", _) => {
-            write_response(stream, 404, "application/json", "{\"error\":\"not found\"}")
+            write_response(
+                stream,
+                404,
+                "application/json",
+                "{\"error\":\"not found\"}",
+                req_origin,
+            )
         }
-        _ => write_response(stream, 404, "application/json", "{\"error\":\"not found\"}"),
+        _ => write_response(
+            stream,
+            404,
+            "application/json",
+            "{\"error\":\"not found\"}",
+            req_origin,
+        ),
     }
 }
 
@@ -270,8 +387,9 @@ fn write_response(
     status: u16,
     content_type: &str,
     body: &str,
+    origin: Option<&str>,
 ) -> std::io::Result<()> {
-    write_bytes_response(stream, status, content_type, body.as_bytes())
+    write_bytes_response(stream, status, content_type, body.as_bytes(), origin)
 }
 
 fn write_bytes_response(
@@ -279,11 +397,13 @@ fn write_bytes_response(
     status: u16,
     content_type: &str,
     body: &[u8],
+    origin: Option<&str>,
 ) -> std::io::Result<()> {
     let reason = match status {
         200 => "OK",
         204 => "No Content",
         400 => "Bad Request",
+        403 => "Forbidden",
         404 => "Not Found",
         413 => "Payload Too Large",
         _ => "OK",
@@ -296,12 +416,20 @@ fn write_bytes_response(
     } else {
         content_type.to_string()
     };
+    let cors_headers = match origin {
+        Some(o) if is_allowed_origin(Some(o)) => format!(
+            "Access-Control-Allow-Origin: {}\r\nVary: Origin\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: content-type\r\n",
+            o.trim()
+        ),
+        _ => String::new(),
+    };
     let head = format!(
-        "HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: content-type\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\n{}Cache-Control: no-store\r\nConnection: close\r\n\r\n",
         status,
         reason,
         ct_header,
-        body.len()
+        body.len(),
+        cors_headers
     );
     stream.write_all(head.as_bytes())?;
     stream.write_all(body)?;
@@ -322,7 +450,11 @@ fn content_type_for(path: &std::path::Path) -> &'static str {
     }
 }
 
-fn try_serve_static(stream: &mut TcpStream, raw_path: &str) -> std::io::Result<bool> {
+fn try_serve_static(
+    stream: &mut TcpStream,
+    raw_path: &str,
+    origin: Option<&str>,
+) -> std::io::Result<bool> {
     let rel = raw_path.trim_start_matches('/');
     if rel.is_empty() || rel.contains("..") || rel.contains('\\') {
         return Ok(false);
@@ -342,7 +474,7 @@ fn try_serve_static(stream: &mut TcpStream, raw_path: &str) -> std::io::Result<b
     let path = ohmyskills_core::catalog::get_ohmyskills_dir().join(rel);
     if path.is_file() {
         if let Ok(bytes) = std::fs::read(&path) {
-            write_bytes_response(stream, 200, content_type_for(&path), &bytes)?;
+            write_bytes_response(stream, 200, content_type_for(&path), &bytes, origin)?;
             return Ok(true);
         }
     }
@@ -805,5 +937,56 @@ mod tests {
         assert_eq!(longest_overlap("下一步处理文档归档", "整理文档"), 3);
         assert_eq!(longest_overlap("帮我把方案整理成文档", "整理成"), 3);
         assert_eq!(longest_overlap("帮我把方案整理成文档", "报表"), 0);
+    }
+
+    #[test]
+    fn cors_origin_whitelist_allows_local_and_blocks_external() {
+        assert!(is_allowed_origin_with_extra(None, ""));
+        assert!(is_allowed_origin_with_extra(
+            Some("http://127.0.0.1:39091"),
+            ""
+        ));
+        assert!(is_allowed_origin_with_extra(
+            Some("http://localhost:5173"),
+            ""
+        ));
+        assert!(is_allowed_origin_with_extra(
+            Some("http://[::1]:39090"),
+            ""
+        ));
+        assert!(is_allowed_origin_with_extra(Some("tauri://localhost"), ""));
+        assert!(is_allowed_origin_with_extra(
+            Some("http://dsh.local:8080"),
+            "http://dsh.local:8080"
+        ));
+        assert!(!is_allowed_origin_with_extra(
+            Some("https://evil.example"),
+            ""
+        ));
+        assert!(!is_allowed_origin_with_extra(
+            Some("http://127.0.0.1.evil.example"),
+            ""
+        ));
+    }
+
+    #[test]
+    fn respond_rejects_disallowed_origin_on_record_post() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind loopback");
+        let addr = listener.local_addr().expect("local addr");
+        let handle = std::thread::spawn(move || {
+            let (stream, _) = listener.accept().expect("accept");
+            handle_connection(stream).expect("handle");
+        });
+        let mut client = TcpStream::connect(addr).expect("connect");
+        client
+            .write_all(
+                b"POST /record HTTP/1.1\r\nHost: 127.0.0.1\r\nOrigin: https://evil.example\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{}",
+            )
+            .expect("write");
+        let mut resp = String::new();
+        client.read_to_string(&mut resp).expect("read");
+        handle.join().expect("join");
+        assert!(resp.starts_with("HTTP/1.1 403 Forbidden"), "resp: {}", resp);
+        assert!(!resp.contains("Access-Control-Allow-Origin"));
     }
 }

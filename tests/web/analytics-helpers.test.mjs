@@ -641,25 +641,114 @@ const mod = require(analyticsPath);
   }
 }
 
-// 10. 豆包原应用深链跳转契约与校验（bridge.js + analytics.js + Tauri lib.rs）
+// 10. 多平台分级会话跳转契约与豆包跨平台兜底（bridge.js + analytics.js + Tauri lib.rs）
 {
-  const bridgeSrc = fs.readFileSync(path.resolve(here, "../../web/shared/bridge.js"), "utf8");
+  const bridgePath = path.resolve(here, "../../web/shared/bridge.js");
+  const bridgeSrc = fs.readFileSync(bridgePath, "utf8");
+  const { EngineBridge } = require(bridgePath);
   const analyticsSrc = fs.readFileSync(analyticsPath, "utf8");
   const tauriLibSrc = fs.readFileSync(path.resolve(here, "../../src/desktop/tauri/src/lib.rs"), "utf8");
+  const uuid = "01a13a8d-a366-7573-8870-16d15aee3377";
 
   assert.ok(bridgeSrc.includes("buildSessionDeepLink("), "bridge.js 应提供 buildSessionDeepLink");
   assert.ok(bridgeSrc.includes("openSessionInApp("), "bridge.js 应提供 openSessionInApp");
+  assert.ok(bridgeSrc.includes("SESSION_JUMP_SPECS"), "bridge.js 应提供声明式 SESSION_JUMP_SPECS");
+  assert.ok(bridgeSrc.includes("getJumpCapabilities("), "bridge.js 应提供 getJumpCapabilities");
   assert.ok(bridgeSrc.includes("doubao://doubao-chat/chat/"), "bridge.js 应使用实测有效的 doubao:// 路由");
   assert.ok(bridgeSrc.includes("doubaowork://doubaowork-chat/chat/"), "bridge.js 应使用实测有效的 doubaowork:// 路由");
+  assert.ok(bridgeSrc.includes("codex://threads/"), "bridge.js 应支持 Codex 会话深链");
+  assert.ok(bridgeSrc.includes("workbuddy://chat/"), "bridge.js 应支持 WorkBuddy 会话深链");
+  assert.ok(bridgeSrc.includes("qwenwork-cn://notification-click?chatId="), "bridge.js 应支持千问办公会话深链");
+
+  // 深链与命令构建校验
+  assert.equal(EngineBridge.buildSessionDeepLink("doubao", "38461323188531714", "", "doubaowork"), "doubaowork://doubaowork-chat/chat/38461323188531714");
+  assert.equal(EngineBridge.buildSessionDeepLink("doubao", "38461323188531714", "web"), "https://www.doubao.com/chat/38461323188531714");
+  assert.equal(EngineBridge.buildSessionDeepLink("doubao", "38461323188531714-report", "doubao"), null);
+  assert.equal(EngineBridge.buildSessionDeepLink("codex", uuid, "codex_app"), `codex://threads/${uuid}`);
+  assert.equal(EngineBridge.buildSessionDeepLink("workbuddy", uuid, "workbuddy"), `workbuddy://chat/${uuid}`);
+  assert.equal(EngineBridge.buildSessionDeepLink("qwenworkcn", "mw2wna6tn75zarps", "qwenworkcn"), "qwenwork-cn://notification-click?chatId=mw2wna6tn75zarps");
+  assert.equal(EngineBridge.buildSessionDeepLink("qwenworkcn", "bad&x=1", "qwenworkcn"), null);
+  assert.equal(EngineBridge.buildSessionDeepLink("claude", uuid, "claude"), null);
+  assert.equal(EngineBridge.getSessionJumpCommand("claude", uuid), `claude --resume ${uuid}`);
+  assert.equal(EngineBridge.getSessionJumpCommand("antigravity", uuid), `agy --resume ${uuid}`);
+  assert.equal(EngineBridge.getSessionJumpCommand("opencode", "--bad-flag"), null);
+
+  // 分级显隐校验
+  const fullCaps = { os: "macos", doubao: true, doubaowork: true, codex_app: true, codex_cli: true, claude_cli: true, agy_cli: true, opencode_cli: false, workbuddy: true, qwenworkcn: true };
+  const noDoubaoCaps = { ...fullCaps, doubao: false, doubaowork: false };
+  assert.equal(mod.getSessionJumpMeta({ editor: "doubao", session_id: "38461323188531714", source_app: "doubaowork" }, fullCaps).defaultTarget, "doubaowork");
+  assert.equal(mod.getSessionJumpMeta({ editor: "doubao", session_id: "38461323188531714" }, noDoubaoCaps).defaultTarget, "web");
+  assert.equal(mod.getSessionJumpMeta({ editor: "doubao", session_id: "38461323188531714-doc" }, fullCaps).eligible, false);
+  assert.equal(mod.getSessionJumpMeta({ editor: "codex", session_id: uuid }, { ...fullCaps, codex_app: false }).defaultTarget, "cli");
+  assert.equal(mod.getSessionJumpMeta({ editor: "claude", session_id: uuid }, fullCaps).defaultTarget, "cli");
+  assert.equal(mod.getSessionJumpMeta({ editor: "antigravity", session_id: uuid }, fullCaps).defaultTarget, "cli");
+  assert.equal(mod.getSessionJumpMeta({ editor: "opencode", session_id: "sess_1" }, fullCaps).eligible, false);
+  assert.equal(mod.getSessionJumpMeta({ editor: "opencode", session_id: "sess_1" }, { ...fullCaps, opencode_cli: true }).showInCard, true);
+  assert.equal(mod.getSessionJumpMeta({ editor: "workbuddy", session_id: uuid }, fullCaps).tier, "A");
+  assert.equal(mod.getSessionJumpMeta({ editor: "workbuddy", session_id: uuid }, fullCaps).showInCard, true);
+  assert.equal(mod.getSessionJumpMeta({ editor: "workbuddy", session_id: uuid }, fullCaps).showInDetail, true);
+  assert.equal(mod.getSessionJumpMeta({ editor: "qwenworkcn", session_id: "mw2wna6tn75zarps" }, fullCaps).tier, "A");
+  assert.equal(mod.getSessionJumpMeta({ editor: "qwenworkcn", session_id: "mw2wna6tn75zarps" }, fullCaps).showInCard, true);
+  assert.equal(mod.getSessionJumpMeta({ editor: "qwenworkcn", session_id: "mw2wna6tn75zarps" }, fullCaps).showInDetail, true);
+  assert.equal(mod.getSessionJumpMeta({ editor: "qoder", session_id: "qoder-session-demo" }, fullCaps).eligible, false);
 
   assert.ok(analyticsSrc.includes("canOpenSessionInApp(g)"), "analytics.js 应校验可跳转的豆包会话");
+  assert.ok(analyticsSrc.includes("getSessionJumpMeta("), "analytics.js 应提供统一分级元数据 helper");
   assert.ok(analyticsSrc.includes("openSessionInOriginalApp("), "analytics.js 应提供统一原应用跳转入口");
   assert.ok(analyticsSrc.includes("在豆包打开"), "会话详情页应提供「在豆包打开」按钮");
 
   assert.ok(tauriLibSrc.includes("fn open_session_in_app("), "Tauri lib.rs 应新增 open_session_in_app command");
+  assert.ok(tauriLibSrc.includes("fn get_jump_capabilities("), "Tauri lib.rs 应新增 get_jump_capabilities command");
+  assert.ok(tauriLibSrc.includes("fn resolve_session_jump_plan("), "Tauri lib.rs 应抽离 resolve_session_jump_plan 纯函数");
   assert.ok(tauriLibSrc.includes("open_session_in_app,"), "Tauri invoke_handler 应注册 open_session_in_app");
+  assert.ok(tauriLibSrc.includes("get_jump_capabilities,"), "Tauri invoke_handler 应注册 get_jump_capabilities");
   assert.ok(tauriLibSrc.includes("com.bot.pc.doubao"), "macOS 应定向拉起 Doubao.app 避免 Link Router 抢占");
   assert.ok(tauriLibSrc.includes("com.work.pc.doubao"), "macOS 应定向拉起 DoubaoWork.app");
+  assert.ok(tauriLibSrc.includes("com.openai.codex"), "macOS 应支持 Codex 桌面端定向拉起");
+  assert.ok(tauriLibSrc.includes("xdg-mime"), "Linux 应通过 xdg-mime 探测协议处理器");
+  assert.ok(tauriLibSrc.includes("Software\\Classes"), "Windows 应探测协议注册表项");
 }
 
-console.log("web/analytics-helpers: 10/10 checks passed");
+// 11. v0.5.0 SSOT 别名查表、离线 CSP 基线与 Rule Audit 模块契约
+{
+  const editorsMod = require(path.resolve(here, "../../web/shared/editors.js"));
+  const auditMod = require(path.resolve(here, "../../web/shared/audit.js"));
+  const appHtml = fs.readFileSync(path.resolve(here, "../../web/app/app.html"), "utf8");
+  const tauriConf = JSON.parse(
+    fs.readFileSync(path.resolve(here, "../../src/desktop/tauri/tauri.conf.json"), "utf8")
+  );
+  const editorsJson = JSON.parse(
+    fs.readFileSync(path.resolve(here, "../../data/editors.json"), "utf8")
+  );
+
+  for (const e of editorsJson.editors) {
+    assert.equal(
+      Object.prototype.hasOwnProperty.call(editorsMod.EDITORS_REGISTRY, e.id),
+      true,
+      `editors.js 主键应包含 ${e.id}`
+    );
+  }
+  assert.equal(editorsMod.findEditorRecord("qoder_cn")?.id, "qoder-cn");
+  assert.equal(editorsMod.findEditorRecord("trae_cn")?.id, "trae-cn");
+  assert.equal(editorsMod.findEditorRecord("codebuddy_cn")?.id, "codebuddy-cn");
+  assert.equal(editorsMod.findEditorRecord("gemini_cli")?.id, "gemini-cli");
+  assert.equal(editorsMod.findEditorRecord("kimi_cli")?.id, "kimi-cli");
+
+  assert.equal(appHtml.includes("unpkg.com"), false, "桌面端 app.html 不应保留 unpkg.com 外部脚本回退");
+  assert.ok(typeof tauriConf.app?.security?.csp === "string" && tauriConf.app.security.csp.length > 20, "Tauri CSP 应显式配置");
+  assert.ok(tauriConf.app.security.csp.includes("script-src-attr 'unsafe-inline'"), "Tauri 注入 script-src nonce/hash 后必须保留 script-src-attr 'unsafe-inline' 以保证内联 onclick 可用");
+  assert.ok(tauriConf.app.security.csp.includes("style-src-attr 'unsafe-inline'"), "Tauri 注入 style-src nonce/hash 后必须保留 style-src-attr 'unsafe-inline' 以保证内联 style 可用");
+  assert.ok(appHtml.includes('id="tab-view-audit"'), "app.html 应包含规则体检视图 #tab-view-audit");
+  assert.ok(appHtml.includes('src="audit.js"'), "app.html 应加载 audit.js");
+
+  const norm = auditMod.normalizeAuditResult({
+    directory: "/tmp/demo",
+    report: { health_score: "b", total_skills: 2, total_tokens: 500, always_apply_tokens: 200, estimated_savings: 180, issues: [] },
+    routers: { cursor: "router prompt" }
+  });
+  assert.equal(norm.report.health_score, "B");
+  assert.equal(norm.routers.cursor, "router prompt");
+  assert.equal(auditMod.escapeHtml('<script>"&'), "&lt;script&gt;&quot;&amp;");
+}
+
+console.log("web/analytics-helpers: 11/11 checks passed");

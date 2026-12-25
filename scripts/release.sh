@@ -4,7 +4,7 @@
 #   ohmyskills     Rust CLI binary           -> target/<profile>/ohmyskills
 #   desktop        Tauri app bundle  -> target/release/bundle/ (needs npx + Xcode CLT)
 #   dsh-plugin     DSH client plugin bundle  -> integrations/dsh-plugin/build
-#   web            static site               -> dist-site/ (deploy to Cloudflare Pages)
+#   web            static site               -> dist-site/ (deploy to Vercel)
 #   app            desktop frontend          -> dist-app/  (embedded by Tauri)
 #
 # Usage:

@@ -197,6 +197,7 @@ pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation
                             prompt_snippet: t.prompt_snippet,
                             assistant_response: t.assistant_response.clone(),
                             images: t.images.clone(),
+                            source_app: None,
                         });
                     } else {
                         for skill in &t.matched_skills {
@@ -212,6 +213,7 @@ pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation
                                 prompt_snippet: t.prompt_snippet.clone(),
                                 assistant_response: t.assistant_response.clone(),
                                 images: t.images.clone(),
+                                source_app: None,
                             });
                         }
                     }

@@ -11,21 +11,46 @@ const _bi = (zh, en) => _isZh() ? zh : en;
 
 // Toast Notification System
 const Toast = {
-  show(message, type = 'success', duration = 2500) {
+  show(message, type = 'success', duration = 2500, options = {}) {
     const container = document.getElementById('toast-container');
     if (!container) return;
     const toast = document.createElement('div');
-    toast.className = `pointer-events-auto flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-medium border shadow-2xl backdrop-blur-md transition-all duration-300 transform translate-y-2 opacity-0 bg-dark-900/95 border-emerald-500/50 text-emerald-200`;
-    toast.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i><span></span>`;
+    const normType = String(type || 'success').toLowerCase();
+    const styleMap = {
+      error: { box: 'border-rose-500/50 text-rose-200', icon: 'alert-circle', iconColor: 'text-rose-400' },
+      warn: { box: 'border-amber-500/50 text-amber-200', icon: 'alert-triangle', iconColor: 'text-amber-400' },
+      warning: { box: 'border-amber-500/50 text-amber-200', icon: 'alert-triangle', iconColor: 'text-amber-400' },
+      info: { box: 'border-sky-500/50 text-sky-200', icon: 'info', iconColor: 'text-sky-400' },
+      success: { box: 'border-emerald-500/50 text-emerald-200', icon: 'check-circle', iconColor: 'text-emerald-400' }
+    };
+    const st = styleMap[normType] || styleMap.success;
+    toast.className = `pointer-events-auto flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-medium border shadow-2xl backdrop-blur-md transition-all duration-300 transform translate-y-2 opacity-0 bg-dark-900/95 ${st.box}`;
+    toast.innerHTML = `<i data-lucide="${st.icon}" class="w-4 h-4 ${st.iconColor} flex-shrink-0"></i><span class="min-w-0"></span>`;
     const span = toast.querySelector('span');
     if (span) span.textContent = String(message || '');
+    let dismissed = false;
+    const dismiss = () => {
+      if (dismissed) return;
+      dismissed = true;
+      toast.classList.add('opacity-0', 'translate-x-4');
+      setTimeout(() => toast.remove(), 300);
+    };
+    if (options && options.actionLabel && typeof options.onAction === 'function') {
+      const actionBtn = document.createElement('button');
+      actionBtn.type = 'button';
+      actionBtn.textContent = String(options.actionLabel);
+      actionBtn.className = 'ml-1 px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-white border border-white/20 text-[11px] font-mono font-semibold whitespace-nowrap transition flex-shrink-0';
+      actionBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        options.onAction();
+        dismiss();
+      });
+      toast.appendChild(actionBtn);
+    }
     container.appendChild(toast);
     refreshIcons(toast);
     requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
-    setTimeout(() => {
-      toast.classList.add('opacity-0', 'translate-x-4');
-      setTimeout(() => toast.remove(), 300);
-    }, duration);
+    setTimeout(dismiss, duration);
   },
   _fallbackCopyText(clean) {
     const textarea = document.createElement("textarea");
@@ -113,6 +138,7 @@ const AnalyticsEngine = (() => {
   let rawRegistry = { total: 0, skills: {}, domains: {} };
   let rawAnalytics = { updated_at: "-", total_invocations: 0, skills_summary: {}, editor_stats: {}, recent_invocations: [] };
   let rawHistory = { records: {} };
+  let jumpCapabilities = null;
 
   // Fused Skills Map: skillName -> FusedSkill
   let fusedSkillsMap = {};
@@ -251,7 +277,7 @@ const AnalyticsEngine = (() => {
       } else if (type === 'openSession') {
         AnalyticsEngine.openSessionPage(payload.sessionId);
       } else if (type === 'openSessionInApp') {
-        openSessionInOriginalApp(payload.editor, payload.sessionId, payload.target || 'doubao');
+        openSessionInOriginalApp(payload.editor, payload.sessionId, payload.target || '', payload.sourceApp || '');
       } else if (type === 'filterSkill') {
         AnalyticsEngine.setSessionSkillFilter(payload.skill);
       } else if (type === 'jumpToSkill') {
@@ -998,6 +1024,16 @@ const AnalyticsEngine = (() => {
     renderGuideCards();
     initSessionSkillOptions();
     switchTab(currentTab, true);
+    if (typeof EngineBridge !== 'undefined' && typeof EngineBridge.getJumpCapabilities === 'function') {
+      EngineBridge.getJumpCapabilities().then((caps) => {
+        if (caps) {
+          jumpCapabilities = caps;
+          if (currentTab === 'sessions') {
+            renderSessionsView();
+          }
+        }
+      }).catch(() => {});
+    }
     scheduleStartupAutoScan();
     if (typeof window !== 'undefined') {
       setTimeout(() => {
@@ -2526,11 +2562,45 @@ const AnalyticsEngine = (() => {
     }
   }
 
+  function getEffectiveInvocations() {
+    const existing = Array.isArray(rawAnalytics.recent_invocations) ? rawAnalytics.recent_invocations : [];
+    if (existing.length > 0) return existing;
+    const tree = Array.isArray(rawAnalytics.sessions_tree) ? rawAnalytics.sessions_tree : [];
+    const flat = [];
+    for (const g of tree) {
+      const msgs = Array.isArray(g.messages) ? g.messages : [];
+      for (const m of msgs) {
+        const skills = String(m.matched_skill || '').split(',').map(s => s.trim()).filter(Boolean);
+        const base = {
+          id: `${g.editor || 'unknown'}-${g.session_id || ''}-${m.step_index || 0}`,
+          editor: g.editor || '',
+          session_id: g.session_id || '',
+          session_title: g.session_title || '',
+          timestamp: Number(m.timestamp || g.last_time || 0),
+          formatted_time: m.formatted_time || g.formatted_last_time || '',
+          user_input: m.user_prompt || '',
+          prompt_snippet: String(m.user_prompt || '').slice(0, 120),
+          assistant_response: m.assistant_response || '',
+          images: Array.isArray(m.images) ? m.images : []
+        };
+        if (skills.length <= 1) {
+          flat.push({ ...base, matched_skill: skills[0] || '' });
+        } else {
+          for (const sk of skills) {
+            flat.push({ ...base, matched_skill: sk });
+          }
+        }
+      }
+    }
+    flat.sort((a, b) => b.timestamp - a.timestamp);
+    return flat.slice(0, 1000);
+  }
+
   function renderSessionsCards(countEl) {
     const feedGrid = document.getElementById("sessionsFeedGrid");
     if (!feedGrid) return;
 
-    let items = (rawAnalytics.recent_invocations || []);
+    let items = getEffectiveInvocations();
     const queryWords = sessionSearch ? sessionSearch.trim().toLowerCase().split(/\s+/).filter(Boolean) : [];
 
     // 1. Filter by Editor
@@ -2679,27 +2749,282 @@ const AnalyticsEngine = (() => {
     refreshIcons(feedGrid);
   }
 
-  function canOpenSessionInApp(g) {
-    if (!g) return false;
-    const ed = String(g.editor || '').trim().toLowerCase();
-    const sid = String(g.session_id || '').trim();
-    return ed === 'doubao' && /^\d{1,32}$/.test(sid);
+  const _FALLBACK_JUMP_ID_RULES = {
+    doubao: (sid) => /^\d{1,32}$/.test(sid),
+    codex: (sid) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sid),
+    claude: (sid) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sid),
+    antigravity: (sid) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sid),
+    opencode: (sid) => /^[A-Za-z0-9._-]{1,128}$/.test(sid) && !sid.startsWith('-'),
+    workbuddy: (sid) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sid),
+    qwenworkcn: (sid) => /^[A-Za-z0-9_-]{1,64}$/.test(sid) && !sid.startsWith('-')
+  };
+
+  function _isValidSessionIdForJump(ed, sid) {
+    if (typeof EngineBridge !== 'undefined' && EngineBridge.SESSION_JUMP_SPECS && EngineBridge.SESSION_JUMP_SPECS[ed]) {
+      return EngineBridge.SESSION_JUMP_SPECS[ed].isValidId(sid);
+    }
+    const rule = _FALLBACK_JUMP_ID_RULES[ed];
+    return rule ? rule(sid) : false;
   }
 
-  async function openSessionInOriginalApp(editor, sessionId, target = 'doubao') {
+  function getSessionJumpMeta(g, caps = jumpCapabilities) {
+    const empty = { eligible: false, tier: null, editor: '', sourceApp: '', defaultTarget: '', showInCard: false, showInDetail: false, cardIcon: 'external-link', cardTitle: '', detailButtons: [] };
+    if (!g) return empty;
+    const ed = String(g.editor || '').trim().toLowerCase();
+    const sid = String(g.session_id || '').trim();
+    const src = String(g.source_app || '').trim().toLowerCase();
+    if (!_isValidSessionIdForJump(ed, sid)) return empty;
+
+    if (ed === 'doubao') {
+      const isWork = src === 'doubaowork';
+      const defaultTarget = isWork ? 'doubaowork' : 'doubao';
+      const noLocalDesktop = Boolean(caps && !caps.is_web && !caps.doubao && !caps.doubaowork);
+      const cardTitle = noLocalDesktop
+        ? _bi('未检测到豆包客户端，在默认浏览器打开网页版', 'No Doubao desktop app found; open in browser')
+        : (isWork ? _bi('在豆包工作版打开此对话', 'Open in DoubaoWork app') : _bi('在豆包原应用打开此对话', 'Open in Doubao app'));
+      const primaryBtn = isWork
+        ? { target: 'doubaowork', label: _bi('在豆包工作版打开', 'Open in DoubaoWork'), title: _bi('在豆包工作版桌面端打开此对话', 'Open in DoubaoWork desktop app'), primary: true, icon: 'external-link' }
+        : { target: 'doubao', label: _bi('在豆包打开', 'Open in Doubao'), title: _bi('在豆包桌面端打开此对话', 'Open in Doubao desktop app'), primary: true, icon: 'external-link' };
+      const altBtn = isWork
+        ? { target: 'doubao', label: _bi('豆包', 'Doubao'), title: _bi('尝试在豆包桌面端打开此对话', 'Try opening in Doubao desktop app'), primary: false }
+        : { target: 'doubaowork', label: _bi('工作版', 'Work'), title: _bi('在豆包工作版打开此对话', 'Open in DoubaoWork desktop app'), primary: false };
+      return {
+        eligible: true,
+        tier: 'A',
+        editor: ed,
+        sourceApp: src,
+        defaultTarget: noLocalDesktop ? 'web' : defaultTarget,
+        showInCard: true,
+        showInDetail: true,
+        cardIcon: 'external-link',
+        cardTitle,
+        detailButtons: [
+          primaryBtn,
+          altBtn,
+          { target: 'web', label: _bi('网页版', 'Web'), title: _bi('在浏览器网页版打开此对话', 'Open in Doubao Web'), primary: false }
+        ]
+      };
+    }
+
+    if (ed === 'codex') {
+      const useApp = !caps || caps.is_web || Boolean(caps.codex_app);
+      const cardTitle = useApp
+        ? _bi('在 Codex 客户端打开此对话', 'Open in Codex desktop app')
+        : (caps.codex_cli ? _bi('未检测到桌面端，在终端续聊 Codex', 'Open Codex session in terminal') : _bi('复制 Codex 续聊命令', 'Copy Codex resume command'));
+      return {
+        eligible: true,
+        tier: 'A',
+        editor: ed,
+        sourceApp: '',
+        defaultTarget: useApp ? 'codex_app' : 'cli',
+        showInCard: true,
+        showInDetail: true,
+        cardIcon: useApp ? 'external-link' : 'terminal',
+        cardTitle,
+        detailButtons: [
+          { target: 'codex_app', label: _bi('在 Codex 打开', 'Open in Codex'), title: _bi('优先通过 codex:// 打开桌面端会话', 'Open session via codex:// desktop link'), primary: true, icon: 'external-link' },
+          { target: 'cli', label: _bi('终端续聊', 'Terminal'), title: _bi('在系统终端执行 codex resume', 'Resume session in terminal'), primary: false, icon: 'terminal' },
+          { target: 'copy', label: _bi('复制命令', 'Copy Cmd'), title: _bi('复制 codex resume 命令', 'Copy codex resume command'), primary: false }
+        ]
+      };
+    }
+
+    if (ed === 'claude') {
+      return {
+        eligible: true,
+        tier: 'B',
+        editor: ed,
+        sourceApp: '',
+        defaultTarget: 'cli',
+        showInCard: true,
+        showInDetail: true,
+        cardIcon: 'terminal',
+        cardTitle: _bi('在终端续聊 Claude Code 会话（无 CLI 时复制命令）', 'Resume Claude Code session in terminal'),
+        detailButtons: [
+          { target: 'cli', label: _bi('终端续聊', 'Resume in Terminal'), title: _bi('在系统终端执行 claude --resume', 'Run claude --resume in terminal'), primary: true, icon: 'terminal' },
+          { target: 'copy', label: _bi('复制命令', 'Copy Cmd'), title: _bi('复制 claude --resume 命令', 'Copy claude --resume command'), primary: false }
+        ]
+      };
+    }
+
+    if (ed === 'antigravity') {
+      return {
+        eligible: true,
+        tier: 'B',
+        editor: ed,
+        sourceApp: '',
+        defaultTarget: 'cli',
+        showInCard: true,
+        showInDetail: true,
+        cardIcon: 'terminal',
+        cardTitle: _bi('在终端续聊 Antigravity 会话（无 CLI 时复制命令）', 'Resume Antigravity session in terminal'),
+        detailButtons: [
+          { target: 'cli', label: _bi('终端续聊', 'Resume in Terminal'), title: _bi('在系统终端执行 agy --resume', 'Run agy --resume in terminal'), primary: true, icon: 'terminal' },
+          { target: 'copy', label: _bi('复制命令', 'Copy Cmd'), title: _bi('复制 agy --resume 命令', 'Copy agy --resume command'), primary: false }
+        ]
+      };
+    }
+
+    if (ed === 'opencode') {
+      const hasCli = Boolean(caps && caps.opencode_cli);
+      if (!hasCli) return empty;
+      return {
+        eligible: true,
+        tier: 'B',
+        editor: ed,
+        sourceApp: '',
+        defaultTarget: 'cli',
+        showInCard: true,
+        showInDetail: true,
+        cardIcon: 'terminal',
+        cardTitle: _bi('在终端续聊 OpenCode 会话', 'Resume OpenCode session in terminal'),
+        detailButtons: [
+          { target: 'cli', label: _bi('终端续聊', 'Resume in Terminal'), title: _bi('在系统终端执行 opencode --session', 'Run opencode --session in terminal'), primary: true, icon: 'terminal' },
+          { target: 'copy', label: _bi('复制命令', 'Copy Cmd'), title: _bi('复制 opencode --session 命令', 'Copy opencode --session command'), primary: false }
+        ]
+      };
+    }
+
+    if (ed === 'workbuddy') {
+      return {
+        eligible: true,
+        tier: 'A',
+        editor: ed,
+        sourceApp: '',
+        defaultTarget: 'workbuddy',
+        showInCard: true,
+        showInDetail: true,
+        cardIcon: 'external-link',
+        cardTitle: _bi('在 WorkBuddy 打开此对话', 'Open in WorkBuddy app'),
+        detailButtons: [
+          { target: 'workbuddy', label: _bi('在 WorkBuddy 打开', 'Open in WorkBuddy'), title: _bi('通过 workbuddy://chat/<id> 直达客户端对话', 'Open conversation via workbuddy://chat/<id>'), primary: true, icon: 'external-link' }
+        ]
+      };
+    }
+
+    if (ed === 'qwenworkcn') {
+      return {
+        eligible: true,
+        tier: 'A',
+        editor: ed,
+        sourceApp: '',
+        defaultTarget: 'qwenworkcn',
+        showInCard: true,
+        showInDetail: true,
+        cardIcon: 'external-link',
+        cardTitle: _bi('在千问办公打开此对话', 'Open in QwenWorkCN app'),
+        detailButtons: [
+          { target: 'qwenworkcn', label: _bi('在千问办公打开', 'Open in QwenWorkCN'), title: _bi('通过 qwenwork-cn://notification-click?chatId=<id> 直达客户端对话', 'Open conversation via qwenwork-cn://notification-click?chatId=<id>'), primary: true, icon: 'external-link' }
+        ]
+      };
+    }
+
+    return empty;
+  }
+
+  function canOpenSessionInApp(g) {
+    return getSessionJumpMeta(g).showInCard;
+  }
+
+  function _getJumpTargetLabel(targetUsed) {
+    const key = String(targetUsed || '').toLowerCase();
+    if (key === 'doubaowork' || key === 'work') return _bi('豆包工作版', 'DoubaoWork');
+    if (key === 'doubao') return _bi('豆包', 'Doubao');
+    if (key === 'web') return _bi('豆包网页版', 'Doubao Web');
+    if (key === 'codex_app' || key === 'codex') return _bi('Codex', 'Codex');
+    if (key === 'codex_cli') return _bi('Codex CLI', 'Codex CLI');
+    if (key === 'claude_cli') return _bi('Claude Code CLI', 'Claude Code CLI');
+    if (key === 'agy_cli') return _bi('Antigravity CLI', 'Antigravity CLI');
+    if (key === 'opencode_cli') return _bi('OpenCode CLI', 'OpenCode CLI');
+    if (key === 'workbuddy') return _bi('WorkBuddy', 'WorkBuddy');
+    if (key === 'qwenworkcn') return _bi('千问办公', 'QwenWorkCN');
+    return String(targetUsed || '');
+  }
+
+  async function openSessionInOriginalApp(editor, sessionId, target = '', sourceApp = '') {
     if (typeof EngineBridge === 'undefined' || typeof EngineBridge.openSessionInApp !== 'function') {
       Toast.show(_bi('当前环境不支持原应用跳转', 'App jump is unavailable in this environment'), 'warning');
       return;
     }
-    const res = await EngineBridge.openSessionInApp(editor, sessionId, target);
-    if (res && res.ok) {
-      const label = target === 'doubaowork'
-        ? _bi('豆包工作版', 'DoubaoWork')
-        : (target === 'web' ? _bi('豆包网页版', 'Doubao Web') : _bi('豆包', 'Doubao'));
-      Toast.show(_bi(`正在${label}中打开该对话...`, `Opening conversation in ${label}...`), 'success');
-    } else {
-      Toast.show(_bi(`无法打开原应用: ${(res && res.error) || '未知错误'}`, `Failed to open app: ${(res && res.error) || 'unknown error'}`), 'error');
+    const res = await EngineBridge.openSessionInApp(editor, sessionId, target, sourceApp);
+    if (!res || !res.ok) {
+      Toast.show(_bi(`无法打开原应用: ${(res && res.error) || '未知错误'}`, `Failed to open app: ${(res && res.error) || 'unknown error'}`), 'error', 3500);
+      return;
     }
+
+    const action = res.action || 'deep_link';
+    const label = _getJumpTargetLabel(res.target_used || target || editor);
+    const reason = res.fallback_reason || '';
+
+    if (action === 'deep_link') {
+      if (reason === 'doubao_not_installed') {
+        Toast.show(_bi('未检测到豆包客户端，已改为在豆包工作版打开', 'Doubao app missing; opened in DoubaoWork'), 'warning', 3200);
+      } else if (reason === 'doubaowork_not_installed') {
+        Toast.show(_bi('未检测到豆包工作版，已改为在豆包打开', 'DoubaoWork missing; opened in Doubao'), 'warning', 3200);
+      } else {
+        Toast.show(_bi(`正在${label}中打开该对话...`, `Opening conversation in ${label}...`), 'success');
+      }
+      return;
+    }
+    if (action === 'browser') {
+      if (reason === 'client_not_installed' || reason === 'client_launch_failed') {
+        Toast.show(_bi('未检测到豆包客户端，已在默认浏览器打开网页版', 'Doubao desktop app not found; opened Web version'), 'warning', 3500);
+      } else {
+        Toast.show(_bi(`正在${label}中打开该对话...`, `Opening conversation in ${label}...`), 'success');
+      }
+      return;
+    }
+    if (action === 'terminal') {
+      Toast.show(_bi(`已在终端启动续聊：${res.url_or_command || label}`, `Resumed in terminal: ${res.url_or_command || label}`), 'success', 3500);
+      return;
+    }
+    if (action === 'app_home') {
+      Toast.copyText(res.url_or_command || sessionId, () => {
+        Toast.show(_bi(`已打开 ${label} 并复制会话 ID`, `Opened ${label} and copied session ID`), 'success', 3200);
+      }, () => {
+        Toast.show(_bi(`已打开 ${label}（请手动复制 ID）`, `Opened ${label} (copy ID manually)`), 'info', 3200);
+      });
+      return;
+    }
+    if (action === 'copy_command') {
+      const copyValue = res.url_or_command || sessionId;
+      const copyMsg = reason === 'cli_not_installed' || reason === 'client_and_cli_not_installed' || reason === 'client_not_installed'
+        ? _bi(`未检测到可用客户端/CLI，已复制：${copyValue}`, `Client/CLI missing; copied: ${copyValue}`)
+        : _bi(`已复制续聊命令：${copyValue}`, `Copied command: ${copyValue}`);
+      Toast.copyText(copyValue, () => {
+        Toast.show(copyMsg, reason ? 'info' : 'success', 3800);
+      }, () => {
+        Toast.show(_bi(`无法自动复制，请手动执行：${copyValue}`, `Copy failed; run manually: ${copyValue}`), 'warning', 4500);
+      });
+      return;
+    }
+    if (action === 'protocol_unconfirmed') {
+      if (res.fallback_browser_url) {
+        Toast.show(
+          _bi(`已尝试拉起${label}，若未响应可打开网页版`, `Tried launching ${label}; open Web if no response`),
+          'warning',
+          6000,
+          {
+            actionLabel: _bi('在网页版打开', 'Open Web'),
+            onAction: () => EngineBridge.openExternalUrl(res.fallback_browser_url)
+          }
+        );
+      } else if (res.fallback_command) {
+        Toast.show(
+          _bi(`已尝试拉起${label}，也可复制终端命令`, `Tried launching ${label}; or copy CLI command`),
+          'warning',
+          6000,
+          {
+            actionLabel: _bi('复制命令', 'Copy Cmd'),
+            onAction: () => Toast.copyText(res.fallback_command, () => Toast.show(_bi('已复制续聊命令', 'Copied command'), 'success'))
+          }
+        );
+      } else {
+        Toast.show(_bi(`已尝试拉起${label}`, `Tried launching ${label}`), 'info');
+      }
+      return;
+    }
+    Toast.show(_bi(`正在${label}中打开该对话...`, `Opening conversation in ${label}...`), 'success');
   }
 
   function getSessionCardMeta(g) {
@@ -2818,7 +3143,7 @@ const AnalyticsEngine = (() => {
       <div class="flex items-center justify-between text-xs prism-glass-inner p-2.5 rounded-xl border" style="color: var(--ink-secondary); border-color: var(--border-subtle); background: var(--surface-subtle);">
         <div class="flex items-center space-x-2 font-mono text-[11px]">
           <span class="w-2 h-2 rounded-full bg-purple-400"></span>
-          <span>${_bi('按最近活动时间倒序排列 · 点击会话行在主工作区查看完整多轮对答', 'Sorted by recent activity · Click any row to view full conversation turns')}</span>
+          <span>${_bi('按最近活动时间倒序排列 · 点击会话行在主工作区查看完整多轮对答', 'Sorted by recent activity · Click any row to view full conversation turns')}${sessionEditor === 'qwenworkcn' ? _bi(' · 千问办公云端任务不落盘，仅显示本机记录', ' · QwenWorkCN cloud tasks are not stored locally') : ''}</span>
         </div>
       </div>
     `;
@@ -2847,9 +3172,10 @@ const AnalyticsEngine = (() => {
       const fullTime = String(g.formatted_last_time || '');
       const compactTime = fullTime.length >= 16 ? fullTime.slice(5, 16) : fullTime;
       const showRow2 = Boolean(showSubPreview || hasSkills);
-      const jumpBtnHtml = canOpenSessionInApp(g)
-        ? `<button type="button" data-oms-action="${registerAction('openSessionInApp', { editor: g.editor, sessionId: g.session_id, target: 'doubao' })}" data-oms-stop="1" title="${escapeHtml(_bi('在豆包原应用打开此对话', 'Open in Doubao app'))}" aria-label="${_bi('在豆包原应用打开此对话', 'Open in Doubao app')}" class="p-1.5 rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 text-xs font-mono transition flex items-center justify-center flex-shrink-0">
-             <i data-lucide="external-link" class="w-3 h-3"></i>
+      const jumpMeta = getSessionJumpMeta(g);
+      const jumpBtnHtml = jumpMeta.showInCard
+        ? `<button type="button" data-oms-action="${registerAction('openSessionInApp', { editor: g.editor, sessionId: g.session_id, target: jumpMeta.defaultTarget, sourceApp: jumpMeta.sourceApp })}" data-oms-stop="1" title="${escapeHtml(jumpMeta.cardTitle)}" aria-label="${escapeHtml(jumpMeta.cardTitle)}" class="p-1.5 rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 text-xs font-mono transition flex items-center justify-center flex-shrink-0">
+             <i data-lucide="${jumpMeta.cardIcon}" class="w-3 h-3"></i>
            </button>`
         : '';
 
@@ -2921,7 +3247,7 @@ const AnalyticsEngine = (() => {
    */
   function initSessionSkillOptions() {
     const skillCounts = {};
-    (rawAnalytics.recent_invocations || []).forEach(it => {
+    getEffectiveInvocations().forEach(it => {
       if (it.matched_skill && it.matched_skill.trim().length > 0) {
         skillCounts[it.matched_skill] = (skillCounts[it.matched_skill] || 0) + 1;
       }
@@ -2942,6 +3268,7 @@ const AnalyticsEngine = (() => {
     skills: { title: "技能库", subtitle: "已纳管技能检索、编辑器识别筛选与标准提示词复用" },
     sessions: { title: "对话历史", subtitle: "跨平台对话历史检索、AI 回复查看与提示词流" },
     scans: { title: "扫描记录", subtitle: "历史自动扫描配置与历次扫描执行详情" },
+    audit: { title: "规则体检", subtitle: "项目规则 Token 膨胀体检与 Meta-Router 编译" },
     guide: { title: "快速上手", subtitle: "快速接入多助手配置与通用引导提示词" },
     scenarios: { title: "常用场景", subtitle: "高频提示词模板，直接复制发给 AI 助手就能用" },
     faq: { title: "常见问题", subtitle: "使用流程、多端同步与本地隐私安全解答" },
@@ -2951,7 +3278,7 @@ const AnalyticsEngine = (() => {
   function switchTab(tab, updateHash = true) {
     currentTab = tab === "editors" ? "skills" : (tab || "dashboard");
 
-    const tabs = ["dashboard", "guide", "scenarios", "skills", "sessions", "scans", "faq", "about"];
+    const tabs = ["dashboard", "guide", "scenarios", "skills", "sessions", "scans", "audit", "faq", "about"];
     tabs.forEach(t => {
       const view = document.getElementById(`tab-view-${t}`);
       if (view) {
@@ -2997,6 +3324,10 @@ const AnalyticsEngine = (() => {
     } else if (currentTab === "scans") {
       if (typeof window.renderScanHistoryView === 'function') {
         window.renderScanHistoryView();
+      }
+    } else if (currentTab === "audit") {
+      if (typeof window.renderAuditView === 'function') {
+        window.renderAuditView();
       }
     } else if (currentTab === "faq") {
       // FAQ static content is ready
@@ -3279,19 +3610,15 @@ const AnalyticsEngine = (() => {
 
     const sessionTitle = String(g.session_title || '').trim();
     const renderedTitle = highlightQuery ? highlightKeywords(sessionTitle, highlightQuery) : escapeHtml(sessionTitle);
-    const detailJumpBtns = canOpenSessionInApp(g)
-      ? `
-        <button type="button" data-oms-action="${registerAction('openSessionInApp', { editor: g.editor, sessionId: g.session_id, target: 'doubao' })}" class="px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 text-[11px] font-mono font-semibold transition flex items-center space-x-1" title="${_bi('在豆包桌面端打开此对话', 'Open in Doubao desktop app')}">
-          <i data-lucide="external-link" class="w-3 h-3"></i>
-          <span>${_bi('在豆包打开', 'Open in Doubao')}</span>
-        </button>
-        <button type="button" data-oms-action="${registerAction('openSessionInApp', { editor: g.editor, sessionId: g.session_id, target: 'doubaowork' })}" class="px-2 py-1 rounded-lg bg-dark-900 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700 text-[11px] font-mono transition" title="${_bi('在豆包工作版打开此对话', 'Open in DoubaoWork desktop app')}">
-          <span>${_bi('工作版', 'Work')}</span>
-        </button>
-        <button type="button" data-oms-action="${registerAction('openSessionInApp', { editor: g.editor, sessionId: g.session_id, target: 'web' })}" class="px-2 py-1 rounded-lg bg-dark-900 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700 text-[11px] font-mono transition" title="${_bi('在浏览器网页版打开此对话', 'Open in Doubao Web')}">
-          <span>${_bi('网页版', 'Web')}</span>
-        </button>
-      `
+    const detailJumpMeta = getSessionJumpMeta(g);
+    const detailJumpBtns = detailJumpMeta.showInDetail
+      ? detailJumpMeta.detailButtons.map((btn) => {
+          const btnCls = btn.primary
+            ? 'px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 text-[11px] font-mono font-semibold transition flex items-center space-x-1'
+            : 'px-2 py-1 rounded-lg bg-dark-900 hover:bg-dark-800 text-slate-300 hover:text-white border border-dark-700 text-[11px] font-mono transition flex items-center space-x-1';
+          const iconHtml = btn.icon ? `<i data-lucide="${btn.icon}" class="w-3 h-3"></i>` : '';
+          return `<button type="button" data-oms-action="${registerAction('openSessionInApp', { editor: g.editor, sessionId: g.session_id, target: btn.target, sourceApp: detailJumpMeta.sourceApp })}" class="${btnCls}" title="${escapeHtml(btn.title || btn.label)}">${iconHtml}<span>${escapeHtml(btn.label)}</span></button>`;
+        }).join('\n        ')
       : '';
 
     detailContainer.innerHTML = `
@@ -3650,6 +3977,7 @@ const AnalyticsEngine = (() => {
     searchSpotlight,
     getFusedSkill,
     getSessionGroup: (sessionId) => ((rawAnalytics && rawAnalytics.sessions_tree) || []).find(item => item.session_id === sessionId) || null,
+    getSessionJumpMeta,
     getEditorDisplayName,
     compareAssistantsByUsageAndPriority,
     getSortedPromptsForSkill,
@@ -6986,6 +7314,7 @@ if (typeof module !== 'undefined' && module.exports) {
     pathBasename: AnalyticsEngine.pathBasename,
     getCliUpgradeCommand: resolveCliUpgradeCommand,
     compareAssistantsByUsageAndPriority: AnalyticsEngine.compareAssistantsByUsageAndPriority,
+    getSessionJumpMeta: AnalyticsEngine.getSessionJumpMeta,
     shouldAutoPromptUpdate
   };
 }

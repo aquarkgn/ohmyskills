@@ -134,6 +134,7 @@ pub fn scan_claude(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
                             prompt_snippet: snip,
                             assistant_response: String::new(),
                             images: Vec::new(),
+                            source_app: None,
                         });
                     } else {
                         for skill in matched {
@@ -149,6 +150,7 @@ pub fn scan_claude(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
                                 prompt_snippet: snip.clone(),
                                 assistant_response: String::new(),
                                 images: Vec::new(),
+                                source_app: None,
                             });
                         }
                     }
@@ -284,6 +286,7 @@ fn scan_claude_project_dir(
                                 prompt_snippet: t.prompt_snippet,
                                 assistant_response: t.assistant_response.clone(),
                                 images: Vec::new(),
+                                source_app: None,
                             });
                         } else {
                             for skill in &t.matched_skills {
@@ -299,6 +302,7 @@ fn scan_claude_project_dir(
                                     prompt_snippet: t.prompt_snippet.clone(),
                                     assistant_response: t.assistant_response.clone(),
                                     images: Vec::new(),
+                                    source_app: None,
                                 });
                             }
                         }

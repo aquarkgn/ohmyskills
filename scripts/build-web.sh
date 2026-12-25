@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build OhMySkills web artifacts with physical separation:
-#   --site (Cloudflare Pages): dist-site/ -> landing index.html + SEO rule directory
+#   --site (Vercel static site): dist-site/ -> landing index.html + SEO rule directory
 #   --app  (Tauri desktop):    dist-app/  -> app.html + offline shared scripts & assets
 #   --all  (default):          builds both dist-site/ and dist-app/
 #
@@ -19,15 +19,27 @@ fi
 node -e '
 const fs = require("fs");
 const raw = JSON.parse(fs.readFileSync("data/editors.json", "utf8"));
+const editorsMod = require("./web/shared/editors.js");
 const ids = new Set();
+const aliasOwner = new Map();
 for (const e of raw.editors || []) {
   if (!e.id || !e.vendor || !e.region || !e.sync_mode) {
     throw new Error("invalid editor entry: " + JSON.stringify(e));
   }
   if (ids.has(e.id)) throw new Error("duplicate editor id: " + e.id);
   ids.add(e.id);
+  for (const alias of e.aliases || []) {
+    if (aliasOwner.has(alias)) {
+      throw new Error(`duplicate alias "${alias}" across ${aliasOwner.get(alias)} and ${e.id}`);
+    }
+    aliasOwner.set(alias, e.id);
+  }
 }
-console.log("validated data/editors.json:", ids.size, "editors");
+const missingInJs = [...ids].filter((id) => !Object.prototype.hasOwnProperty.call(editorsMod.EDITORS_REGISTRY, id));
+if (missingInJs.length > 0) {
+  throw new Error("editors.json IDs missing as primary keys in web/shared/editors.js: " + missingInJs.join(", "));
+}
+console.log("validated data/editors.json:", ids.size, "editors,", aliasOwner.size, "unique aliases, 100% primary-key parity with editors.js");
 '
 node -e '
 const fs = require("fs");
@@ -73,7 +85,8 @@ build_site() {
   cp web/assets/lucide.min.js dist-site/assets/lucide.min.js
   mkdir -p dist-site/data
   cp data/registry.json dist-site/data/registry.json
-  echo "done: $ROOT/dist-site (Cloudflare Pages static site)"
+  cp data/editors.json dist-site/data/editors.json
+  echo "done: $ROOT/dist-site (Vercel static site)"
 }
 
 resolve_tailwindcss() {
@@ -119,6 +132,7 @@ build_app() {
   cp web/shared/bridge.js dist-app/bridge.js
   cp web/shared/release-fallback.js dist-app/release-fallback.js
   cp web/shared/analytics.js dist-app/analytics.js
+  cp web/shared/audit.js dist-app/audit.js
   cp -R web/assets/. dist-app/assets/
   rm -f dist-app/assets/tailwind.cdn.js
   cp web/assets/favicon.svg dist-app/favicon.svg

@@ -6,7 +6,8 @@ module.exports = {
     "./web/shared/editors.js",
     "./web/shared/bridge.js",
     "./web/shared/i18n.js",
-    "./web/shared/release-fallback.js"
+    "./web/shared/release-fallback.js",
+    "./web/shared/audit.js"
   ],
   darkMode: "class",
   theme: {

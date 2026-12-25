@@ -15,7 +15,7 @@ OhMySkills 是专为现代 AI 编程助手（Cursor、Claude Code、Antigravity�
 
 | 交付面 | 位置 | 说明 |
 | :--- | :--- | :--- |
-| 落地页 | `web/landing/` | 公开托管于 Cloudflare Pages |
+| 落地页 | `web/landing/` | 公开托管于 Vercel（`vercel.json`，输出目录 `dist-site`） |
 | 工作台与分析 | `web/app/` | 本地三维度会话分析、技能画像、规则体检 |
 | 原生 CLI | `src/crates/` | `ohmyskills scan / compile / tokens / sponsor` |
 | 桌面端 | `src/desktop/` | Tauri 2 打包的工作台 |
@@ -73,7 +73,7 @@ OhMySkills/
 | 环境类型 | 访问端点 (URL) | 部署载体 | 状态 |
 | :--- | :--- | :--- | :--- |
 | **正式生产环境（当前）** | [https://ohmyskills-ten.vercel.app](https://ohmyskills-ten.vercel.app) | Vercel（Build output: `dist-site`） | 已上线 |
-| **正式主域名（规划）** | [https://ohmyskills.dev](https://ohmyskills.dev) | Cloudflare Pages / Vercel 自定义域名 | 规划绑定 |
+| **正式主域名（规划）** | [https://ohmyskills.dev](https://ohmyskills.dev) | Vercel 自定义域名 | 规划绑定 |
 | **本地预览服务** | [http://localhost:39090](http://localhost:39090) | `python3 -m http.server 39090 -d dist-site` | 可用 |
 | **本地插件服务** | `127.0.0.1:39091` | `ohmyskills serve`（面板自动回退内置快照） | 插件侧实现 |
 

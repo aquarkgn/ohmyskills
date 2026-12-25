@@ -52,9 +52,10 @@ As AI coding workflows evolve from simple prompts to dozens of `.cursor/rules/*.
 ## 🚀 Key Features
 
 - **🔄 Cross-Editor Skill Library Sync (`ohmyskills sync`)**: Maintain one canonical skill library and converge absolute symlinks across **Cursor**, **Claude Code**, **Codex**, and **Antigravity** (plus optional targets via `--only`), with automatic backups and conflict protection.
-- **📊 Multi-Editor Session Analytics**: Incrementally parses local session logs across Antigravity, Claude Code, Codex, and Qoder into `~/.ohmyskills/analytics.json` for 3-dimensional skill, editor, and session insights inside the **OhMySkills Tauri Desktop Workbench**.
+- **📊 Multi-Editor Session Analytics**: Incrementally parses local session logs across Antigravity, Claude Code, Codex, Qoder, WorkBuddy, QwenWorkCN, Doubao/DoubaoWork, and OpenCode with file/directory fingerprint caching (`~/.ohmyskills/scan_cache.json`) into `~/.ohmyskills/analytics.json` (`ohmyskills scan [--full]`).
 - **🧭 On-Demand Skill Routing (`ohmyskills route`)**: Ranks skills in milliseconds with history-weighted scoring so you always find the right capability without loading monolithic prompts.
-- **🩺 Project Rule Audit & Meta-Router (`ohmyskills audit` / `compile` & Desktop Audit Tab)**: Scans project `.cursor/rules/*.mdc`, `CLAUDE.md`, and `AGENTS.md` to quantify per-turn token waste (A~F grade) and compile lean dynamic Meta-Router prompts.
+- **🩺 Project Rule Audit & Meta-Router (`ohmyskills audit` / `compile` & Desktop Rule Audit Tab)**: Scans project `.cursor/rules/*.mdc`, `CLAUDE.md`, and `AGENTS.md` to quantify per-turn token waste (A~F grade) and compile lean dynamic Meta-Router prompts.
+- **📦 Project-Level Rule Export (`ohmyskills export`)**: Exports canonical skills into project-scoped rule files for `project_export` / `rule_file` targets (`devin`, `tabnine`, `replit`, `bolt`, `v0`, etc.) without writing into your home directory (`--dry-run` supported).
 - **🧩 Optional DSH Plugin**: An in-composer OhMySkills router panel for DeepSeek Harness (`integrations/dsh-plugin/`).
 
 ---
@@ -63,8 +64,8 @@ As AI coding workflows evolve from simple prompts to dozens of `.cursor/rules/*.
 
 | Path | What lives there |
 | :--- | :--- |
-| `web/landing/` | Public landing page (`index.html`) deployed to Cloudflare Pages |
-| `web/app/` | Workbench & analytics platform (`app.html`), opened locally by `ohmyskills open` |
+| `web/landing/` | Public landing page (`index.html`) deployed to Vercel |
+| `web/app/` | Workbench source template (`app.html`, Tailwind config/input); built into `dist-app/` and embedded by `OhMySkills.app` (`ohmyskills open`) |
 | `web/shared/` | Shared browser modules: parser, doctor, router, i18n, registries, editors, analytics |
 | `web/seo/` | Site data builder: page templates (`build-seo-pages.js`) and the stack/concept catalog (`stack-data.js`) |
 | `src/site/` | Site shell for the data site: local stylesheet, Tailwind bootstrap, page shell inputs |
@@ -72,7 +73,7 @@ As AI coding workflows evolve from simple prompts to dozens of `.cursor/rules/*.
 | `src/crates/` | Rust workspace: `ohmyskills-core` (engine) and `ohmyskills-cli` (the `ohmyskills` binary) |
 | `src/desktop/` | Tauri desktop workbench |
 | `integrations/dsh-plugin/` | DeepSeek Harness client plugin (source, snapshot, build) |
-| `data/` | Publishable metadata (`registry.json`, `sponsor.json`) |
+| `data/` | Publishable metadata (`editors.json`, `registry.json`, `sponsor.json`) |
 | `scripts/` | `build-web.sh`, `release.sh`, `install-dsh-plugin.sh` |
 | `docs/` | Project overview, roadmap, deployment guide |
 | `tests/fixtures/` | Sample rules used by the engine tests |
@@ -81,7 +82,7 @@ As AI coding workflows evolve from simple prompts to dozens of `.cursor/rules/*.
 
 `bash scripts/build-web.sh` produces two physically separated outputs:
 
-- `dist-site/` (`--site`): Public landing page (`index.html`), SEO rule directory (`directory.html`, `rules/<slug>/index.html`), `sitemap.xml`, and `robots.txt` for Cloudflare Pages.
+- `dist-site/` (`--site`): Public landing page (`index.html`), SEO rule directory (`directory.html`, `rules/<slug>/index.html`), `sitemap.xml`, `robots.txt`, and `llms.txt` for Vercel.
 - `dist-app/` (`--app`): Offline-ready desktop workbench (`app.html` + shared scripts & local assets) embedded by Tauri (`src/desktop/tauri/tauri.conf.json`).
 
 Generated output (`dist-site/`, `dist-app/`, `dist/`, `rules/`, `sitemap.xml`, `robots.txt`, `target/`, `changelog/`) is never committed. Runtime user data (`analytics.json`, `history.json`, `registry.json`) lives in `~/.ohmyskills/`, not in this repository.

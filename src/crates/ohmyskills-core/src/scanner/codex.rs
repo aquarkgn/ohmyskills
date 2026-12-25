@@ -47,6 +47,83 @@ fn lookup_codex_title(titles: &HashMap<String, String>, session_id: &str) -> Opt
         .map(|(_, t)| t.clone())
 }
 
+fn is_codex_uuid(s: &str) -> bool {
+    s.len() == 36
+        && s.bytes().enumerate().all(|(idx, b)| match idx {
+            8 | 13 | 18 | 23 => b == b'-',
+            _ => b.is_ascii_hexdigit(),
+        })
+}
+
+fn extract_codex_rollout_uuid(stem: &str) -> String {
+    if stem.len() >= 36 {
+        let tail = &stem[stem.len() - 36..];
+        if is_codex_uuid(tail) {
+            return tail.to_string();
+        }
+    }
+    stem.to_string()
+}
+
+fn extract_codex_content_text(content_val: &Value) -> String {
+    if let Some(s) = content_val.as_str() {
+        return s.to_string();
+    }
+    if let Some(arr) = content_val.as_array() {
+        let mut parts = Vec::new();
+        for item in arr {
+            let ctype = item.get("type").and_then(|v| v.as_str()).unwrap_or("");
+            if matches!(ctype, "input_text" | "output_text" | "text" | "") {
+                if let Some(t) = item.get("text").and_then(|v| v.as_str()) {
+                    if !t.trim().is_empty() {
+                        parts.push(t.trim());
+                    }
+                }
+            }
+        }
+        return parts.join("\n");
+    }
+    String::new()
+}
+
+fn clean_codex_user_message(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let noise_prefixes = [
+        "# AGENTS.md instructions",
+        "<environment_context>",
+        "<turn_aborted>",
+        "<system_message>",
+        "<subagent_notification>",
+        "<permissions instructions>",
+        "<collaboration_mode>",
+        "<app-context>",
+        "<skills_instructions>",
+        "<user_instructions>",
+        "<recommended_plugins>",
+        "<tool_output>",
+        "<image ",
+        "</image>",
+    ];
+    if noise_prefixes.iter().any(|p| trimmed.starts_with(p)) {
+        return None;
+    }
+    let candidate = if trimmed.starts_with("# Files mentioned by the user:") {
+        trimmed
+            .split_once("## My request:")
+            .map(|(_, req)| req.trim())
+            .unwrap_or(trimmed)
+    } else {
+        trimmed
+    };
+    if candidate.is_empty() || candidate.starts_with('<') {
+        return None;
+    }
+    Some(candidate.to_string())
+}
+
 struct CodexTurn {
     user_input: String,
     prompt_snippet: String,
@@ -114,6 +191,7 @@ pub fn scan_codex(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
                             prompt_snippet: snip,
                             assistant_response: String::new(),
                             images: Vec::new(),
+                            source_app: None,
                         });
                     } else {
                         for skill in matched {
@@ -129,6 +207,7 @@ pub fn scan_codex(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
                                 prompt_snippet: snip.clone(),
                                 assistant_response: String::new(),
                                 images: Vec::new(),
+                                source_app: None,
                             });
                         }
                     }
@@ -162,14 +241,15 @@ fn walk_codex_sessions(
         if p.is_dir() {
             walk_codex_sessions(&p, known_skills, index_titles, results);
         } else if p.extension().map(|s| s == "jsonl").unwrap_or(false) {
-            let session_id = p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+            let stem = p.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+            let mut session_id = extract_codex_rollout_uuid(&stem);
             if let Ok(file) = File::open(&p) {
                 let reader = BufReader::new(file);
                 let mut current_turn: Option<CodexTurn> = None;
                 let mut session_title = lookup_codex_title(index_titles, &session_id).unwrap_or_default();
                 let start_idx = results.len();
 
-                let commit_turn = |turn_opt: Option<CodexTurn>, title_hint: &str, out: &mut Vec<SessionInvocation>| {
+                let commit_turn = |turn_opt: Option<CodexTurn>, sid: &str, title_hint: &str, out: &mut Vec<SessionInvocation>| {
                     if let Some(t) = turn_opt {
                         if t.user_input.trim().is_empty() {
                             return;
@@ -181,9 +261,9 @@ fn walk_codex_sessions(
                         };
                         if t.matched_skills.is_empty() {
                             out.push(SessionInvocation {
-                                id: format!("codex-{}-{}", session_id, t.ts),
+                                id: format!("codex-{}-{}", sid, t.ts),
                                 editor: "codex".to_string(),
-                                session_id: session_id.clone(),
+                                session_id: sid.to_string(),
                                 session_title: title,
                                 timestamp: t.ts,
                                 formatted_time: t.time_str.clone(),
@@ -192,13 +272,14 @@ fn walk_codex_sessions(
                                 prompt_snippet: t.prompt_snippet,
                                 assistant_response: t.assistant_response.clone(),
                                 images: Vec::new(),
+                                source_app: None,
                             });
                         } else {
                             for skill in &t.matched_skills {
                                 out.push(SessionInvocation {
-                                    id: format!("codex-{}-{}-{}", session_id, skill, t.ts),
+                                    id: format!("codex-{}-{}-{}", sid, skill, t.ts),
                                     editor: "codex".to_string(),
-                                    session_id: session_id.clone(),
+                                    session_id: sid.to_string(),
                                     session_title: title.clone(),
                                     timestamp: t.ts,
                                     formatted_time: t.time_str.clone(),
@@ -207,6 +288,7 @@ fn walk_codex_sessions(
                                     prompt_snippet: t.prompt_snippet.clone(),
                                     assistant_response: t.assistant_response.clone(),
                                     images: Vec::new(),
+                                    source_app: None,
                                 });
                             }
                         }
@@ -220,6 +302,25 @@ fn walk_codex_sessions(
                     if let Ok(val) = serde_json::from_str::<Value>(&line) {
                         let ts_str = val.get("timestamp").and_then(|v| v.as_str()).unwrap_or("");
                         let parsed_ts = parse_iso_timestamp(ts_str).unwrap_or(0);
+                        let line_type = val.get("type").and_then(|v| v.as_str()).unwrap_or("");
+
+                        if line_type == "session_meta" {
+                            if let Some(meta_id) = val
+                                .get("payload")
+                                .and_then(|p| p.get("id").or_else(|| p.get("session_id")))
+                                .and_then(|v| v.as_str())
+                                .map(str::trim)
+                                .filter(|s| !s.is_empty())
+                            {
+                                session_id = meta_id.to_string();
+                                if session_title.is_empty() {
+                                    if let Some(found) = lookup_codex_title(index_titles, &session_id) {
+                                        session_title = found;
+                                    }
+                                }
+                            }
+                            continue;
+                        }
 
                         if session_title.is_empty() {
                             if let Some(t) = val
@@ -236,9 +337,60 @@ fn walk_codex_sessions(
                         }
 
                         if let Some(payload) = val.get("payload") {
+                            // 新版 Codex Desktop / CLI response_item 消息格式
+                            if line_type == "response_item"
+                                && payload.get("type").and_then(|v| v.as_str()) == Some("message")
+                            {
+                                let role = payload.get("role").and_then(|v| v.as_str()).unwrap_or("");
+                                if role == "user" {
+                                    let raw_text = payload
+                                        .get("content")
+                                        .map(extract_codex_content_text)
+                                        .unwrap_or_default();
+                                    if let Some(text) = clean_codex_user_message(&raw_text) {
+                                        commit_turn(current_turn.take(), &session_id, &session_title, results);
+                                        let time_str = format_unix_timestamp(parsed_ts);
+                                        let full = clean_prompt_full(&text);
+                                        let snip = clean_prompt_text(&text);
+                                        let mut matched = Vec::new();
+                                        for skill in known_skills {
+                                            let slash_cmd = format!("/{}", skill);
+                                            if text.contains(&slash_cmd) && !matched.contains(skill) {
+                                                matched.push(skill.clone());
+                                            }
+                                        }
+                                        current_turn = Some(CodexTurn {
+                                            user_input: full,
+                                            prompt_snippet: snip,
+                                            ts: parsed_ts,
+                                            time_str,
+                                            matched_skills: matched,
+                                            assistant_response: String::new(),
+                                        });
+                                    }
+                                    continue;
+                                } else if role == "assistant" {
+                                    if let Some(ref mut turn) = current_turn {
+                                        let reply = payload
+                                            .get("content")
+                                            .map(extract_codex_content_text)
+                                            .unwrap_or_default();
+                                        if !reply.trim().is_empty() {
+                                            crate::scanner::append_truncated_response(
+                                                &mut turn.assistant_response,
+                                                &reply,
+                                                30000,
+                                            );
+                                        }
+                                    }
+                                    continue;
+                                }
+                            }
+
+                            // 兼容旧版 payload.text 格式
                             if let Some(text) = payload.get("text").and_then(|v| v.as_str()) {
                                 if !text.trim().is_empty() && !text.starts_with("<") {
-                                    commit_turn(current_turn.take(), &session_title, results);
+                                    commit_turn(current_turn.take(), &session_id, &session_title, results);
 
                                     let time_str = format_unix_timestamp(parsed_ts);
                                     let full = clean_prompt_full(text);
@@ -278,7 +430,7 @@ fn walk_codex_sessions(
                     }
                 }
 
-                commit_turn(current_turn.take(), &session_title, results);
+                commit_turn(current_turn.take(), &session_id, &session_title, results);
                 if !session_title.is_empty() {
                     for inv in results[start_idx..].iter_mut() {
                         inv.session_title = session_title.clone();
@@ -313,5 +465,38 @@ mod tests {
             Some("检查代理出口 IP 配置")
         );
         assert_eq!(lookup_codex_title(&titles, "unknown-id"), None);
+    }
+
+    #[test]
+    fn parses_modern_codex_response_item_rollout_and_uuid() {
+        let base = std::env::temp_dir().join("oms_test_codex_rollout");
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+        let sid = "01a2ab3d-95b1-7250-9f3a-0e45b185aacb";
+        let rollout = base.join(format!("rollout-2026-12-25T11-27-49-{sid}.jsonl"));
+        let content = [
+            format!(r#"{{"timestamp":"2026-12-25T03:31:14Z","type":"session_meta","payload":{{"id":"{sid}"}}}}"#),
+            r##"{"timestamp":"2026-12-25T03:31:15Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"# AGENTS.md instructions\nignored"}]}}"##.to_string(),
+            r##"{"timestamp":"2026-12-25T03:31:16Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"# Files mentioned by the user:\n\n## My request:\n修复扫描历史"}]}}"##.to_string(),
+            r#"{"timestamp":"2026-12-25T03:31:18Z","type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"已定位原因并完成修复"}]}}"#.to_string(),
+            r#"{"timestamp":"2026-12-25T03:31:20Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<turn_aborted>\ninterrupted"}]}}"#.to_string(),
+        ].join("\n");
+        std::fs::write(&rollout, content).unwrap();
+
+        let mut titles = HashMap::new();
+        titles.insert(sid.to_string(), "修复扫描历史标题".to_string());
+        let mut out = Vec::new();
+        walk_codex_sessions(&base, &HashSet::new(), &titles, &mut out);
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0].session_id, sid);
+        assert_eq!(out[0].session_title, "修复扫描历史标题");
+        assert_eq!(out[0].user_input, "修复扫描历史");
+        assert!(out[0].assistant_response.contains("已定位原因并完成修复"));
+        assert_eq!(
+            extract_codex_rollout_uuid(&format!("rollout-2026-12-25T11-27-49-{sid}")),
+            sid
+        );
+
+        let _ = std::fs::remove_dir_all(&base);
     }
 }
