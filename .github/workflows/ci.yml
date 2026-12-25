@@ -31,7 +31,7 @@ jobs:
         run: bash scripts/build-web.sh --all
 
       - name: Run Node tests
-        run: node --test tests/web/analytics-helpers.test.mjs tests/dsh-panel/keyboard.test.mjs
+        run: node --test tests/web/audit-helpers.test.mjs tests/web/analytics-helpers.test.mjs tests/dsh-panel/keyboard.test.mjs
 
   rust-tests:
     runs-on: ubuntu-22.04

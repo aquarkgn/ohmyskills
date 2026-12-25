@@ -169,7 +169,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -207,7 +207,60 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY_PATH: ${{ secrets.APPLE_API_KEY_PATH }}
+          APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY_CONTENT }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
+          for var in \
+            APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY \
+            APPLE_API_KEY APPLE_API_ISSUER APPLE_API_KEY_PATH APPLE_API_KEY_CONTENT \
+            APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            if [ -z "${!var:-}" ]; then
+              unset "$var"
+            fi
+          done
+
+          if [ -n "${APPLE_API_KEY_CONTENT:-}" ] && [ -z "${APPLE_API_KEY_PATH:-}" ]; then
+            if [ -n "${APPLE_API_KEY:-}" ]; then
+              KEY_PATH="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY}.p8"
+              if [[ "$APPLE_API_KEY_CONTENT" == *"BEGIN PRIVATE KEY"* ]]; then
+                printf '%s\n' "$APPLE_API_KEY_CONTENT" > "$KEY_PATH"
+              else
+                printf '%s' "$APPLE_API_KEY_CONTENT" | base64 --decode > "$KEY_PATH"
+              fi
+              chmod 600 "$KEY_PATH"
+              export APPLE_API_KEY_PATH="$KEY_PATH"
+            else
+              echo "warning: APPLE_API_KEY_CONTENT set without APPLE_API_KEY; skipping API key file" >&2
+            fi
+          fi
+          unset APPLE_API_KEY_CONTENT
+
+          if [ -n "${APPLE_CERTIFICATE:-}" ] && [ -n "${APPLE_CERTIFICATE_PASSWORD:-}" ] && [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then
+            if [ -n "${APPLE_API_KEY:-}" ] && [ -n "${APPLE_API_ISSUER:-}" ] && [ -n "${APPLE_API_KEY_PATH:-}" ]; then
+              echo "macOS signing mode: enabled (API Key notarize)"
+            elif [ -n "${APPLE_ID:-}" ] && [ -n "${APPLE_PASSWORD:-}" ] && [ -n "${APPLE_TEAM_ID:-}" ]; then
+              echo "macOS signing mode: enabled (Apple ID notarize)"
+            else
+              echo "macOS signing mode: codesign only (no notarization credentials)"
+            fi
+          else
+            if [ -n "${APPLE_CERTIFICATE:-}${APPLE_SIGNING_IDENTITY:-}${APPLE_API_KEY:-}${APPLE_ID:-}" ]; then
+              echo "warning: incomplete APPLE_* signing secrets; falling back to ad-hoc codesign" >&2
+            fi
+            echo "macOS signing mode: disabled (ad-hoc fallback)"
+            unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY \
+              APPLE_API_KEY APPLE_API_ISSUER APPLE_API_KEY_PATH \
+              APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
+          fi
+
           EXTRA_ARGS=()
           if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
             printf '{"bundle":{"createUpdaterArtifacts":true}}\n' > "$RUNNER_TEMP/updater.json"
@@ -215,6 +268,11 @@ jobs:
           fi
           cd src/desktop/tauri
           npx --yes @tauri-apps/cli@2 build --target ${{ matrix.target }} --bundles dmg,app --ci "${EXTRA_ARGS[@]}"
+
+      - name: Cleanup temporary Apple API key
+        if: always() && matrix.platform == 'darwin'
+        shell: bash
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
 
       - name: Build Tauri bundle (Linux)
         if: matrix.platform == 'linux'
@@ -331,7 +389,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Download all artifacts
         uses: actions/download-artifact@v4
@@ -404,7 +462,52 @@ jobs:
             fs.writeFileSync(path.join(dir, "latest.json"), JSON.stringify(latest, null, 2) + "\n");
           ' "$VER" "$TAG" "$REPO"
 
-          (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          node -e '
+            const fs = require("fs");
+            const ver = process.argv[1];
+            const latestPath = "release-assets/latest.json";
+            if (!fs.existsSync(latestPath)) {
+              throw new Error("missing release-assets/latest.json");
+            }
+            const latest = JSON.parse(fs.readFileSync(latestPath, "utf8"));
+            if (latest.version !== ver) {
+              throw new Error(`latest.json version mismatch: expected ${ver}, got ${latest.version}`);
+            }
+            if (!latest.platforms || typeof latest.platforms !== "object" || Object.keys(latest.platforms).length === 0) {
+              throw new Error("latest.json platforms object is empty");
+            }
+            console.log(`validated latest.json: version=${latest.version}, platforms=${Object.keys(latest.platforms).length}`);
+          ' "$VER"
+
+          (
+            cd release-assets
+            rm -f SHA256SUMS.txt
+            ASSETS=()
+            for f in *; do
+              [ -f "$f" ] || continue
+              [ "$f" = "SHA256SUMS.txt" ] && continue
+              ASSETS+=("$f")
+            done
+            if [ "${#ASSETS[@]}" -eq 0 ]; then
+              echo "error: release-assets is empty" >&2
+              exit 1
+            fi
+            TMP_SUMS="$(mktemp)"
+            trap 'rm -f "$TMP_SUMS"' EXIT
+            sha256sum "${ASSETS[@]}" > "$TMP_SUMS"
+            mv "$TMP_SUMS" SHA256SUMS.txt
+            chmod 644 SHA256SUMS.txt
+            if [ ! -s SHA256SUMS.txt ]; then
+              echo "error: SHA256SUMS.txt is empty" >&2
+              exit 1
+            fi
+            LINE_COUNT="$(wc -l < SHA256SUMS.txt | tr -d ' ')"
+            if [ "$LINE_COUNT" -ne "${#ASSETS[@]}" ]; then
+              echo "error: SHA256SUMS.txt line count ($LINE_COUNT) != asset count (${#ASSETS[@]})" >&2
+              exit 1
+            fi
+            sha256sum -c SHA256SUMS.txt
+          )
           ls -lh release-assets/
 
       - name: Create GitHub Release

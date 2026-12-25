@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.5.0",
-  "tag": "v0.5.0",
+  "version": "0.5.1",
+  "tag": "v0.5.1",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-25",
   "releases": [
+    {
+      "version": "0.5.1",
+      "tag_name": "v0.5.1",
+      "name": "v0.5.1",
+      "published_at": "2026-12-25",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.5.1",
+      "source": "bundled_changelog",
+      "body": "- Release baseline hardening and SSOT validator extraction (`scripts/validate-editors.js`, `scripts/build-web.sh`, `scripts/release.sh`): extract `data/editors.json` validation and primary-key subset parity check into a shared `scripts/validate-editors.js` invoked by both `build-web.sh` and `release.sh --check`; include `data/` in `effective_paths` and harden `git status --porcelain` path parsing; reject missing, empty, or default TODO placeholder entries for the active version section in `release.sh --gate`.\n- CI and Release workflow hardening (`.github/workflows/ci.yml`, `.github/workflows/release.yml`, `tests/web/audit-helpers.test.mjs`, `docs/PROJECT_PLAN.md`): fix `rust-tests` CI build by compiling `dist-app/` beforehand (`f441b45`); add pure-helper, contract, and `vm`-isolated DOM state-flow tests for `web/shared/audit.js` and run them in CI; unify `release.yml` on Node 22; add optional env-gated macOS code signing and notarization hooks (`APPLE_*` with empty-var unset and temporary API key cleanup, keeping ad-hoc fallback); validate `latest.json` and generate/self-verify non-empty `SHA256SUMS.txt` without self-referencing; sync `docs/PROJECT_PLAN.md` to the v0.5 architecture, CLI commands, 8 scanners, and `v0.5.1`–`v0.5.10` roadmap."
+    },
     {
       "version": "0.5.0",
       "tag_name": "v0.5.0",

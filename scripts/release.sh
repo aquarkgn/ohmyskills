@@ -36,6 +36,10 @@ check() {
   [ "$tauri_v" = "$VERSION" ] || { echo "  MISMATCH src/desktop/tauri/tauri.conf.json version = $tauri_v"; ok=1; }
   plugin_v="$(node -p "require('./integrations/dsh-plugin/src/package.json').version")"
   [ "$plugin_v" = "0.0.0" ] || { echo "  note: integrations/dsh-plugin/src/package.json version is $plugin_v (overwritten by VERSION at build time)"; }
+  if ! node "$ROOT/scripts/validate-editors.js"; then
+    echo "  MISMATCH data/editors.json parity validation failed"
+    ok=1
+  fi
   [ "$ok" = "0" ] && echo "  all manifests match $VERSION"
   return "$ok"
 }
@@ -54,19 +58,55 @@ compare_semver() {
 
 collect_effective_changes() {
   local base_ref="$1"
-  local effective_paths=(src web integrations scripts Cargo.toml Cargo.lock install.sh install.ps1)
+  local effective_paths=(src web integrations scripts data Cargo.toml Cargo.lock install.sh install.ps1)
   if [ -n "$base_ref" ]; then
     {
       git diff --name-only "$base_ref"..HEAD -- "${effective_paths[@]}" 2>/dev/null || true
-      git status --porcelain -- "${effective_paths[@]}" 2>/dev/null | awk '{print $2}' || true
+      git status --porcelain -- "${effective_paths[@]}" 2>/dev/null | sed 's/^...//; s/.* -> //' || true
     } | sort -u | sed '/^$/d'
   else
-    git status --porcelain -- "${effective_paths[@]}" 2>/dev/null | awk '{print $2}' | sort -u | sed '/^$/d'
+    git status --porcelain -- "${effective_paths[@]}" 2>/dev/null | sed 's/^...//; s/.* -> //' | sort -u | sed '/^$/d'
   fi
+}
+
+check_changelog_section() {
+  node -e '
+    const fs = require("fs");
+    const ver = process.argv[1].trim().replace(/^v/, "");
+    const clPath = "CHANGELOG.md";
+    if (!fs.existsSync(clPath)) {
+      console.error("  MISSING_CHANGELOG: CHANGELOG.md not found.");
+      process.exit(1);
+    }
+    const lines = fs.readFileSync(clPath, "utf8").split(/\r?\n/);
+    const escaped = ver.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const headingRe = new RegExp(`^##\\s+\\[?v?${escaped}\\]?(?:\\s|$|-)`);
+    const start = lines.findIndex((line) => headingRe.test(line));
+    if (start === -1) {
+      console.error(`  CHANGELOG_MISSING_VERSION: section ## [${ver}] not found in CHANGELOG.md.`);
+      process.exit(1);
+    }
+    const bodyLines = [];
+    for (let i = start + 1; i < lines.length; i++) {
+      if (/^##\s+\[/.test(lines[i])) break;
+      bodyLines.push(lines[i]);
+    }
+    const body = bodyLines.join("\n").trim();
+    if (!body) {
+      console.error(`  CHANGELOG_EMPTY_SECTION: section ## [${ver}] in CHANGELOG.md has no release notes.`);
+      process.exit(1);
+    }
+    if (/TODO:\s*summarize changes/i.test(body)) {
+      console.error(`  CHANGELOG_TODO_PLACEHOLDER: section ## [${ver}] still contains "TODO: summarize changes" placeholder.`);
+      process.exit(1);
+    }
+    console.log(`  CHANGELOG.md [${ver}] section check passed`);
+  ' "$VERSION"
 }
 
 check_release_gate() {
   check
+  check_changelog_section
   local last_tag=""
   last_tag="$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)"
   local changes=""

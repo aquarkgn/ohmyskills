@@ -16,31 +16,7 @@ if ! command -v node >/dev/null 2>&1; then
 fi
 
 # Validate SSOT editors registry
-node -e '
-const fs = require("fs");
-const raw = JSON.parse(fs.readFileSync("data/editors.json", "utf8"));
-const editorsMod = require("./web/shared/editors.js");
-const ids = new Set();
-const aliasOwner = new Map();
-for (const e of raw.editors || []) {
-  if (!e.id || !e.vendor || !e.region || !e.sync_mode) {
-    throw new Error("invalid editor entry: " + JSON.stringify(e));
-  }
-  if (ids.has(e.id)) throw new Error("duplicate editor id: " + e.id);
-  ids.add(e.id);
-  for (const alias of e.aliases || []) {
-    if (aliasOwner.has(alias)) {
-      throw new Error(`duplicate alias "${alias}" across ${aliasOwner.get(alias)} and ${e.id}`);
-    }
-    aliasOwner.set(alias, e.id);
-  }
-}
-const missingInJs = [...ids].filter((id) => !Object.prototype.hasOwnProperty.call(editorsMod.EDITORS_REGISTRY, id));
-if (missingInJs.length > 0) {
-  throw new Error("editors.json IDs missing as primary keys in web/shared/editors.js: " + missingInJs.join(", "));
-}
-console.log("validated data/editors.json:", ids.size, "editors,", aliasOwner.size, "unique aliases, 100% primary-key parity with editors.js");
-'
+node "$ROOT/scripts/validate-editors.js"
 node -e '
 const fs = require("fs");
 const reg = JSON.parse(fs.readFileSync("data/registry.json", "utf8"));
