@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.5.1",
-  "tag": "v0.5.1",
+  "version": "0.5.2",
+  "tag": "v0.5.2",
   "repo": "aquarkgn/ohmyskills",
-  "generated_at": "2026-12-25",
+  "generated_at": "2026-12-26",
   "releases": [
+    {
+      "version": "0.5.2",
+      "tag_name": "v0.5.2",
+      "name": "v0.5.2",
+      "published_at": "2026-12-26",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.5.2",
+      "source": "bundled_changelog",
+      "body": "- Rule Audit engine expansion and SARIF 2.1.0 output (`src/crates/ohmyskills-core/src/{parser,doctor,lib}.rs`): add `validate_frontmatter`, `has_unclosed_frontmatter`, `extract_frontmatter_and_body`, and YAML list `globs:` parsing while keeping `parse_frontmatter` and `diagnose_skills` backward-compatible; extend `DiagnosticIssue` with optional `path` and `line` fields; add 5 diagnostic rules (`FRONTMATTER_INVALID`, `EMPTY_BODY`, `DEAD_PATH_REF`, `GLOB_CONFLICT`, `PROMPT_INJECTION_RISK`) alongside `DUPLICATE_NAME`, `MISSING_DESCRIPTION`, and `ALWAYS_APPLY_BLOAT`, plus `diagnose_skills_in_dir`, `rule_catalog`, and `format_sarif` (SARIF 2.1.0 with relative POSIX URIs).\n- CLI audit gates and reusable GitHub Action (`src/crates/ohmyskills-cli/src/main.rs`, `.github/actions/audit/action.yml`, `.github/workflows/ci.yml`): extend `ohmyskills audit` with `--json`, `--format <text|json|sarif>`, `--fail-on <none|error|warning|info>`, `-h`/`--help`, directory existence validation (exit code `2`), deterministic file sorting, and `dist`/`dist-site`/`dist-app` exclusions; add composite GitHub Action with `env:`-bound inputs, optional `binary-path` or `SHA256SUMS.txt`-verified release download, and `sarif-file`/`exit-code` outputs; run the fixture SARIF gate in CI (`rust-tests`)."
+    },
     {
       "version": "0.5.1",
       "tag_name": "v0.5.1",

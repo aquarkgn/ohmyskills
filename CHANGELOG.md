@@ -9,6 +9,11 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.5.2] - 2026-12-26
+
+- Rule Audit engine expansion and SARIF 2.1.0 output (`src/crates/ohmyskills-core/src/{parser,doctor,lib}.rs`): add `validate_frontmatter`, `has_unclosed_frontmatter`, `extract_frontmatter_and_body`, and YAML list `globs:` parsing while keeping `parse_frontmatter` and `diagnose_skills` backward-compatible; extend `DiagnosticIssue` with optional `path` and `line` fields; add 5 diagnostic rules (`FRONTMATTER_INVALID`, `EMPTY_BODY`, `DEAD_PATH_REF`, `GLOB_CONFLICT`, `PROMPT_INJECTION_RISK`) alongside `DUPLICATE_NAME`, `MISSING_DESCRIPTION`, and `ALWAYS_APPLY_BLOAT`, plus `diagnose_skills_in_dir`, `rule_catalog`, and `format_sarif` (SARIF 2.1.0 with relative POSIX URIs).
+- CLI audit gates and reusable GitHub Action (`src/crates/ohmyskills-cli/src/main.rs`, `.github/actions/audit/action.yml`, `.github/workflows/ci.yml`): extend `ohmyskills audit` with `--json`, `--format <text|json|sarif>`, `--fail-on <none|error|warning|info>`, `-h`/`--help`, directory existence validation (exit code `2`), deterministic file sorting, and `dist`/`dist-site`/`dist-app` exclusions; add composite GitHub Action with `env:`-bound inputs, optional `binary-path` or `SHA256SUMS.txt`-verified release download, and `sarif-file`/`exit-code` outputs; run the fixture SARIF gate in CI (`rust-tests`).
+
 ## [0.5.1] - 2026-12-25
 
 - Release baseline hardening and SSOT validator extraction (`scripts/validate-editors.js`, `scripts/build-web.sh`, `scripts/release.sh`): extract `data/editors.json` validation and primary-key subset parity check into a shared `scripts/validate-editors.js` invoked by both `build-web.sh` and `release.sh --check`; include `data/` in `effective_paths` and harden `git status --porcelain` path parsing; reject missing, empty, or default TODO placeholder entries for the active version section in `release.sh --gate`.

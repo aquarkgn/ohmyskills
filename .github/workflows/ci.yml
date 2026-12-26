@@ -68,3 +68,6 @@ jobs:
 
       - name: Run workspace unit tests
         run: cargo test --workspace -- --test-threads=4
+
+      - name: Run rule audit SARIF gate on fixtures
+        run: cargo run -p ohmyskills-cli -- audit tests/fixtures/rules --format sarif --fail-on error > /dev/null

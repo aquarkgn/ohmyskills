@@ -15,8 +15,13 @@ pub mod skillsync;
 pub mod sponsor;
 
 pub use models::UpdateState;
-pub use doctor::{diagnose_skills, DiagnosticIssue, DiagnosticReport};
-pub use parser::{estimate_tokens, infer_domain, parse_file, SkillModel};
+pub use doctor::{
+    diagnose_skills, diagnose_skills_in_dir, diagnose_skills_with_options, format_sarif,
+    rule_catalog, DiagnoseOptions, DiagnosticIssue, DiagnosticReport, RuleSpec,
+};
+pub use parser::{
+    estimate_tokens, infer_domain, parse_file, validate_frontmatter, FrontmatterError, SkillModel,
+};
 pub use paths::{catalog_dir, data_dir, data_file, home_dir, is_catalog_entry};
 pub use ranking::{rank, score_skill, usage_multiplier, Match};
 pub use router::compile_router;
