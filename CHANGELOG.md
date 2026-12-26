@@ -9,6 +9,12 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.5.4] - 2026-12-26
+
+- Add Tauri updater configuration for signed artifacts (`src/desktop/tauri/tauri.conf.json`, `.github/workflows/release.yml`): add `plugins.updater.pubkey` and GitHub Releases `latest.json` endpoint so `createUpdaterArtifacts: true` builds cleanly across Linux, Windows, and macOS; re-sign macOS `.app.tar.gz` archives if ad-hoc re-signing re-tars the bundle; assert every platform in `latest.json` carries a signature when `TAURI_SIGNING_PRIVATE_KEY` is configured.
+- Fix Windows desktop compilation and CLI verification regressions (`src/desktop/tauri/src/commands/{jump,scan,workbench,updater}.rs`, `src/crates/ohmyskills-core/src/scanner/copilot.rs`, `.github/workflows/release.yml`): restore `#[cfg(target_os = "windows")]` imports for `hide_console_window` and `resolve_platform_path` after the `T05` module split; gate unused `home` and `PathBuf` warnings on Windows; replace PowerShell array `-notlike` checks with joined `.Contains(...)` assertions in `build-cli` and `verify-published-release`.
+- Update `v0.5.4` version references in `web/landing/index.html` and `docs/DEPLOY.md` (superseding unpublished `v0.5.3` tag).
+
 ## [0.5.3] - 2026-12-26
 
 - Multi-target Meta-Router, desktop rule export, and empirical editor governance (`src/crates/ohmyskills-core/src/{router,skillsync,lib}.rs`, `src/desktop/tauri/src/commands/workbench.rs`, `web/shared/{bridge,audit,i18n}.js`, `data/editors.json`, `src/crates/ohmyskills-cli/src/main.rs`): add `ROUTER_TARGETS` with `codex`, `windsurf`, and `cline` targets plus aliases (and path output for `copilot`); switch desktop `audit_directory` to `diagnose_skills_in_dir` across all 7 targets; add `list_export_targets` and `export_project_rules_cmd` with dry-run-first desktop UI; record empirical `last_verified_at`/`evidence` fields (promoting `gemini-cli` to verified on macOS), warn on unverified `sync` targets, and add `ohmyskills doctor --editors`.

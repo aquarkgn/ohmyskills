@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "OhMySkills",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "identifier": "com.ohmyskills.desktop",
   "build": {
     "frontendDist": "../../../dist-app"
@@ -35,5 +35,13 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM1OEM5NkY5RDhEM0Q5OTEKUldTUjJkUFkrWmFNeFVVNTZ5L210SnRBWndkbjA1VW5HMFRlRVVHR0FtR1h5NzNzV1JXYkhyZVcK",
+      "endpoints": [
+        "https://github.com/aquarkgn/ohmyskills/releases/latest/download/latest.json"
+      ]
+    }
   }
 }

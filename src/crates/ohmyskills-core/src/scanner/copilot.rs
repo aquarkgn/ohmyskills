@@ -22,6 +22,7 @@ struct CopilotTurn {
 }
 
 pub(crate) fn candidate_copilot_storage_dirs() -> Vec<PathBuf> {
+    #[cfg(not(target_os = "windows"))]
     let home = dirs_home();
     let mut dirs = Vec::new();
     #[cfg(target_os = "macos")]

@@ -129,13 +129,16 @@ jobs:
           $bin = "target/${{ matrix.target }}/release/ohmyskills.exe"
           $ver = "${{ needs.prepare.outputs.version }}"
           $verOut = & $bin --version
-          if ($verOut -notlike "*v$ver*") { throw "version mismatch: $verOut" }
+          $verText = ($verOut -join "`n")
+          if (-not $verText.Contains("v$ver")) { throw "version mismatch: $verText" }
           $sarif = & $bin audit tests/fixtures/rules --format sarif --fail-on error | ConvertFrom-Json
           if ($sarif.version -ne "2.1.0") { throw "invalid sarif version: $($sarif.version)" }
           $compiled = & $bin compile tests/fixtures/rules --target codex
-          if ($compiled -notlike "*AGENTS.md*") { throw "codex compile missing AGENTS.md" }
+          $compiledText = ($compiled -join "`n")
+          if (-not $compiledText.Contains("AGENTS.md")) { throw "codex compile missing AGENTS.md" }
           $mcpCfg = & $bin mcp config --target codex
-          if ($mcpCfg -notlike "*[mcp_servers.ohmyskills]*") { throw "mcp config missing section" }
+          $mcpText = ($mcpCfg -join "`n")
+          if (-not $mcpText.Contains("[mcp_servers.ohmyskills]")) { throw "mcp config missing section" }
           Write-Host "Windows CLI smoke checks passed for v$ver"
 
       - name: Package CLI (Unix)
@@ -363,6 +366,9 @@ jobs:
       - name: Collect desktop artifacts (Unix)
         if: matrix.platform != 'windows'
         shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           VER="${{ needs.prepare.outputs.version }}"
           BUNDLE_DIR="target/${{ matrix.target }}/release/bundle"
@@ -378,11 +384,17 @@ jobs:
                   fi
                 else
                   tar -C "$BUNDLE_DIR/macos" -czf "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz" OhMySkills.app
+                  if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+                    npx --yes @tauri-apps/cli@2 signer sign --app-version "${VER}" "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz"
+                  fi
                 fi
               else
                 xattr -cr "$BUNDLE_DIR/macos/OhMySkills.app" || true
                 codesign --force --deep --sign - "$BUNDLE_DIR/macos/OhMySkills.app"
                 tar -C "$BUNDLE_DIR/macos" -czf "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz" OhMySkills.app
+                if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+                  npx --yes @tauri-apps/cli@2 signer sign --app-version "${VER}" "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz"
+                fi
               fi
             fi
             find "$BUNDLE_DIR/dmg" -maxdepth 1 -name '*.dmg' -exec cp {} "artifacts/OhMySkills_${VER}_${ARCH_TAG}.dmg" \; 2>/dev/null || true
@@ -434,6 +446,8 @@ jobs:
 
       - name: Assemble release assets, SHA256SUMS, and updater manifests
         shell: bash
+        env:
+          HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
         run: |
           VER="${{ needs.prepare.outputs.version }}"
           TAG="${{ needs.prepare.outputs.tag }}"
@@ -501,6 +515,7 @@ jobs:
           node -e '
             const fs = require("fs");
             const ver = process.argv[1];
+            const reqSigs = process.env.HAS_SIGNING_KEY === "true";
             const latestPath = "release-assets/latest.json";
             if (!fs.existsSync(latestPath)) {
               throw new Error("missing release-assets/latest.json");
@@ -512,7 +527,13 @@ jobs:
             if (!latest.platforms || typeof latest.platforms !== "object" || Object.keys(latest.platforms).length === 0) {
               throw new Error("latest.json platforms object is empty");
             }
-            console.log(`validated latest.json: version=${latest.version}, platforms=${Object.keys(latest.platforms).length}`);
+            const keys = Object.keys(latest.platforms);
+            const signed = keys.filter((k) => latest.platforms[k] && latest.platforms[k].signature);
+            console.log(`validated latest.json: version=${latest.version}, platforms=${keys.length}, signed=${signed.length}`);
+            if (reqSigs && signed.length < keys.length) {
+              const missing = keys.filter((k) => !latest.platforms[k] || !latest.platforms[k].signature);
+              throw new Error(`missing updater signatures for platforms: ${missing.join(", ")}`);
+            }
           ' "$VER"
 
           (
@@ -615,7 +636,8 @@ jobs:
           Expand-Archive -Path "$tmp/$asset" -DestinationPath "$tmp/bin" -Force
           $exe = Join-Path $tmp "bin/ohmyskills.exe"
           $verOut = & $exe --version
-          if ($verOut -notlike "*v${env:VER}*") { throw "version mismatch: $verOut" }
+          $verText = ($verOut -join "`n")
+          if (-not $verText.Contains("v${env:VER}")) { throw "version mismatch: $verText" }
           $tmpRules = Join-Path $tmp "rules/.cursor/rules"
           New-Item -ItemType Directory -Force -Path $tmpRules | Out-Null
           Set-Content -Path (Join-Path $tmpRules "demo.mdc") -Value "---`nname: demo`ndescription: Valid Windows smoke test rule`nglobs: src/**/*.ts`n---`nFollow conventions.`n"

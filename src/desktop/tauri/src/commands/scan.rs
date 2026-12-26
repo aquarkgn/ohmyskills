@@ -13,6 +13,8 @@ use ohmyskills_core::scanner::{
     save_auto_scan_config as core_save_auto_scan_config,
 };
 use ohmyskills_core::skillsync::default_targets;
+#[cfg(target_os = "windows")]
+use ohmyskills_core::paths::hide_console_window;
 
 use super::workbench::{load_workbench_snapshot, DetectedEditor, WorkbenchPayload};
 

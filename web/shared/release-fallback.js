@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.5.3",
-  "tag": "v0.5.3",
+  "version": "0.5.4",
+  "tag": "v0.5.4",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-26",
   "releases": [
+    {
+      "version": "0.5.4",
+      "tag_name": "v0.5.4",
+      "name": "v0.5.4",
+      "published_at": "2026-12-26",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.5.4",
+      "source": "bundled_changelog",
+      "body": "- Add Tauri updater configuration for signed artifacts (`src/desktop/tauri/tauri.conf.json`, `.github/workflows/release.yml`): add `plugins.updater.pubkey` and GitHub Releases `latest.json` endpoint so `createUpdaterArtifacts: true` builds cleanly across Linux, Windows, and macOS; re-sign macOS `.app.tar.gz` archives if ad-hoc re-signing re-tars the bundle; assert every platform in `latest.json` carries a signature when `TAURI_SIGNING_PRIVATE_KEY` is configured.\n- Fix Windows desktop compilation and CLI verification regressions (`src/desktop/tauri/src/commands/{jump,scan,workbench,updater}.rs`, `src/crates/ohmyskills-core/src/scanner/copilot.rs`, `.github/workflows/release.yml`): restore `#[cfg(target_os = \"windows\")]` imports for `hide_console_window` and `resolve_platform_path` after the `T05` module split; gate unused `home` and `PathBuf` warnings on Windows; replace PowerShell array `-notlike` checks with joined `.Contains(...)` assertions in `build-cli` and `verify-published-release`.\n- Update `v0.5.4` version references in `web/landing/index.html` and `docs/DEPLOY.md` (superseding unpublished `v0.5.3` tag)."
+    },
     {
       "version": "0.5.3",
       "tag_name": "v0.5.3",

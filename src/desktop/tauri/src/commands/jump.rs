@@ -1,3 +1,5 @@
+#[cfg(target_os = "windows")]
+use ohmyskills_core::paths::{hide_console_window, resolve_platform_path};
 use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};

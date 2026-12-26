@@ -7,6 +7,8 @@ use ohmyskills_core::models::{
     ScanRulesConfig,
 };
 use ohmyskills_core::paths::{resolve_platform_path, strip_verbatim_prefix};
+#[cfg(target_os = "windows")]
+use ohmyskills_core::paths::hide_console_window;
 use ohmyskills_core::scanner::{
     get_analytics_path,
     load_auto_scan_config as core_load_auto_scan_config,
