@@ -22,7 +22,8 @@ const targetFiles = [
   "web/shared/views/spotlight.js",
   "web/shared/views/guide.js",
   "web/shared/views/inspectors.js",
-  "web/shared/views/scans.js"
+  "web/shared/views/scans.js",
+  "web/shared/views/registry.js"
 ];
 
 const inlineAttrRe = /\bon(click|change|input|keydown|keyup|keypress|submit|focus|blur|mouseenter|mouseleave|mouseover|mouseout|error|load|dblclick|contextmenu|scroll)\s*=\s*["']/g;
@@ -109,6 +110,14 @@ assert.deepEqual(calls.pop(), ["toggleFaq", "INPUT"]);
 
 assert.equal(eventsMod.runAction("I18n.setLanguage('en')", el, ev, mockWin), false);
 assert.deepEqual(calls.pop(), ["I18n.setLanguage", "en"]);
+
+mockWin.registrySyncSource = (target, dryRun) => calls.push(["registrySyncSource", target.dataset.omsSourceName, dryRun]);
+mockWin.registryRemoveSource = (target) => calls.push(["registryRemoveSource", target.dataset.omsSourceName]);
+const regBtn = { dataset: { omsSourceName: "team-git" } };
+assert.equal(eventsMod.runAction("registrySyncSource(this, true)", regBtn, ev, mockWin), false);
+assert.deepEqual(calls.pop(), ["registrySyncSource", "team-git", true]);
+assert.equal(eventsMod.runAction("registryRemoveSource(this)", regBtn, ev, mockWin), false);
+assert.deepEqual(calls.pop(), ["registryRemoveSource", "team-git"]);
 
 assert.equal(eventsMod.parseActionSpec("constructor.constructor('return 1')()"), null);
 assert.equal(eventsMod.parseActionSpec("__proto__.pollute()"), null);

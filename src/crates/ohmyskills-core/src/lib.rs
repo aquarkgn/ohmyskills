@@ -9,6 +9,7 @@ pub mod models;
 pub mod parser;
 pub mod paths;
 pub mod ranking;
+pub mod registry_source;
 pub mod router;
 pub mod scanner;
 pub mod security;
@@ -26,6 +27,14 @@ pub use parser::{
 };
 pub use paths::{catalog_dir, data_dir, data_file, home_dir, is_catalog_entry};
 pub use ranking::{rank, score_skill, usage_multiplier, Match};
+pub use registry_source::{
+    add_source_with_paths, compute_tree_sha256, detect_lock_drift, detect_lock_drift_with_paths,
+    list_source_statuses_with_paths, load_lockfile, load_sources_config, lockfile_path,
+    remove_source_with_paths, save_lockfile, save_sources_config, sources_config_path,
+    sync_source, sync_source_with_paths, LockDriftItem, RegistryPaths, SkillSource,
+    SkillSyncAction, SkillsLockfile, SourceKind, SourceLockEntry, SourceStatusEntry,
+    SourceSyncOptions, SourceSyncReport, SourcesConfig,
+};
 pub use router::{compile_router, ROUTER_TARGETS};
 pub use security::{scan_skill_security, SecurityFinding};
 pub use sponsor::{get_default_sponsor, SponsorInfo};

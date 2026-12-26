@@ -774,4 +774,325 @@ const mod = require(analyticsPath);
   assert.equal(auditMod.escapeHtml('<script>"&'), "&lt;script&gt;&quot;&amp;");
 }
 
-console.log("web/analytics-helpers: 11/11 checks passed");
+// 12. v0.5.8 真实下载进度、取消下载、两段式手动确认安装与 latest.json 回退
+{
+  const updaterMod = require(path.resolve(here, "../../web/shared/views/updater.js"));
+  const bridgeMod = require(path.resolve(here, "../../web/shared/bridge.js"));
+  const updaterSrc = fs.readFileSync(path.resolve(here, "../../web/shared/views/updater.js"), "utf8");
+
+  assert.equal(updaterSrc.includes("widthMap"), false, "updater.js 不应保留硬编码 widthMap 假进度");
+  assert.equal(updaterSrc.includes("'38%'"), false, "updater.js 不应硬编码 38% 下载进度");
+  assert.equal(updaterSrc.includes("'68%'"), false, "updater.js 不应硬编码 68% 校验进度");
+  assert.equal(updaterSrc.includes("'88%'"), false, "updater.js 不应硬编码 88% 安装进度");
+
+  assert.equal(
+    bridgeMod.EngineBridge.isSafeReleaseUrl("https://release-assets.githubusercontent.com/gh/OhMySkills_aarch64.app.tar.gz"),
+    true,
+    "isSafeReleaseUrl 应放行 release-assets.githubusercontent.com"
+  );
+  assert.equal(
+    bridgeMod.EngineBridge.isSafeReleaseUrl("https://evil.example/OhMySkills_aarch64.app.tar.gz"),
+    false,
+    "isSafeReleaseUrl 应拒绝非可信域名"
+  );
+
+  assert.equal(updaterMod.formatUpdateBytes(52 * 1024 * 1024), "52.0 MB");
+  assert.equal(updaterMod.formatUpdateEta(9, false), "剩余 9s");
+  assert.equal(updaterMod.formatUpdateEta(75, true), "ETA 1m 15s");
+  const known = updaterMod.resolveProgressDisplay({
+    stage: "downloading",
+    downloaded_bytes: 13 * 1024 * 1024,
+    total_bytes: 52 * 1024 * 1024,
+    percent: 25,
+    speed_bps: 4 * 1024 * 1024,
+    eta_sec: 10
+  }, false);
+  assert.equal(known.percent, 25);
+  assert.equal(known.indeterminate, false);
+  assert.equal(known.percentText, "25.0%");
+  assert.equal(known.metaText, "13.0 MB / 52.0 MB · 4.0 MB/s · 剩余 10s");
+
+  const unknown = updaterMod.resolveProgressDisplay({ stage: "downloading", downloaded_bytes: 2048, total_bytes: null, percent: null }, false);
+  assert.equal(unknown.indeterminate, true);
+  assert.equal(unknown.percentText, "");
+  assert.equal(unknown.metaText, "2.0 KB");
+
+  // 12b. VM 仿真：bundled_changelog 不刷新 last_checked_at；两段式手动确认；取消下载；关闭重开保留已验签状态
+  const makeClassList = (initial = []) => {
+    const set = new Set(initial);
+    return {
+      add: (...cls) => cls.forEach((c) => set.add(c)),
+      remove: (...cls) => cls.forEach((c) => set.delete(c)),
+      contains: (c) => set.has(c),
+      toggle: (c, force) => {
+        if (force === undefined) {
+          if (set.has(c)) { set.delete(c); return false; }
+          set.add(c); return true;
+        }
+        if (force) set.add(c); else set.delete(c);
+        return !!force;
+      }
+    };
+  };
+  const makeEl = (id, classes = []) => ({
+    id,
+    textContent: "",
+    innerHTML: "",
+    href: "",
+    checked: false,
+    disabled: false,
+    style: {},
+    dataset: {},
+    classList: makeClassList(classes),
+    addEventListener() {},
+    querySelector: () => null,
+    querySelectorAll: () => [],
+    setAttribute() {},
+    getAttribute: () => null
+  });
+  const els = new Map([
+    ["updatePromptModal", makeEl("updatePromptModal", ["hidden"])],
+    ["updatePromptCurrentVerLabel", makeEl("updatePromptCurrentVerLabel")],
+    ["updatePromptCurrentVer", makeEl("updatePromptCurrentVer")],
+    ["updatePromptTargetVer", makeEl("updatePromptTargetVer")],
+    ["updatePromptDate", makeEl("updatePromptDate")],
+    ["updatePromptNotes", makeEl("updatePromptNotes")],
+    ["updatePromptManualLink", makeEl("updatePromptManualLink")],
+    ["updatePromptArchBadge", makeEl("updatePromptArchBadge")],
+    ["updatePromptProgressBox", makeEl("updatePromptProgressBox", ["hidden"])],
+    ["updatePromptProgressText", makeEl("updatePromptProgressText")],
+    ["updatePromptProgressPercent", makeEl("updatePromptProgressPercent")],
+    ["updatePromptProgressMeta", makeEl("updatePromptProgressMeta")],
+    ["updatePromptProgressBar", makeEl("updatePromptProgressBar")],
+    ["updatePromptVerifiedBox", makeEl("updatePromptVerifiedBox", ["hidden"])],
+    ["updatePromptVerifiedTitle", makeEl("updatePromptVerifiedTitle")],
+    ["updatePromptVerifiedDetail", makeEl("updatePromptVerifiedDetail")],
+    ["updatePromptVerifiedSha", makeEl("updatePromptVerifiedSha")],
+    ["updatePromptVerifiedSig", makeEl("updatePromptVerifiedSig")],
+    ["updatePromptVerifiedPath", makeEl("updatePromptVerifiedPath")],
+    ["updatePromptDownloadBtn", makeEl("updatePromptDownloadBtn")],
+    ["updatePromptDownloadBtnText", makeEl("updatePromptDownloadBtnText")],
+    ["updatePromptInstallBtn", makeEl("updatePromptInstallBtn", ["hidden"])],
+    ["updatePromptAbortBtn", makeEl("updatePromptAbortBtn", ["hidden"])],
+    ["updatePromptRevealBtn", makeEl("updatePromptRevealBtn", ["hidden"])],
+    ["updatePromptSkipBtn", makeEl("updatePromptSkipBtn")],
+    ["updatePromptCancelBtn", makeEl("updatePromptCancelBtn")],
+    ["aboutUpdateStatusText", makeEl("aboutUpdateStatusText", ["hidden"])]
+  ]);
+
+  let saveCheckCalls = 0;
+  let downloadCalls = 0;
+  let applyCalls = 0;
+  let cancelCalls = 0;
+  let progressListener = null;
+  let mode = "offline";
+  let simulateCancel = false;
+  let midFrame = null;
+
+  const releaseV58 = {
+    version: "0.5.8",
+    tag_name: "v0.5.8",
+    body: "- real progress",
+    published_at: "2026-12-26T14:00:00Z",
+    html_url: "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.5.8",
+    assets: [
+      { name: "OhMySkills_aarch64.app.tar.gz", size: 52 * 1024 * 1024, download_url: "https://github.com/aquarkgn/ohmyskills/releases/download/v0.5.8/OhMySkills_aarch64.app.tar.gz" },
+      { name: "OhMySkills_aarch64.app.tar.gz.sig", size: 256, download_url: "https://github.com/aquarkgn/ohmyskills/releases/download/v0.5.8/OhMySkills_aarch64.app.tar.gz.sig" },
+      { name: "SHA256SUMS.txt", size: 1024, download_url: "https://github.com/aquarkgn/ohmyskills/releases/download/v0.5.8/SHA256SUMS.txt" }
+    ],
+    source: "github_release"
+  };
+  const preparedRecord = {
+    version: "0.5.8",
+    asset_name: "OhMySkills_aarch64.app.tar.gz",
+    file_path: "/tmp/updates/OhMySkills_aarch64.app.tar.gz",
+    byte_size: 52 * 1024 * 1024,
+    sha256: "abc",
+    sha256_verified: true,
+    signature_verified: true,
+    target_path: "/Applications/OhMySkills.app",
+    install_mode: "replace_app"
+  };
+
+  const winMock = {
+    OMS_RELEASE_FALLBACK: { version: "0.5.7", releases: [] },
+    addEventListener() {}
+  };
+  winMock.window = winMock;
+  const sandbox = {
+    window: winMock,
+    document: {
+      documentElement: makeEl("html"),
+      visibilityState: "visible",
+      getElementById: (id) => els.get(id) || null,
+      addEventListener() {}
+    },
+    navigator: { userAgent: "Mozilla/5.0 Macintosh arm64" },
+    EngineBridge: {
+      normalizeVersion: (v) => String(v || "").trim().replace(/^v/, ""),
+      compareSemver: (a, b) => {
+        const pa = String(a).split(".").map(Number);
+        const pb = String(b).split(".").map(Number);
+        for (let i = 0; i < 3; i++) {
+          if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0) ? 1 : -1;
+        }
+        return 0;
+      },
+      isNative: () => true,
+      getUpdateState: async () => ({
+        current_version: "0.5.7",
+        repo: "aquarkgn/ohmyskills",
+        skipped_version: null,
+        last_checked_at: null,
+        auto_check_enabled: true
+      }),
+      saveUpdateCheckState: async () => { saveCheckCalls++; return { last_checked_at: 1, auto_check_enabled: true }; },
+      fetchLatestRelease: async () => mode === "offline"
+        ? { version: "0.5.7", tag_name: "v0.5.7", source: "bundled_changelog", assets: [] }
+        : releaseV58,
+      getPlatformInfo: async () => ({ os: "macos", arch: "aarch64" }),
+      getPreparedUpdate: async () => null,
+      onUpdateInstallProgress: async (fn) => { progressListener = fn; return () => { progressListener = null; }; },
+      downloadAndVerifyUpdate: async () => {
+        downloadCalls++;
+        if (progressListener) {
+          progressListener({
+            stage: "downloading",
+            message: "Downloading...",
+            downloaded_bytes: 26 * 1024 * 1024,
+            total_bytes: 52 * 1024 * 1024,
+            percent: 50,
+            speed_bps: 4 * 1024 * 1024,
+            eta_sec: 7
+          });
+          midFrame = {
+            width: els.get("updatePromptProgressBar").style.width,
+            pct: els.get("updatePromptProgressPercent").textContent,
+            meta: els.get("updatePromptProgressMeta").textContent,
+            abortHidden: els.get("updatePromptAbortBtn").classList.contains("hidden")
+          };
+        }
+        if (simulateCancel) throw "DOWNLOAD_CANCELLED";
+        return preparedRecord;
+      },
+      cancelUpdateDownload: async () => { cancelCalls++; },
+      applyPreparedUpdate: async (ver, assetName) => {
+        applyCalls++;
+        assert.equal(ver, "0.5.8");
+        assert.equal(assetName, "OhMySkills_aarch64.app.tar.gz");
+        return { action: "restarting", message: "Restarting..." };
+      },
+      openPreparedUpdateFolder: async () => true
+    },
+    Toast: { show() {} },
+    refreshIcons() {},
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    console: { log() {}, warn() {}, error() {} }
+  };
+  sandbox.globalThis = sandbox;
+  for (const fp of [analyticsPath, ...analyticsViewPaths]) {
+    vm.runInNewContext(fs.readFileSync(fp, "utf8"), sandbox, { filename: path.basename(fp) });
+  }
+
+  // offline bundled_changelog 不写入 last_checked_at
+  await winMock.initUpdateChecker();
+  assert.equal(saveCheckCalls, 0, "bundled_changelog 离线回退不应更新 last_checked_at");
+
+  // 切到在线检测到 v0.5.8 -> 自动弹出，不自动下载或安装
+  mode = "online";
+  await winMock.triggerManualUpdateCheck();
+  assert.equal(saveCheckCalls, 1);
+  assert.equal(downloadCalls, 0);
+  assert.equal(applyCalls, 0);
+  assert.equal(els.get("updatePromptModal").classList.contains("hidden"), false);
+
+  // 点击下载 -> 接收真实 50.0% 进度并停在 ready_to_install，不自动调用 applyPreparedUpdate
+  await winMock.startInAppUpdate();
+  assert.deepEqual(midFrame, {
+    width: "50.0%",
+    pct: "50.0%",
+    meta: "26.0 MB / 52.0 MB · 4.0 MB/s · 剩余 7s",
+    abortHidden: false
+  }, "下载期间应实时渲染真实百分比、字节、速率、剩余时间并显示取消下载按钮");
+  assert.equal(downloadCalls, 1);
+  assert.equal(applyCalls, 0, "下载并验签后必须等待用户手动确认安装");
+  assert.equal(els.get("updatePromptInstallBtn").classList.contains("hidden"), false, "应显示立即安装并重启按钮");
+  assert.equal(els.get("updatePromptDownloadBtn").classList.contains("hidden"), true, "就绪后应隐藏下载按钮");
+  assert.equal(els.get("updatePromptVerifiedBox").classList.contains("hidden"), false, "应显示已验证就绪卡片");
+  assert.equal(els.get("updatePromptProgressBar").style.width, "100.0%");
+
+  // 关闭弹窗再打开 -> 保留 ready_to_install 无需重下
+  winMock.closeUpdatePromptModal();
+  assert.equal(els.get("updatePromptModal").classList.contains("hidden"), true, "ready_to_install 阶段应允许稍后安装关闭弹窗");
+  await winMock.openUpdatePromptModal(releaseV58);
+  assert.equal(els.get("updatePromptInstallBtn").classList.contains("hidden"), false, "重新打开应恢复 ready_to_install");
+
+  // 取消下载路径验证（切到 v0.5.9，在下载中途触发 cancelInAppUpdate 并回到可重新下载态）
+  simulateCancel = true;
+  await winMock.openUpdatePromptModal({ ...releaseV58, version: "0.5.9", tag_name: "v0.5.9" });
+  const prevDownloadImpl = sandbox.EngineBridge.downloadAndVerifyUpdate;
+  sandbox.EngineBridge.downloadAndVerifyUpdate = async () => {
+    downloadCalls++;
+    await winMock.cancelInAppUpdate();
+    throw "DOWNLOAD_CANCELLED";
+  };
+  await winMock.startInAppUpdate();
+  sandbox.EngineBridge.downloadAndVerifyUpdate = prevDownloadImpl;
+  assert.equal(cancelCalls, 1, "cancelInAppUpdate 应调用 cancelUpdateDownload");
+  assert.equal(els.get("updatePromptDownloadBtn").classList.contains("hidden"), false, "取消后应回到可重新下载态");
+  assert.equal(els.get("updatePromptInstallBtn").classList.contains("hidden"), true);
+
+  // 取消后重新下载 v0.5.8 并手动点击「立即安装并重启」才调用 applyPreparedUpdate
+  simulateCancel = false;
+  await winMock.openUpdatePromptModal(releaseV58);
+  await winMock.startInAppUpdate();
+  assert.equal(downloadCalls, 3, "取消后应支持重新下载");
+  assert.equal(applyCalls, 0, "重新下载校验完成后仍须等待手动确认");
+  await winMock.confirmInstallPreparedUpdate();
+  assert.equal(applyCalls, 1);
+
+  // 12c. bridge.js 原生 latest.json 回退测试
+  const bridgeSrc = fs.readFileSync(path.resolve(here, "../../web/shared/bridge.js"), "utf8");
+  let invokedManifest = 0;
+  const bridgeSandbox = {
+    window: {
+      __TAURI__: {
+        core: {
+          invoke: async (cmd) => {
+            if (cmd === "fetch_latest_release_manifest") {
+              invokedManifest++;
+              return JSON.stringify({
+                version: "0.5.8",
+                notes: "OhMySkills v0.5.8",
+                pub_date: "2026-12-26T14:00:00Z",
+                platforms: {
+                  "darwin-aarch64": {
+                    signature: "sig",
+                    url: "https://github.com/aquarkgn/ohmyskills/releases/download/v0.5.8/OhMySkills_aarch64.app.tar.gz"
+                  }
+                }
+              });
+            }
+            throw new Error(`unexpected cmd: ${cmd}`);
+          }
+        }
+      }
+    },
+    fetch: async () => ({ ok: false, status: 403 }),
+    URL,
+    AbortController,
+    setTimeout,
+    clearTimeout,
+    console: { log() {}, warn() {}, error() {} }
+  };
+  bridgeSandbox.globalThis = bridgeSandbox;
+  vm.runInNewContext(bridgeSrc, bridgeSandbox, { filename: "bridge.js" });
+  const fallbackRel = await bridgeSandbox.window.EngineBridge.fetchLatestRelease("aquarkgn/ohmyskills", 3000);
+  assert.equal(invokedManifest, 1, "GitHub REST API 403 时原生端应回退调用 fetch_latest_release_manifest");
+  assert.equal(fallbackRel.source, "latest_manifest");
+  assert.equal(fallbackRel.version, "0.5.8");
+  assert.equal(fallbackRel.assets[0].name, "OhMySkills_aarch64.app.tar.gz");
+}
+
+console.log("web/analytics-helpers: 12/12 checks passed");

@@ -543,6 +543,9 @@ function openImageLightbox(dataUrl, imgPath = '') {
   modal.classList.remove("hidden");
   modal.classList.add("flex");
   refreshIcons(modal);
+  if (window.RegistryView && typeof window.RegistryView.load === "function") {
+    window.RegistryView.load();
+  }
 }
 
 function closeImageLightbox() {

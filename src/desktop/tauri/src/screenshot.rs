@@ -22,6 +22,8 @@ struct CaptureItem {
     theme: Option<String>,
     #[serde(default)]
     audit_dir: Option<String>,
+    #[serde(default)]
+    update_modal_state: Option<String>,
     out: String,
 }
 
@@ -165,6 +167,94 @@ fn run_capture_sequence(
             ),
             None => String::new(),
         };
+        let update_modal_js = match item.update_modal_state.as_deref() {
+            Some("downloading") => r#"
+              if (typeof openUpdatePromptModal === 'function') {
+                openUpdatePromptModal({
+                  version: '0.5.9',
+                  tag_name: 'v0.5.9',
+                  published_at: '2026-12-26T14:00:00Z',
+                  body: '- Real byte-level download progress with speed & ETA\n- Mid-stream download cancellation\n- Two-step manual install confirmation after Ed25519 verification',
+                  html_url: 'https://github.com/aquarkgn/ohmyskills/releases/tag/v0.5.9',
+                  assets: [{ name: 'OhMySkills_aarch64.app.tar.gz', size: 55201041, download_url: 'https://github.com/aquarkgn/ohmyskills/releases/download/v0.5.9/OhMySkills_aarch64.app.tar.gz' }]
+                });
+              }
+              const isEn = typeof I18n !== 'undefined' && I18n.getLang && I18n.getLang() === 'en';
+              const dlBtn = document.getElementById('updatePromptDownloadBtn');
+              const dlText = document.getElementById('updatePromptDownloadBtnText');
+              const abortBtn = document.getElementById('updatePromptAbortBtn');
+              const installBtn = document.getElementById('updatePromptInstallBtn');
+              const skipBtn = document.getElementById('updatePromptSkipBtn');
+              const cancelBtn = document.getElementById('updatePromptCancelBtn');
+              const verBox = document.getElementById('updatePromptVerifiedBox');
+              const pBox = document.getElementById('updatePromptProgressBox');
+              const pText = document.getElementById('updatePromptProgressText');
+              const pPct = document.getElementById('updatePromptProgressPercent');
+              const pMeta = document.getElementById('updatePromptProgressMeta');
+              const pBar = document.getElementById('updatePromptProgressBar');
+              if (dlBtn) { dlBtn.disabled = true; dlBtn.classList.remove('hidden'); dlBtn.classList.add('inline-flex'); }
+              if (dlText) dlText.textContent = isEn ? 'Downloading...' : '正在下载...';
+              if (abortBtn) { abortBtn.disabled = false; abortBtn.classList.remove('hidden'); abortBtn.classList.add('inline-flex'); }
+              if (installBtn) { installBtn.classList.add('hidden'); installBtn.classList.remove('inline-flex'); }
+              if (skipBtn) skipBtn.disabled = true;
+              if (skipBtn) skipBtn.classList.add('hidden');
+              if (cancelBtn) cancelBtn.classList.add('hidden');
+              if (verBox) verBox.classList.add('hidden');
+              if (pBox) pBox.classList.remove('hidden');
+              if (pText) pText.textContent = isEn ? 'Downloading OhMySkills_aarch64.app.tar.gz...' : '正在下载 OhMySkills_aarch64.app.tar.gz...';
+              if (pPct) pPct.textContent = '42.5%';
+              if (pMeta) pMeta.textContent = isEn ? '22.4 MB / 52.6 MB · 6.4 MB/s · ETA 5s' : '22.4 MB / 52.6 MB · 6.4 MB/s · 剩余 5s';
+              if (pBar) { pBar.classList.remove('oms-progress-indeterminate'); pBar.style.width = '42.5%'; }
+            "#.to_string(),
+            Some("ready_to_install") => r#"
+              if (typeof openUpdatePromptModal === 'function') {
+                openUpdatePromptModal({
+                  version: '0.5.9',
+                  tag_name: 'v0.5.9',
+                  published_at: '2026-12-26T14:00:00Z',
+                  body: '- Real byte-level download progress with speed & ETA\n- Mid-stream download cancellation\n- Two-step manual install confirmation after Ed25519 verification',
+                  html_url: 'https://github.com/aquarkgn/ohmyskills/releases/tag/v0.5.9',
+                  assets: [{ name: 'OhMySkills_aarch64.app.tar.gz', size: 55201041, download_url: 'https://github.com/aquarkgn/ohmyskills/releases/download/v0.5.9/OhMySkills_aarch64.app.tar.gz' }]
+                });
+              }
+              const isEn = typeof I18n !== 'undefined' && I18n.getLang && I18n.getLang() === 'en';
+              const dlBtn = document.getElementById('updatePromptDownloadBtn');
+              const abortBtn = document.getElementById('updatePromptAbortBtn');
+              const installBtn = document.getElementById('updatePromptInstallBtn');
+              const revealBtn = document.getElementById('updatePromptRevealBtn');
+              const cancelBtn = document.getElementById('updatePromptCancelBtn');
+              const skipBtn = document.getElementById('updatePromptSkipBtn');
+              const verBox = document.getElementById('updatePromptVerifiedBox');
+              const vTitle = document.getElementById('updatePromptVerifiedTitle');
+              const vDetail = document.getElementById('updatePromptVerifiedDetail');
+              const vSha = document.getElementById('updatePromptVerifiedSha');
+              const vSig = document.getElementById('updatePromptVerifiedSig');
+              const vPath = document.getElementById('updatePromptVerifiedPath');
+              const pBox = document.getElementById('updatePromptProgressBox');
+              const pText = document.getElementById('updatePromptProgressText');
+              const pPct = document.getElementById('updatePromptProgressPercent');
+              const pMeta = document.getElementById('updatePromptProgressMeta');
+              const pBar = document.getElementById('updatePromptProgressBar');
+              if (dlBtn) { dlBtn.classList.add('hidden'); dlBtn.classList.remove('inline-flex'); }
+              if (abortBtn) { abortBtn.classList.add('hidden'); abortBtn.classList.remove('inline-flex'); }
+              if (installBtn) { installBtn.disabled = false; installBtn.classList.remove('hidden'); installBtn.classList.add('inline-flex'); }
+              if (revealBtn) { revealBtn.classList.remove('hidden'); revealBtn.classList.add('inline-flex'); }
+              if (skipBtn) skipBtn.classList.add('hidden');
+              if (cancelBtn) { cancelBtn.classList.remove('hidden'); cancelBtn.disabled = false; cancelBtn.textContent = isEn ? 'Install Later' : '稍后安装'; }
+              if (pBox) pBox.classList.remove('hidden');
+              if (pText) pText.textContent = isEn ? 'Download and verification complete. Click Install & Restart to continue.' : '下载与安全校验已完成，请点击「立即安装并重启」确认升级。';
+              if (pPct) pPct.textContent = '100.0%';
+              if (pMeta) pMeta.textContent = '52.6 MB / 52.6 MB';
+              if (pBar) { pBar.classList.remove('oms-progress-indeterminate'); pBar.style.width = '100.0%'; }
+              if (verBox) verBox.classList.remove('hidden');
+              if (vTitle) vTitle.textContent = isEn ? 'Update verified and ready to install' : '安装包已下载并校验就绪';
+              if (vDetail) vDetail.textContent = 'OhMySkills_aarch64.app.tar.gz · 52.6 MB';
+              if (vSha) vSha.textContent = isEn ? 'SHA-256 verified' : 'SHA-256 已匹配';
+              if (vSig) vSig.textContent = isEn ? 'Ed25519 verified' : 'Ed25519 签名已验证';
+              if (vPath) vPath.textContent = isEn ? 'Target: /Applications/OhMySkills.app' : '目标位置：/Applications/OhMySkills.app';
+            "#.to_string(),
+            _ => String::new(),
+        };
         let lang_json = serde_json::to_string(&item.lang).map_err(|e| e.to_string())?;
         let tab_json = serde_json::to_string(&item.tab).map_err(|e| e.to_string())?;
         let theme_json = serde_json::to_string(theme).map_err(|e| e.to_string())?;
@@ -184,6 +274,7 @@ fn run_capture_sequence(
                 }}
                 {subtab_js}
                 {audit_js}
+                {update_modal_js}
                 requestAnimationFrame(() => {{
                   const activeNav = document.querySelector('.sidebar-item.active');
                   if (activeNav && typeof syncSidebarDroplet === 'function') {{

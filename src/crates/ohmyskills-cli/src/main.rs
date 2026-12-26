@@ -10,9 +10,11 @@ use ohmyskills_core::catalog::{
 };
 use ohmyskills_core::history::record_usage;
 use ohmyskills_core::{
-    collect_rule_files_with_options, compile_router, diagnose_skills_in_dir, estimate_tokens,
-    format_sarif, get_default_sponsor, models, parse_file, scan_skill_security, scanner, skillsync,
-    DiagnosticReport, SkillModel,
+    add_source_with_paths, collect_rule_files_with_options, compile_router,
+    detect_lock_drift_with_paths, diagnose_skills_in_dir, estimate_tokens, format_sarif,
+    get_default_sponsor, list_source_statuses_with_paths, models, parse_file,
+    remove_source_with_paths, scan_skill_security, scanner, skillsync, sync_source_with_paths,
+    DiagnosticReport, RegistryPaths, SkillModel, SkillSource, SourceKind, SourceSyncOptions,
 };
 use std::env;
 use std::fs;
@@ -253,6 +255,12 @@ fn main() {
                 std::process::exit(code);
             }
         }
+        "source" => {
+            let code = handle_source(&args[2..]);
+            if code != 0 {
+                std::process::exit(code);
+            }
+        }
         "mcp" => {
             if args.get(2).map(String::as_str) == Some("config") {
                 let target = args
@@ -345,6 +353,14 @@ fn print_help() {
                                    对比冷库真身与各编辑器目录软链/实体副本漂移
   ohmyskills skill check [path] [--json]
                                    静态扫描危险 Shell、明文密钥与提示词注入风险
+  ohmyskills source add <name> --kind <local_dir|git_repo> --location <path|url> [--ref <r>] [--subdir <s>] [--auth-env <ENV>] [--disabled] [--json]
+                                   登记零后端私有技能源（仅存环境变量名，禁明文 Token）
+  ohmyskills source <list|status> [--json]
+                                   查看已登记私有源、锁定 commit SHA 与本地漂移状态
+  ohmyskills source sync <name|--all> [--dry-run] [--allow-unsafe] [--force] [--json]
+                                   同步私有源至冷库（默认 fail-closed 安全拦截）并更新 lockfile
+  ohmyskills source remove <name> [--json]
+                                   移除已登记私有源及其缓存
 
 项目级规则审计与元路由编译:
   ohmyskills audit [dir] [--json] [--format <text|json|sarif>] [--fail-on <none|error|warning|info>]
@@ -987,6 +1003,238 @@ fn handle_skill(args: &[String]) -> i32 {
         }
         other => {
             eprintln!("未知 skill 子命令 '{}'（可选: init, diff, check）", other);
+            2
+        }
+    }
+}
+
+fn parse_flag_value(args: &[String], flag: &str) -> Option<String> {
+    args.iter()
+        .position(|a| a == flag)
+        .and_then(|i| args.get(i + 1))
+        .cloned()
+}
+
+fn handle_source(args: &[String]) -> i32 {
+    let Some(sub) = args.first().map(String::as_str) else {
+        eprintln!("用法: ohmyskills source <add|list|status|sync|remove> ...");
+        return 2;
+    };
+    let paths = RegistryPaths::default_paths();
+    let as_json = args.iter().any(|a| a == "--json");
+
+    match sub {
+        "add" => {
+            let Some(name) = args.get(1).filter(|a| !a.starts_with('-')) else {
+                eprintln!("错误: 请指定源名称，例如: ohmyskills source add team-rules --kind git_repo --location <url>");
+                return 2;
+            };
+            let Some(kind_raw) = parse_flag_value(args, "--kind") else {
+                eprintln!("错误: 缺少 --kind <local_dir|git_repo>");
+                return 2;
+            };
+            let kind = match SourceKind::parse(&kind_raw) {
+                Ok(k) => k,
+                Err(e) => {
+                    eprintln!("错误: {}", e);
+                    return 2;
+                }
+            };
+            let Some(location) = parse_flag_value(args, "--location") else {
+                eprintln!("错误: 缺少 --location <path|url>");
+                return 2;
+            };
+            let source = SkillSource {
+                name: name.to_string(),
+                kind,
+                location,
+                git_ref: parse_flag_value(args, "--ref"),
+                subdir: parse_flag_value(args, "--subdir"),
+                enabled: !args.iter().any(|a| a == "--disabled"),
+                auth_env: parse_flag_value(args, "--auth-env"),
+            };
+            match add_source_with_paths(&paths, source) {
+                Ok(saved) => {
+                    if as_json {
+                        println!(
+                            "{}",
+                            serde_json::to_string_pretty(&saved).unwrap_or_else(|_| "{}".to_string())
+                        );
+                    } else {
+                        println!(
+                            "已登记私有源 '{}' ({}) -> {}",
+                            saved.name,
+                            saved.kind.as_str(),
+                            saved.location
+                        );
+                    }
+                    0
+                }
+                Err(e) => {
+                    eprintln!("错误: {}", e);
+                    2
+                }
+            }
+        }
+        "list" | "status" => match list_source_statuses_with_paths(&paths) {
+            Ok(statuses) => {
+                if as_json {
+                    let drift = detect_lock_drift_with_paths(&paths).unwrap_or_default();
+                    let payload = serde_json::json!({
+                        "sources": statuses,
+                        "drift": drift,
+                    });
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&payload).unwrap_or_else(|_| "{}".to_string())
+                    );
+                } else if statuses.is_empty() {
+                    println!("尚未配置私有技能源。示例: ohmyskills source add team-rules --kind git_repo --location <url>");
+                } else {
+                    println!("已配置 {} 个私有技能源:", statuses.len());
+                    for st in &statuses {
+                        let sha = st
+                            .commit_sha
+                            .as_deref()
+                            .map(|s| s.chars().take(10).collect::<String>())
+                            .unwrap_or_else(|| "-".to_string());
+                        let auth_note = match (st.source.auth_env.as_deref(), st.auth_env_present) {
+                            (Some(k), Some(true)) => format!(" auth={} (已设置)", k),
+                            (Some(k), Some(false)) => format!(" auth={} (未设置)", k),
+                            _ => String::new(),
+                        };
+                        println!(
+                            "  - [{}] {:<16} {:<9} synced={} drifted={} sha={}{}",
+                            if st.source.enabled { "on" } else { "off" },
+                            st.source.name,
+                            st.source.kind.as_str(),
+                            st.synced_skills,
+                            st.drifted_skills,
+                            sha,
+                            auth_note
+                        );
+                    }
+                }
+                0
+            }
+            Err(e) => {
+                eprintln!("错误: {}", e);
+                1
+            }
+        },
+        "remove" => {
+            let Some(name) = args.get(1).filter(|a| !a.starts_with('-')) else {
+                eprintln!("错误: 请指定要移除的源名称");
+                return 2;
+            };
+            match remove_source_with_paths(&paths, name) {
+                Ok(removed) => {
+                    if as_json {
+                        println!(
+                            "{}",
+                            serde_json::json!({ "name": name, "removed": removed })
+                        );
+                    } else if removed {
+                        println!("已移除私有源 '{}'（本地已同步技能保留在冷库中）。", name);
+                    } else {
+                        println!("未找到私有源 '{}'", name);
+                    }
+                    if removed { 0 } else { 1 }
+                }
+                Err(e) => {
+                    eprintln!("错误: {}", e);
+                    2
+                }
+            }
+        }
+        "sync" => {
+            let opts = SourceSyncOptions {
+                dry_run: args.iter().any(|a| a == "--dry-run"),
+                allow_unsafe: args.iter().any(|a| a == "--allow-unsafe"),
+                force: args.iter().any(|a| a == "--force"),
+            };
+            let sync_all = args.iter().any(|a| a == "--all");
+            let target_names: Vec<String> = if sync_all {
+                match list_source_statuses_with_paths(&paths) {
+                    Ok(list) => list
+                        .into_iter()
+                        .filter(|s| s.source.enabled)
+                        .map(|s| s.source.name)
+                        .collect(),
+                    Err(e) => {
+                        eprintln!("错误: {}", e);
+                        return 1;
+                    }
+                }
+            } else if let Some(name) = args.get(1).filter(|a| !a.starts_with('-')) {
+                vec![name.to_string()]
+            } else {
+                eprintln!("错误: 请指定源名称或 --all");
+                return 2;
+            };
+            if target_names.is_empty() {
+                if as_json {
+                    println!("[]");
+                } else {
+                    println!("没有可同步的已启用私有源。");
+                }
+                return 0;
+            }
+            let mut reports = Vec::new();
+            let mut exit_code = 0;
+            for target in &target_names {
+                match sync_source_with_paths(&paths, target, opts) {
+                    Ok(report) => {
+                        if report.blocked > 0 && !opts.allow_unsafe {
+                            exit_code = 1;
+                        }
+                        reports.push(report);
+                    }
+                    Err(e) => {
+                        eprintln!("错误: 同步 '{}' 失败: {}", target, e);
+                        exit_code = 1;
+                    }
+                }
+            }
+            if as_json {
+                if !sync_all && reports.len() == 1 {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&reports[0]).unwrap_or_else(|_| "{}".to_string())
+                    );
+                } else {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&reports).unwrap_or_else(|_| "[]".to_string())
+                    );
+                }
+            } else {
+                for r in &reports {
+                    let sha = r
+                        .commit_sha
+                        .as_deref()
+                        .map(|s| s.chars().take(10).collect::<String>())
+                        .unwrap_or_else(|| "-".to_string());
+                    println!(
+                        "源 '{}' ({}) sha={}: 新增 {} / 更新 {} / 未变 {} / 安全拦截 {} / 冲突跳过 {}",
+                        r.source_name,
+                        if r.dry_run { "dry-run" } else { "applied" },
+                        sha,
+                        r.added,
+                        r.updated,
+                        r.unchanged,
+                        r.blocked,
+                        r.conflicts
+                    );
+                    for a in &r.actions {
+                        println!("  - [{}] {}: {}", a.status, a.skill_name, a.detail);
+                    }
+                }
+            }
+            exit_code
+        }
+        other => {
+            eprintln!("未知 source 子命令 '{}'（可选: add, list, status, sync, remove）", other);
             2
         }
     }

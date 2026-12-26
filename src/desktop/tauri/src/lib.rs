@@ -51,6 +51,7 @@ fn maybe_setup_tray(app: &tauri::AppHandle) {
 
 pub fn run() {
     tauri::Builder::default()
+        .manage(commands::updater::UpdaterRuntimeState::default())
         .setup(|app| {
             screenshot::maybe_start(app.handle());
             #[cfg(feature = "tray")]
@@ -74,9 +75,18 @@ pub fn run() {
             commands::workbench::audit_directory,
             commands::workbench::list_export_targets,
             commands::workbench::export_project_rules_cmd,
+            commands::registry::list_skill_sources,
+            commands::registry::add_skill_source,
+            commands::registry::remove_skill_source,
+            commands::registry::sync_skill_source_cmd,
             commands::updater::get_update_state,
             commands::workbench::get_platform_info,
-            commands::updater::install_release_update,
+            commands::updater::fetch_latest_release_manifest,
+            commands::updater::get_prepared_update,
+            commands::updater::download_and_verify_update,
+            commands::updater::cancel_update_download,
+            commands::updater::apply_prepared_update,
+            commands::updater::open_prepared_update_folder,
             commands::updater::set_skipped_version,
             commands::updater::save_update_check_state,
             commands::scan::get_custom_scan_dirs,
@@ -104,11 +114,18 @@ mod tests {
     };
     use crate::commands::updater::compute_file_sha256;
     use crate::commands::updater::{
-        decode_minisign_pubkey, embedded_updater_pubkey, is_signature_required_asset,
-        resolve_effective_signature_url, verify_file_minisign,
+        compute_download_progress, decode_minisign_pubkey, download_file_with_progress,
+        embedded_updater_pubkey, is_signature_required_asset, parse_final_content_length,
+        resolve_effective_signature_url, validate_prepared_update, verify_file_minisign,
+        PreparedUpdateRecord, DOWNLOAD_CANCELLED_ERR,
     };
     use crate::commands::workbench::is_path_within_allowed_roots;
     use std::fs;
+    use std::io::Write;
+    use std::net::TcpListener;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Arc;
+    use std::time::Duration;
 
     #[test]
     fn compute_file_sha256_matches_known_digest() {
@@ -198,6 +215,181 @@ mod tests {
             .unwrap(),
             None
         );
+    }
+
+    #[test]
+    fn updater_parses_final_content_length_across_redirects_and_chunked() {
+        let redirected = concat!(
+            "HTTP/2 302 \r\n",
+            "location: https://release-assets.githubusercontent.com/pkg\r\n",
+            "content-length: 0\r\n",
+            "\r\n",
+            "HTTP/2 200 \r\n",
+            "Content-Length: 55201041\r\n",
+            "\r\n",
+        );
+        assert_eq!(parse_final_content_length(redirected), Some(55_201_041));
+
+        let retry_chunked = concat!(
+            "HTTP/1.1 200 OK\r\n",
+            "Content-Length: 1024\r\n",
+            "\r\n",
+            "HTTP/1.1 200 OK\r\n",
+            "Transfer-Encoding: chunked\r\n",
+            "\r\n",
+        );
+        assert_eq!(parse_final_content_length(retry_chunked), None);
+        assert_eq!(parse_final_content_length(""), None);
+    }
+
+    #[test]
+    fn updater_computes_real_percent_and_eta_without_fake_values() {
+        assert_eq!(compute_download_progress(0, None, Some(1024), false), (None, None));
+        assert_eq!(compute_download_progress(500, Some(0), Some(100), false), (None, None));
+
+        let (pct, eta) = compute_download_progress(250, Some(1000), Some(250), false);
+        assert!((pct.unwrap() - 25.0).abs() < 0.01);
+        assert_eq!(eta, Some(3));
+
+        let (capped, eta_zero) = compute_download_progress(1000, Some(1000), Some(500), false);
+        assert_eq!(capped, Some(99.9));
+        assert_eq!(eta_zero, Some(0));
+
+        assert_eq!(compute_download_progress(1000, Some(1000), None, true), (Some(100.0), Some(0)));
+    }
+
+    #[test]
+    fn updater_streams_real_progress_and_supports_cancel_against_local_http() {
+        let base_dir = std::env::temp_dir().join(format!("oms_test_dl_prog_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        // 1) Progress streaming test
+        let total_len: usize = 64 * 1024;
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            if let Ok((mut stream, _)) = listener.accept() {
+                let header = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {total_len}\r\nConnection: close\r\n\r\n"
+                );
+                let _ = stream.write_all(header.as_bytes());
+                let chunk = vec![b'A'; 16 * 1024];
+                for _ in 0..4 {
+                    if stream.write_all(&chunk).is_err() {
+                        break;
+                    }
+                    let _ = stream.flush();
+                    std::thread::sleep(Duration::from_millis(200));
+                }
+            }
+        });
+
+        let dest = base_dir.join("sample.bin");
+        let cancel = AtomicBool::new(false);
+        let mut events: Vec<(u64, Option<u64>, Option<f64>)> = Vec::new();
+        let final_len = download_file_with_progress(
+            &format!("http://127.0.0.1:{port}/sample.bin"),
+            &dest,
+            None,
+            &cancel,
+            |downloaded, total, pct, _speed, _eta| {
+                events.push((downloaded, total, pct));
+            },
+        )
+        .expect("local download should succeed");
+        let _ = server.join();
+
+        assert_eq!(final_len, total_len as u64);
+        assert_eq!(fs::metadata(&dest).unwrap().len(), total_len as u64);
+        assert!(
+            events.iter().any(|&(d, t, p)| d > 0 && d < total_len as u64 && t == Some(total_len as u64) && p.map(|v| v > 0.0 && v < 100.0).unwrap_or(false)),
+            "expected intermediate byte-level progress events, got: {events:?}"
+        );
+        assert_eq!(events.last().unwrap().2, Some(100.0));
+        assert!(!base_dir.join("sample.bin.part").exists());
+        assert!(!base_dir.join("sample.bin.headers.txt").exists());
+
+        // 2) Cancel mid-stream test
+        let cancel_listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let cancel_port = cancel_listener.local_addr().unwrap().port();
+        let cancel_server = std::thread::spawn(move || {
+            if let Ok((mut stream, _)) = cancel_listener.accept() {
+                let header = "HTTP/1.1 200 OK\r\nContent-Length: 1048576\r\nConnection: close\r\n\r\n";
+                let _ = stream.write_all(header.as_bytes());
+                let chunk = vec![b'B'; 8192];
+                for _ in 0..30 {
+                    if stream.write_all(&chunk).is_err() {
+                        break;
+                    }
+                    let _ = stream.flush();
+                    std::thread::sleep(Duration::from_millis(120));
+                }
+            }
+        });
+
+        let cancel_dest = base_dir.join("cancelled.bin");
+        let cancel_flag = Arc::new(AtomicBool::new(false));
+        let cancel_err = download_file_with_progress(
+            &format!("http://127.0.0.1:{cancel_port}/cancelled.bin"),
+            &cancel_dest,
+            Some(1_048_576),
+            &cancel_flag,
+            |downloaded, _total, _pct, _speed, _eta| {
+                if downloaded > 0 {
+                    cancel_flag.store(true, Ordering::SeqCst);
+                }
+            },
+        )
+        .unwrap_err();
+        let _ = cancel_server.join();
+
+        assert_eq!(cancel_err, DOWNLOAD_CANCELLED_ERR);
+        assert!(!cancel_dest.exists());
+        assert!(!base_dir.join("cancelled.bin.part").exists());
+        assert!(!base_dir.join("cancelled.bin.headers.txt").exists());
+
+        let _ = fs::remove_dir_all(&base_dir);
+    }
+
+    #[test]
+    fn updater_validate_prepared_update_rejects_mismatch_unsigned_and_tampered() {
+        let base_dir = std::env::temp_dir().join(format!("oms_test_prepared_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base_dir);
+        fs::create_dir_all(&base_dir).unwrap();
+
+        let pkg = base_dir.join("OhMySkills_aarch64.app.tar.gz");
+        fs::write(&pkg, b"verified-archive-bytes").unwrap();
+        let sha = compute_file_sha256(&pkg).unwrap();
+
+        let record = PreparedUpdateRecord {
+            version: "0.5.8".to_string(),
+            asset_name: "OhMySkills_aarch64.app.tar.gz".to_string(),
+            file_path: pkg.to_string_lossy().to_string(),
+            byte_size: 22,
+            sha256: sha,
+            sha256_verified: true,
+            signature_verified: true,
+            target_path: Some("/Applications/OhMySkills.app".to_string()),
+            install_mode: "replace_app".to_string(),
+        };
+        assert!(validate_prepared_update(&record, "v0.5.8", "OhMySkills_aarch64.app.tar.gz", &base_dir).is_ok());
+        assert!(validate_prepared_update(&record, "0.5.9", "OhMySkills_aarch64.app.tar.gz", &base_dir).is_err());
+
+        let mut unsigned = record.clone();
+        unsigned.signature_verified = false;
+        assert!(validate_prepared_update(&unsigned, "0.5.8", "OhMySkills_aarch64.app.tar.gz", &base_dir).is_err());
+
+        let mut outside = record.clone();
+        outside.file_path = "/etc/hosts".to_string();
+        assert!(validate_prepared_update(&outside, "0.5.8", "OhMySkills_aarch64.app.tar.gz", &base_dir).is_err());
+
+        // Tampered content with same length must fail SHA-256 TOCTOU check and delete file
+        fs::write(&pkg, b"tampered-archive-bytes").unwrap();
+        assert!(validate_prepared_update(&record, "0.5.8", "OhMySkills_aarch64.app.tar.gz", &base_dir).is_err());
+        assert!(!pkg.exists());
+
+        let _ = fs::remove_dir_all(&base_dir);
     }
 
     #[test]

@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.5.7",
-  "tag": "v0.5.7",
+  "version": "0.5.8",
+  "tag": "v0.5.8",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-26",
   "releases": [
+    {
+      "version": "0.5.8",
+      "tag_name": "v0.5.8",
+      "name": "v0.5.8",
+      "published_at": "2026-12-26",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.5.8",
+      "source": "bundled_changelog",
+      "body": "- Replace fake updater progress and one-shot auto-exit with real byte-level download telemetry, cancellation, and two-step manual install confirmation (`src/desktop/tauri/src/commands/updater.rs`, `src/desktop/tauri/src/lib.rs`, `web/shared/views/updater.js`, `web/app/app.html`, `web/shared/i18n.js`): track `curl` `.part` downloads every 150ms with final `200`/`206` `Content-Length` header parsing, rolling speed/ETA calculation, streaming SHA-256 and Ed25519 verification progress, and safe mid-stream cancel cleanup; remove one-shot `install_release_update` in favor of managed `UpdaterRuntimeState` with `download_and_verify_update`, `cancel_update_download`, `get_prepared_update`, `open_prepared_update_folder`, and `apply_prepared_update` (re-verifying SHA-256 before apply, preflighting macOS/Linux writability, rejecting `AppTranslocation`, and logging `apply_update.sh` to `~/.ohmyskills/updates/apply_update.log`).\n- Harden auto-update detection and modal behavior (`web/shared/bridge.js`, `web/shared/views/updater.js`): allow `https://release-assets.githubusercontent.com/` in `isSafeReleaseUrl`, add native `fetch_latest_release_manifest` (`latest.json`) fallback when GitHub REST API is unavailable or rate-limited, stop updating `last_checked_at` on offline `bundled_changelog` fallbacks, show `#updatePromptModal` immediately with fixed `targetRelease`, preserve `ready_to_install` across close/reopen, and remove hardcoded `38%`/`68%`/`88%` progress widths (using CSS `.oms-progress-indeterminate` when total size is unknown).\n- Add comprehensive Rust and Web regression tests (`src/desktop/tauri/src/lib.rs`, `tests/web/analytics-helpers.test.mjs`) covering header parsing across redirects/retries, real local HTTP chunked download streaming and cancellation, TOCTOU validation, `latest.json` fallback, offline timestamp protection, mid-download telemetry rendering, and manual confirmation gating.\n- Add zero-backend private skill source registry foundations (`src/crates/ohmyskills-core/src/registry_source.rs`, `src/crates/ohmyskills-core/src/lib.rs`, `src/crates/ohmyskills-cli/src/main.rs`, `src/desktop/tauri/src/commands/registry.rs`, `src/desktop/tauri/src/commands/mod.rs`, `src/desktop/tauri/src/lib.rs`, `web/shared/bridge.js`, `web/shared/views/registry.js`, `web/shared/views/inspectors.js`, `web/app/app.html`, `web/shared/i18n.js`, `tests/web/csp-and-events.test.mjs`): define `sources.json` and `skills.lock.json` contracts with `auth_env`-only secret handling (no plaintext tokens), local directory and `git` repo sync with fail-closed `security::scan_skill_security` checks and lockfile drift detection, CLI `source <add|list|status|sync|remove>` commands, Tauri commands (`list_skill_sources`, `add_skill_source`, `remove_skill_source`, `sync_skill_source_cmd`), and a CSP-compliant desktop Private Registry panel (200 verified delegated event specs)."
+    },
     {
       "version": "0.5.7",
       "tag_name": "v0.5.7",

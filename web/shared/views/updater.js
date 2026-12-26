@@ -31,7 +31,57 @@ function shouldAutoPromptUpdate({
   return true;
 }
 
+function formatUpdateBytes(bytes) {
+  const n = Number(bytes);
+  if (!Number.isFinite(n) || n < 0) return '0 B';
+  if (n < 1024) return `${Math.round(n)} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function formatUpdateEta(etaSec, isEn = false) {
+  const s = Number(etaSec);
+  if (!Number.isFinite(s) || s <= 0) return '';
+  const rounded = Math.ceil(s);
+  if (rounded < 60) return isEn ? `ETA ${rounded}s` : `剩余 ${rounded}s`;
+  const m = Math.floor(rounded / 60);
+  const rem = rounded % 60;
+  return isEn ? `ETA ${m}m ${rem}s` : `剩余 ${m}m ${rem}s`;
+}
+
+function resolveProgressDisplay(ev, isEn = false) {
+  const stage = (ev && ev.stage) || '';
+  const hasPercent = ev && typeof ev.percent === 'number' && Number.isFinite(ev.percent);
+  const pct = hasPercent ? Math.max(0, Math.min(100, ev.percent)) : null;
+  const downloaded = ev && typeof ev.downloaded_bytes === 'number' && Number.isFinite(ev.downloaded_bytes) ? ev.downloaded_bytes : null;
+  const total = ev && typeof ev.total_bytes === 'number' && Number.isFinite(ev.total_bytes) && ev.total_bytes > 0 ? ev.total_bytes : null;
+  const speed = ev && typeof ev.speed_bps === 'number' && Number.isFinite(ev.speed_bps) && ev.speed_bps > 0 ? ev.speed_bps : null;
+  const eta = ev && typeof ev.eta_sec === 'number' && Number.isFinite(ev.eta_sec) ? ev.eta_sec : null;
+
+  const parts = [];
+  if (downloaded !== null && total !== null) {
+    parts.push(`${formatUpdateBytes(downloaded)} / ${formatUpdateBytes(total)}`);
+  } else if (downloaded !== null) {
+    parts.push(formatUpdateBytes(downloaded));
+  }
+  if (speed !== null && stage === 'downloading') {
+    parts.push(`${formatUpdateBytes(speed)}/s`);
+  }
+  const etaLabel = stage === 'downloading' ? formatUpdateEta(eta, isEn) : '';
+  if (etaLabel) parts.push(etaLabel);
+
+  return {
+    percent: pct,
+    indeterminate: pct === null && (stage === 'downloading' || stage === 'verifying_sha256' || stage === 'verifying_signature' || stage === 'installing'),
+    percentText: pct !== null ? `${pct.toFixed(1)}%` : '',
+    metaText: parts.join(' · ')
+  };
+}
+
 if (typeof window !== 'undefined' && window.addEventListener) {
+  const _updIsEn = () => (typeof I18n !== 'undefined' && typeof I18n.getLang === 'function' && I18n.getLang() === 'en');
+  const _updBi = (zh, en) => (_updIsEn() ? en : zh);
   const escHtml = (typeof AnalyticsEngine !== 'undefined' && typeof AnalyticsEngine.escapeHtml === 'function')
     ? AnalyticsEngine.escapeHtml
     : (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
@@ -40,12 +90,15 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   let _updateCheckInFlight = false;
   let _lastUpdateAttemptAt = 0;
   let updateRuntimeState = {
-    currentVersion: (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.7',
+    currentVersion: (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.5.8',
     repo: 'aquarkgn/ohmyskills',
     skippedVersion: null,
     lastCheckedAt: null,
     autoCheckEnabled: true,
     latestRelease: null,
+    targetRelease: null,
+    preparedUpdate: null,
+    phase: 'available',
     hasAvailableUpdate: false,
     releaseHistoryLoaded: false,
     sessionChecked: false,
@@ -268,7 +321,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     _updateCheckInFlight = true;
     try {
       const state = await EngineBridge.getUpdateState();
-      const bundledVer = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.7';
+      const bundledVer = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.5.8';
       updateRuntimeState.currentVersion = EngineBridge.normalizeVersion(state.current_version || bundledVer);
       updateRuntimeState.repo = state.repo || 'aquarkgn/ohmyskills';
       updateRuntimeState.skippedVersion = state.skipped_version ? EngineBridge.normalizeVersion(state.skipped_version) : null;
@@ -296,8 +349,11 @@ if (typeof window !== 'undefined' && window.addEventListener) {
         const release = await EngineBridge.fetchLatestRelease(updateRuntimeState.repo);
         updateRuntimeState.latestRelease = release;
         updateRuntimeState.sessionChecked = true;
-        await EngineBridge.saveUpdateCheckState(nowSec, null);
-        updateRuntimeState.lastCheckedAt = nowSec;
+        const isOfflineFallback = release && release.source === 'bundled_changelog';
+        if (!isOfflineFallback) {
+          await EngineBridge.saveUpdateCheckState(nowSec, null);
+          updateRuntimeState.lastCheckedAt = nowSec;
+        }
         syncSidebarUpdateUI();
 
         const cmp = EngineBridge.compareSemver(release.version, updateRuntimeState.currentVersion);
@@ -326,10 +382,25 @@ if (typeof window !== 'undefined' && window.addEventListener) {
           }
         } else if (manual) {
           if (statusEl) {
-            statusEl.textContent = `当前已是最新正式版 (v${updateRuntimeState.currentVersion} · 远端 ${release.tag_name})`;
+            statusEl.textContent = isOfflineFallback
+              ? _updBi(
+                  `暂无法连接远端更新源，当前基于内置版本说明 (v${updateRuntimeState.currentVersion})`,
+                  `Unable to reach remote update source; showing bundled notes (v${updateRuntimeState.currentVersion})`
+                )
+              : _updBi(
+                  `当前已是最新正式版 (v${updateRuntimeState.currentVersion} · 远端 ${release.tag_name})`,
+                  `Already on the latest release (v${updateRuntimeState.currentVersion} · remote ${release.tag_name})`
+                );
             statusEl.classList.remove('hidden');
           }
-          Toast.show(`当前已是最新版本 (v${updateRuntimeState.currentVersion})`, 'success');
+          if (typeof Toast !== 'undefined' && Toast.show) {
+            Toast.show(
+              isOfflineFallback
+                ? _updBi('暂无法连接远端更新源，请稍后重试', 'Unable to reach remote update source')
+                : _updBi(`当前已是最新版本 (v${updateRuntimeState.currentVersion})`, `Already up to date (v${updateRuntimeState.currentVersion})`),
+              isOfflineFallback ? 'warn' : 'success'
+            );
+          }
         }
         return release;
       } catch (err) {
@@ -387,7 +458,9 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   }
 
   let _isInstallingUpdate = false;
+  let _isCancellingDownload = false;
   let _cachedPlatformInfo = null;
+  let _modalTargetVersion = null;
 
   function syncCliUpgradeCommandUI(platformInfo) {
     const el = document.getElementById('updateCliCommandText');
@@ -405,42 +478,189 @@ if (typeof window !== 'undefined' && window.addEventListener) {
       : `${osLabel} · ${info.arch}`;
   }
 
-  function setUpdateModalProgress(visible, stage, message) {
+  function setUpdateModalProgress(visible, ev) {
     const box = document.getElementById('updatePromptProgressBox');
     const textEl = document.getElementById('updatePromptProgressText');
+    const pctEl = document.getElementById('updatePromptProgressPercent');
+    const metaEl = document.getElementById('updatePromptProgressMeta');
     const barEl = document.getElementById('updatePromptProgressBar');
     if (!box) return;
     if (!visible) {
       box.classList.add('hidden');
+      if (pctEl) pctEl.textContent = '';
+      if (metaEl) metaEl.textContent = '';
+      if (barEl) {
+        barEl.classList.remove('oms-progress-indeterminate');
+        barEl.style.width = '0%';
+      }
+      return;
+    }
+    const payload = typeof ev === 'string' ? { stage: ev } : (ev || {});
+    const stage = payload.stage || '';
+    box.classList.remove('hidden');
+    if (textEl && payload.message) textEl.textContent = payload.message;
+
+    const display = resolveProgressDisplay(payload, _updIsEn());
+    if (pctEl) pctEl.textContent = display.percentText;
+    if (metaEl) metaEl.textContent = display.metaText;
+    if (barEl) {
+      barEl.classList.toggle('oms-progress-indeterminate', display.indeterminate);
+      if (display.indeterminate) {
+        barEl.style.width = '40%';
+      } else if (display.percent !== null) {
+        barEl.style.width = `${display.percent.toFixed(1)}%`;
+      } else if (stage === 'error') {
+        barEl.style.width = '100%';
+      } else {
+        barEl.style.width = '0%';
+      }
+      if (stage === 'error') {
+        barEl.style.background = 'linear-gradient(90deg, #ef4444, #f97316)';
+      } else if (stage === 'cancelled') {
+        barEl.style.background = 'linear-gradient(90deg, #64748b, #94a3b8)';
+      } else {
+        barEl.style.background = 'linear-gradient(90deg, #2563eb, #10b981)';
+      }
+    }
+  }
+
+  function setUpdateVerifiedBox(record) {
+    const box = document.getElementById('updatePromptVerifiedBox');
+    const titleEl = document.getElementById('updatePromptVerifiedTitle');
+    const detailEl = document.getElementById('updatePromptVerifiedDetail');
+    const shaEl = document.getElementById('updatePromptVerifiedSha');
+    const sigEl = document.getElementById('updatePromptVerifiedSig');
+    const pathEl = document.getElementById('updatePromptVerifiedPath');
+    if (!box) return;
+    if (!record) {
+      box.classList.add('hidden');
       return;
     }
     box.classList.remove('hidden');
-    if (textEl && message) textEl.textContent = message;
-    const widthMap = {
-      downloading: '38%',
-      verifying: '68%',
-      installing: '88%',
-      restarting: '100%',
-      error: '100%'
+    if (titleEl) {
+      titleEl.textContent = _updBi('安装包已下载并校验就绪', 'Update verified and ready to install');
+    }
+    if (detailEl) {
+      detailEl.textContent = `${record.asset_name} · ${formatUpdateBytes(record.byte_size)}`;
+    }
+    if (shaEl) {
+      shaEl.textContent = record.sha256_verified
+        ? _updBi('SHA-256 已匹配', 'SHA-256 verified')
+        : _updBi('SHA-256 已记录', 'SHA-256 recorded');
+    }
+    if (sigEl) {
+      sigEl.textContent = record.signature_verified
+        ? _updBi('Ed25519 签名已验证', 'Ed25519 verified')
+        : _updBi('可选签名包', 'Signature optional');
+    }
+    if (pathEl) {
+      const dest = record.target_path || record.file_path || '';
+      pathEl.textContent = dest
+        ? _updBi(`目标位置：${dest}`, `Target: ${dest}`)
+        : '';
+    }
+  }
+
+  function applyUpdateModalPhase(phase, opts = {}) {
+    updateRuntimeState.phase = phase;
+    const busy =
+      phase === 'downloading' ||
+      phase === 'verifying_sha256' ||
+      phase === 'verifying_signature' ||
+      phase === 'installing' ||
+      phase === 'restarting';
+    _isInstallingUpdate = busy;
+
+    const dlBtn = document.getElementById('updatePromptDownloadBtn');
+    const dlText = document.getElementById('updatePromptDownloadBtnText');
+    const installBtn = document.getElementById('updatePromptInstallBtn');
+    const abortBtn = document.getElementById('updatePromptAbortBtn');
+    const revealBtn = document.getElementById('updatePromptRevealBtn');
+    const skipBtn = document.getElementById('updatePromptSkipBtn');
+    const cancelBtn = document.getElementById('updatePromptCancelBtn');
+    const curLabel = document.getElementById('updatePromptCurrentVerLabel');
+    const manualLink = document.getElementById('updatePromptManualLink');
+
+    const show = (el, visible, displayCls = 'inline-flex') => {
+      if (!el) return;
+      el.classList.toggle('hidden', !visible);
+      if (displayCls) el.classList.toggle(displayCls, visible);
     };
-    if (barEl) {
-      barEl.style.width = widthMap[stage] || '25%';
-      barEl.style.background = stage === 'error'
-        ? 'linear-gradient(90deg, #ef4444, #f97316)'
-        : 'linear-gradient(90deg, #2563eb, #10b981)';
+
+    if (curLabel && updateRuntimeState.currentVersion) {
+      curLabel.innerHTML = _updBi(
+        `当前版本 <span id="updatePromptCurrentVer" class="font-mono font-semibold">v${escHtml(updateRuntimeState.currentVersion)}</span>，新版本已可用。`,
+        `Current version <span id="updatePromptCurrentVer" class="font-mono font-semibold">v${escHtml(updateRuntimeState.currentVersion)}</span>. A new version is ready.`
+      );
+    }
+    if (manualLink) {
+      manualLink.textContent = _updBi('手动下载', 'Manual Download');
+    }
+
+    if (phase === 'ready_to_install') {
+      show(dlBtn, false);
+      show(installBtn, true);
+      show(abortBtn, false);
+      show(revealBtn, Boolean(EngineBridge.isNative && EngineBridge.isNative()));
+      show(skipBtn, false, '');
+      show(cancelBtn, true, '');
+      if (installBtn) installBtn.disabled = false;
+      if (cancelBtn) {
+        cancelBtn.disabled = false;
+        cancelBtn.textContent = _updBi('稍后安装', 'Install Later');
+      }
+      setUpdateVerifiedBox(opts.prepared || updateRuntimeState.preparedUpdate);
+    } else if (phase === 'downloading') {
+      show(dlBtn, true);
+      show(installBtn, false);
+      show(abortBtn, true);
+      show(revealBtn, false);
+      show(skipBtn, false, '');
+      show(cancelBtn, false, '');
+      if (dlBtn) dlBtn.disabled = true;
+      if (abortBtn) abortBtn.disabled = _isCancellingDownload;
+      if (dlText) dlText.textContent = _updBi('正在下载...', 'Downloading...');
+      setUpdateVerifiedBox(null);
+    } else if (phase === 'verifying_sha256' || phase === 'verifying_signature' || phase === 'installing' || phase === 'restarting') {
+      show(dlBtn, phase !== 'installing' && phase !== 'restarting');
+      show(installBtn, phase === 'installing' || phase === 'restarting');
+      show(abortBtn, false);
+      show(revealBtn, false);
+      show(skipBtn, false, '');
+      show(cancelBtn, false, '');
+      if (dlBtn) dlBtn.disabled = true;
+      if (installBtn) installBtn.disabled = true;
+      if (dlText) {
+        dlText.textContent = phase === 'verifying_sha256'
+          ? _updBi('校验 SHA-256...', 'Verifying SHA-256...')
+          : _updBi('验证签名中...', 'Verifying signature...');
+      }
+      setUpdateVerifiedBox(phase === 'installing' || phase === 'restarting' ? (opts.prepared || updateRuntimeState.preparedUpdate) : null);
+    } else {
+      // available | cancelled | error
+      show(dlBtn, true);
+      show(installBtn, false);
+      show(abortBtn, false);
+      show(revealBtn, Boolean(opts.showReveal && EngineBridge.isNative && EngineBridge.isNative()));
+      show(skipBtn, true, '');
+      show(cancelBtn, true, '');
+      if (dlBtn) dlBtn.disabled = false;
+      if (dlText) {
+        dlText.textContent = phase === 'error'
+          ? _updBi('重试下载', 'Retry Download')
+          : _updBi('下载更新', 'Download Update');
+      }
+      if (skipBtn) skipBtn.disabled = false;
+      if (cancelBtn) {
+        cancelBtn.disabled = false;
+        cancelBtn.textContent = _updBi('取消', 'Cancel');
+      }
+      setUpdateVerifiedBox(null);
     }
   }
 
   function setUpdateModalBusy(busy) {
-    _isInstallingUpdate = !!busy;
-    const dlBtn = document.getElementById('updatePromptDownloadBtn');
-    const dlText = document.getElementById('updatePromptDownloadBtnText');
-    const skipBtn = document.getElementById('updatePromptSkipBtn');
-    const cancelBtn = document.getElementById('updatePromptCancelBtn');
-    if (dlBtn) dlBtn.disabled = !!busy;
-    if (skipBtn) skipBtn.disabled = !!busy;
-    if (cancelBtn) cancelBtn.disabled = !!busy;
-    if (dlText) dlText.textContent = busy ? '正在升级...' : '立即更新';
+    applyUpdateModalPhase(busy ? 'downloading' : 'available');
   }
 
   function isHigherPriorityModalOpen() {
@@ -474,10 +694,12 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   }
 
   async function openUpdatePromptModal(release) {
-    const target = release || updateRuntimeState.latestRelease;
+    const target = release || updateRuntimeState.targetRelease || updateRuntimeState.latestRelease;
     if (!target) return;
     const modal = document.getElementById('updatePromptModal');
     if (!modal) return;
+    updateRuntimeState.targetRelease = target;
+    _modalTargetVersion = target.version;
 
     const curEl = document.getElementById('updatePromptCurrentVer');
     const tgtEl = document.getElementById('updatePromptTargetVer');
@@ -490,24 +712,60 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     if (tgtEl) tgtEl.textContent = `v${target.version}`;
     if (dateEl) dateEl.textContent = formatReleaseDate(target.published_at);
     if (notesEl) {
-      notesEl.innerHTML = renderReleaseMarkdown(target.body || '本次更新包含性能优化与体验改进。');
+      notesEl.innerHTML = renderReleaseMarkdown(target.body || _updBi('本次更新包含性能优化与体验改进。', 'Performance improvements and bug fixes.'));
     }
 
-    setUpdateModalBusy(false);
-    setUpdateModalProgress(false);
+    const matchingPrepared =
+      updateRuntimeState.preparedUpdate &&
+      EngineBridge.compareSemver(updateRuntimeState.preparedUpdate.version, target.version) === 0
+        ? updateRuntimeState.preparedUpdate
+        : null;
 
-    _cachedPlatformInfo = await EngineBridge.getPlatformInfo();
-    syncCliUpgradeCommandUI(_cachedPlatformInfo);
-    if (archBadge) {
-      archBadge.textContent = formatPlatformArchLabel(_cachedPlatformInfo);
-    }
-    if (manualLink) {
-      manualLink.href = pickDownloadUrlForCurrentPlatform(target, _cachedPlatformInfo);
+    if (!_isInstallingUpdate) {
+      if (matchingPrepared) {
+        applyUpdateModalPhase('ready_to_install', { prepared: matchingPrepared });
+        setUpdateModalProgress(true, {
+          stage: 'ready_to_install',
+          message: _updBi('已完成下载与安全校验，点击「立即安装并重启」继续。', 'Downloaded and verified. Click Install & Restart to apply.'),
+          downloaded_bytes: matchingPrepared.byte_size,
+          total_bytes: matchingPrepared.byte_size,
+          percent: 100
+        });
+      } else {
+        applyUpdateModalPhase('available');
+        setUpdateModalProgress(false);
+      }
     }
 
     modal.classList.remove('hidden');
     modal.classList.add('flex');
     refreshIcons(modal);
+
+    const openVer = target.version;
+    if (typeof EngineBridge !== 'undefined' && typeof EngineBridge.getPlatformInfo === 'function') {
+      Promise.resolve(EngineBridge.getPlatformInfo()).then((info) => {
+        if (!info || _modalTargetVersion !== openVer) return;
+        _cachedPlatformInfo = info;
+        syncCliUpgradeCommandUI(info);
+        if (archBadge) archBadge.textContent = formatPlatformArchLabel(info);
+        if (manualLink) manualLink.href = pickDownloadUrlForCurrentPlatform(target, info);
+      }).catch(() => {});
+    }
+    if (!matchingPrepared && !_isInstallingUpdate && typeof EngineBridge !== 'undefined' && EngineBridge.isNative && EngineBridge.isNative() && typeof EngineBridge.getPreparedUpdate === 'function') {
+      Promise.resolve(EngineBridge.getPreparedUpdate()).then((rec) => {
+        if (!rec || _isInstallingUpdate || _modalTargetVersion !== openVer) return;
+        if (EngineBridge.compareSemver(rec.version, openVer) !== 0) return;
+        updateRuntimeState.preparedUpdate = rec;
+        applyUpdateModalPhase('ready_to_install', { prepared: rec });
+        setUpdateModalProgress(true, {
+          stage: 'ready_to_install',
+          message: _updBi('已完成下载与安全校验，点击「立即安装并重启」继续。', 'Downloaded and verified. Click Install & Restart to apply.'),
+          downloaded_bytes: rec.byte_size,
+          total_bytes: rec.byte_size,
+          percent: 100
+        });
+      }).catch(() => {});
+    }
   }
 
   function closeUpdatePromptModal() {
@@ -520,7 +778,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
 
   async function startInAppUpdate() {
     if (_isInstallingUpdate) return;
-    const target = updateRuntimeState.latestRelease;
+    const target = updateRuntimeState.targetRelease || updateRuntimeState.latestRelease;
     if (!target) return;
 
     const platformInfo = _cachedPlatformInfo || (await EngineBridge.getPlatformInfo());
@@ -535,7 +793,9 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     const asset = pickDownloadAssetForCurrentPlatform(target, platformInfo, 'auto_update');
     if (!asset || !asset.download_url || !asset.name) {
       const manualUrl = pickDownloadUrlForCurrentPlatform(target, platformInfo);
-      Toast.show('未匹配到自动更新包，已改为打开对应架构下载链接', 'warn', 3500);
+      if (typeof Toast !== 'undefined' && Toast.show) {
+        Toast.show(_updBi('未匹配到自动更新包，已改为打开对应架构下载链接', 'No matching auto-update package; opening manual download link'), 'warn', 3500);
+      }
       await EngineBridge.openExternalUrl(manualUrl);
       return;
     }
@@ -554,42 +814,167 @@ if (typeof window !== 'undefined' && window.addEventListener) {
         : null
     );
 
-    setUpdateModalBusy(true);
-    setUpdateModalProgress(true, 'downloading', `正在下载 ${asset.name}...`);
+    _isCancellingDownload = false;
+    updateRuntimeState.preparedUpdate = null;
+    applyUpdateModalPhase('downloading');
+    setUpdateModalProgress(true, {
+      stage: 'downloading',
+      message: _updBi(`正在连接并下载 ${asset.name}...`, `Downloading ${asset.name}...`),
+      downloaded_bytes: 0,
+      total_bytes: asset.size > 0 ? asset.size : null,
+      percent: asset.size > 0 ? 0 : null
+    });
 
     let unlisten = () => {};
     try {
       unlisten = await EngineBridge.onUpdateInstallProgress((ev) => {
         if (ev && ev.stage) {
-          setUpdateModalProgress(true, ev.stage, ev.message || '正在处理更新...');
+          if (ev.stage === 'verifying_sha256' || ev.stage === 'verifying_signature') {
+            applyUpdateModalPhase(ev.stage);
+          }
+          setUpdateModalProgress(true, ev);
         }
       });
-      const res = await EngineBridge.installReleaseUpdate(
-        asset.download_url,
-        asset.name,
+      const record = await EngineBridge.downloadAndVerifyUpdate({
+        version: target.version,
+        downloadUrl: asset.download_url,
+        assetName: asset.name,
+        expectedSize: asset.size > 0 ? asset.size : null,
         sha256Url,
         signatureUrl
-      );
-      if (res && res.action === 'restarting') {
-        setUpdateModalProgress(true, 'restarting', res.message || '更新完成，即将自动重启...');
-        Toast.show(res.message || '更新完成，正在重启...', 'success', 4000);
-      } else {
-        setUpdateModalProgress(true, 'restarting', (res && res.message) || '安装包已准备就绪');
-        setUpdateModalBusy(false);
-        Toast.show((res && res.message) || '更新已准备就绪', 'success', 4000);
+      });
+      updateRuntimeState.preparedUpdate = record;
+      applyUpdateModalPhase('ready_to_install', { prepared: record });
+      setUpdateModalProgress(true, {
+        stage: 'ready_to_install',
+        message: _updBi('下载与安全校验已完成，请点击「立即安装并重启」确认升级。', 'Download and verification complete. Click Install & Restart to continue.'),
+        downloaded_bytes: record.byte_size,
+        total_bytes: record.byte_size,
+        percent: 100
+      });
+      if (typeof Toast !== 'undefined' && Toast.show) {
+        Toast.show(_updBi(`v${target.version} 已验证就绪，等待确认安装`, `v${target.version} verified and ready to install`), 'success', 4000);
       }
     } catch (err) {
-      const msg = (err && err.message) ? err.message : String(err || '自动更新失败');
-      setUpdateModalProgress(true, 'error', `自动更新失败：${msg}`);
-      setUpdateModalBusy(false);
-      Toast.show(`自动更新失败：${msg}`, 'error', 4500);
+      const msg = (err && err.message) ? err.message : String(err || '下载更新失败');
+      if (msg === 'DOWNLOAD_CANCELLED') {
+        applyUpdateModalPhase('cancelled');
+        setUpdateModalProgress(true, {
+          stage: 'cancelled',
+          message: _updBi('已取消下载，未修改当前应用。', 'Download cancelled. Current app was not modified.'),
+          percent: 0
+        });
+        if (typeof Toast !== 'undefined' && Toast.show) {
+          Toast.show(_updBi('已取消更新下载', 'Update download cancelled'), 'info', 2500);
+        }
+      } else {
+        applyUpdateModalPhase('error');
+        setUpdateModalProgress(true, {
+          stage: 'error',
+          message: _updBi(`下载或校验失败：${msg}`, `Download or verification failed: ${msg}`)
+        });
+        if (typeof Toast !== 'undefined' && Toast.show) {
+          Toast.show(_updBi(`更新下载失败：${msg}`, `Update download failed: ${msg}`), 'error', 4500);
+        }
+      }
+    } finally {
+      _isCancellingDownload = false;
+      try { unlisten(); } catch (_) {}
+    }
+  }
+
+  async function cancelInAppUpdate() {
+    if (updateRuntimeState.phase !== 'downloading' || _isCancellingDownload) return;
+    _isCancellingDownload = true;
+    const abortBtn = document.getElementById('updatePromptAbortBtn');
+    if (abortBtn) abortBtn.disabled = true;
+    setUpdateModalProgress(true, {
+      stage: 'downloading',
+      message: _updBi('正在取消下载并清理临时文件...', 'Cancelling download and cleaning temp files...')
+    });
+    try {
+      await EngineBridge.cancelUpdateDownload();
+    } catch (err) {
+      _isCancellingDownload = false;
+      if (abortBtn) abortBtn.disabled = false;
+      if (typeof Toast !== 'undefined' && Toast.show) {
+        Toast.show(_updBi('取消下载失败', 'Failed to cancel download'), 'error');
+      }
+    }
+  }
+
+  async function confirmInstallPreparedUpdate() {
+    const record = updateRuntimeState.preparedUpdate;
+    if (!record || _isInstallingUpdate) return;
+
+    applyUpdateModalPhase('installing', { prepared: record });
+    setUpdateModalProgress(true, {
+      stage: 'installing',
+      message: _updBi('正在复核安装包并准备安装...', 'Re-verifying package and preparing install...'),
+      percent: null
+    });
+
+    let unlisten = () => {};
+    try {
+      unlisten = await EngineBridge.onUpdateInstallProgress((ev) => {
+        if (ev && ev.stage) {
+          if (ev.stage === 'restarting') {
+            applyUpdateModalPhase('restarting', { prepared: record });
+          }
+          setUpdateModalProgress(true, ev);
+        }
+      });
+      const res = await EngineBridge.applyPreparedUpdate(record.version, record.asset_name);
+      if (res && res.action === 'restarting') {
+        applyUpdateModalPhase('restarting', { prepared: record });
+        setUpdateModalProgress(true, {
+          stage: 'restarting',
+          message: res.message || _updBi('更新完成，即将自动重启...', 'Update complete. Restarting...'),
+          percent: 100
+        });
+        if (typeof Toast !== 'undefined' && Toast.show) {
+          Toast.show(res.message || _updBi('更新完成，正在重启...', 'Update complete. Restarting...'), 'success', 4000);
+        }
+      } else {
+        updateRuntimeState.preparedUpdate = null;
+        applyUpdateModalPhase('available', { showReveal: false });
+        setUpdateModalProgress(true, {
+          stage: 'restarting',
+          message: (res && res.message) || _updBi('安装包已准备就绪', 'Installer launched'),
+          percent: 100
+        });
+        if (typeof Toast !== 'undefined' && Toast.show) {
+          Toast.show((res && res.message) || _updBi('更新已准备就绪', 'Update ready'), 'success', 4000);
+        }
+      }
+    } catch (err) {
+      const msg = (err && err.message) ? err.message : String(err || '安装失败');
+      applyUpdateModalPhase('error', { showReveal: true });
+      setUpdateModalProgress(true, {
+        stage: 'error',
+        message: _updBi(`安装失败：${msg}`, `Install failed: ${msg}`)
+      });
+      if (typeof Toast !== 'undefined' && Toast.show) {
+        Toast.show(_updBi(`安装失败：${msg}`, `Install failed: ${msg}`), 'error', 5000);
+      }
     } finally {
       try { unlisten(); } catch (_) {}
     }
   }
 
+  async function openPreparedUpdateFolder() {
+    if (typeof EngineBridge === 'undefined' || typeof EngineBridge.openPreparedUpdateFolder !== 'function') return;
+    try {
+      await EngineBridge.openPreparedUpdateFolder();
+    } catch (err) {
+      if (typeof Toast !== 'undefined' && Toast.show) {
+        Toast.show(_updBi('无法定位更新文件目录', 'Could not reveal update package'), 'error');
+      }
+    }
+  }
+
   async function skipDetectedVersion() {
-    const target = updateRuntimeState.latestRelease;
+    const target = updateRuntimeState.targetRelease || updateRuntimeState.latestRelease;
     if (!target || !target.version || typeof EngineBridge === 'undefined') {
       closeUpdatePromptModal();
       return;
@@ -933,6 +1318,9 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   window.closeUpdatePromptModal = closeUpdatePromptModal;
   window.flushPendingUpdatePrompt = flushPendingUpdatePrompt;
   window.startInAppUpdate = startInAppUpdate;
+  window.cancelInAppUpdate = cancelInAppUpdate;
+  window.confirmInstallPreparedUpdate = confirmInstallPreparedUpdate;
+  window.openPreparedUpdateFolder = openPreparedUpdateFolder;
   window.skipDetectedVersion = skipDetectedVersion;
   window.openAboutUpdatesModal = openAboutUpdatesModal;
   window.closeAboutUpdatesModal = closeAboutUpdatesModal;
@@ -959,4 +1347,12 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   window.toggleContentExpansion = AnalyticsEngine.toggleContentExpansion;
 }
 
-if (typeof module !== 'undefined' && module.exports) { module.exports = { resolveCliUpgradeCommand, shouldAutoPromptUpdate }; }
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    resolveCliUpgradeCommand,
+    shouldAutoPromptUpdate,
+    formatUpdateBytes,
+    formatUpdateEta,
+    resolveProgressDisplay
+  };
+}

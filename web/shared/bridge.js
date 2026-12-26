@@ -286,6 +286,51 @@
     },
 
     /**
+     * List configured zero-backend private skill sources and lockfile drift
+     */
+    async listSkillSources() {
+      if (this.isNative()) {
+        return await this._invoke('list_skill_sources');
+      }
+      return { sources: [], drift: [] };
+    },
+
+    /**
+     * Add or update a private skill source (auth_env var name only)
+     */
+    async addSkillSource(source) {
+      if (this.isNative()) {
+        return await this._invoke('add_skill_source', { source });
+      }
+      throw new Error('Private skill sources require the desktop app or `ohmyskills source add`');
+    },
+
+    /**
+     * Remove a configured private skill source
+     */
+    async removeSkillSource(name) {
+      if (this.isNative()) {
+        return await this._invoke('remove_skill_source', { name: String(name || '') });
+      }
+      throw new Error('Private skill sources require the desktop app or `ohmyskills source remove`');
+    },
+
+    /**
+     * Sync a private skill source into catalog with fail-closed security check
+     */
+    async syncSkillSource(name, dryRun = true, allowUnsafe = false, force = false) {
+      if (this.isNative()) {
+        return await this._invoke('sync_skill_source_cmd', {
+          name: String(name || ''),
+          dryRun: Boolean(dryRun),
+          allowUnsafe: Boolean(allowUnsafe),
+          force: Boolean(force)
+        });
+      }
+      throw new Error('Private skill sources require the desktop app or `ohmyskills source sync`');
+    },
+
+    /**
      * Run full diagnostics and health scoring on skills collection
      */
     async diagnose(skills) {
@@ -401,12 +446,13 @@
       return (
         url === 'https://github.com/aquarkgn/ohmyskills' ||
         url.startsWith('https://github.com/aquarkgn/ohmyskills/') ||
-        url.startsWith('https://objects.githubusercontent.com/')
+        url.startsWith('https://objects.githubusercontent.com/') ||
+        url.startsWith('https://release-assets.githubusercontent.com/')
       );
     },
 
     _readLocalUpdateState() {
-      const bundledVer = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.4.2';
+      const bundledVer = (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.5.8';
       const defaults = {
         current_version: bundledVer,
         repo: 'aquarkgn/ohmyskills',
@@ -505,16 +551,57 @@
       return { os, arch };
     },
 
-    async installReleaseUpdate(downloadUrl, assetName, sha256Url = null, signatureUrl = null) {
+    async fetchLatestReleaseManifest(repo = 'aquarkgn/ohmyskills') {
       if (!this.isNative()) {
-        throw new Error('仅桌面端支持应用内自动下载升级');
+        throw new Error('Native manifest fetch requires desktop app');
       }
-      return await this._invoke('install_release_update', {
+      const raw = await this._invoke('fetch_latest_release_manifest', { repo });
+      return typeof raw === 'string' ? JSON.parse(raw) : raw;
+    },
+
+    async getPreparedUpdate() {
+      if (!this.isNative()) return null;
+      try {
+        return await this._invoke('get_prepared_update');
+      } catch (err) {
+        console.warn('[EngineBridge] Native get_prepared_update failed:', err);
+        return null;
+      }
+    },
+
+    async downloadAndVerifyUpdate({ version, downloadUrl, assetName, expectedSize = null, sha256Url = null, signatureUrl = null }) {
+      if (!this.isNative()) {
+        throw new Error('仅桌面端支持应用内下载与安全验签升级');
+      }
+      return await this._invoke('download_and_verify_update', {
+        version,
         downloadUrl,
         assetName,
+        expectedSize: typeof expectedSize === 'number' && expectedSize > 0 ? expectedSize : null,
         sha256Url,
         signatureUrl
       });
+    },
+
+    async cancelUpdateDownload() {
+      if (!this.isNative()) return;
+      await this._invoke('cancel_update_download');
+    },
+
+    async applyPreparedUpdate(version, assetName) {
+      if (!this.isNative()) {
+        throw new Error('仅桌面端支持应用内确认安装升级');
+      }
+      return await this._invoke('apply_prepared_update', {
+        version,
+        assetName
+      });
+    },
+
+    async openPreparedUpdateFolder() {
+      if (!this.isNative()) return false;
+      await this._invoke('open_prepared_update_folder');
+      return true;
     },
 
     async onUpdateInstallProgress(handler) {
@@ -839,6 +926,53 @@
           }
         } catch (_) {
           // Fall through to raw GitHub / bundled fallback
+        }
+
+        if (this.isNative()) {
+          try {
+            const manifest = await this.fetchLatestReleaseManifest(repo);
+            const version = this.normalizeVersion(manifest && manifest.version ? manifest.version : '');
+            if (version && manifest && manifest.platforms && typeof manifest.platforms === 'object') {
+              const tag = `v${version}`;
+              const seenAssets = new Set();
+              const mappedAssets = [];
+              for (const entry of Object.values(manifest.platforms)) {
+                const dlUrl = entry && entry.url ? String(entry.url) : '';
+                if (!this.isSafeReleaseUrl(dlUrl)) continue;
+                let assetName = '';
+                try {
+                  assetName = decodeURIComponent(new URL(dlUrl).pathname.split('/').pop() || '');
+                } catch (_) {
+                  assetName = dlUrl.split('/').pop() || '';
+                }
+                if (!assetName || seenAssets.has(assetName)) continue;
+                seenAssets.add(assetName);
+                mappedAssets.push({
+                  name: assetName,
+                  size: 0,
+                  download_url: dlUrl
+                });
+              }
+              const rel = {
+                version,
+                tag_name: tag,
+                name: tag,
+                body: String(manifest.notes || ''),
+                published_at: String(manifest.pub_date || ''),
+                html_url: `https://github.com/${repo}/releases/tag/${tag}`,
+                assets: mappedAssets,
+                source: 'latest_manifest'
+              };
+              if (this.isMinimalReleaseBody(rel.body) || rel.body.trim() === `OhMySkills ${tag}`) {
+                rel.body = '';
+                const [enriched] = await this.enrichReleasesWithChangelog([rel], repo, signal);
+                return enriched || rel;
+              }
+              return rel;
+            }
+          } catch (_) {
+            // Fall through to raw VERSION / bundled fallback
+          }
         }
 
         try {
