@@ -1,6 +1,6 @@
 # aquarkgn/ohmyskills 统计归档 (2026-12-26)
 
-最后更新时间：`2026-12-26T05:27:08.611Z`
+最后更新时间：`2026-12-26T12:03:15.682Z`
 
 ## 核心指标总览
 
@@ -8,73 +8,72 @@
 | :--- | ---: | ---: |
 | Stars | 5 | +0 |
 | Forks | 1 | +0 |
-| 安装包下载总计（CLI + Desktop） | 494 | +76 |
-| CLI 安装包下载 | 138 | - |
-| 桌面端安装包下载 | 356 | - |
-| 校验/更新元数据下载（不计入安装） | 307 | - |
+| 安装包下载总计（CLI + Desktop） | 598 | +180 |
+| CLI 安装包下载 | 176 | - |
+| 桌面端安装包下载 | 422 | - |
+| 校验/更新元数据下载（不计入安装） | 432 | - |
 
 ## 平台与架构分布（安装包累计）
 
 | 分类 | 维度 | 累计下载 |
 | :--- | :--- | ---: |
-| 系统 | macOS | 184 |
-| 系统 | Linux | 180 |
-| 系统 | Windows | 130 |
-| 架构 | aarch64 / arm64 | 206 |
-| 架构 | x86_64 / x64 | 241 |
-| 架构 | 其他 / 通用 | 47 |
+| 系统 | macOS | 226 |
+| 系统 | Linux | 215 |
+| 系统 | Windows | 157 |
+| 架构 | aarch64 / arm64 | 252 |
+| 架构 | x86_64 / x64 | 291 |
+| 架构 | 其他 / 通用 | 55 |
 
 ## 版本下载明细（最近 10 个版本）
 
 | Tag | 发布时间 | 安装包下载 | 元数据下载 |
 | :--- | :--- | ---: | ---: |
+| `v0.5.6` | 2026-12-26 | 26 | 34 |
+| `v0.5.5` | 2026-12-26 | 28 | 38 |
+| `v0.5.4` | 2026-12-26 | 27 | 36 |
+| `v0.5.2` | 2026-12-26 | 23 | 17 |
 | `v0.5.1` | 2026-12-25 | 54 | 30 |
 | `v0.5.0` | 2026-12-25 | 22 | 14 |
 | `v0.4.7` | 2026-12-21 | 24 | 16 |
 | `v0.4.6` | 2026-12-20 | 24 | 17 |
 | `v0.4.5` | 2026-12-20 | 24 | 15 |
 | `v0.4.4` | 2026-12-20 | 24 | 15 |
-| `v0.4.3` | 2026-12-20 | 22 | 14 |
-| `v0.4.2` | 2026-12-20 | 23 | 15 |
-| `v0.4.1` | 2026-12-19 | 22 | 13 |
-| `v0.3.10` | 2026-12-15 | 28 | 15 |
 
 ## 14 天仓库流量（Traffic API）
 
 | 指标 | 最近 14 天合计 | 去重人数 |
 | :--- | ---: | ---: |
-| 仓库访问（Views） | 137 | 46 |
-| 仓库克隆（Clones） | 745 | 217 |
+| 仓库访问（Views） | 150 | 49 |
+| 仓库克隆（Clones） | 726 | 227 |
 
 **主要外部来源（Referrers）**
 
 | 来源域名 | 访问次数 | 去重人数 |
 | :--- | ---: | ---: |
-| `github.com` | 17 | 6 |
-| `ohmyskills-ten.vercel.app` | 13 | 1 |
+| `github.com` | 21 | 8 |
+| `ohmyskills-ten.vercel.app` | 11 | 1 |
 | `linux.do` | 2 | 2 |
-| `ohmyskills-kw801aku7-aquarkgns-projects.vercel.app` | 1 | 1 |
 
 **热门访问路径（Popular Paths）**
 
 | 路径 | 访问次数 | 去重人数 |
 | :--- | ---: | ---: |
-| `/aquarkgn/ohmyskills` | 52 | 16 |
-| `/aquarkgn/ohmyskills/releases` | 16 | 2 |
-| `/aquarkgn/ohmyskills/actions` | 5 | 1 |
+| `/aquarkgn/ohmyskills` | 55 | 18 |
+| `/aquarkgn/ohmyskills/releases` | 17 | 2 |
+| `/aquarkgn/ohmyskills/actions` | 6 | 1 |
+| `/aquarkgn/ohmyskills/actions/runs/51735400702` | 4 | 2 |
+| `/aquarkgn/ohmyskills/actions/workflows/release.yml` | 4 | 1 |
 | `/aquarkgn/ohmyskills/releases/tag/v0.3.4` | 3 | 3 |
-| `/aquarkgn/ohmyskills/actions/workflows/release.yml` | 3 | 1 |
-| `/aquarkgn/ohmyskills/releases/tag/v0.2.1` | 2 | 2 |
-| `/aquarkgn/ohmyskills/releases/tag/v0.3.1` | 2 | 2 |
+| `/aquarkgn/ohmyskills/stargazers` | 3 | 1 |
+| `/aquarkgn/ohmyskills/commit/dcf1f163fcccf2754da201a4ec73328a34ce2553` | 2 | 2 |
 | `/aquarkgn/ohmyskills/releases/tag/v0.3.10` | 2 | 2 |
-| `/aquarkgn/ohmyskills/releases/tag/v0.3.2` | 2 | 2 |
 | `/aquarkgn/ohmyskills/releases/tag/v0.3.5` | 2 | 2 |
 
 ## 最近归档趋势（最新 14 条）
 
 | 日期 | Stars | 日增 Stars | 累计安装下载 | 日增安装下载 |
 | :--- | ---: | ---: | ---: | ---: |
-| 2026-12-26 | 5 | 0 | 494 | 76 |
+| 2026-12-26 | 5 | 0 | 598 | 180 |
 | 2026-12-25 | 5 | 0 | 418 | 0 |
 | 2026-12-24 | 5 | 2 | 418 | 0 |
 | 2026-12-23 | 3 | 0 | 418 | 0 |
