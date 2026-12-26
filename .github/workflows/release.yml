@@ -102,6 +102,42 @@ jobs:
       - name: Build ohmyskills-cli
         run: cargo build --release --target ${{ matrix.target }} -p ohmyskills-cli
 
+      - name: Verify compiled CLI binary (native arch)
+        if: matrix.platform != 'windows'
+        shell: bash
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+          RUNNER_ARCH_RAW: ${{ runner.arch }}
+          VER: ${{ needs.prepare.outputs.version }}
+          BIN_PATH: target/${{ matrix.target }}/release/ohmyskills
+        run: |
+          case "${RUNNER_ARCH_RAW}" in
+            X64) HOST_ARCH="x86_64" ;;
+            ARM64) HOST_ARCH="aarch64" ;;
+            *) HOST_ARCH="${RUNNER_ARCH_RAW}" ;;
+          esac
+          if [ "${HOST_ARCH}" = "${TARGET_ARCH}" ]; then
+            bash scripts/verify-release.sh --binary "${BIN_PATH}" --version "${VER}"
+          else
+            echo "Skipping exec smoke test for cross-compiled target (${HOST_ARCH} != ${TARGET_ARCH}); will verify on native runner post-publish if available."
+          fi
+
+      - name: Verify compiled CLI binary (Windows native arch)
+        if: matrix.platform == 'windows' && matrix.arch == 'x86_64'
+        shell: pwsh
+        run: |
+          $bin = "target/${{ matrix.target }}/release/ohmyskills.exe"
+          $ver = "${{ needs.prepare.outputs.version }}"
+          $verOut = & $bin --version
+          if ($verOut -notlike "*v$ver*") { throw "version mismatch: $verOut" }
+          $sarif = & $bin audit tests/fixtures/rules --format sarif --fail-on error | ConvertFrom-Json
+          if ($sarif.version -ne "2.1.0") { throw "invalid sarif version: $($sarif.version)" }
+          $compiled = & $bin compile tests/fixtures/rules --target codex
+          if ($compiled -notlike "*AGENTS.md*") { throw "codex compile missing AGENTS.md" }
+          $mcpCfg = & $bin mcp config --target codex
+          if ($mcpCfg -notlike "*[mcp_servers.ohmyskills]*") { throw "mcp config missing section" }
+          Write-Host "Windows CLI smoke checks passed for v$ver"
+
       - name: Package CLI (Unix)
         if: matrix.platform != 'windows'
         shell: bash
@@ -518,3 +554,73 @@ jobs:
           generate_release_notes: true
           prerelease: ${{ github.event.inputs.prerelease == 'true' }}
           files: release-assets/*
+
+  verify-published-release:
+    needs: [prepare, publish-release]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            platform: linux
+            arch: x86_64
+          - os: macos-latest
+            platform: darwin
+            arch: aarch64
+          - os: windows-latest
+            platform: windows
+            arch: x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify published Unix release artifact & install.sh
+        if: matrix.platform != 'windows'
+        shell: bash
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: |
+          set -euo pipefail
+          ARGS=(--tag "${TAG}")
+          if [ "${HAS_SIGNING_KEY}" = "true" ]; then
+            ARGS+=(--require-signatures)
+          fi
+          bash scripts/verify-release.sh "${ARGS[@]}"
+          if [ "${TAG}" = "$(curl -fsSL "https://api.github.com/repos/${{ github.repository }}/releases/latest" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)" ]; then
+            OHMYSKILLS_INSTALL_DIR="${RUNNER_TEMP}/oms-install" OHMYSKILLS_NO_TELEMETRY=1 bash install.sh
+            "${RUNNER_TEMP}/oms-install/ohmyskills" --version
+          fi
+
+      - name: Verify published Windows release artifact
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        env:
+          VER: ${{ needs.prepare.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $asset = "ohmyskills-cli_${env:VER}_windows_x86_64.zip"
+          $base = "https://github.com/${env:REPO}/releases/download/${env:TAG}"
+          $tmp = Join-Path $env:RUNNER_TEMP "oms-win-verify"
+          New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+          Invoke-WebRequest -Uri "$base/$asset" -OutFile "$tmp/$asset"
+          Invoke-WebRequest -Uri "$base/SHA256SUMS.txt" -OutFile "$tmp/SHA256SUMS.txt"
+          $line = Get-Content "$tmp/SHA256SUMS.txt" | Where-Object { $_ -match "\s$([regex]::Escape($asset))$" } | Select-Object -First 1
+          if (-not $line) { throw "$asset missing from SHA256SUMS.txt" }
+          $expected = ($line -split '\s+')[0].ToLower()
+          $actual = (Get-FileHash -Algorithm SHA256 -Path "$tmp/$asset").Hash.ToLower()
+          if ($actual -ne $expected) { throw "SHA-256 mismatch: expected $expected, got $actual" }
+          Expand-Archive -Path "$tmp/$asset" -DestinationPath "$tmp/bin" -Force
+          $exe = Join-Path $tmp "bin/ohmyskills.exe"
+          $verOut = & $exe --version
+          if ($verOut -notlike "*v${env:VER}*") { throw "version mismatch: $verOut" }
+          $tmpRules = Join-Path $tmp "rules/.cursor/rules"
+          New-Item -ItemType Directory -Force -Path $tmpRules | Out-Null
+          Set-Content -Path (Join-Path $tmpRules "demo.mdc") -Value "---`nname: demo`ndescription: Valid Windows smoke test rule`nglobs: src/**/*.ts`n---`nFollow conventions.`n"
+          $sarif = & $exe audit (Join-Path $tmp "rules") --format sarif --fail-on error | ConvertFrom-Json
+          if ($sarif.version -ne "2.1.0") { throw "invalid sarif version: $($sarif.version)" }
+          & $exe skill init win-smoke --dir (Join-Path $tmp "skills") | Out-Null
+          & $exe skill check (Join-Path $tmp "skills/win-smoke") | Out-Null
+          Write-Host "Published Windows release verified for v${env:VER}"

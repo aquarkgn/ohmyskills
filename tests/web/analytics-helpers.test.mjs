@@ -9,6 +9,25 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const analyticsPath = path.resolve(here, "../../web/shared/analytics.js");
+const analyticsViewRelPaths = [
+  "../../web/shared/views/guide.js",
+  "../../web/shared/views/inspectors.js",
+  "../../web/shared/views/updater.js",
+  "../../web/shared/views/scans.js",
+  "../../web/shared/views/spotlight.js"
+];
+const analyticsViewPaths = analyticsViewRelPaths.map((p) => path.resolve(here, p));
+const readAnalyticsBundle = () =>
+  [analyticsPath, ...analyticsViewPaths].map((p) => fs.readFileSync(p, "utf8")).join("\n");
+const readTauriBundle = () => {
+  const tauriSrcDir = path.resolve(here, "../../src/desktop/tauri/src");
+  const cmdDir = path.join(tauriSrcDir, "commands");
+  const files = [
+    path.join(tauriSrcDir, "lib.rs"),
+    ...fs.readdirSync(cmdDir).filter((f) => f.endsWith(".rs")).sort().map((f) => path.join(cmdDir, f))
+  ];
+  return files.map((f) => fs.readFileSync(f, "utf8")).join("\n");
+};
 const require = createRequire(import.meta.url);
 const mod = require(analyticsPath);
 
@@ -43,7 +62,7 @@ const mod = require(analyticsPath);
 
 // 4. 源码契约：Scan History 读取 matched_skills、Escape 弹窗 ID 与 app.html 一致、且无重复 Cmd/Ctrl+K 监听
 {
-  const src = fs.readFileSync(analyticsPath, "utf8");
+  const src = readAnalyticsBundle();
   const appHtml = fs.readFileSync(path.resolve(here, "../../web/app/app.html"), "utf8");
 
   assert.ok(src.includes("d.matched_skills !== undefined ? d.matched_skills : d.skills_found"), "应优先读取 Rust CustomDirScanDetail.matched_skills 字段");
@@ -57,7 +76,7 @@ const mod = require(analyticsPath);
 
 // 5. 源码契约：Tailwind 产物覆盖所有 z-[*] 与 Spotlight/高亮关键类、无非法 v3 类、且无页内搜索框点击劫持
 {
-  const src = fs.readFileSync(analyticsPath, "utf8");
+  const src = readAnalyticsBundle();
   const appHtml = fs.readFileSync(path.resolve(here, "../../web/app/app.html"), "utf8");
   const tailwindCssPath = path.resolve(here, "../../web/assets/app.tailwind.css");
   const distTailwindCssPath = path.resolve(here, "../../dist-app/assets/app.tailwind.css");
@@ -155,7 +174,7 @@ const mod = require(analyticsPath);
     "跳过当前远端版本后不应再次自动弹窗"
   );
 
-  const src = fs.readFileSync(analyticsPath, "utf8");
+  const src = readAnalyticsBundle();
   const bridgeSrc = fs.readFileSync(path.resolve(here, "../../web/shared/bridge.js"), "utf8");
   assert.ok(src.includes("triggerAutoUpdatePrompt(release)"), "analytics.js 应调用 triggerAutoUpdatePrompt(release)");
   assert.ok(src.includes("UPDATE_INTERACTION_COOLDOWN_SEC"), "analytics.js 应定义交互节流冷却常量");
@@ -339,8 +358,9 @@ const mod = require(analyticsPath);
   sandbox.globalThis = sandbox;
 
   const flushPromises = () => new Promise((resolve) => setImmediate(resolve));
-  const rawAnalytics = fs.readFileSync(analyticsPath, "utf8");
-  vm.runInNewContext(rawAnalytics, sandbox, { filename: "analytics.js" });
+  for (const fp of [analyticsPath, ...analyticsViewPaths]) {
+    vm.runInNewContext(fs.readFileSync(fp, "utf8"), sandbox, { filename: path.basename(fp) });
+  }
 
   // 7.1 启动即检测并强制弹出，且零 setInterval
   await windowMock.initUpdateChecker();
@@ -479,7 +499,8 @@ const mod = require(analyticsPath);
     "../../web/shared/editors.js",
     "../../web/shared/bridge.js",
     "../../web/shared/release-fallback.js",
-    "../../web/shared/analytics.js"
+    "../../web/shared/analytics.js",
+    ...analyticsViewRelPaths
   ];
   for (const rel of scripts) {
     vm.runInNewContext(fs.readFileSync(path.resolve(here, rel), "utf8"), ctx, { filename: rel });
@@ -647,7 +668,7 @@ const mod = require(analyticsPath);
   const bridgeSrc = fs.readFileSync(bridgePath, "utf8");
   const { EngineBridge } = require(bridgePath);
   const analyticsSrc = fs.readFileSync(analyticsPath, "utf8");
-  const tauriLibSrc = fs.readFileSync(path.resolve(here, "../../src/desktop/tauri/src/lib.rs"), "utf8");
+  const tauriLibSrc = readTauriBundle();
   const uuid = "01a13a8d-a366-7573-8870-16d15aee3377";
 
   assert.ok(bridgeSrc.includes("buildSessionDeepLink("), "bridge.js 应提供 buildSessionDeepLink");

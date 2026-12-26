@@ -3,6 +3,7 @@ module.exports = {
   content: [
     "./web/app/app.html",
     "./web/shared/analytics.js",
+    "./web/shared/views/**/*.js",
     "./web/shared/editors.js",
     "./web/shared/bridge.js",
     "./web/shared/i18n.js",

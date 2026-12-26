@@ -1,11 +1,18 @@
 (function () {
   const STORAGE_KEY = 'ohmyskills_audit_last_dir';
+  const ROUTER_ORDER = ['cursor', 'claude', 'antigravity', 'copilot', 'codex', 'windsurf', 'cline'];
   let auditState = {
     dir: '',
     target: 'cursor',
     loading: false,
     error: '',
-    result: null
+    result: null,
+    exportTargets: [],
+    exportTarget: '',
+    exportLoading: false,
+    exportError: '',
+    exportReport: null,
+    exportDryRunPassed: false
   };
 
   function _lang() {
@@ -59,6 +66,31 @@
         issues: Array.isArray(report.issues) ? report.issues : []
       }
     };
+  }
+
+  function getOrderedRouterTargets(routers) {
+    const keys = Object.keys(routers && typeof routers === 'object' ? routers : {});
+    const ordered = ROUTER_ORDER.filter((t) => keys.includes(t));
+    for (const k of keys) {
+      if (!ordered.includes(k)) ordered.push(k);
+    }
+    return ordered.length > 0 ? ordered : ['cursor', 'claude', 'antigravity'];
+  }
+
+  function normalizeExportTargets(list) {
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((item) => item && typeof item === 'object' && item.id)
+      .map((item) => ({
+        id: String(item.id),
+        name: String(item.name || item.id),
+        vendor: String(item.vendor || ''),
+        region: String(item.region || ''),
+        sync_mode: String(item.sync_mode || 'project_export'),
+        verified: Boolean(item.verified),
+        target_template: String(item.target_template || ''),
+        note: String(item.note || '')
+      }));
   }
 
   function loadSavedDir() {
@@ -144,13 +176,53 @@
       }).join('');
 
     const targetPrompt = res.routers[auditState.target] || '';
-    const targetButtons = ['cursor', 'claude', 'antigravity'].map((t) => {
+    const routerTargets = getOrderedRouterTargets(res.routers);
+    const targetButtons = routerTargets.map((t) => {
       const active = auditState.target === t;
       const cls = active
         ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/45 font-semibold'
         : 'text-slate-600 dark:text-slate-300 hover:opacity-100 opacity-80 border-transparent';
-      return `<button type="button" onclick="selectAuditTarget('${t}')" class="px-3 py-1 rounded-lg text-xs border transition ${cls}">${escapeHtml(t)}</button>`;
+      return `<button type="button" data-audit-action="select-target" data-audit-target="${escapeHtml(t)}" onclick="selectAuditTarget('${escapeHtml(t)}')" class="px-2.5 py-1 rounded-lg text-xs border transition ${cls}">${escapeHtml(t)}</button>`;
     }).join('');
+
+    const selectedExport = auditState.exportTargets.find((t) => t.id === auditState.exportTarget) || null;
+    const exportOptionsHtml = auditState.exportTargets.map((t) => {
+      const mark = t.verified ? '✓' : '·';
+      const selected = t.id === auditState.exportTarget ? ' selected' : '';
+      return `<option value="${escapeHtml(t.id)}"${selected}>${mark} ${escapeHtml(t.id)} — ${escapeHtml(t.name)} (${escapeHtml(t.sync_mode)})</option>`;
+    }).join('');
+    const exportReportHtml = auditState.exportReport
+      ? `<div class="rounded-xl border p-3 text-xs space-y-1.5" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-mono font-semibold truncate">${escapeHtml(auditState.exportReport.dir || '')}</span>
+            <span class="text-[11px] opacity-80">${escapeHtml(auditState.exportReport.note || '')}</span>
+          </div>
+          <div class="flex flex-wrap gap-3 text-[11px] tabular-nums">
+            <span>${_bi('新增', 'Created')}: <strong>${Number(auditState.exportReport.created || 0)}</strong></span>
+            <span>${_bi('修复', 'Repaired')}: <strong>${Number(auditState.exportReport.repaired || 0)}</strong></span>
+            <span>${_bi('保留', 'Kept')}: <strong>${Number(auditState.exportReport.kept || 0)}</strong></span>
+            <span>${_bi('冲突', 'Conflicts')}: <strong>${Number(auditState.exportReport.conflicts || 0)}</strong></span>
+          </div>
+        </div>`
+      : '';
+    const exportPanelHtml = auditState.exportTargets.length > 0
+      ? `<section class="prism-glass-card rounded-2xl p-4 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold">${_bi('项目级规则导出', 'Project Rule Export')}</h3>
+              <p class="text-[11px] opacity-70 mt-0.5">${_bi('仅写入当前项目目录，绝不修改用户主目录。请先 Dry-Run 预览后再确认写入。', 'Writes only inside the project directory (never $HOME). Preview with dry-run before applying.')}</p>
+            </div>
+            ${selectedExport && selectedExport.target_template ? `<span class="px-2 py-0.5 rounded-md font-mono text-[10px] border opacity-80" style="border-color: var(--border-subtle);">${escapeHtml(selectedExport.target_template)}</span>` : ''}
+          </div>
+          <div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-2">
+            <select id="auditExportTargetSelect" onchange="selectAuditExportTarget(this.value)" class="flex-1 min-w-0 px-3 py-1.5 rounded-xl text-xs border outline-none" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">${exportOptionsHtml}</select>
+            <button id="auditExportPreviewBtn" type="button" onclick="runAuditProjectExport(true)" ${auditState.exportLoading ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 transition flex-shrink-0">${auditState.exportLoading ? _bi('处理中...', 'Working...') : _bi('预览路径 (Dry-Run)', 'Preview (Dry-Run)')}</button>
+            <button id="auditExportWriteBtn" type="button" onclick="runAuditProjectExport(false)" ${auditState.exportLoading || !auditState.exportDryRunPassed ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-45 text-white transition flex-shrink-0">${_bi('确认写入项目目录', 'Apply to Project')}</button>
+          </div>
+          ${auditState.exportError ? `<div class="rounded-xl px-3 py-2 text-xs border border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300">${escapeHtml(auditState.exportError)}</div>` : ''}
+          ${exportReportHtml}
+        </section>`
+      : '';
 
     resultWrap.innerHTML = `
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -183,13 +255,26 @@
         </section>
         <section class="prism-glass-card rounded-2xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center space-x-1">${targetButtons}</div>
+            <div class="flex flex-wrap items-center gap-1">${targetButtons}</div>
             <button type="button" onclick="copyAuditRouterPrompt()" class="px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition">${_bi('复制 Meta-Router', 'Copy Meta-Router')}</button>
           </div>
           <pre id="auditRouterPreview" class="rounded-xl p-3 text-[11px] font-mono leading-relaxed whitespace-pre-wrap break-words max-h-[420px] overflow-y-auto border" style="background: var(--surface-subtle); border-color: var(--border-subtle);">${escapeHtml(targetPrompt || _bi('当前目标无编译结果', 'No compiled output for this target'))}</pre>
         </section>
       </div>
+      ${exportPanelHtml}
     `;
+  }
+
+  async function ensureExportTargetsLoaded() {
+    if (auditState.exportTargets.length > 0) return;
+    if (typeof EngineBridge === 'undefined' || typeof EngineBridge.listExportTargets !== 'function') return;
+    try {
+      const raw = await EngineBridge.listExportTargets();
+      auditState.exportTargets = normalizeExportTargets(raw);
+      if (!auditState.exportTarget && auditState.exportTargets.length > 0) {
+        auditState.exportTarget = auditState.exportTargets[0].id;
+      }
+    } catch (_) {}
   }
 
   async function runProjectAudit() {
@@ -208,6 +293,9 @@
     auditState.dir = dir;
     auditState.loading = true;
     auditState.error = '';
+    auditState.exportReport = null;
+    auditState.exportError = '';
+    auditState.exportDryRunPassed = false;
     saveDir(dir);
     renderAuditView();
     try {
@@ -217,6 +305,7 @@
         const keys = Object.keys(auditState.result.routers);
         if (keys.length > 0) auditState.target = keys[0];
       }
+      await ensureExportTargetsLoaded();
     } catch (err) {
       auditState.error = String((err && err.message) || err || _bi('规则体检失败', 'Audit failed'));
     } finally {
@@ -229,6 +318,55 @@
     if (!target) return;
     auditState.target = target;
     renderAuditView();
+  }
+
+  function selectAuditExportTarget(targetId) {
+    if (!targetId) return;
+    auditState.exportTarget = targetId;
+    auditState.exportReport = null;
+    auditState.exportError = '';
+    auditState.exportDryRunPassed = false;
+    renderAuditView();
+  }
+
+  async function runAuditProjectExport(dryRun = true) {
+    if (!auditState.dir) {
+      auditState.exportError = _bi('请先输入并审计项目目录。', 'Please audit a project directory first.');
+      renderAuditView();
+      return;
+    }
+    if (!auditState.exportTarget) {
+      auditState.exportError = _bi('请先选择导出目标。', 'Please select an export target.');
+      renderAuditView();
+      return;
+    }
+    if (typeof EngineBridge === 'undefined' || typeof EngineBridge.exportProjectRules !== 'function') {
+      auditState.exportError = _bi('当前环境未加载项目导出能力。', 'Project export bridge is unavailable.');
+      renderAuditView();
+      return;
+    }
+    auditState.exportLoading = true;
+    auditState.exportError = '';
+    renderAuditView();
+    try {
+      const report = await EngineBridge.exportProjectRules(auditState.exportTarget, auditState.dir, Boolean(dryRun));
+      auditState.exportReport = report || {};
+      auditState.exportDryRunPassed = Boolean(dryRun) || auditState.exportDryRunPassed;
+      if (typeof window !== 'undefined' && typeof window.showToast === 'function') {
+        window.showToast(
+          dryRun
+            ? _bi(`已预览 ${auditState.exportTarget} 导出路径`, `Previewed ${auditState.exportTarget} export path`)
+            : _bi(`已写入 ${auditState.exportTarget} 项目规则`, `Exported ${auditState.exportTarget} project rules`),
+          'success'
+        );
+      }
+    } catch (err) {
+      auditState.exportError = String((err && err.message) || err || _bi('导出失败', 'Export failed'));
+      if (dryRun) auditState.exportDryRunPassed = false;
+    } finally {
+      auditState.exportLoading = false;
+      renderAuditView();
+    }
   }
 
   async function copyAuditRouterPrompt() {
@@ -253,6 +391,8 @@
     window.renderAuditView = renderAuditView;
     window.runProjectAudit = runProjectAudit;
     window.selectAuditTarget = selectAuditTarget;
+    window.selectAuditExportTarget = selectAuditExportTarget;
+    window.runAuditProjectExport = runAuditProjectExport;
     window.copyAuditRouterPrompt = copyAuditRouterPrompt;
     window.addEventListener('ohmyskills:langchange', () => {
       const view = document.getElementById('tab-view-audit');
@@ -265,6 +405,8 @@
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
       normalizeAuditResult,
+      getOrderedRouterTargets,
+      normalizeExportTargets,
       getGradeBadgeClasses,
       getIssueLevelClasses,
       escapeHtml

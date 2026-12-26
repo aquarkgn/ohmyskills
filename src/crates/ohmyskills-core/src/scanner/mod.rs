@@ -1,6 +1,8 @@
 pub mod antigravity;
 pub mod claude;
 pub mod codex;
+pub mod copilot;
+pub mod deepseek;
 pub mod doubao;
 pub mod opencode;
 pub mod qoder;
@@ -23,7 +25,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 const MAX_SCAN_HISTORY_RECORDS: usize = 100;
-pub const SCAN_CACHE_SCHEMA_VERSION: u32 = 3;
+pub const SCAN_CACHE_SCHEMA_VERSION: u32 = 4;
 static SCAN_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
 pub fn get_analytics_path() -> PathBuf {
@@ -162,6 +164,8 @@ fn editor_source_paths(editor: &str) -> Vec<PathBuf> {
             }
             paths
         }
+        "copilot" => copilot::candidate_copilot_storage_dirs(),
+        "deepseek" => deepseek::candidate_deepseek_session_dirs(),
         _ => Vec::new(),
     }
 }
@@ -627,6 +631,8 @@ pub fn run_full_scan_with_options(
     run_editor("qwenworkcn", Box::new(move || qwenworkcn::scan_qwenworkcn(ks)));
     run_editor("doubao", Box::new(move || doubao::scan_doubao(ks)));
     run_editor("opencode", Box::new(move || opencode::scan_opencode(ks)));
+    run_editor("copilot", Box::new(move || copilot::scan_copilot(ks)));
+    run_editor("deepseek", Box::new(move || deepseek::scan_deepseek(ks)));
 
     cache.entries.retain(|k, _| active_cache_keys.contains(k));
     let _ = save_scan_cache_to_path(&cache_path, &cache);

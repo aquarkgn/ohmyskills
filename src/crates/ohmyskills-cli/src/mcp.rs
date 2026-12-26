@@ -1,0 +1,346 @@
+//! Portless local MCP Server over stdio (JSON-RPC 2.0, newline-delimited).
+//! Reuses `server.rs` query/doc/record helpers and `ohmyskills-core` Rule Audit.
+
+use crate::{parse_directory, server};
+use ohmyskills_core::history::{load_history, rank_skills};
+use ohmyskills_core::{diagnose_skills_in_dir, format_sarif};
+use serde_json::{json, Value};
+use std::io::{self, BufRead, Write};
+use std::path::Path;
+
+const MCP_PROTOCOL_VERSION: &str = "2024-11-05";
+
+pub fn format_mcp_config(target: &str) -> Result<String, String> {
+    let bin = "ohmyskills";
+    match target.trim().to_ascii_lowercase().as_str() {
+        "codex" | "openai-codex" => Ok(format!(
+            "[mcp_servers.ohmyskills]\ncommand = \"{}\"\nargs = [\"mcp\"]\n",
+            bin
+        )),
+        "cursor" | "claude" | "claude-code" | "antigravity" | "gemini" => {
+            let obj = json!({
+                "mcpServers": {
+                    "ohmyskills": {
+                        "command": bin,
+                        "args": ["mcp"]
+                    }
+                }
+            });
+            serde_json::to_string_pretty(&obj)
+                .map(|s| s + "\n")
+                .map_err(|e| format!("序列化 MCP 配置失败: {}", e))
+        }
+        other => Err(format!(
+            "不支持的 MCP 目标 '{}'（可选: cursor, claude, codex, antigravity）",
+            other
+        )),
+    }
+}
+
+fn tool_definitions() -> Value {
+    json!([
+        {
+            "name": "route_skills",
+            "description": "Rank local OhMySkills catalog entries for a user intent query using keyword and usage weighting.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "query": { "type": "string", "description": "User intent or task description." },
+                    "limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 6 }
+                },
+                "required": ["query"]
+            }
+        },
+        {
+            "name": "get_skill_doc",
+            "description": "Read the leading lines of a skill's SKILL.md documentation from the local catalog.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "name": { "type": "string", "description": "Skill identifier in the catalog." },
+                    "lines": { "type": "integer", "minimum": 1, "maximum": 500, "default": 60 }
+                },
+                "required": ["name"]
+            }
+        },
+        {
+            "name": "audit_project_rules",
+            "description": "Audit project AI rule files (.cursor/rules, CLAUDE.md, AGENTS.md) and return JSON or SARIF 2.1.0 diagnostics.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "dir": { "type": "string", "description": "Project directory path to audit." },
+                    "format": { "type": "string", "enum": ["json", "sarif"], "default": "json" }
+                },
+                "required": ["dir"]
+            }
+        },
+        {
+            "name": "search_sessions",
+            "description": "Search indexed cross-editor session history for matching prompts or skill invocations.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "query": { "type": "string", "description": "Search keywords." },
+                    "limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 6 }
+                },
+                "required": ["query"]
+            }
+        },
+        {
+            "name": "record_skill_usage",
+            "description": "Record a skill invocation event and optional prompt into local history.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "skill": { "type": "string", "description": "Skill identifier." },
+                    "prompt": { "type": "string", "description": "Optional user prompt snippet." },
+                    "source": { "type": "string", "description": "Optional caller source label.", "default": "mcp" }
+                },
+                "required": ["skill"]
+            }
+        }
+    ])
+}
+
+fn tool_text_result(text: String, is_error: bool) -> Value {
+    json!({
+        "content": [{ "type": "text", "text": text }],
+        "isError": is_error
+    })
+}
+
+fn call_tool(name: &str, args: &Value) -> Value {
+    match name {
+        "route_skills" => {
+            let query = args.get("query").and_then(|v| v.as_str()).unwrap_or("").trim();
+            if query.is_empty() {
+                return tool_text_result("missing required argument: query".to_string(), true);
+            }
+            let limit = args
+                .get("limit")
+                .and_then(|v| v.as_u64())
+                .map(|n| (n as usize).clamp(1, 50))
+                .unwrap_or(6);
+            let registry = server::registry_or_scan();
+            let history = load_history();
+            let candidates = rank_skills(query, &registry, &history, limit);
+            tool_text_result(server::route_json(&candidates), false)
+        }
+        "get_skill_doc" => {
+            let skill = args.get("name").and_then(|v| v.as_str()).unwrap_or("").trim();
+            if skill.is_empty() {
+                return tool_text_result("missing required argument: name".to_string(), true);
+            }
+            let lines = args
+                .get("lines")
+                .and_then(|v| v.as_u64())
+                .map(|n| (n as usize).clamp(1, 500))
+                .unwrap_or(60);
+            match server::read_skill_doc(skill, lines) {
+                Some(doc_json) => tool_text_result(doc_json, false),
+                None => tool_text_result(format!("skill not found: {}", skill), true),
+            }
+        }
+        "audit_project_rules" => {
+            let dir = args.get("dir").and_then(|v| v.as_str()).unwrap_or("").trim();
+            if dir.is_empty() {
+                return tool_text_result("missing required argument: dir".to_string(), true);
+            }
+            let root = Path::new(dir);
+            if !root.exists() || !root.is_dir() {
+                return tool_text_result(format!("directory not found or unreadable: {}", dir), true);
+            }
+            let format = args
+                .get("format")
+                .and_then(|v| v.as_str())
+                .unwrap_or("json")
+                .to_ascii_lowercase();
+            let skills = parse_directory(dir);
+            let report = diagnose_skills_in_dir(&skills, root);
+            let payload = if format == "sarif" {
+                format_sarif(&report, Some(root), env!("CARGO_PKG_VERSION"))
+            } else {
+                json!({
+                    "directory": dir,
+                    "skills": skills,
+                    "report": report
+                })
+            };
+            tool_text_result(
+                serde_json::to_string_pretty(&payload).unwrap_or_else(|_| "{}".to_string()),
+                false,
+            )
+        }
+        "search_sessions" => {
+            let query = args.get("query").and_then(|v| v.as_str()).unwrap_or("").trim();
+            let limit = args
+                .get("limit")
+                .and_then(|v| v.as_u64())
+                .map(|n| (n as usize).clamp(1, 50))
+                .unwrap_or(6);
+            let registry = server::registry_or_scan();
+            tool_text_result(server::search_sessions_json(query, &registry, limit), false)
+        }
+        "record_skill_usage" => {
+            let skill = args.get("skill").and_then(|v| v.as_str()).unwrap_or("").trim();
+            if skill.is_empty() {
+                return tool_text_result("missing required argument: skill".to_string(), true);
+            }
+            let prompt = args.get("prompt").and_then(|v| v.as_str()).unwrap_or("");
+            let source = args.get("source").and_then(|v| v.as_str()).unwrap_or("mcp");
+            let body = json!({
+                "skill": skill,
+                "prompt": prompt,
+                "source": source
+            })
+            .to_string();
+            match server::record_json(&body) {
+                Ok(res) => tool_text_result(res, false),
+                Err(err) => tool_text_result(err, true),
+            }
+        }
+        other => tool_text_result(format!("unknown tool: {}", other), true),
+    }
+}
+
+pub(crate) fn handle_request(line: &str) -> Option<Value> {
+    let req: Value = match serde_json::from_str(line) {
+        Ok(v) => v,
+        Err(e) => {
+            return Some(json!({
+                "jsonrpc": "2.0",
+                "id": Value::Null,
+                "error": { "code": -32700, "message": format!("Parse error: {}", e) }
+            }));
+        }
+    };
+    let id = req.get("id").cloned();
+    let method = req.get("method").and_then(|v| v.as_str()).unwrap_or("");
+    let params = req.get("params").cloned().unwrap_or_else(|| json!({}));
+
+    // Notifications have no id and MUST NOT produce a response frame.
+    if id.is_none() || id == Some(Value::Null) && method.starts_with("notifications/") {
+        return None;
+    }
+    let req_id = id.unwrap_or(Value::Null);
+
+    match method {
+        "initialize" => Some(json!({
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {
+                "protocolVersion": MCP_PROTOCOL_VERSION,
+                "capabilities": { "tools": {} },
+                "serverInfo": {
+                    "name": "ohmyskills",
+                    "version": env!("CARGO_PKG_VERSION")
+                }
+            }
+        })),
+        "ping" => Some(json!({
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": {}
+        })),
+        "tools/list" => Some(json!({
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "result": { "tools": tool_definitions() }
+        })),
+        "tools/call" => {
+            let name = params.get("name").and_then(|v| v.as_str()).unwrap_or("");
+            let args = params.get("arguments").cloned().unwrap_or_else(|| json!({}));
+            Some(json!({
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "result": call_tool(name, &args)
+            }))
+        }
+        other => Some(json!({
+            "jsonrpc": "2.0",
+            "id": req_id,
+            "error": { "code": -32601, "message": format!("Method not found: {}", other) }
+        })),
+    }
+}
+
+pub fn run_stdio() -> i32 {
+    let stdin = io::stdin();
+    let mut stdout = io::stdout().lock();
+    for line in stdin.lock().lines() {
+        let Ok(raw) = line else { break };
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        if let Some(resp) = handle_request(trimmed) {
+            if writeln!(stdout, "{}", resp).is_err() || stdout.flush().is_err() {
+                return 1;
+            }
+        }
+    }
+    0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_mcp_protocol_lifecycle_and_audit_tool() {
+        let init = handle_request(r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}"#)
+            .expect("initialize reply");
+        assert_eq!(init["result"]["protocolVersion"], MCP_PROTOCOL_VERSION);
+        assert_eq!(init["result"]["serverInfo"]["name"], "ohmyskills");
+
+        assert!(handle_request(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#).is_none());
+
+        let list = handle_request(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#)
+            .expect("tools/list reply");
+        let tools = list["result"]["tools"].as_array().expect("tools array");
+        assert_eq!(tools.len(), 5);
+        let names: Vec<&str> = tools.iter().filter_map(|t| t["name"].as_str()).collect();
+        for expected in ["route_skills", "get_skill_doc", "audit_project_rules", "search_sessions", "record_skill_usage"] {
+            assert!(names.contains(&expected), "missing tool {}", expected);
+        }
+
+        let fixtures_dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../tests/fixtures/rules");
+        let call_req = json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": "audit_project_rules",
+                "arguments": { "dir": fixtures_dir.to_string_lossy(), "format": "sarif" }
+            }
+        })
+        .to_string();
+        let call_res = handle_request(&call_req).expect("tools/call reply");
+        assert_eq!(call_res["result"]["isError"], false);
+        let text = call_res["result"]["content"][0]["text"].as_str().unwrap_or("");
+        let sarif: Value = serde_json::from_str(text).expect("valid sarif json");
+        assert_eq!(sarif["version"], "2.1.0");
+
+        let bad_tool = handle_request(
+            r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"nope","arguments":{}}}"#,
+        )
+        .expect("unknown tool reply");
+        assert_eq!(bad_tool["result"]["isError"], true);
+
+        assert!(handle_request(r#"{"jsonrpc":"2.0","id":5,"method":"bogus"}"#).unwrap()["error"]["code"] == -32601);
+        assert!(handle_request("{bad json").unwrap()["error"]["code"] == -32700);
+    }
+
+    #[test]
+    fn test_format_mcp_config_all_targets() {
+        for t in ["cursor", "claude", "antigravity"] {
+            let cfg: Value = serde_json::from_str(&format_mcp_config(t).unwrap()).unwrap();
+            assert_eq!(cfg["mcpServers"]["ohmyskills"]["command"], "ohmyskills");
+        }
+        let codex_cfg = format_mcp_config("codex").unwrap();
+        assert!(codex_cfg.contains("[mcp_servers.ohmyskills]"));
+        assert!(format_mcp_config("unknown-target").is_err());
+    }
+}

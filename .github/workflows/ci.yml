@@ -71,3 +71,9 @@ jobs:
 
       - name: Run rule audit SARIF gate on fixtures
         run: cargo run -p ohmyskills-cli -- audit tests/fixtures/rules --format sarif --fail-on error > /dev/null
+
+      - name: Run real CLI E2E verification script
+        run: |
+          bash -n scripts/verify-release.sh scripts/gen-homebrew-formula.sh
+          cargo build -p ohmyskills-cli
+          bash scripts/verify-release.sh --binary target/debug/ohmyskills --version "$(tr -d '[:space:]' < VERSION)"

@@ -352,4 +352,48 @@ function createAuditHarness(options = {}) {
   assert.match(hCopyFail.toasts.at(-1)?.msg || "", /复制失败/);
 }
 
-console.log("web/audit-helpers: 8/8 checks passed");
+// 9. 多目标 Meta-Router 动态按钮与项目级导出 Dry-Run -> 写入状态流
+{
+  assert.deepEqual(
+    mod.getOrderedRouterTargets({ cline: "x", copilot: "y", cursor: "z", custom: "w" }),
+    ["cursor", "copilot", "cline", "custom"]
+  );
+  assert.equal(mod.normalizeExportTargets([{ id: "devin", name: "Devin", sync_mode: "project_export", verified: false }])[0].id, "devin");
+
+  const exportCalls = [];
+  const hExp = createAuditHarness({
+    engineBridge: {
+      async auditDirectory() {
+        return {
+          directory: "/tmp/proj",
+          report: { health_score: "A", total_skills: 1, total_tokens: 100, always_apply_tokens: 0, estimated_savings: 0, issues: [] },
+          routers: { cursor: "c", copilot: "p", codex: "x", windsurf: "w", cline: "l" }
+        };
+      },
+      async listExportTargets() {
+        return [
+          { id: "devin", name: "Devin", sync_mode: "project_export", verified: false, target_template: ".devin/rules.md" }
+        ];
+      },
+      async exportProjectRules(targetId, projectDir, dryRun) {
+        exportCalls.push({ targetId, projectDir, dryRun });
+        return { dir: `${projectDir}/.devin/rules.md`, note: dryRun ? "dry" : "wrote", created: 1, repaired: 0, kept: 0, conflicts: 0 };
+      }
+    }
+  });
+  hExp.elements.get("auditDirInput").value = "/tmp/proj";
+  await hExp.window.runProjectAudit();
+  const htmlAfterAudit = hExp.elements.get("auditResultContainer").innerHTML;
+  for (const t of ["copilot", "codex", "windsurf", "cline", "auditExportTargetSelect"]) {
+    assert.ok(htmlAfterAudit.includes(t), `missing ${t} in rendered audit HTML`);
+  }
+  await hExp.window.runAuditProjectExport(true);
+  await hExp.window.runAuditProjectExport(false);
+  assert.deepEqual(exportCalls, [
+    { targetId: "devin", projectDir: "/tmp/proj", dryRun: true },
+    { targetId: "devin", projectDir: "/tmp/proj", dryRun: false }
+  ]);
+  assert.equal(hExp.toasts.length, 2);
+}
+
+console.log("web/audit-helpers: 9/9 checks passed");

@@ -662,10 +662,10 @@ fn path_ref_exists(
     }
 }
 
-struct RiskFinding {
-    line: usize,
-    message: String,
-    message_zh: String,
+pub(crate) struct RiskFinding {
+    pub(crate) line: usize,
+    pub(crate) message: String,
+    pub(crate) message_zh: String,
 }
 
 struct InjectionPattern {
@@ -687,7 +687,7 @@ fn is_stealth_unicode(ch: char, is_first_char: bool) -> bool {
     ) || (ch == '\u{FEFF}' && !is_first_char)
 }
 
-fn detect_prompt_injection_risks(raw: &str) -> Vec<RiskFinding> {
+pub(crate) fn detect_prompt_injection_risks(raw: &str) -> Vec<RiskFinding> {
     static PATTERNS: OnceLock<Vec<InjectionPattern>> = OnceLock::new();
     let patterns = PATTERNS.get_or_init(|| {
         vec![

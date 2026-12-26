@@ -11,6 +11,7 @@ pub mod paths;
 pub mod ranking;
 pub mod router;
 pub mod scanner;
+pub mod security;
 pub mod skillsync;
 pub mod sponsor;
 
@@ -24,7 +25,8 @@ pub use parser::{
 };
 pub use paths::{catalog_dir, data_dir, data_file, home_dir, is_catalog_entry};
 pub use ranking::{rank, score_skill, usage_multiplier, Match};
-pub use router::compile_router;
+pub use router::{compile_router, ROUTER_TARGETS};
+pub use security::{scan_skill_security, SecurityFinding};
 pub use sponsor::{get_default_sponsor, SponsorInfo};
 
 use std::fs;

@@ -378,7 +378,7 @@ fn respond(stream: &mut TcpStream, req: Request) -> std::io::Result<()> {
     }
 }
 
-fn registry_or_scan() -> Registry {
+pub(crate) fn registry_or_scan() -> Registry {
     load_registry().unwrap_or_else(|_| scan_and_rebuild_registry().unwrap_or_default())
 }
 
@@ -485,7 +485,7 @@ fn try_serve_static(
 // Endpoint payload builders
 // ---------------------------------------------------------------------------
 
-fn route_json(candidates: &[RouteCandidate]) -> String {
+pub(crate) fn route_json(candidates: &[RouteCandidate]) -> String {
     let mut out = String::from("{\"ok\":true,\"candidates\":[");
     for (index, candidate) in candidates.iter().enumerate() {
         if index > 0 {
@@ -528,7 +528,7 @@ fn load_analytics() -> Option<AnalyticsReport> {
     serde_json::from_str(&data).ok()
 }
 
-fn search_sessions_json(query: &str, registry: &Registry, limit: usize) -> String {
+pub(crate) fn search_sessions_json(query: &str, registry: &Registry, limit: usize) -> String {
     let analytics = load_analytics();
     let needle = query.trim().to_lowercase();
     let mut rows: Vec<(f64, &SessionGroup, String, String, i64, String)> = Vec::new();
@@ -731,7 +731,7 @@ fn search_prompts_json(query: &str, registry: &Registry, limit: usize) -> String
 }
 
 /// Resolve a skill's `SKILL.md` and return its first `lines` lines.
-fn read_skill_doc(name: &str, lines: usize) -> Option<String> {
+pub(crate) fn read_skill_doc(name: &str, lines: usize) -> Option<String> {
     if name.is_empty() || name.contains('/') || name.contains('\\') || name.contains("..") {
         return None;
     }
@@ -757,7 +757,7 @@ fn read_skill_doc(name: &str, lines: usize) -> Option<String> {
     ))
 }
 
-fn record_json(body: &str) -> Result<String, String> {
+pub(crate) fn record_json(body: &str) -> Result<String, String> {
     let value: serde_json::Value =
         serde_json::from_str(body).map_err(|e| format!("invalid json: {}", e))?;
     let skill = value

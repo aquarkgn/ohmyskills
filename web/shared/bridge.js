@@ -255,6 +255,37 @@
     },
 
     /**
+     * List project-level export targets (project_export and rule_file modes)
+     */
+    async listExportTargets() {
+      if (this.isNative()) {
+        try {
+          return await this._invoke('list_export_targets');
+        } catch (err) {
+          console.warn('[EngineBridge] Native list_export_targets failed:', err);
+          return [];
+        }
+      }
+      return [];
+    },
+
+    /**
+     * Export catalog rules into a target project directory (dry-run supported; never writes $HOME)
+     */
+    async exportProjectRules(targetId, projectDir, dryRun = true) {
+      if (this.isNative()) {
+        return await this._invoke('export_project_rules_cmd', {
+          targetId: String(targetId || ''),
+          projectDir: String(projectDir || ''),
+          dryRun: Boolean(dryRun)
+        });
+      }
+      throw new Error((typeof I18n !== 'undefined' && I18n.getLang && I18n.getLang() === 'en')
+        ? 'Project export requires desktop app or `ohmyskills export --target <id> --project <dir>`'
+        : '项目规则导出需在桌面端运行或执行 `ohmyskills export --target <id> --project <dir>`');
+    },
+
+    /**
      * Run full diagnostics and health scoring on skills collection
      */
     async diagnose(skills) {

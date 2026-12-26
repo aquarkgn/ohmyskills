@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.5.2",
-  "tag": "v0.5.2",
+  "version": "0.5.3",
+  "tag": "v0.5.3",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-26",
   "releases": [
+    {
+      "version": "0.5.3",
+      "tag_name": "v0.5.3",
+      "name": "v0.5.3",
+      "published_at": "2026-12-26",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.5.3",
+      "source": "bundled_changelog",
+      "body": "- Multi-target Meta-Router, desktop rule export, and empirical editor governance (`src/crates/ohmyskills-core/src/{router,skillsync,lib}.rs`, `src/desktop/tauri/src/commands/workbench.rs`, `web/shared/{bridge,audit,i18n}.js`, `data/editors.json`, `src/crates/ohmyskills-cli/src/main.rs`): add `ROUTER_TARGETS` with `codex`, `windsurf`, and `cline` targets plus aliases (and path output for `copilot`); switch desktop `audit_directory` to `diagnose_skills_in_dir` across all 7 targets; add `list_export_targets` and `export_project_rules_cmd` with dry-run-first desktop UI; record empirical `last_verified_at`/`evidence` fields (promoting `gemini-cli` to verified on macOS), warn on unverified `sync` targets, and add `ohmyskills doctor --editors`.\n- Real session scanners, modular refactoring, stdio MCP server, and skill lifecycle (`src/crates/ohmyskills-core/src/{security.rs,scanner/{copilot,deepseek,doubao/*,mod.rs}}`, `src/desktop/tauri/src/{lib.rs,commands/*}`, `src/crates/ohmyskills-cli/src/{mcp,server,main}.rs`, `web/shared/{analytics.js,views/*}`): add read-only streaming scanners for VS Code Copilot JSONL and DeepSeek Harness `.jsonl.zstd` sessions and bump `SCAN_CACHE_SCHEMA_VERSION` to `4` (keeping `cursor`/`codebuddy` unverified until local samples exist); split `doubao.rs`, `tauri/src/lib.rs`, and `analytics.js` cleanly with zero behavioral change; add portless stdio JSON-RPC 2.0 `ohmyskills mcp` (5 tools) and `mcp config --target`; add `security.rs` and `ohmyskills skill init|diff|check` (redacted secret, dangerous shell, and prompt-injection checks).\n- Distribution tooling, optional tray, landing refresh, and end-to-end release verification (`scripts/{gen-homebrew-formula,verify-release}.sh`, `src/desktop/tauri/Cargo.toml`, `web/landing/index.html`, `docs/DEPLOY.md`, `.github/workflows/{ci,release}.yml`): add Homebrew Formula generator, opt-in `tray` Cargo feature (`OHMYSKILLS_ENABLE_TRAY=1`), updated landing/DEPLOY docs, native-arch CLI smoke verification during `build-cli`, and a cross-platform `verify-published-release` job verifying live downloaded archives, `SHA256SUMS.txt`, `latest.json` signatures, `install.sh`, and full CLI/MCP commands."
+    },
     {
       "version": "0.5.2",
       "tag_name": "v0.5.2",

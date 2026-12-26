@@ -1,13 +1,27 @@
 use crate::parser::SkillModel;
 
+/// Canonical list of supported Meta-Router compilation targets.
+pub const ROUTER_TARGETS: &[&str] = &[
+    "cursor",
+    "claude",
+    "antigravity",
+    "copilot",
+    "codex",
+    "windsurf",
+    "cline",
+];
+
 /// Compile a collection of skills into an on-demand Meta-Router system prompt
 pub fn compile_router(skills: &[SkillModel], platform: &str) -> String {
     let valid_skills: Vec<&SkillModel> = skills.iter().filter(|s| !s.name.is_empty()).collect();
 
     match platform.to_lowercase().as_str() {
-        "claude" => compile_for_claude(&valid_skills),
-        "antigravity" => compile_for_antigravity(&valid_skills),
-        "copilot" => compile_for_copilot(&valid_skills),
+        "claude" | "claude-code" | "claude_code" => compile_for_claude(&valid_skills),
+        "antigravity" | "gemini" | "gemini-cli" => compile_for_antigravity(&valid_skills),
+        "copilot" | "github-copilot" | "github_copilot" => compile_for_copilot(&valid_skills),
+        "codex" | "openai-codex" | "codex-cli" => compile_for_codex(&valid_skills),
+        "windsurf" | "codeium" => compile_for_windsurf(&valid_skills),
+        "cline" | "roo-cline" | "roo" => compile_for_cline(&valid_skills),
         _ => compile_for_cursor(&valid_skills),
     }
 }
@@ -128,11 +142,117 @@ fn compile_for_copilot(skills: &[&SkillModel]) -> String {
 
     for s in skills {
         out.push_str(&format!(
-            "### {}\n- Domain: {}\n- Instructions: {}\n",
-            s.name, s.domain, if s.description.is_empty() { "Apply as needed" } else { &s.description }
+            "### {}\n- Domain: {}\n- Instructions: {}\n- Path: `{}`\n",
+            s.name,
+            s.domain,
+            if s.description.is_empty() { "Apply as needed" } else { &s.description },
+            if s.path.is_empty() { &s.name } else { &s.path }
         ));
     }
 
+    out
+}
+
+fn format_skill_table_rows(skills: &[&SkillModel]) -> String {
+    let mut out = String::new();
+    for s in skills {
+        let trigger = if !s.triggers.is_empty() {
+            s.triggers.join("; ")
+        } else if !s.description.is_empty() {
+            s.description.clone()
+        } else {
+            "General task assistance".to_string()
+        };
+        let target = if s.path.is_empty() {
+            format!("{}.md", s.name)
+        } else {
+            s.path.clone()
+        };
+        out.push_str(&format!(
+            "| `{}` | {} | {} | `{}` |\n",
+            s.name,
+            s.domain,
+            trigger.replace('|', "\\|"),
+            target
+        ));
+    }
+    out
+}
+
+fn compile_for_codex(skills: &[&SkillModel]) -> String {
+    let mut out = String::from(
+        r#"# AGENTS.md - Codex On-Demand Skills Router
+
+Load only the rule or skill file relevant to the current task instead of reading every rule eagerly.
+
+## Skills & Rules Index
+
+| Skill | Domain | When to Load | File Path |
+| :--- | :--- | :--- | :--- |
+"#,
+    );
+    out.push_str(&format_skill_table_rows(skills));
+    out.push_str(
+        r#"
+## Execution Protocol
+1. Match the user request and touched files against the index above.
+2. Read the matched file path before editing or running commands.
+3. Prefer the most domain-specific rule when multiple entries overlap.
+"#,
+    );
+    out
+}
+
+fn compile_for_windsurf(skills: &[&SkillModel]) -> String {
+    let mut out = String::from(
+        r#"# Windsurf Rules Router (.windsurf/rules)
+
+Activate modular rules lazily to preserve Cascade context budget.
+
+## Rule Directory
+
+| Rule | Domain | Activation Triggers | Source Path |
+| :--- | :--- | :--- | :--- |
+"#,
+    );
+    out.push_str(&format_skill_table_rows(skills));
+    out.push_str(
+        r#"
+## Guidance
+- Inspect only the matching rule file(s) before making edits.
+- Keep rules scoped to their stated globs and task domain.
+"#,
+    );
+    out
+}
+
+fn compile_for_cline(skills: &[&SkillModel]) -> String {
+    let mut out = String::from(
+        r#"# Cline Modular Rules Router (.clinerules)
+
+Read detailed rule files on demand when the task matches their scope.
+
+## Available Rules
+
+"#,
+    );
+    for s in skills {
+        let desc = if s.description.is_empty() {
+            "Task-specific rule"
+        } else {
+            &s.description
+        };
+        let target = if s.path.is_empty() {
+            &s.name
+        } else {
+            &s.path
+        };
+        out.push_str(&format!(
+            "- **`{}`** ({}) — {} (`{}`)\n",
+            s.name, s.domain, desc, target
+        ));
+    }
+    out.push_str("\n## Protocol\nOnly open referenced rule files relevant to the current step.\n");
     out
 }
 
@@ -162,5 +282,33 @@ mod tests {
         assert!(result.contains("Available Skills & Rules Index"));
         assert!(result.contains("test-skill"));
         assert!(result.contains(".cursor/rules/test-skill.mdc"));
+    }
+
+    #[test]
+    fn test_compile_router_supports_all_targets_and_aliases() {
+        let skills = vec![SkillModel {
+            id: "s1".to_string(),
+            name: "pg-safety".to_string(),
+            description: "PostgreSQL migration safety rules".to_string(),
+            platform: "cursor".to_string(),
+            domain: "Backend".to_string(),
+            globs: "db/**/*.sql".to_string(),
+            always_apply: false,
+            triggers: vec!["migration".to_string()],
+            tags: vec![],
+            token_count: 80,
+            raw_content: String::new(),
+            path: ".cursor/rules/pg-safety.mdc".to_string(),
+        }];
+
+        for target in ROUTER_TARGETS {
+            let out = compile_router(&skills, target);
+            assert!(out.contains("pg-safety"), "missing skill in target {}", target);
+            assert!(out.contains(".cursor/rules/pg-safety.mdc"), "missing path in target {}", target);
+        }
+        assert!(compile_router(&skills, "codex").contains("AGENTS.md - Codex On-Demand Skills Router"));
+        assert!(compile_router(&skills, "openai-codex").contains("AGENTS.md - Codex On-Demand Skills Router"));
+        assert!(compile_router(&skills, "windsurf").contains(".windsurf/rules"));
+        assert!(compile_router(&skills, "cline").contains(".clinerules"));
     }
 }

@@ -1,5 +1,6 @@
 mod archive;
 mod daemon;
+mod mcp;
 mod route;
 mod server;
 mod telemetry;
@@ -10,7 +11,7 @@ use ohmyskills_core::catalog::{
 use ohmyskills_core::history::record_usage;
 use ohmyskills_core::{
     compile_router, diagnose_skills_in_dir, estimate_tokens, format_sarif, get_default_sponsor,
-    models, parse_file, scanner, skillsync, DiagnosticReport, SkillModel,
+    models, parse_file, scan_skill_security, scanner, skillsync, DiagnosticReport, SkillModel,
 };
 use std::env;
 use std::fs;
@@ -242,7 +243,36 @@ fn main() {
             server::run(port, quiet);
         }
         "doctor" => {
-            handle_doctor();
+            let editors_mode = args.iter().skip(2).any(|a| a == "--editors");
+            handle_doctor(editors_mode);
+        }
+        "skill" => {
+            let code = handle_skill(&args[2..]);
+            if code != 0 {
+                std::process::exit(code);
+            }
+        }
+        "mcp" => {
+            if args.get(2).map(String::as_str) == Some("config") {
+                let target = args
+                    .iter()
+                    .position(|a| a == "--target")
+                    .and_then(|pos| args.get(pos + 1))
+                    .map(String::as_str)
+                    .unwrap_or("cursor");
+                match mcp::format_mcp_config(target) {
+                    Ok(out) => print!("{}", out),
+                    Err(e) => {
+                        eprintln!("错误: {}", e);
+                        std::process::exit(2);
+                    }
+                }
+            } else {
+                let code = mcp::run_stdio();
+                if code != 0 {
+                    std::process::exit(code);
+                }
+            }
         }
         "--version" | "-v" | "version" => {
             println!("ohmyskills CLI v{} (MIT License)", env!("CARGO_PKG_VERSION"));
@@ -287,7 +317,7 @@ fn print_help() {
 技能冷库与多端治理命令:
   ohmyskills scan                  扫描冷库与多端日志、分析调用并重建本地索引
   ohmyskills scan --full           忽略增量缓存，强制全量重新解析所有会话源
-  ohmyskills doctor                检查冷库、注册表与各编辑器全局目录同步状态
+  ohmyskills doctor [--editors]    检查冷库、注册表与各编辑器全局目录同步状态（--editors 输出 44 端实证矩阵）
   ohmyskills route "<query>" [--limit N]
                                    智能意图与历史加权路由（复用 ohmyskills-core 评分）
   ohmyskills load <skill_name> [--prompt "<prompt>"]
@@ -305,12 +335,21 @@ fn print_help() {
   ohmyskills daemon <install|uninstall>
                                    注册或卸载跨平台后台定时扫描服务
   ohmyskills serve [--port N]      启动本地 HTTP 服务 (默认 127.0.0.1:39091)
+  ohmyskills mcp                   启动本地无端口 stdio JSON-RPC 2.0 MCP Server（5 个工具）
+  ohmyskills mcp config --target <cursor|claude|codex|antigravity>
+                                   输出对应助手的 MCP 配置片段
+  ohmyskills skill init <name> [--dir <parent>]
+                                   在冷库（或指定目录）生成符合规范的 SKILL.md 骨架
+  ohmyskills skill diff [--only <editors|all>] [--json]
+                                   对比冷库真身与各编辑器目录软链/实体副本漂移
+  ohmyskills skill check [path] [--json]
+                                   静态扫描危险 Shell、明文密钥与提示词注入风险
 
 项目级规则审计与元路由编译:
   ohmyskills audit [dir] [--json] [--format <text|json|sarif>] [--fail-on <none|error|warning|info>]
                                    审计指定目录的规则文件、输出文本/JSON/SARIF 报告与 CI 门禁退出码
   ohmyskills compile [dir] [--target id]
-                                   编译按需元路由提示词 (cursor|claude|antigravity)
+                                   编译按需元路由提示词 (cursor|claude|antigravity|copilot|codex|windsurf|cline)
   ohmyskills tokens <text|file>    估算文本或文件的 Token 消耗
   ohmyskills sponsor               查看生态赞助与推荐规则
   ohmyskills --version             显示版本与许可证信息"#
@@ -466,7 +505,7 @@ fn collect_rule_files(dir: &Path, files: &mut Vec<PathBuf>) {
     }
 }
 
-fn parse_directory(dir: &str) -> Vec<SkillModel> {
+pub(crate) fn parse_directory(dir: &str) -> Vec<SkillModel> {
     let mut files = Vec::new();
     collect_rule_files(Path::new(dir), &mut files);
     files.sort();
@@ -837,7 +876,190 @@ fn handle_restore() {
     }
 }
 
-fn handle_doctor() {
+fn is_valid_skill_slug(name: &str) -> bool {
+    !name.is_empty()
+        && !name.starts_with('.')
+        && !name.contains("..")
+        && !name.contains('/')
+        && !name.contains('\\')
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
+fn handle_skill(args: &[String]) -> i32 {
+    let Some(sub) = args.first().map(String::as_str) else {
+        eprintln!("用法: ohmyskills skill <init|diff|check> ...");
+        return 2;
+    };
+    match sub {
+        "init" => {
+            let Some(name) = args.get(1).map(String::as_str) else {
+                eprintln!("错误: 请指定技能名称，例如: ohmyskills skill init my-skill");
+                return 2;
+            };
+            if !is_valid_skill_slug(name) {
+                eprintln!("错误: 技能名称 '{}' 非法（仅允许字母、数字、'-'、'_'）", name);
+                return 2;
+            }
+            let parent = args
+                .iter()
+                .position(|a| a == "--dir")
+                .and_then(|i| args.get(i + 1))
+                .map(PathBuf::from)
+                .unwrap_or_else(get_catalog_dir);
+            let skill_dir = parent.join(name);
+            let skill_md = skill_dir.join("SKILL.md");
+            if skill_md.exists() {
+                eprintln!("错误: 目标文件已存在，拒绝覆盖: {}", skill_md.display());
+                return 1;
+            }
+            if let Err(e) = fs::create_dir_all(&skill_dir) {
+                eprintln!("错误: 创建技能目录失败: {}", e);
+                return 1;
+            }
+            let template = format!(
+                "---\nname: {name}\ndescription: Describe when and how AI agents should activate {name}.\ntriggers:\n  - {name}\ntags:\n  - workflow\n---\n\n# {name}\n\n## When to Use\n- Trigger this skill when ...\n\n## Procedure\n1. Inspect relevant files first.\n2. Execute the minimal safe change.\n3. Verify outputs before finishing.\n"
+            );
+            if let Err(e) = fs::write(&skill_md, template) {
+                eprintln!("错误: 写入 SKILL.md 失败: {}", e);
+                return 1;
+            }
+            println!("已创建技能骨架: {}", skill_md.display());
+            0
+        }
+        "diff" => {
+            let as_json = args.iter().any(|a| a == "--json");
+            let only: Option<Vec<String>> = args
+                .iter()
+                .position(|a| a == "--only")
+                .and_then(|i| args.get(i + 1))
+                .map(|raw| {
+                    raw.split(',')
+                        .map(|s| s.trim().to_string())
+                        .filter(|s| !s.is_empty())
+                        .collect()
+                });
+            let drift = skillsync::diff_skill_targets(only.as_deref());
+            if as_json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&drift).unwrap_or_else(|_| "[]".to_string())
+                );
+            } else if drift.is_empty() {
+                println!("未发现技能软链或实体副本漂移。");
+            } else {
+                println!("检测到 {} 项技能漂移:", drift.len());
+                for d in &drift {
+                    println!(
+                        "  - [{}] {:<14} {:<24} {} | {}",
+                        d.status, d.editor_id, d.skill_name, d.target_path, d.detail
+                    );
+                }
+            }
+            0
+        }
+        "check" => {
+            let as_json = args.iter().any(|a| a == "--json");
+            let target_arg = args.iter().skip(1).find(|a| !a.starts_with('-'));
+            let target = target_arg
+                .map(PathBuf::from)
+                .unwrap_or_else(get_catalog_dir);
+            if !target.exists() {
+                eprintln!("错误: 检查路径不存在: {}", target.display());
+                return 2;
+            }
+            match scan_skill_security(&target) {
+                Ok(findings) => {
+                    let has_error = findings.iter().any(|f| f.level == "error");
+                    if as_json {
+                        println!(
+                            "{}",
+                            serde_json::to_string_pretty(&findings)
+                                .unwrap_or_else(|_| "[]".to_string())
+                        );
+                    } else if findings.is_empty() {
+                        println!("安全快检通过：{} 未发现高危命令、明文密钥或注入风险。", target.display());
+                    } else {
+                        println!("发现 {} 项安全风险:", findings.len());
+                        for (i, f) in findings.iter().enumerate() {
+                            println!(
+                                "{}. [{}] {} ({}:{}): {}",
+                                i + 1,
+                                f.level.to_uppercase(),
+                                f.code,
+                                f.path,
+                                f.line,
+                                f.message_zh
+                            );
+                        }
+                    }
+                    if has_error { 1 } else { 0 }
+                }
+                Err(e) => {
+                    eprintln!("错误: {}", e);
+                    2
+                }
+            }
+        }
+        other => {
+            eprintln!("未知 skill 子命令 '{}'（可选: init, diff, check）", other);
+            2
+        }
+    }
+}
+
+fn handle_doctor(editors_mode: bool) {
+    if editors_mode {
+        let targets = skillsync::default_targets();
+        let mut verified_installed = Vec::new();
+        let mut verified_missing = Vec::new();
+        let mut unverified_installed = Vec::new();
+        let mut unverified_missing = Vec::new();
+        for t in targets {
+            match (t.verified, t.installed) {
+                (true, true) => verified_installed.push(t),
+                (true, false) => verified_missing.push(t),
+                (false, true) => unverified_installed.push(t),
+                (false, false) => unverified_missing.push(t),
+            }
+        }
+        let print_group = |title: &str, items: &[skillsync::EditorTarget], warn_dry_run: bool| {
+            println!("\n{} ({}):", title, items.len());
+            for t in items {
+                let ev = t
+                    .evidence
+                    .as_deref()
+                    .or(t.last_verified_at.as_deref())
+                    .unwrap_or("");
+                let ev_str = if ev.is_empty() {
+                    String::new()
+                } else {
+                    format!(" | {}", ev)
+                };
+                let hint = if warn_dry_run {
+                    " [建议先 --dry-run]"
+                } else {
+                    ""
+                };
+                println!(
+                    "  - {:<16} [{}|{}] {}{}{}",
+                    t.id,
+                    t.sync_mode,
+                    t.region,
+                    t.dir.display(),
+                    hint,
+                    ev_str
+                );
+            }
+        };
+        println!("OhMySkills 编辑器实证矩阵诊断 (共 44 端):");
+        print_group("已实证 & 本机已探测", &verified_installed, false);
+        print_group("已实证 & 本机未探测", &verified_missing, false);
+        print_group("未实证 & 本机存在路径", &unverified_installed, true);
+        print_group("未实证 & 本机路径缺失", &unverified_missing, false);
+        return;
+    }
     println!("正在执行 OhMySkills 健康体检...");
     let cat = get_catalog_dir();
     let reg_path = get_registry_path();

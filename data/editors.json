@@ -149,7 +149,7 @@
       "kind": "cli",
       "sync_mode": "symlink_dir",
       "default_enabled": false,
-      "verified": false,
+      "verified": true,
       "note": "Google Gemini CLI 全局技能",
       "detect_markers": [
         "~/.gemini/GEMINI.md",
@@ -167,7 +167,9 @@
         ]
       },
       "name_zh": "Gemini CLI",
-      "name_en": "Gemini CLI"
+      "name_en": "Gemini CLI",
+      "last_verified_at": "2026-12-26",
+      "evidence": "macOS verified: /opt/homebrew/bin/gemini, ~/.gemini/settings.json, ~/.gemini/GEMINI.md, ~/.gemini/skills"
     },
     {
       "id": "copilot",
@@ -517,7 +519,9 @@
         ]
       },
       "name_zh": "Trae 国际版",
-      "name_en": "Trae"
+      "name_en": "Trae",
+      "last_verified_at": "2026-12-26",
+      "evidence": "macOS partial: ~/.trae/mcp.json and ~/.trae/skills present; desktop app not installed"
     },
     {
       "id": "trae-cn",
@@ -553,7 +557,9 @@
         ]
       },
       "name_zh": "Trae 国内版",
-      "name_en": "Trae CN"
+      "name_en": "Trae CN",
+      "last_verified_at": "2026-12-26",
+      "evidence": "macOS unverified: only skillsync-created ~/.trae-cn/skills present; app not installed"
     },
     {
       "id": "trae-solo",
@@ -646,7 +652,9 @@
         ]
       },
       "name_zh": "Kiro",
-      "name_en": "Kiro"
+      "name_en": "Kiro",
+      "last_verified_at": "2026-12-26",
+      "evidence": "macOS unverified: only ~/.kiro/skills and empty app support dir; needs real Kiro IDE verification"
     },
     {
       "id": "amazon-q",
@@ -709,7 +717,9 @@
         ]
       },
       "name_zh": "Windsurf",
-      "name_en": "Windsurf"
+      "name_en": "Windsurf",
+      "last_verified_at": "2026-12-26",
+      "evidence": "macOS unverified: only ~/.codeium/windsurf/memories/global_rules.md; app not installed"
     },
     {
       "id": "opencode",
@@ -777,7 +787,9 @@
         ]
       },
       "name_zh": "Cline / Roo Code",
-      "name_en": "Cline / Roo Code"
+      "name_en": "Cline / Roo Code",
+      "last_verified_at": "2026-12-26",
+      "evidence": "macOS unverified: only ~/Documents/Cline/Rules/ohmyskills.md; ~/.cline missing"
     },
     {
       "id": "junie",
@@ -845,7 +857,9 @@
         ]
       },
       "name_zh": "Zed",
-      "name_en": "Zed"
+      "name_en": "Zed",
+      "last_verified_at": "2026-12-26",
+      "evidence": "macOS unverified: only ~/.config/zed/rules/ohmyskills.md; Zed app not installed"
     },
     {
       "id": "grok-cli",
@@ -908,7 +922,9 @@
         ]
       },
       "name_zh": "Kimi CLI",
-      "name_en": "Kimi CLI"
+      "name_en": "Kimi CLI",
+      "last_verified_at": "2026-12-26",
+      "evidence": "macOS unverified: only skillsync-created ~/.kimi/skills present; kimi binary not installed"
     },
     {
       "id": "comate",
