@@ -599,7 +599,10 @@ jobs:
         if: matrix.platform != 'windows'
         shell: bash
         env:
+          VER: ${{ needs.prepare.outputs.version }}
           TAG: ${{ needs.prepare.outputs.tag }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
           HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
         run: |
           set -euo pipefail
@@ -608,8 +611,17 @@ jobs:
             ARGS+=(--require-signatures)
           fi
           bash scripts/verify-release.sh "${ARGS[@]}"
-          if [ "${TAG}" = "$(curl -fsSL "https://api.github.com/repos/${{ github.repository }}/releases/latest" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)" ]; then
-            OHMYSKILLS_INSTALL_DIR="${RUNNER_TEMP}/oms-install" OHMYSKILLS_NO_TELEMETRY=1 bash install.sh
+          bash scripts/gen-homebrew-formula.sh "${VER}" "" "${RUNNER_TEMP}/ohmyskills.rb"
+          if command -v ruby >/dev/null 2>&1; then
+            ruby -c "${RUNNER_TEMP}/ohmyskills.rb"
+          fi
+          LATEST_TAG="$(curl -fsSL --retry 3 \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${REPO}/releases/latest" \
+            | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+          if [ "${TAG}" = "${LATEST_TAG}" ]; then
+            OHMYSKILLS_INSTALL_DIR="${RUNNER_TEMP}/oms-install" OHMYSKILLS_NO_TELEMETRY=1 GH_TOKEN="${GH_TOKEN}" bash install.sh
             "${RUNNER_TEMP}/oms-install/ohmyskills" --version
           fi
 

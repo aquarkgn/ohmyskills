@@ -9,6 +9,11 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.5.5] - 2026-12-26
+
+- Harden release verification and installer resilience (`.github/workflows/release.yml`, `install.sh`, `scripts/gen-homebrew-formula.sh`): authenticate `releases/latest` API checks with `GH_TOKEN`/`github.token` and `--retry 3` in `verify-published-release` (failing loudly instead of silently skipping `install.sh` on anonymous `403`); validate generated Homebrew Formula syntax against published `SHA256SUMS.txt` during release verification; support optional `GH_TOKEN`/`GITHUB_TOKEN` auth headers, `--retry 3`, and a zero-rate-limit `releases/latest` HTTP redirect fallback in `install.sh` so `SHA256SUMS.txt` checksum verification is preserved.
+- Update `v0.5.5` version references in `web/landing/index.html` and `docs/DEPLOY.md`.
+
 ## [0.5.4] - 2026-12-26
 
 - Add Tauri updater configuration for signed artifacts (`src/desktop/tauri/tauri.conf.json`, `.github/workflows/release.yml`): add `plugins.updater.pubkey` and GitHub Releases `latest.json` endpoint so `createUpdaterArtifacts: true` builds cleanly across Linux, Windows, and macOS; re-sign macOS `.app.tar.gz` archives if ad-hoc re-signing re-tars the bundle; assert every platform in `latest.json` carries a signature when `TAURI_SIGNING_PRIVATE_KEY` is configured.

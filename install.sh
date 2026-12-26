@@ -31,8 +31,23 @@ mkdir -p "$INSTALL_DIR"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
-LATEST_TAG="$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" 2>/dev/null \
+API_TOKEN="${GH_TOKEN:-${GITHUB_TOKEN:-}}"
+API_AUTH_ARGS=()
+if [ -n "$API_TOKEN" ]; then
+  API_AUTH_ARGS=(-H "Authorization: Bearer ${API_TOKEN}" -H "Accept: application/vnd.github+json")
+fi
+
+LATEST_TAG="$(curl -fsSL --retry 3 ${API_AUTH_ARGS[@]+"${API_AUTH_ARGS[@]}"} \
+  "https://api.github.com/repos/${REPO}/releases/latest" 2>/dev/null \
   | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1 || true)"
+if [ -z "$LATEST_TAG" ]; then
+  EFFECTIVE_URL="$(curl -fsSL --retry 3 -o /dev/null -w '%{url_effective}' \
+    "https://github.com/${REPO}/releases/latest" 2>/dev/null || true)"
+  CANDIDATE_TAG="$(basename "${EFFECTIVE_URL%/}")"
+  case "$CANDIDATE_TAG" in
+    v*) LATEST_TAG="$CANDIDATE_TAG" ;;
+  esac
+fi
 LATEST_VER="${LATEST_TAG#v}"
 
 CANDIDATE_URLS=()
@@ -46,7 +61,7 @@ echo "Installing OhMySkills CLI (${OS}/${ARCH})..."
 DOWNLOADED=""
 ARCHIVE_NAME=""
 for url in "${CANDIDATE_URLS[@]}"; do
-  if curl -fsSL "$url" -o "${TMP_DIR}/ohmyskills.tar.gz" 2>/dev/null; then
+  if curl -fsSL --retry 3 "$url" -o "${TMP_DIR}/ohmyskills.tar.gz" 2>/dev/null; then
     DOWNLOADED="${TMP_DIR}/ohmyskills.tar.gz"
     ARCHIVE_NAME="$(basename "$url")"
     break
@@ -54,7 +69,7 @@ for url in "${CANDIDATE_URLS[@]}"; do
 done
 
 if [ -n "$DOWNLOADED" ]; then
-  if [ -n "$LATEST_TAG" ] && curl -fsSL "https://github.com/${REPO}/releases/download/${LATEST_TAG}/SHA256SUMS.txt" -o "${TMP_DIR}/SHA256SUMS.txt" 2>/dev/null; then
+  if [ -n "$LATEST_TAG" ] && curl -fsSL --retry 3 "https://github.com/${REPO}/releases/download/${LATEST_TAG}/SHA256SUMS.txt" -o "${TMP_DIR}/SHA256SUMS.txt" 2>/dev/null; then
     EXPECTED="$(grep " ${ARCHIVE_NAME}\$" "${TMP_DIR}/SHA256SUMS.txt" | awk '{print $1}' | head -n 1 || true)"
     if [ -n "$EXPECTED" ]; then
       if command -v sha256sum >/dev/null 2>&1; then

@@ -19,13 +19,13 @@ bash scripts/release.sh --check                                   # 校验 VERSI
 bash scripts/release.sh --gate                                    # 校验版本递增、有效变更与 CHANGELOG
 bash scripts/build-web.sh --all                                   # 构建 dist-site/ 与 dist-app/
 bash scripts/verify-release.sh --binary target/release/ohmyskills # 本地 CLI 全链路真实验证
-bash scripts/verify-release.sh --tag v0.5.4 --require-signatures  # 下载线上发布包并核验 SHA256、Ed25519 签名与全部命令
+bash scripts/verify-release.sh --tag v0.5.5 --require-signatures  # 下载线上发布包并核验 SHA256、Ed25519 签名与全部命令
 ```
 
 ## 3. Homebrew Formula 模板生成
 
 ```bash
-bash scripts/gen-homebrew-formula.sh 0.5.4 ./SHA256SUMS.txt ./Formula/ohmyskills.rb
+bash scripts/gen-homebrew-formula.sh 0.5.5 ./SHA256SUMS.txt ./Formula/ohmyskills.rb
 ```
 
 省略第二个参数时会自动拉取对应 GitHub Release 的 `SHA256SUMS.txt`。

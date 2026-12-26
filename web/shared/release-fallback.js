@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.5.4",
-  "tag": "v0.5.4",
+  "version": "0.5.5",
+  "tag": "v0.5.5",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-26",
   "releases": [
+    {
+      "version": "0.5.5",
+      "tag_name": "v0.5.5",
+      "name": "v0.5.5",
+      "published_at": "2026-12-26",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.5.5",
+      "source": "bundled_changelog",
+      "body": "- Harden release verification and installer resilience (`.github/workflows/release.yml`, `install.sh`, `scripts/gen-homebrew-formula.sh`): authenticate `releases/latest` API checks with `GH_TOKEN`/`github.token` and `--retry 3` in `verify-published-release` (failing loudly instead of silently skipping `install.sh` on anonymous `403`); validate generated Homebrew Formula syntax against published `SHA256SUMS.txt` during release verification; support optional `GH_TOKEN`/`GITHUB_TOKEN` auth headers, `--retry 3`, and a zero-rate-limit `releases/latest` HTTP redirect fallback in `install.sh` so `SHA256SUMS.txt` checksum verification is preserved.\n- Update `v0.5.5` version references in `web/landing/index.html` and `docs/DEPLOY.md`."
+    },
     {
       "version": "0.5.4",
       "tag_name": "v0.5.4",

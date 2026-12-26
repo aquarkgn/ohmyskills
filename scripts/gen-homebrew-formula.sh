@@ -19,7 +19,7 @@ if [ -n "$SUMS_INPUT" ]; then
   SUMS_FILE="$SUMS_INPUT"
 else
   SUMS_FILE="$TMP_DIR/SHA256SUMS.txt"
-  curl -fsSL "https://github.com/${REPO}/releases/download/${TAG}/SHA256SUMS.txt" -o "$SUMS_FILE"
+  curl -fsSL --retry 3 "https://github.com/${REPO}/releases/download/${TAG}/SHA256SUMS.txt" -o "$SUMS_FILE"
 fi
 
 if [ ! -s "$SUMS_FILE" ]; then
