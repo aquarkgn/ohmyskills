@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.5.8",
-  "tag": "v0.5.8",
+  "version": "0.6.0",
+  "tag": "v0.6.0",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-26",
   "releases": [
+    {
+      "version": "0.6.0",
+      "tag_name": "v0.6.0",
+      "name": "v0.6.0",
+      "published_at": "2026-12-27",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.6.0",
+      "source": "bundled_changelog",
+      "body": "- Add VS Code / Cursor native extension (`integrations/vscode-extension/`, `scripts/build-vscode-ext.sh`, `.github/workflows/{ci,release}.yml`): zero-backend Activity Bar sidebar under strict CSP (`script-src-attr 'none'`), safe `execFile` CLI bridge (`findOhMySkillsBinary`, `runAuditJson`, `runRoute`, `runSkillDiff`, `runSourceListJson`, `runCompileRouter`), debounced real-time `DiagnosticCollection` mapping all 8 built-in rule codes plus `SOURCE_LOCK_DRIFT`, pure Node unit + real CLI integration tests, CI `vscode-ext-check` job, and reproducible offline `.vsix` packaging with optional `VSCE_PAT` / `OVSX_PAT` release publishing.\n- Expand stdio MCP server (`src/crates/ohmyskills-cli/src/mcp.rs`): add read-only `list_sources` (returning configured private sources and lockfile drift without secrets) and `export_project_rules` (defaulting to `dry_run: true`).\n- Complete second-round modularity refactor and lockfile drift check (`src/crates/ohmyskills-core/src/doctor/{mod,sarif,refs,injection,globs,discovery}.rs`, `web/shared/views/markdown.js`, `web/shared/analytics.js`, `web/app/app.html`, `src/crates/ohmyskills-cli/src/main.rs`): split `doctor.rs` into 6 cohesive submodules preserving all public re-exports, extract Markdown/highlight/collapsible helpers from `analytics.js` (~448 lines) to `views/markdown.js`, and surface `SOURCE_LOCK_DRIFT` findings in `ohmyskills doctor`.\n- Add sanitized team registry template and optional Homebrew Tap sync hook (`examples/team-registry/{sources.example.json,README.md}`, `scripts/gen-homebrew-formula.sh`, `docs/{PROJECT_PLAN,DEPLOY}.md`): document `auth_env`-only private Git registry setup, gate Tap pushes behind explicit `HOMEBREW_TAP_REPO` / `HOMEBREW_TAP_TOKEN`, and track external empirical items independently."
+    },
     {
       "version": "0.5.8",
       "tag_name": "v0.5.8",

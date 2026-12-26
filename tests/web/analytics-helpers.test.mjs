@@ -9,7 +9,9 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const analyticsPath = path.resolve(here, "../../web/shared/analytics.js");
+const markdownViewPath = path.resolve(here, "../../web/shared/views/markdown.js");
 const analyticsViewRelPaths = [
+  "../../web/shared/views/markdown.js",
   "../../web/shared/views/guide.js",
   "../../web/shared/views/inspectors.js",
   "../../web/shared/views/updater.js",
@@ -358,7 +360,8 @@ const mod = require(analyticsPath);
   sandbox.globalThis = sandbox;
 
   const flushPromises = () => new Promise((resolve) => setImmediate(resolve));
-  for (const fp of [analyticsPath, ...analyticsViewPaths]) {
+  const orderedPaths = [markdownViewPath, analyticsPath, ...analyticsViewPaths.filter((p) => p !== markdownViewPath)];
+  for (const fp of orderedPaths) {
     vm.runInNewContext(fs.readFileSync(fp, "utf8"), sandbox, { filename: path.basename(fp) });
   }
 
@@ -499,8 +502,9 @@ const mod = require(analyticsPath);
     "../../web/shared/editors.js",
     "../../web/shared/bridge.js",
     "../../web/shared/release-fallback.js",
+    "../../web/shared/views/markdown.js",
     "../../web/shared/analytics.js",
-    ...analyticsViewRelPaths
+    ...analyticsViewRelPaths.filter((p) => !p.endsWith("/markdown.js"))
   ];
   for (const rel of scripts) {
     vm.runInNewContext(fs.readFileSync(path.resolve(here, rel), "utf8"), ctx, { filename: rel });
@@ -991,7 +995,7 @@ const mod = require(analyticsPath);
     console: { log() {}, warn() {}, error() {} }
   };
   sandbox.globalThis = sandbox;
-  for (const fp of [analyticsPath, ...analyticsViewPaths]) {
+  for (const fp of [markdownViewPath, analyticsPath, ...analyticsViewPaths.filter((p) => p !== markdownViewPath)]) {
     vm.runInNewContext(fs.readFileSync(fp, "utf8"), sandbox, { filename: path.basename(fp) });
   }
 

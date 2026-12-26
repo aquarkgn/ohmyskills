@@ -1,0 +1,117 @@
+{
+  "name": "ohmyskills-vscode",
+  "displayName": "OhMySkills Rule Governance",
+  "description": "Zero-backend AI rule auditing, private skill registry status, and meta-router diagnostics for VS Code and Cursor.",
+  "version": "0.6.0",
+  "publisher": "ohmyskills",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aquarkgn/ohmyskills.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "ai",
+    "cursor",
+    "claude",
+    "rules",
+    "skills",
+    "mcp",
+    "audit"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "ohmyskills",
+          "title": "OhMySkills",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "ohmyskills": [
+        {
+          "type": "webview",
+          "id": "ohmyskills.sidebar",
+          "name": "Rule Health"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "ohmyskills.refreshDiagnostics",
+        "title": "OhMySkills: Refresh Rule Diagnostics"
+      },
+      {
+        "command": "ohmyskills.compileRouter",
+        "title": "OhMySkills: Compile Meta-Router"
+      },
+      {
+        "command": "ohmyskills.listSources",
+        "title": "OhMySkills: Inspect Private Skill Sources"
+      },
+      {
+        "command": "ohmyskills.skillDiff",
+        "title": "OhMySkills: Check Skill Sync Diff"
+      },
+      {
+        "command": "ohmyskills.openDesktop",
+        "title": "OhMySkills: Open Desktop Workbench"
+      }
+    ],
+    "configuration": {
+      "title": "OhMySkills",
+      "properties": {
+        "ohmyskills.binaryPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional absolute path to the local ohmyskills CLI binary."
+        },
+        "ohmyskills.routerTarget": {
+          "type": "string",
+          "default": "cursor",
+          "enum": [
+            "cursor",
+            "claude",
+            "antigravity",
+            "copilot",
+            "codex",
+            "windsurf",
+            "cline"
+          ],
+          "description": "Default target when compiling a project meta-router."
+        },
+        "ohmyskills.auditTimeoutMs": {
+          "type": "number",
+          "default": 15000,
+          "minimum": 2000,
+          "maximum": 60000,
+          "description": "Timeout in milliseconds for local ohmyskills CLI invocations."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p tsconfig.json",
+    "watch": "tsc -w -p tsconfig.json",
+    "test": "node --test test/extension.test.mjs",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/vscode": "1.85.0",
+    "@vscode/vsce": "4.1.1",
+    "typescript": "5.9.3"
+  }
+}

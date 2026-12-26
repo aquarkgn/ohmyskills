@@ -3,6 +3,10 @@
 
 use crate::{parse_directory, server};
 use ohmyskills_core::history::{load_history, rank_skills};
+use ohmyskills_core::registry_source::{
+    detect_lock_drift_with_paths, list_source_statuses_with_paths, RegistryPaths,
+};
+use ohmyskills_core::skillsync::export_project_rules;
 use ohmyskills_core::{diagnose_skills_in_dir, format_sarif};
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
@@ -98,6 +102,27 @@ fn tool_definitions() -> Value {
                     "source": { "type": "string", "description": "Optional caller source label.", "default": "mcp" }
                 },
                 "required": ["skill"]
+            }
+        },
+        {
+            "name": "list_sources",
+            "description": "Read-only summary of configured private skill registry sources and lockfile drift status (no secret values).",
+            "inputSchema": {
+                "type": "object",
+                "properties": {}
+            }
+        },
+        {
+            "name": "export_project_rules",
+            "description": "Preview or export catalog skills as project-level AI rule files. Defaults to dry_run: true.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "target": { "type": "string", "description": "Target rule_file or project_export editor identifier (e.g. windsurf, cline, zed, devin, tabnine)." },
+                    "dir": { "type": "string", "description": "Project directory path to export rules into." },
+                    "dry_run": { "type": "boolean", "description": "Preview only without writing files.", "default": true }
+                },
+                "required": ["target", "dir"]
             }
         }
     ])
@@ -200,6 +225,41 @@ fn call_tool(name: &str, args: &Value) -> Value {
                 Err(err) => tool_text_result(err, true),
             }
         }
+        "list_sources" => {
+            let paths = RegistryPaths::default_paths();
+            match list_source_statuses_with_paths(&paths) {
+                Ok(sources) => {
+                    let drift = detect_lock_drift_with_paths(&paths).unwrap_or_default();
+                    let payload = json!({
+                        "sources": sources,
+                        "drift": drift
+                    });
+                    tool_text_result(
+                        serde_json::to_string_pretty(&payload).unwrap_or_else(|_| "{}".to_string()),
+                        false,
+                    )
+                }
+                Err(err) => tool_text_result(err, true),
+            }
+        }
+        "export_project_rules" => {
+            let target = args.get("target").and_then(|v| v.as_str()).unwrap_or("").trim();
+            if target.is_empty() {
+                return tool_text_result("missing required argument: target".to_string(), true);
+            }
+            let dir = args.get("dir").and_then(|v| v.as_str()).unwrap_or("").trim();
+            if dir.is_empty() {
+                return tool_text_result("missing required argument: dir".to_string(), true);
+            }
+            let dry_run = args.get("dry_run").and_then(|v| v.as_bool()).unwrap_or(true);
+            match export_project_rules(target, Path::new(dir), dry_run) {
+                Ok(report) => tool_text_result(
+                    serde_json::to_string_pretty(&report).unwrap_or_else(|_| "{}".to_string()),
+                    false,
+                ),
+                Err(err) => tool_text_result(err, true),
+            }
+        }
         other => tool_text_result(format!("unknown tool: {}", other), true),
     }
 }
@@ -299,9 +359,17 @@ mod tests {
         let list = handle_request(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#)
             .expect("tools/list reply");
         let tools = list["result"]["tools"].as_array().expect("tools array");
-        assert_eq!(tools.len(), 5);
+        assert_eq!(tools.len(), 7);
         let names: Vec<&str> = tools.iter().filter_map(|t| t["name"].as_str()).collect();
-        for expected in ["route_skills", "get_skill_doc", "audit_project_rules", "search_sessions", "record_skill_usage"] {
+        for expected in [
+            "route_skills",
+            "get_skill_doc",
+            "audit_project_rules",
+            "search_sessions",
+            "record_skill_usage",
+            "list_sources",
+            "export_project_rules",
+        ] {
             assert!(names.contains(&expected), "missing tool {}", expected);
         }
 
@@ -342,5 +410,43 @@ mod tests {
         let codex_cfg = format_mcp_config("codex").unwrap();
         assert!(codex_cfg.contains("[mcp_servers.ohmyskills]"));
         assert!(format_mcp_config("unknown-target").is_err());
+    }
+
+    #[test]
+    fn test_mcp_list_sources_and_export_project_rules_dry_run() {
+        let list_res = handle_request(
+            r#"{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"list_sources","arguments":{}}}"#,
+        )
+        .expect("list_sources reply");
+        assert_eq!(list_res["result"]["isError"], false);
+        let list_text = list_res["result"]["content"][0]["text"].as_str().unwrap_or("");
+        let parsed: Value = serde_json::from_str(list_text).expect("valid sources json");
+        assert!(parsed["sources"].is_array());
+        assert!(parsed["drift"].is_array());
+
+        let tmp = std::env::temp_dir().join(format!(
+            "ohmyskills_mcp_export_test_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(&tmp).expect("create tmp dir");
+        let export_req = json!({
+            "jsonrpc": "2.0",
+            "id": 11,
+            "method": "tools/call",
+            "params": {
+                "name": "export_project_rules",
+                "arguments": {
+                    "target": "windsurf",
+                    "dir": tmp.to_string_lossy()
+                }
+            }
+        })
+        .to_string();
+        let export_res = handle_request(&export_req).expect("export_project_rules reply");
+        assert_eq!(export_res["result"]["isError"], false);
+        let export_text = export_res["result"]["content"][0]["text"].as_str().unwrap_or("");
+        assert!(export_text.contains("dry_run=true"));
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 }

@@ -463,8 +463,57 @@ jobs:
           name: desktop-${{ matrix.platform }}-${{ matrix.arch }}
           path: artifacts/*
 
+  build-vscode-ext:
+    needs: prepare
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: Build and package VS Code / Cursor extension (.vsix)
+        shell: bash
+        env:
+          VER: ${{ needs.prepare.outputs.version }}
+        run: |
+          bash scripts/build-vscode-ext.sh dist-vscode-ext
+          ls -lh "dist-vscode-ext/ohmyskills-vscode_${VER}.vsix"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vscode-extension
+          path: dist-vscode-ext/ohmyskills-vscode_*.vsix
+
+      - name: Publish to VS Code Marketplace (optional, gated on VSCE_PAT)
+        shell: bash
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+          VER: ${{ needs.prepare.outputs.version }}
+        run: |
+          if [ -z "${VSCE_PAT:-}" ]; then
+            echo "VSCE_PAT not configured; skipping VS Code Marketplace publish."
+            exit 0
+          fi
+          integrations/vscode-extension/node_modules/.bin/vsce publish \
+            --packagePath "dist-vscode-ext/ohmyskills-vscode_${VER}.vsix" \
+            -p "${VSCE_PAT}"
+
+      - name: Publish to Open VSX Registry (optional, gated on OVSX_PAT)
+        shell: bash
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+          VER: ${{ needs.prepare.outputs.version }}
+        run: |
+          if [ -z "${OVSX_PAT:-}" ]; then
+            echo "OVSX_PAT not configured; skipping Open VSX publish."
+            exit 0
+          fi
+          npx --yes ovsx publish "dist-vscode-ext/ohmyskills-vscode_${VER}.vsix" -p "${OVSX_PAT}"
+
   publish-release:
-    needs: [prepare, build-cli, build-desktop]
+    needs: [prepare, build-cli, build-desktop, build-vscode-ext]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

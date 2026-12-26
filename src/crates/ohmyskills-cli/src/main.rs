@@ -1333,6 +1333,27 @@ fn handle_doctor(editors_mode: bool) {
             state
         );
     }
+    match ohmyskills_core::detect_lock_drift() {
+        Ok(drift) if drift.is_empty() => {
+            println!("6. 私有源 lockfile 漂移检测: OK (无本地篡改)");
+        }
+        Ok(drift) => {
+            println!("6. 私有源 lockfile 漂移检测: 发现 {} 项 [SOURCE_LOCK_DRIFT]", drift.len());
+            for item in &drift {
+                println!(
+                    "   - [WARNING] SOURCE_LOCK_DRIFT {} (source={}): {} -> {} (建议: ohmyskills source sync {} --force)",
+                    item.skill_name,
+                    item.source_name,
+                    item.status,
+                    item.local_path,
+                    item.source_name
+                );
+            }
+        }
+        Err(err) => {
+            println!("6. 私有源 lockfile 漂移检测: 读取失败 ({})", err);
+        }
+    }
     println!("体检完成。");
 }
 

@@ -150,11 +150,17 @@ OhMySkills 采用**双引擎协同架构**：纯客户端浏览器工作台（We
 | `T09` | `v0.5.9` | Wave 3 | 技能冷库生命周期（`init`/`diff`/`check`）与安全快检 | 已完成 |
 | `T10` | `v0.5.10` | Wave 3 | 分发渠道扩展（Homebrew Formula）、可选托盘菜单与官网 v0.5 截图/文案焕新 | 已完成 |
 
-### Phase 8: 社区生态扩张与私有 Registry（v0.6.0+ 未来规划）
-* **目标**：企业私有规则库托管与编辑器扩展。
-* **核心任务**：
-  1. 支持配置企业内网 Private Skills Registry（GitLab/GitHub 规则源同步）；
-  2. 开发 VSCode / Cursor 专属 Extension，在侧边栏直接唤起 OhMySkills 诊断面板。
+### Phase 8: 社区生态扩张与私有 Registry（v0.6.0 规划实现）
+* **目标**：零后端企业私有规则库托管、VS Code / Cursor 原生扩展与代码减债收口。
+* **核心交付（`PLAN-22-20261226-2148`）**：
+  1. **Wave 1（私有 Registry）**：`registry_source.rs`（`sources.json` / `skills.lock.json`、`auth_env` 脱敏、fail-closed 安全拦截）、CLI `source <add|list|status|sync|remove>` 与桌面端 `views/registry.js` 管理面板。
+  2. **Wave 2（IDE 扩展与 MCP 增强）**：`integrations/vscode-extension/`（兼容 VS Code / Cursor，strict CSP 侧边栏、`DiagnosticCollection` 映射 8 条规则码与 `SOURCE_LOCK_DRIFT`、`execFile` 桥接 CLI）、`mcp.rs` 新增 `list_sources` 与 `export_project_rules`（默认 `dry_run: true`）、`scripts/build-vscode-ext.sh` 离线 `.vsix` 打包、`ci.yml`（`vscode-ext-check`）与 `release.yml`（可选 `VSCE_PAT` / `OVSX_PAT` 门控）。
+  3. **Wave 3（减债、体检与分发钩子）**：拆分 `doctor.rs` 为 6 个聚焦子模块、从 `analytics.js` 抽离 `views/markdown.js`、`ohmyskills doctor` 接入 `SOURCE_LOCK_DRIFT` 检测、新增 `examples/team-registry/` 脱敏模板与 `scripts/gen-homebrew-formula.sh` 可选 Homebrew Tap 同步钩子。
+* **外部条件独立跟踪项（按实证原则不纳入本机阻塞门禁）**：
+  - `cursor` / `codebuddy` 会话扫描器（需外部真实会话库样本后接入）；
+  - `data/editors.json` 剩余 `30/44` 未实证编辑器路径与同步实测；
+  - Apple Developer 公证签名证书（`APPLE_*`）；
+  - Windows / Linux 物理机桌面 GUI 验收。
 
 ---
 

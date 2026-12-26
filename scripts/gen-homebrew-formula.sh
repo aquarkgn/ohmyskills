@@ -93,3 +93,33 @@ if [ -n "$OUT_PATH" ]; then
 else
   printf '%s\n' "$FORMULA"
 fi
+
+# Optional independent Homebrew Tap sync hook.
+# Gated explicitly on HOMEBREW_TAP_REPO and HOMEBREW_TAP_TOKEN; when unset,
+# only outputs the generated formula without modifying any remote repository.
+if [ -n "${HOMEBREW_TAP_REPO:-}" ] && [ -n "${HOMEBREW_TAP_TOKEN:-}" ]; then
+  TAP_BRANCH="${HOMEBREW_TAP_BRANCH:-main}"
+  TAP_FORMULA_PATH="${HOMEBREW_TAP_PATH:-Formula/ohmyskills.rb}"
+  if [ -z "$OUT_PATH" ]; then
+    OUT_PATH="$TMP_DIR/ohmyskills.rb"
+    printf '%s\n' "$FORMULA" > "$OUT_PATH"
+  fi
+  if command -v ruby >/dev/null 2>&1; then
+    ruby -c "$OUT_PATH" >/dev/null
+  fi
+  TAP_DIR="$TMP_DIR/tap"
+  git clone --depth 1 --branch "$TAP_BRANCH" \
+    "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/${HOMEBREW_TAP_REPO}.git" \
+    "$TAP_DIR" >/dev/null 2>&1
+  mkdir -p "$TAP_DIR/$(dirname "$TAP_FORMULA_PATH")"
+  cp "$OUT_PATH" "$TAP_DIR/$TAP_FORMULA_PATH"
+  if ! git -C "$TAP_DIR" diff --quiet -- "$TAP_FORMULA_PATH"; then
+    git -C "$TAP_DIR" add "$TAP_FORMULA_PATH"
+    git -C "$TAP_DIR" -c user.name="ohmyskills-bot" -c user.email="bot@ohmyskills.local" \
+      commit -m "ohmyskills ${TAG}" >/dev/null
+    git -C "$TAP_DIR" push origin "$TAP_BRANCH" >/dev/null 2>&1
+    echo "synced formula to tap: ${HOMEBREW_TAP_REPO} (${TAP_FORMULA_PATH})"
+  else
+    echo "tap formula already up to date: ${HOMEBREW_TAP_REPO} (${TAP_FORMULA_PATH})"
+  fi
+fi

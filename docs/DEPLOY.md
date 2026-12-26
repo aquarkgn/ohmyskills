@@ -19,16 +19,27 @@ bash scripts/release.sh --check                                   # 校验 VERSI
 bash scripts/release.sh --gate                                    # 校验版本递增、有效变更与 CHANGELOG
 bash scripts/build-web.sh --all                                   # 构建 dist-site/ 与 dist-app/
 bash scripts/verify-release.sh --binary target/release/ohmyskills # 本地 CLI 全链路真实验证
-bash scripts/verify-release.sh --tag v0.5.8 --require-signatures  # 下载线上发布包并核验 SHA256、Ed25519 签名与全部命令
+bash scripts/verify-release.sh --tag v0.6.0 --require-signatures  # 下载线上发布包并核验 SHA256、Ed25519 签名与全部命令
 ```
 
 ## 3. Homebrew Formula 模板生成
 
 ```bash
-bash scripts/gen-homebrew-formula.sh 0.5.8 ./SHA256SUMS.txt ./Formula/ohmyskills.rb
+bash scripts/gen-homebrew-formula.sh 0.6.0 ./SHA256SUMS.txt ./Formula/ohmyskills.rb
 ```
 
 省略第二个参数时会自动拉取对应 GitHub Release 的 `SHA256SUMS.txt`。
+
+可选独立 Tap 自动同步钩子：显式同时设置 `HOMEBREW_TAP_REPO`（如 `aquarkgn/homebrew-ohmyskills`）与 `HOMEBREW_TAP_TOKEN` 时，脚本会在 `ruby -c` 语法校验通过后浅克隆目标 Tap 仓、更新 `Formula/ohmyskills.rb` 并推送（可选覆盖 `HOMEBREW_TAP_BRANCH` / `HOMEBREW_TAP_PATH`）；未配置时仅生成本地 Formula 文件，不触发任何远端写入。
+
+## 3.1 VS Code / Cursor 扩展离线打包与可选发布
+
+```bash
+bash scripts/build-vscode-ext.sh dist-vscode-ext
+```
+
+- 产物：`dist-vscode-ext/ohmyskills-vscode_<VERSION>.vsix` 与对应 `.sha256` 校验文件。
+- Release CI 默认随 GitHub Release 附带离线 `.vsix` 并纳入 `SHA256SUMS.txt`；仅在配置 `VSCE_PAT` / `OVSX_PAT` 时才会额外发布至 VS Code Marketplace / Open VSX。
 
 ## 4. 签名与公证 Secrets
 

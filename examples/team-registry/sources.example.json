@@ -1,0 +1,22 @@
+{
+  "sources": [
+    {
+      "name": "team-core-rules",
+      "kind": "git_repo",
+      "location": "https://gitlab.example.com/platform/ai-rules.git",
+      "git_ref": "main",
+      "subdir": "skills",
+      "enabled": true,
+      "auth_env": "GITLAB_TOKEN"
+    },
+    {
+      "name": "local-shared-pack",
+      "kind": "local_dir",
+      "location": "/path/to/shared-team-skills",
+      "git_ref": null,
+      "subdir": null,
+      "enabled": false,
+      "auth_env": null
+    }
+  ]
+}
