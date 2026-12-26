@@ -6,7 +6,12 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 EXT_DIR="$ROOT/integrations/vscode-extension"
-OUT_DIR="${1:-$ROOT/dist-vscode-ext}"
+CALLER_PWD="$PWD"
+RAW_OUT_DIR="${1:-$ROOT/dist-vscode-ext}"
+case "$RAW_OUT_DIR" in
+  /*) OUT_DIR="$RAW_OUT_DIR" ;;
+  *)  OUT_DIR="$CALLER_PWD/$RAW_OUT_DIR" ;;
+esac
 VER="$(tr -d '[:space:]' < "$ROOT/VERSION")"
 VSIX_NAME="ohmyskills-vscode_${VER}.vsix"
 VSIX_PATH="$OUT_DIR/$VSIX_NAME"

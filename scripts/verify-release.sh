@@ -207,7 +207,10 @@ p = subprocess.run([b, "mcp"], input=reqs, capture_output=True, text=True, check
 frames = [json.loads(line) for line in p.stdout.strip().splitlines()]
 assert len(frames) == 3, f"expected 3 frames (notification has no reply), got {len(frames)}"
 assert frames[0]["result"]["protocolVersion"] == "2024-11-05"
-assert len(frames[1]["result"]["tools"]) == 5
+tools = frames[1]["result"]["tools"]
+tool_names = {t["name"] for t in tools}
+assert len(tools) == 7, f"expected 7 MCP tools, got {len(tools)}: {sorted(tool_names)}"
+assert {"list_sources", "export_project_rules"}.issubset(tool_names)
 sarif = json.loads(frames[2]["result"]["content"][0]["text"])
 assert sarif["version"] == "2.1.0"
 print("OK")
