@@ -1,7 +1,7 @@
 # OhMySkills (ohmyskills) 项目全景开发计划手册
 
 > **项目代号**：OhMySkills (`ohmyskills`)  
-> **当前基线**：`v0.5.1`（`T01` 发布基线收口与校验加固，基于 `v0.5.0` / `118481b`）；许可证为 MIT。  
+> **当前基线**：`v0.5.6`（`T01`–`T10` `v0.5.x` 工程收尾完成；许可证为 MIT）。  
 > **核心定位**：对标 `oh-my-zsh` 开发者心智的零后端极简纯前端 AI 技能与规则治理工作台 + 跨平台原生 CLI / Tauri 2 桌面端引擎，专注解决多 AI 助手共存下的上下文膨胀、规则冲突、跨端软链漂移、会话日志离散与缺乏可视化溯源的痛点。
 
 ---
@@ -14,7 +14,7 @@
 * **全生命周期闭环**：
   1. **规则编写与体检 (Doctor & Linter)**：检测死链、规范 Frontmatter、量化 Token 膨胀；
   2. **动态元路由 (Meta-Router)**：将 50+ 个分散规则平铺收敛为 1 条动态调度 Prompt，节约 85% 上下文；
-  3. **多端会话日志增量扫描 (Session Analytics)**：全平台（Win/Mac/Linux）基于 `scan_cache.json`（`SCAN_CACHE_SCHEMA_VERSION = 3`）对 8 个已实证扫描器增量提取会话历史（`antigravity`、`claude`、`codex`、`doubao`、`opencode`、`qoder`、`qwenworkcn`、`workbuddy`）；
+  3. **多端会话日志增量扫描 (Session Analytics)**：全平台（Win/Mac/Linux）基于 `scan_cache.json`（`SCAN_CACHE_SCHEMA_VERSION = 4`）对 10 个已实证扫描器增量提取会话历史（`antigravity`、`claude`、`codex`、`copilot`、`deepseek`、`doubao`、`opencode`、`qoder`、`qwenworkcn`、`workbuddy`）；
   4. **三维度全景看板 (Three-Dimension Insights)**：Skills 列表画像、编辑器维度下钻、会话历史时间轴全景。
 
 ### 2. TLD 域名矩阵
@@ -140,15 +140,15 @@ OhMySkills 采用**双引擎协同架构**：纯客户端浏览器工作台（We
 | 编号 | 版本 | 波次 | 主题 | 状态 |
 | :--- | :--- | :--- | :--- | :--- |
 | `T01` | `v0.5.1` | Wave 1 | 发布基线收口、校验抽取、`audit.js` 单测、`release.yml` 加固与文档同步 | 已完成 |
-| `T02` | `v0.5.2` | Wave 1 | Rule Audit 引擎深化与 CI 门禁（JSON / SARIF / `--fail-on`） | 待执行 |
-| `T03` | `v0.5.3` | Wave 1 | Meta-Router 多目标与桌面端 `project_export` 闭环 | 待执行 |
-| `T04` | `v0.5.4` | Wave 2 | 高频会话扫描器补齐（按真实样本实证合入） | 待执行 |
-| `T05` | `v0.5.5` | Wave 2 | 核心 Rust 大文件模块拆分（`lib.rs` / `doubao.rs`） | 待执行 |
-| `T06` | `v0.5.6` | Wave 2 | 编辑器矩阵实证收敛与路径体检 | 待执行 |
-| `T07` | `v0.5.7` | Wave 2 | 前端 `analytics.js` 拆解与 CSP 加固 | 待执行 |
-| `T08` | `v0.5.8` | Wave 3 | 本地无端口 stdio MCP Server 接入 | 待执行 |
-| `T09` | `v0.5.9` | Wave 3 | 技能冷库生命周期（`init`/`diff`/`check`）与安全快检 | 待执行 |
-| `T10` | `v0.5.10` | Wave 3 | 分发渠道扩展、托盘体验与官网 v0.5 焕新 | 待执行 |
+| `T02` | `v0.5.2` | Wave 1 | Rule Audit 引擎深化与 CI 门禁（JSON / SARIF / `--fail-on`） | 已完成 |
+| `T03` | `v0.5.3` | Wave 1 | Meta-Router 多目标与桌面端 `project_export` 闭环 | 已完成 |
+| `T04` | `v0.5.4` | Wave 2 | 高频会话扫描器补齐（`copilot`/`deepseek` 已实证合入；`cursor`/`codebuddy` 待外部真实样本） | 已收口（2/4 实证） |
+| `T05` | `v0.5.5` | Wave 2 | 核心 Rust 大文件模块拆分（`lib.rs` → `commands/*` / `doubao.rs` → `doubao/*`） | 已完成 |
+| `T06` | `v0.5.6` | Wave 2 | 编辑器矩阵实证收敛与 `doctor --editors` 路径体检 | 已完成 |
+| `T07` | `v0.5.7` | Wave 2 | 前端 `analytics.js` 拆解、167 处内联事件迁移与 `script-src-attr 'none'` CSP 加固 | 已完成 |
+| `T08` | `v0.5.8` | Wave 3 | 本地无端口 stdio MCP Server 接入（5 工具 + `mcp config`） | 已完成 |
+| `T09` | `v0.5.9` | Wave 3 | 技能冷库生命周期（`init`/`diff`/`check`）与安全快检 | 已完成 |
+| `T10` | `v0.5.10` | Wave 3 | 分发渠道扩展（Homebrew Formula）、可选托盘菜单与官网 v0.5 截图/文案焕新 | 已完成 |
 
 ### Phase 8: 社区生态扩张与私有 Registry（v0.6.0+ 未来规划）
 * **目标**：企业私有规则库托管与编辑器扩展。
@@ -164,22 +164,22 @@ OhMySkills 采用**双引擎协同架构**：纯客户端浏览器工作台（We
 
 | 分类 | 子命令 |
 | :--- | :--- |
-| 扫描与体检 | `scan [--full]`、`doctor`、`audit [dir]`、`compile [dir] [--target id]`、`tokens <text\|file>` |
+| 扫描与体检 | `scan [--full]`、`doctor [--editors]`、`audit [dir] [--json\|--format <text\|json\|sarif>] [--fail-on <sev>]`、`compile [dir] [--target id]`、`tokens <text\|file>` |
 | 路由与记录 | `route "<query>" [--limit N]`、`load <skill_name> [--prompt "<prompt>"]`、`record <skill_name> "<prompt>"`、`tree [--domain <d>]`、`sponsor` |
-| 冷库与导出 | `archive [--dry-run]`、`restore`、`sync [--dry-run] [--only <editors\|all>]`、`export --target <id> [--project <dir>] [--dry-run]` |
-| 服务与桌面 | `open [--landing]`、`daemon <install\|uninstall>`、`serve [--port N] [--quiet]`、`telemetry`、`--version` / `--help` |
+| 冷库与导出 | `archive [--dry-run]`、`restore`、`sync [--dry-run] [--only <editors\|all>]`、`export --target <id> [--project <dir>] [--dry-run]`、`skill <init\|diff\|check>` |
+| 服务与桌面 | `open [--landing]`、`daemon <install\|uninstall>`、`serve [--port N] [--quiet]`、`mcp [config --target <id>]`、`telemetry`、`--version` / `--help` |
 
-### 2. 已实证会话扫描器（8 个模块，`src/crates/ohmyskills-core/src/scanner/`）
+### 2. 已实证会话扫描器（10 个模块，`src/crates/ohmyskills-core/src/scanner/`）
 
-`antigravity.rs`、`claude.rs`、`codex.rs`、`doubao.rs`、`opencode.rs`、`qoder.rs`、`qwenworkcn.rs`、`workbuddy.rs`（跨平台 home 目录与路径解析统一收敛于 `paths.rs`，增量缓存版本为 `SCAN_CACHE_SCHEMA_VERSION = 3`）。编辑器注册与同步目标全集由 `data/editors.json` 维护（44 项，其中 13 项已完成实证验证），并通过共享脚本 `scripts/validate-editors.js` 由 `scripts/build-web.sh` 与 `scripts/release.sh` 共用校验。
+`antigravity.rs`、`claude.rs`、`codex.rs`、`copilot.rs`、`deepseek.rs`、`doubao/`、`opencode.rs`、`qoder.rs`、`qwenworkcn.rs`、`workbuddy.rs`（跨平台 home 目录与路径解析统一收敛于 `paths.rs`，增量缓存版本为 `SCAN_CACHE_SCHEMA_VERSION = 4`；`cursor` 与 `codebuddy` 本机无真实会话库，按实证原则待外部机器采样后再接入）。编辑器注册与同步目标全集由 `data/editors.json` 维护（44 项，其中 14 项已完成实证验证），并通过共享脚本 `scripts/validate-editors.js` 由 `scripts/build-web.sh` 与 `scripts/release.sh` 共用校验。
 
 ### 3. CI / Release 工作流（`.github/workflows/`）
 
 | 工作流 | 触发方式 | 核心职责 |
 | :--- | :--- | :--- |
-| `ci.yml` | PR / push `main` | Node 22 运行 `release.sh --check`、`build-web.sh --all`、Node 单测（含 `audit-helpers.test.mjs`）与 `cargo test --workspace` |
-| `release.yml` | Tag `v*` / 手动 | 6 架构 CLI + 7 目标桌面端构建、可选 `APPLE_*` 签名公证钩子、`latest*.json` 校验、`SHA256SUMS.txt` 自检并发布 GitHub Release |
-| `stats-archive.yml` | 每日定时 / 手动 | Node 22 归档 GitHub 统计快照至 `stats-archive` 分支 |
+| `ci.yml` | PR / push `main` | Node 24 Actions + Node 22 运行 `release.sh --check`、`build-web.sh --all`、Node 单测（含 `csp-and-events.test.mjs`）、`cargo test --workspace`、SARIF 门禁与 `verify-release.sh` 实测 |
+| `release.yml` | Tag `v*` / 手动 | 6 架构 CLI + 7 目标桌面端构建、可选 `APPLE_*` 公证钩子、Ed25519 `latest*.json` 校验、`SHA256SUMS.txt` 自检、发布 GitHub Release 及三平台 `verify-published-release`（含 Formula 语法校验与 `install.sh` 实装） |
+| `stats-archive.yml` | 每日定时 / 手动 | Node 24 Actions + Node 22 归档 GitHub 统计快照至 `stats-archive` 分支 |
 
 ---
 

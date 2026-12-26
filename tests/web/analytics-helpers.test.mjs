@@ -757,10 +757,12 @@ const mod = require(analyticsPath);
 
   assert.equal(appHtml.includes("unpkg.com"), false, "桌面端 app.html 不应保留 unpkg.com 外部脚本回退");
   assert.ok(typeof tauriConf.app?.security?.csp === "string" && tauriConf.app.security.csp.length > 20, "Tauri CSP 应显式配置");
-  assert.ok(tauriConf.app.security.csp.includes("script-src-attr 'unsafe-inline'"), "Tauri 注入 script-src nonce/hash 后必须保留 script-src-attr 'unsafe-inline' 以保证内联 onclick 可用");
+  assert.ok(tauriConf.app.security.csp.includes("script-src-attr 'none'"), "完成内联事件迁移后必须设置 script-src-attr 'none'");
+  assert.equal(tauriConf.app.security.csp.includes("script-src-attr 'unsafe-inline'"), false, "不应再保留 script-src-attr 'unsafe-inline'");
   assert.ok(tauriConf.app.security.csp.includes("style-src-attr 'unsafe-inline'"), "Tauri 注入 style-src nonce/hash 后必须保留 style-src-attr 'unsafe-inline' 以保证内联 style 可用");
   assert.ok(appHtml.includes('id="tab-view-audit"'), "app.html 应包含规则体检视图 #tab-view-audit");
   assert.ok(appHtml.includes('src="audit.js"'), "app.html 应加载 audit.js");
+  assert.ok(appHtml.includes('src="events.js"'), "app.html 应加载 events.js");
 
   const norm = auditMod.normalizeAuditResult({
     directory: "/tmp/demo",

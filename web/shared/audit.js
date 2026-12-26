@@ -182,7 +182,7 @@
       const cls = active
         ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/45 font-semibold'
         : 'text-slate-600 dark:text-slate-300 hover:opacity-100 opacity-80 border-transparent';
-      return `<button type="button" data-audit-action="select-target" data-audit-target="${escapeHtml(t)}" onclick="selectAuditTarget('${escapeHtml(t)}')" class="px-2.5 py-1 rounded-lg text-xs border transition ${cls}">${escapeHtml(t)}</button>`;
+      return `<button type="button" data-audit-action="select-target" data-audit-target="${escapeHtml(t)}" data-oms-on-click="selectAuditTarget('${escapeHtml(t)}')" class="px-2.5 py-1 rounded-lg text-xs border transition ${cls}">${escapeHtml(t)}</button>`;
     }).join('');
 
     const selectedExport = auditState.exportTargets.find((t) => t.id === auditState.exportTarget) || null;
@@ -215,9 +215,9 @@
             ${selectedExport && selectedExport.target_template ? `<span class="px-2 py-0.5 rounded-md font-mono text-[10px] border opacity-80" style="border-color: var(--border-subtle);">${escapeHtml(selectedExport.target_template)}</span>` : ''}
           </div>
           <div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-2">
-            <select id="auditExportTargetSelect" onchange="selectAuditExportTarget(this.value)" class="flex-1 min-w-0 px-3 py-1.5 rounded-xl text-xs border outline-none" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">${exportOptionsHtml}</select>
-            <button id="auditExportPreviewBtn" type="button" onclick="runAuditProjectExport(true)" ${auditState.exportLoading ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 transition flex-shrink-0">${auditState.exportLoading ? _bi('处理中...', 'Working...') : _bi('预览路径 (Dry-Run)', 'Preview (Dry-Run)')}</button>
-            <button id="auditExportWriteBtn" type="button" onclick="runAuditProjectExport(false)" ${auditState.exportLoading || !auditState.exportDryRunPassed ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-45 text-white transition flex-shrink-0">${_bi('确认写入项目目录', 'Apply to Project')}</button>
+            <select id="auditExportTargetSelect" data-oms-on-change="selectAuditExportTarget(this.value)" class="flex-1 min-w-0 px-3 py-1.5 rounded-xl text-xs border outline-none" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">${exportOptionsHtml}</select>
+            <button id="auditExportPreviewBtn" type="button" data-oms-on-click="runAuditProjectExport(true)" ${auditState.exportLoading ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 transition flex-shrink-0">${auditState.exportLoading ? _bi('处理中...', 'Working...') : _bi('预览路径 (Dry-Run)', 'Preview (Dry-Run)')}</button>
+            <button id="auditExportWriteBtn" type="button" data-oms-on-click="runAuditProjectExport(false)" ${auditState.exportLoading || !auditState.exportDryRunPassed ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-45 text-white transition flex-shrink-0">${_bi('确认写入项目目录', 'Apply to Project')}</button>
           </div>
           ${auditState.exportError ? `<div class="rounded-xl px-3 py-2 text-xs border border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300">${escapeHtml(auditState.exportError)}</div>` : ''}
           ${exportReportHtml}
@@ -256,7 +256,7 @@
         <section class="prism-glass-card rounded-2xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1">${targetButtons}</div>
-            <button type="button" onclick="copyAuditRouterPrompt()" class="px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition">${_bi('复制 Meta-Router', 'Copy Meta-Router')}</button>
+            <button type="button" data-oms-on-click="copyAuditRouterPrompt()" class="px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition">${_bi('复制 Meta-Router', 'Copy Meta-Router')}</button>
           </div>
           <pre id="auditRouterPreview" class="rounded-xl p-3 text-[11px] font-mono leading-relaxed whitespace-pre-wrap break-words max-h-[420px] overflow-y-auto border" style="background: var(--surface-subtle); border-color: var(--border-subtle);">${escapeHtml(targetPrompt || _bi('当前目标无编译结果', 'No compiled output for this target'))}</pre>
         </section>

@@ -179,24 +179,24 @@ function renderScanRuleDirCard(item, idx, def, esc) {
         <div class="flex items-center flex-wrap gap-2 flex-shrink-0 text-xs">
           <label class="inline-flex items-center space-x-1.5 px-2 py-1 rounded-lg border" style="border-color: var(--border-subtle);" title="${_bi('设置该目录的递归扫描深度', 'Set recursive scan depth for this folder')}">
             <span class="text-[11px] opacity-70">${_bi('深度', 'Depth')}</span>
-            <select onchange="updateScanRuleDirDepthOption(${idx}, this.value)" class="text-[11px] font-mono bg-transparent focus:outline-none cursor-pointer" style="color: var(--ink-primary);">
+            <select data-oms-on-change="updateScanRuleDirDepthOption(${idx}, this.value)" class="text-[11px] font-mono bg-transparent focus:outline-none cursor-pointer" style="color: var(--ink-primary);">
               <option value="default" ${currentDepthVal === 'default' ? 'selected' : ''}>${_bi(`跟随全局 (${def.max_depth ?? 2}层)`, `Global (${def.max_depth ?? 2})`)}</option>
               ${[0, 1, 2, 3, 4].map(d => `<option value="${d}" ${currentDepthVal === String(d) ? 'selected' : ''}>${d === 0 ? _bi('0 (仅当前)', '0 (Root only)') : _bi(`${d} 层`, `${d} levels`)}</option>`).join('')}
             </select>
           </label>
           <label class="inline-flex items-center space-x-1.5 cursor-pointer select-none px-2 py-1 rounded-lg border" style="border-color: var(--border-subtle);">
-            <input type="checkbox" ${item.enabled !== false ? 'checked' : ''} onchange="toggleScanRuleDirEnabled(${idx}, this.checked)" class="w-3.5 h-3.5 accent-emerald-500 cursor-pointer" />
+            <input type="checkbox" ${item.enabled !== false ? 'checked' : ''} data-oms-on-change="toggleScanRuleDirEnabled(${idx}, this.checked)" class="w-3.5 h-3.5 accent-emerald-500 cursor-pointer" />
             <span class="text-[11px] font-medium">${_bi('启用扫描', 'Enabled')}</span>
           </label>
           <label class="inline-flex items-center space-x-1.5 cursor-pointer select-none px-2 py-1 rounded-lg border ${item.enabled === false ? 'opacity-50' : ''}" style="border-color: var(--border-subtle);" title="${_bi('开启后在启动自动扫描与定时自动扫描期间包含此目录', 'Include this folder during startup and scheduled auto-scans')}">
-            <input type="checkbox" ${item.include_in_auto_scan !== false ? 'checked' : ''} ${item.enabled === false ? 'disabled' : ''} onchange="toggleScanRuleDirAuto(${idx}, this.checked)" class="w-3.5 h-3.5 accent-sky-500 cursor-pointer" />
+            <input type="checkbox" ${item.include_in_auto_scan !== false ? 'checked' : ''} ${item.enabled === false ? 'disabled' : ''} data-oms-on-change="toggleScanRuleDirAuto(${idx}, this.checked)" class="w-3.5 h-3.5 accent-sky-500 cursor-pointer" />
             <span class="text-[11px] font-medium">${_bi('自动扫描', 'Auto-Scan')}</span>
           </label>
-          <button type="button" onclick="toggleScanRuleOverrideEditor(${idx})" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium transition hover:border-sky-500/45 ${isEditing ? 'border-sky-500 text-sky-600 dark:text-sky-300 bg-sky-500/10' : ''}" style="border-color: var(--border-subtle);">
+          <button type="button" data-oms-on-click="toggleScanRuleOverrideEditor(${idx})" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium transition hover:border-sky-500/45 ${isEditing ? 'border-sky-500 text-sky-600 dark:text-sky-300 bg-sky-500/10' : ''}" style="border-color: var(--border-subtle);">
             ${isEditing ? _bi('收起规则', 'Hide Rules') : _bi('高级规则', 'Advanced')}
           </button>
           ${item.kind === 'custom' ? `
-            <button type="button" onclick="removeScanRuleDir(${idx})" title="${_bi('移除自定义目录', 'Remove custom folder')}" class="p-1.5 rounded-lg text-rose-500/80 hover:text-rose-500 hover:bg-rose-500/10 transition">
+            <button type="button" data-oms-on-click="removeScanRuleDir(${idx})" title="${_bi('移除自定义目录', 'Remove custom folder')}" class="p-1.5 rounded-lg text-rose-500/80 hover:text-rose-500 hover:bg-rose-500/10 transition">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             </button>
           ` : ''}
@@ -207,21 +207,21 @@ function renderScanRuleDirCard(item, idx, def, esc) {
         <div class="pt-2.5 border-t grid grid-cols-1 md:grid-cols-3 gap-2.5 items-end" style="border-color: var(--border-subtle);">
           <label class="space-y-1">
             <span class="text-[10px] font-semibold block opacity-75">${_bi('单目录递归深度', 'Folder Recursion Depth')}</span>
-            <select onchange="updateScanRuleDirOverride(${idx}, 'max_depth', this.value)" class="w-full text-xs font-mono rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);">
+            <select data-oms-on-change="updateScanRuleDirOverride(${idx}, 'max_depth', this.value)" class="w-full text-xs font-mono rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);">
               ${[0, 1, 2, 3, 4].map(d => `<option value="${d}" ${(eff.max_depth ?? 2) === d ? 'selected' : ''}>${d === 0 ? _bi('0（仅当前目录）', '0 (Current folder only)') : _bi(`${d} 层子目录`, `${d} levels`)}</option>`).join('')}
             </select>
           </label>
           <label class="space-y-1">
             <span class="text-[10px] font-semibold block opacity-75">${_bi('匹配模式（逗号分隔）', 'File Patterns (comma-separated)')}</span>
-            <input type="text" value="${esc((eff.file_patterns || []).join(', '))}" onchange="updateScanRuleDirOverride(${idx}, 'file_patterns', this.value)" class="w-full text-xs font-mono rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);" />
+            <input type="text" value="${esc((eff.file_patterns || []).join(', '))}" data-oms-on-change="updateScanRuleDirOverride(${idx}, 'file_patterns', this.value)" class="w-full text-xs font-mono rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);" />
           </label>
           <div class="flex items-end gap-2">
             <label class="space-y-1 flex-1 min-w-0">
               <span class="text-[10px] font-semibold block opacity-75">${_bi('排除目录（逗号分隔）', 'Exclude Folders (comma-separated)')}</span>
-              <input type="text" value="${esc((eff.exclude_dirs || []).join(', '))}" onchange="updateScanRuleDirOverride(${idx}, 'exclude_dirs', this.value)" class="w-full text-xs font-mono rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);" />
+              <input type="text" value="${esc((eff.exclude_dirs || []).join(', '))}" data-oms-on-change="updateScanRuleDirOverride(${idx}, 'exclude_dirs', this.value)" class="w-full text-xs font-mono rounded-lg px-2 py-1.5 border bg-transparent" style="border-color: var(--border-subtle); color: var(--ink-primary);" />
             </label>
             ${item.rule_override ? `
-              <button type="button" onclick="resetScanRuleDirOverride(${idx})" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-medium text-amber-600 dark:text-amber-300 border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 flex-shrink-0">${_bi('恢复默认', 'Reset')}</button>
+              <button type="button" data-oms-on-click="resetScanRuleDirOverride(${idx})" class="px-2.5 py-1.5 rounded-lg border text-[11px] font-medium text-amber-600 dark:text-amber-300 border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 flex-shrink-0">${_bi('恢复默认', 'Reset')}</button>
             ` : ''}
           </div>
         </div>
@@ -282,7 +282,7 @@ function renderScanRulesFilterPills() {
       ? 'bg-sky-600 text-white border-sky-600 shadow-sm font-semibold'
       : 'hover:border-sky-500/45 font-medium opacity-80 hover:opacity-100';
     const style = active ? '' : 'background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);';
-    return `<button type="button" onclick="setScanRulesFilterType('${it.key}')" class="px-2.5 py-1 rounded-lg border transition flex items-center space-x-1 ${cls}" style="${style}"><span>${it.label}</span><span class="font-mono text-[10px] opacity-80">${it.count}</span></button>`;
+    return `<button type="button" data-oms-on-click="setScanRulesFilterType('${it.key}')" class="px-2.5 py-1 rounded-lg border transition flex items-center space-x-1 ${cls}" style="${style}"><span>${it.label}</span><span class="font-mono text-[10px] opacity-80">${it.count}</span></button>`;
   }).join('');
 }
 
@@ -296,7 +296,7 @@ function renderScanRulesDirList() {
   renderScanRulesFilterPills();
 
   if (!dirs.length) {
-    listEl.innerHTML = `<div class="p-4 text-center text-xs opacity-70 rounded-xl border border-dashed space-y-2" style="border-color: var(--border-subtle);"><div>暂无扫描目录</div><button type="button" onclick="openScanRuleAddModal()" class="inline-flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition"><i data-lucide="folder-plus" class="w-3.5 h-3.5"></i><span>添加自定义目录</span></button></div>`;
+    listEl.innerHTML = `<div class="p-4 text-center text-xs opacity-70 rounded-xl border border-dashed space-y-2" style="border-color: var(--border-subtle);"><div>暂无扫描目录</div><button type="button" data-oms-on-click="openScanRuleAddModal()" class="inline-flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition"><i data-lucide="folder-plus" class="w-3.5 h-3.5"></i><span>添加自定义目录</span></button></div>`;
     if (typeof refreshIcons === 'function') refreshIcons(listEl);
     return;
   }
@@ -333,7 +333,7 @@ function renderScanRulesDirList() {
     listEl.innerHTML = `
       <div class="p-6 text-center rounded-xl border border-dashed space-y-2.5" style="border-color: var(--border-subtle);">
         <div class="text-xs opacity-75">没有找到匹配「${esc(_scanRulesSearchQuery || _scanRulesFilterType)}」的扫描目录</div>
-        <button type="button" onclick="resetScanRulesSearchAndFilter()" class="px-3 py-1.5 rounded-lg border text-[11px] font-medium hover:border-sky-500/45 transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">清除搜索与筛选</button>
+        <button type="button" data-oms-on-click="resetScanRulesSearchAndFilter()" class="px-3 py-1.5 rounded-lg border text-[11px] font-medium hover:border-sky-500/45 transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">清除搜索与筛选</button>
       </div>
     `;
     return;
@@ -354,7 +354,7 @@ function renderScanRulesDirList() {
       </div>
       ${customEntries.length
         ? customEntries.map(({ item, idx }) => renderScanRuleDirCard(item, idx, def, esc)).join('')
-        : `<div class="p-3.5 text-center text-xs opacity-75 rounded-xl border border-dashed flex flex-col sm:flex-row items-center justify-center gap-2" style="border-color: var(--border-subtle);"><span>${_bi('尚未添加自定义目录', 'No custom folders added yet')}</span><button type="button" onclick="openScanRuleAddModal()" class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-emerald-600/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/25 text-[11px] font-semibold transition"><i data-lucide="plus" class="w-3 h-3"></i><span>${_bi('添加自定义目录', 'Add Custom Folder')}</span></button></div>`
+        : `<div class="p-3.5 text-center text-xs opacity-75 rounded-xl border border-dashed flex flex-col sm:flex-row items-center justify-center gap-2" style="border-color: var(--border-subtle);"><span>${_bi('尚未添加自定义目录', 'No custom folders added yet')}</span><button type="button" data-oms-on-click="openScanRuleAddModal()" class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-emerald-600/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/25 text-[11px] font-semibold transition"><i data-lucide="plus" class="w-3 h-3"></i><span>${_bi('添加自定义目录', 'Add Custom Folder')}</span></button></div>`
       }
     </div>
   ` : '';
@@ -771,7 +771,7 @@ async function renderScanHistoryView() {
     }
 
     return `
-      <div onclick="openScanDetailModal('${AnalyticsEngine.escapeQuotes(rec.id)}')" class="prism-surface-card rounded-2xl p-4 cursor-pointer transition hover:border-sky-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div data-oms-on-click="openScanDetailModal('${AnalyticsEngine.escapeQuotes(rec.id)}')" class="prism-surface-card rounded-2xl p-4 cursor-pointer transition hover:border-sky-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="min-w-0 space-y-1.5 flex-1">
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-sm font-bold truncate max-w-full" style="color: var(--ink-primary);">${esc(scanTitle)}</span>

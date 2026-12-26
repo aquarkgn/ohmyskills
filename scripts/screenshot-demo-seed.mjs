@@ -565,4 +565,29 @@ fs.writeFileSync(path.join(dataDir, 'analytics.json'), JSON.stringify(analyticsJ
 fs.writeFileSync(path.join(dataDir, 'history.json'), JSON.stringify({ records: historyRecords }, null, 2));
 fs.writeFileSync(path.join(dataDir, 'auto_scan_config.json'), JSON.stringify(autoScanJson, null, 2));
 fs.writeFileSync(path.join(dataDir, 'scan_rules.json'), JSON.stringify(scanRulesJson, null, 2));
+
+// Seed an isolated demo project for the Rule Audit showcase screenshot
+const demoProject = path.join(sandboxHome, 'demo-project');
+const demoRules = path.join(demoProject, '.cursor', 'rules');
+fs.mkdirSync(demoRules, { recursive: true });
+fs.writeFileSync(
+  path.join(demoRules, 'typescript.mdc'),
+  `---\nname: typescript-conventions\ndescription: Enforce strict TypeScript types, explicit error handling, and clean module exports.\nglobs: src/**/*.ts\nalwaysApply: false\n---\n\nUse strict null checks and return typed errors instead of swallowing exceptions.\n`
+);
+fs.writeFileSync(
+  path.join(demoRules, 'security-baseline.mdc'),
+  `---\nname: security-baseline\ndescription: Prevent hardcoded secrets, unsafe shell interpolation, and unvalidated external URLs.\nglobs: **/*.{ts,js,rs,sh}\nalwaysApply: true\n---\n\nNever commit plaintext credentials. Validate inputs at process boundaries.\n`
+);
+fs.writeFileSync(
+  path.join(demoRules, 'api-notes.mdc'),
+  `---\nname: api-notes\nalwaysApply: false\n---\n\nFollow RESTful naming and check references in \`docs/missing-spec.md\` before shipping.\n`
+);
+fs.writeFileSync(
+  path.join(demoProject, 'AGENTS.md'),
+  `---\nname: repo-guidelines\ndescription: Core repository architecture, test commands, and minimal-diff conventions.\nalwaysApply: false\n---\n\nRun unit tests before committing and keep changes tightly scoped.\n`
+);
+fs.writeFileSync(
+  path.join(demoProject, 'CLAUDE.md'),
+  `---\nname: claude-router\ndescription: Route domain tasks dynamically via OhMySkills Meta-Router without context bloat.\nalwaysApply: false\n---\n\nLoad specialized skills on demand rather than keeping all instructions alwaysApply.\n`
+);
 console.log(`seeded ${lang} sandbox at ${sandboxHome}`);

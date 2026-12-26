@@ -3,9 +3,9 @@
 
 use serde::Deserialize;
 use std::path::PathBuf;
-use std::sync::mpsc;
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
-use tauri::{AppHandle, LogicalSize, Manager, Size, WebviewWindow};
+use tauri::{AppHandle, Listener, LogicalSize, Manager, Size, WebviewWindow};
 
 const DEFAULT_WIDTH: f64 = 1440.0;
 const DEFAULT_HEIGHT: f64 = 920.0;
@@ -20,6 +20,8 @@ struct CaptureItem {
     subtab: Option<String>,
     #[serde(default)]
     theme: Option<String>,
+    #[serde(default)]
+    audit_dir: Option<String>,
     out: String,
 }
 
@@ -89,9 +91,17 @@ pub fn maybe_start(app: &AppHandle) {
     let _ = window.center();
     let _ = window.show();
 
+    let csp_violations: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+    let csp_sink = csp_violations.clone();
+    app.listen("oms-screenshot-csp", move |event| {
+        if let Ok(mut list) = csp_sink.lock() {
+            list.push(event.payload().to_string());
+        }
+    });
+
     let app_handle = app.clone();
     std::thread::spawn(move || {
-        let code = match run_capture_sequence(&window, &spec) {
+        let code = match run_capture_sequence(&window, &spec, &csp_violations) {
             Ok(()) => 0,
             Err(err) => {
                 eprintln!("[screenshot] capture failed: {err}");
@@ -102,7 +112,11 @@ pub fn maybe_start(app: &AppHandle) {
     });
 }
 
-fn run_capture_sequence(window: &WebviewWindow, spec: &ScreenshotSpec) -> Result<(), String> {
+fn run_capture_sequence(
+    window: &WebviewWindow,
+    spec: &ScreenshotSpec,
+    csp_violations: &Arc<Mutex<Vec<String>>>,
+) -> Result<(), String> {
     // 等待前端初始化与 AnalyticsEngine 加载完成
     std::thread::sleep(Duration::from_millis(1600));
 
@@ -111,6 +125,20 @@ fn run_capture_sequence(window: &WebviewWindow, spec: &ScreenshotSpec) -> Result
         window.__OMS_DISABLE_STARTUP_SCAN = true;
         localStorage.setItem('ohmyskills_guided', 'true');
         window.initUpdateChecker = function() {};
+        window.__OMS_CSP_VIOLATIONS = [];
+        document.addEventListener('securitypolicyviolation', (ev) => {
+          const msg = JSON.stringify({
+            directive: ev.violatedDirective || ev.effectiveDirective || '',
+            blocked: ev.blockedURI || '',
+            source: ev.sourceFile || '',
+            line: ev.lineNumber || 0
+          });
+          window.__OMS_CSP_VIOLATIONS.push(msg);
+          console.error('[screenshot CSP violation]', msg);
+          if (window.__TAURI__ && window.__TAURI__.event && typeof window.__TAURI__.event.emit === 'function') {
+            window.__TAURI__.event.emit('oms-screenshot-csp', msg);
+          }
+        });
         if (typeof window.hideStartupLoader === 'function') window.hideStartupLoader();
         const loader = document.getElementById('startup-loader');
         if (loader) loader.remove();
@@ -127,6 +155,13 @@ fn run_capture_sequence(window: &WebviewWindow, spec: &ScreenshotSpec) -> Result
             Some(st) => format!(
                 "if (typeof switchScanSubTab === 'function') switchScanSubTab({});",
                 serde_json::to_string(st).map_err(|e| e.to_string())?
+            ),
+            None => String::new(),
+        };
+        let audit_js = match item.audit_dir.as_deref() {
+            Some(ad) => format!(
+                "const adInp = document.getElementById('auditDirInput'); if (adInp) adInp.value = {}; if (typeof runProjectAudit === 'function') runProjectAudit();",
+                serde_json::to_string(ad).map_err(|e| e.to_string())?
             ),
             None => String::new(),
         };
@@ -148,6 +183,7 @@ fn run_capture_sequence(window: &WebviewWindow, spec: &ScreenshotSpec) -> Result
                   switchTab({tab_json});
                 }}
                 {subtab_js}
+                {audit_js}
                 requestAnimationFrame(() => {{
                   const activeNav = document.querySelector('.sidebar-item.active');
                   if (activeNav && typeof syncSidebarDroplet === 'function') {{
@@ -176,6 +212,12 @@ fn run_capture_sequence(window: &WebviewWindow, spec: &ScreenshotSpec) -> Result
         println!("[screenshot] captured {} ({}/{})", item.out, item.lang, item.tab);
     }
 
+    if let Ok(list) = csp_violations.lock() {
+        if !list.is_empty() {
+            return Err(format!("detected {} CSP violation(s): {}", list.len(), list.join(" | ")));
+        }
+    }
+    println!("[screenshot] CSP check passed: 0 securitypolicyviolation events");
     Ok(())
 }
 

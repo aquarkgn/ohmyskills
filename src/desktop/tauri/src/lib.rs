@@ -10,11 +10,13 @@ fn maybe_setup_tray(app: &tauri::AppHandle) {
     use tauri::menu::{Menu, MenuItem};
     use tauri::tray::TrayIconBuilder;
     use tauri::Manager;
-    if let (Ok(show_item), Ok(quit_item)) = (
+    if let (Ok(show_item), Ok(spotlight_item), Ok(scan_item), Ok(quit_item)) = (
         MenuItem::with_id(app, "tray_show", "打开 OhMySkills 工作台", true, None::<&str>),
+        MenuItem::with_id(app, "tray_spotlight", "全局搜索 (Spotlight)", true, None::<&str>),
+        MenuItem::with_id(app, "tray_scan", "立即增量扫描", true, None::<&str>),
         MenuItem::with_id(app, "tray_quit", "退出", true, None::<&str>),
     ) {
-        if let Ok(menu) = Menu::with_items(app, &[&show_item, &quit_item]) {
+        if let Ok(menu) = Menu::with_items(app, &[&show_item, &spotlight_item, &scan_item, &quit_item]) {
             let _ = TrayIconBuilder::new()
                 .tooltip("OhMySkills")
                 .menu(&menu)
@@ -23,6 +25,20 @@ fn maybe_setup_tray(app: &tauri::AppHandle) {
                         if let Some(win) = app.get_webview_window("main") {
                             let _ = win.show();
                             let _ = win.set_focus();
+                        }
+                    }
+                    "tray_spotlight" => {
+                        if let Some(win) = app.get_webview_window("main") {
+                            let _ = win.show();
+                            let _ = win.set_focus();
+                            let _ = win.eval("if (typeof openSpotlightSearch === 'function') openSpotlightSearch('all');");
+                        }
+                    }
+                    "tray_scan" => {
+                        if let Some(win) = app.get_webview_window("main") {
+                            let _ = win.show();
+                            let _ = win.set_focus();
+                            let _ = win.eval("if (typeof triggerSidebarScan === 'function') triggerSidebarScan();");
                         }
                     }
                     "tray_quit" => app.exit(0),

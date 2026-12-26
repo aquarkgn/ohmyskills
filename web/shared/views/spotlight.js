@@ -17,7 +17,7 @@ function renderSpotlightTabs() {
   ];
   tabsEl.innerHTML = tabDefs.map(t => {
     const active = _spotlightTab === t.id;
-    return `<button type="button" data-spot-tab="${t.id}" onclick="setSpotlightTab('${t.id}')" class="px-2.5 py-1 rounded-lg transition ${active ? 'font-bold bg-emerald-500 text-white shadow-sm' : 'font-medium opacity-75 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10'}">${t.label}</button>`;
+    return `<button type="button" data-spot-tab="${t.id}" data-oms-on-click="setSpotlightTab('${t.id}')" class="px-2.5 py-1 rounded-lg transition ${active ? 'font-bold bg-emerald-500 text-white shadow-sm' : 'font-medium opacity-75 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10'}">${t.label}</button>`;
   }).join('');
 }
 
@@ -71,7 +71,7 @@ function renderSpotlightResults() {
       : `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25 flex-shrink-0">${_bi('技能', 'Skill')}</span>`;
 
     return `
-      <button type="button" data-spot-idx="${idx}" onclick="activateSpotlightResult(${idx})" onmouseenter="hoverSpotlightIndex(${idx})" class="w-full text-left p-2.5 rounded-xl border transition flex items-start gap-2.5 ${isSelected ? 'border-emerald-500/60 bg-emerald-500/15 shadow-sm' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/5'}">
+      <button type="button" data-spot-idx="${idx}" data-oms-on-click="activateSpotlightResult(${idx})" data-oms-on-mouseenter="hoverSpotlightIndex(${idx})" class="w-full text-left p-2.5 rounded-xl border transition flex items-start gap-2.5 ${isSelected ? 'border-emerald-500/60 bg-emerald-500/15 shadow-sm' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/5'}">
         <span class="w-8 h-8 rounded-lg border flex items-center justify-center flex-shrink-0 mt-0.5" style="background: var(--surface-card); border-color: var(--border-subtle);">${editorLogo}</span>
         <div class="min-w-0 flex-1 space-y-1">
           <div class="flex items-center justify-between gap-2">

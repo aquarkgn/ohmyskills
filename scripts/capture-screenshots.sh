@@ -51,7 +51,7 @@ if [ ! -x "$APP_BIN" ]; then
   exit 1
 fi
 
-WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/ohmyskills-shots.XXXXXX")"
+WORK_DIR="$(mktemp -d /tmp/oms-shots.XXXXXX)"
 cleanup() {
   rm -rf "$WORK_DIR"
 }
@@ -76,6 +76,7 @@ run_lang_capture() {
     { "lang": "$lang", "tab": "dashboard", "theme": "light", "out": "$out_dir/dashboard.png" },
     { "lang": "$lang", "tab": "skills",    "theme": "light", "out": "$out_dir/skills.png" },
     { "lang": "$lang", "tab": "scans",     "subtab": "rules", "theme": "light", "out": "$out_dir/editors.png" },
+    { "lang": "$lang", "tab": "audit",     "audit_dir": "$sandbox_home/demo-project", "theme": "light", "out": "$out_dir/audit.png" },
     { "lang": "$lang", "tab": "sessions",  "theme": "light", "out": "$out_dir/sessions.png" }
   ]
 }
@@ -84,7 +85,7 @@ EOF
   echo "==> Launching OhMySkills.app ($lang) -> $out_dir"
   HOME="$sandbox_home" OHMYSKILLS_SCREENSHOT_SPEC="$spec_path" "$APP_BIN"
 
-  for f in dashboard.png skills.png editors.png sessions.png; do
+  for f in dashboard.png skills.png editors.png audit.png sessions.png; do
     if [ ! -s "$out_dir/$f" ]; then
       echo "error: expected screenshot missing or empty: $out_dir/$f" >&2
       exit 1
@@ -96,15 +97,18 @@ EOF
     -loop 1 -t 2.5 -i "$out_dir/dashboard.png" \
     -loop 1 -t 2.5 -i "$out_dir/skills.png" \
     -loop 1 -t 2.5 -i "$out_dir/editors.png" \
+    -loop 1 -t 2.5 -i "$out_dir/audit.png" \
     -loop 1 -t 2.5 -i "$out_dir/sessions.png" \
     -filter_complex "\
 [0:v]scale=1120:716:flags=lanczos,fps=10,setpts=PTS-STARTPTS[v0];\
 [1:v]scale=1120:716:flags=lanczos,fps=10,setpts=PTS-STARTPTS[v1];\
 [2:v]scale=1120:716:flags=lanczos,fps=10,setpts=PTS-STARTPTS[v2];\
 [3:v]scale=1120:716:flags=lanczos,fps=10,setpts=PTS-STARTPTS[v3];\
+[4:v]scale=1120:716:flags=lanczos,fps=10,setpts=PTS-STARTPTS[v4];\
 [v0][v1]xfade=transition=fade:duration=0.4:offset=2.1[x01];\
 [x01][v2]xfade=transition=fade:duration=0.4:offset=4.2[x02];\
-[x02][v3]xfade=transition=fade:duration=0.4:offset=6.3,split[s0][s1];\
+[x02][v3]xfade=transition=fade:duration=0.4:offset=6.3[x03];\
+[x03][v4]xfade=transition=fade:duration=0.4:offset=8.4,split[s0][s1];\
 [s0]palettegen=max_colors=256:stats_mode=diff[pal];\
 [s1][pal]paletteuse=dither=sierra2_4a" \
     "$out_dir/demo-workflow.gif"

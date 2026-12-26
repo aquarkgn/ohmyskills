@@ -69,15 +69,18 @@ const I18N_TRANSLATIONS = {
     "showcase.tab_dashboard": "Overview",
     "showcase.tab_skills": "Skills Catalog",
     "showcase.tab_editors": "Scan Rules",
+    "showcase.tab_audit": "Rule Audit",
     "showcase.tab_sessions": "Chat History",
     "showcase.win_demo": "OhMySkills Desktop — Live Walkthrough",
-    "showcase.cap_demo": "Overview • Skills Catalog • Scan Rules • Chat History",
+    "showcase.cap_demo": "Overview • Skills Catalog • Scan Rules • Rule Audit • Chat History",
     "showcase.win_dashboard": "OhMySkills Desktop — Overview",
     "showcase.cap_dashboard": "Installed Assistants • Total Calls • Recovered Chats • Local Skills",
     "showcase.win_skills": "OhMySkills Desktop — Skills Catalog",
     "showcase.cap_skills": "⌘K Quick Search • Domain & Assistant Filter • 1-Click Prompt Copy",
     "showcase.win_editors": "OhMySkills Desktop — Scan History & Rules",
     "showcase.cap_editors": "Auto-Scan Schedule • Global Rules • Custom & AI Assistant Folders",
+    "showcase.win_audit": "OhMySkills Desktop — Rule Audit & Export",
+    "showcase.cap_audit": "8-Rule Health Check • Token Savings • Meta-Router • Dry-Run Export",
     "showcase.win_sessions": "OhMySkills Desktop — Chat History",
     "showcase.cap_sessions": "Cross-App Timeline • Search Prompts & Replies • 1-Click Reuse",
 
@@ -651,15 +654,18 @@ const I18N_TRANSLATIONS = {
     "showcase.tab_dashboard": "概览仪表盘",
     "showcase.tab_skills": "技能库",
     "showcase.tab_editors": "扫描规则与目录",
+    "showcase.tab_audit": "规则体检",
     "showcase.tab_sessions": "对话历史",
     "showcase.win_demo": "OhMySkills 桌面端 — 四大核心界面演示",
-    "showcase.cap_demo": "概览仪表盘 • 技能库 • 扫描规则与目录 • 对话历史",
+    "showcase.cap_demo": "概览仪表盘 • 技能库 • 扫描规则与目录 • 规则体检 • 对话历史",
     "showcase.win_dashboard": "OhMySkills 桌面端 — 概览仪表盘",
     "showcase.cap_dashboard": "已安装 AI 助手 • 累计调用 • 已找回对话 • 本机可用技能",
     "showcase.win_skills": "OhMySkills 桌面端 — 技能库",
     "showcase.cap_skills": "⌘K 全局搜索 • 按助手与领域筛选 • 一键复制提示词",
     "showcase.win_editors": "OhMySkills 桌面端 — 扫描记录与规则",
     "showcase.cap_editors": "定时自动扫描 • 全局默认规则 • 自定义与 AI 助手目录",
+    "showcase.win_audit": "OhMySkills 桌面端 — 规则体检与导出",
+    "showcase.cap_audit": "8 规则健康检查 • Token 节省 • Meta-Router • Dry-Run 导出",
     "showcase.win_sessions": "OhMySkills 桌面端 — 对话历史",
     "showcase.cap_sessions": "跨助手对话汇总 • 搜索提示词与回复 • 查看完整轮次",
 
@@ -1469,4 +1475,7 @@ const SkillTranslator = {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { I18n, I18N_TRANSLATIONS, SkillTranslator };
+}
+if (typeof window !== 'undefined') {
+  window.I18n = I18n;
 }

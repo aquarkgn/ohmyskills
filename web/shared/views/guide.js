@@ -396,7 +396,7 @@ function renderGuideCommonScenes() {
           <p class="text-[11px] leading-relaxed select-text" style="color: var(--ink-secondary);">${displayPrompt}</p>
         </div>
         <div class="flex items-center justify-end pt-1 border-t" style="border-color: var(--border-subtle);">
-          <button type="button" onclick="copyGuideScenePrompt('${scene.id}', this)" class="pressable px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition flex items-center space-x-1 hover:border-emerald-500/50 hover:text-emerald-600 dark:hover:text-emerald-300" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">
+          <button type="button" data-oms-on-click="copyGuideScenePrompt('${scene.id}', this)" class="pressable px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition flex items-center space-x-1 hover:border-emerald-500/50 hover:text-emerald-600 dark:hover:text-emerald-300" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">
             <i data-lucide="copy" class="w-3 h-3 text-emerald-500"></i>
             <span data-copy-label>${_bi('复制这段提示词', 'Copy Prompt')}</span>
           </button>

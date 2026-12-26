@@ -107,6 +107,7 @@ build_app() {
   cp web/shared/editors.js dist-app/editors.js
   cp web/shared/bridge.js dist-app/bridge.js
   cp web/shared/release-fallback.js dist-app/release-fallback.js
+  cp web/shared/events.js dist-app/events.js
   cp web/shared/analytics.js dist-app/analytics.js
   mkdir -p dist-app/views
   cp -R web/shared/views/. dist-app/views/

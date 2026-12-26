@@ -840,7 +840,7 @@ function getEditorLogoSvg(editorId, className = "w-5 h-5") {
 
   if (assetPath) {
     const fallbackAttr = fallbackUri ? ` data-fallback-uri="${fallbackUri}"` : "";
-    return `<img src="${assetPath}"${fallbackAttr} onerror="if(!this.dataset.retried){this.dataset.retried='1';this.src='../'+this.getAttribute('src');}else if(this.dataset.fallbackUri&&this.src!==this.dataset.fallbackUri){this.src=this.dataset.fallbackUri;}else{this.onerror=null;}" alt="${alt}" class="${className} inline-block align-middle rounded-[7px] object-contain shrink-0 select-none shadow-sm ring-1 ring-black/10 dark:ring-white/15 bg-white/80 dark:bg-slate-900/60 p-[1px]" draggable="false" />`;
+    return `<img src="${assetPath}"${fallbackAttr} data-editor-img-fallback="1" alt="${alt}" class="${className} inline-block align-middle rounded-[7px] object-contain shrink-0 select-none shadow-sm ring-1 ring-black/10 dark:ring-white/15 bg-white/80 dark:bg-slate-900/60 p-[1px]" draggable="false" />`;
   }
   if (fallbackUri) {
     return `<img src="${fallbackUri}" alt="${alt}" class="${className} inline-block align-middle rounded-[7px] object-cover shrink-0 select-none shadow-sm ring-1 ring-black/10 dark:ring-white/15" draggable="false" />`;
@@ -1311,6 +1311,22 @@ if (typeof window !== 'undefined') {
   window.getEditorLanguagePriority = getEditorLanguagePriority;
   window.getEditorBadgeColor = getEditorBadgeColor;
   window.detectEditorForPath = detectEditorForPath;
+  if (typeof document !== 'undefined' && !window.__omsEditorImgFallbackBound) {
+    window.__omsEditorImgFallbackBound = true;
+    document.addEventListener('error', (event) => {
+      const el = event.target;
+      if (!el || el.tagName !== 'IMG' || el.getAttribute('data-editor-img-fallback') !== '1') return;
+      if (!el.dataset.retried) {
+        el.dataset.retried = '1';
+        const rawSrc = el.getAttribute('src') || '';
+        el.src = '../' + rawSrc;
+      } else if (el.dataset.fallbackUri && el.src !== el.dataset.fallbackUri) {
+        el.src = el.dataset.fallbackUri;
+      } else {
+        el.removeAttribute('data-editor-img-fallback');
+      }
+    }, true);
+  }
 }
 
 if (typeof module !== 'undefined' && module.exports) {

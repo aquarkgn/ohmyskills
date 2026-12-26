@@ -1648,11 +1648,11 @@ const AnalyticsEngine = (() => {
               <i data-lucide="copy" class="w-3 h-3"></i>
               <span>复制提示词</span>
             </button>
-            <button onclick="switchMainTab('guide')" class="px-2.5 py-1 text-xs rounded bg-dark-950 hover:bg-dark-800 text-cyan-300 hover:text-cyan-200 border border-cyan-500/30 font-medium transition flex items-center space-x-1">
+            <button data-oms-on-click="switchMainTab('guide')" class="px-2.5 py-1 text-xs rounded bg-dark-950 hover:bg-dark-800 text-cyan-300 hover:text-cyan-200 border border-cyan-500/30 font-medium transition flex items-center space-x-1">
               <i data-lucide="compass" class="w-3 h-3"></i>
               <span>前往完整使用引导 →</span>
             </button>
-            <button onclick="toggleTopBanner()" class="p-1 rounded hover:bg-dark-800 text-slate-400 hover:text-slate-200 transition" title="展开更多指引">
+            <button data-oms-on-click="toggleTopBanner()" class="p-1 rounded hover:bg-dark-800 text-slate-400 hover:text-slate-200 transition" title="展开更多指引">
               <i data-lucide="chevron-down" class="w-4 h-4"></i>
             </button>
           </div>
@@ -1671,11 +1671,11 @@ const AnalyticsEngine = (() => {
               <span class="text-slate-400 text-xs">无需记忆技能名，直接向 AI 说出大白话即可触发智能路由</span>
             </div>
             <div class="flex items-center space-x-2">
-              <button onclick="switchMainTab('guide')" class="px-2.5 py-1 text-xs rounded bg-dark-950 hover:bg-dark-800 text-cyan-300 border border-cyan-500/30 transition flex items-center space-x-1">
+              <button data-oms-on-click="switchMainTab('guide')" class="px-2.5 py-1 text-xs rounded bg-dark-950 hover:bg-dark-800 text-cyan-300 border border-cyan-500/30 transition flex items-center space-x-1">
                 <i data-lucide="compass" class="w-3 h-3"></i>
                 <span>查看极简两步使用引导</span>
               </button>
-              <button onclick="toggleTopBanner()" class="p-1 rounded hover:bg-dark-800 text-slate-400 hover:text-slate-200 transition" title="收起为单行条">
+              <button data-oms-on-click="toggleTopBanner()" class="p-1 rounded hover:bg-dark-800 text-slate-400 hover:text-slate-200 transition" title="收起为单行条">
                 <i data-lucide="chevron-up" class="w-4 h-4"></i>
               </button>
             </div>
@@ -3624,7 +3624,7 @@ const AnalyticsEngine = (() => {
     detailContainer.innerHTML = `
       <div class="prism-surface-card rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2 min-w-0">
-          <button onclick="AnalyticsEngine.closeSessionPage()" class="px-2.5 py-1 rounded-lg bg-dark-900 hover:bg-dark-800 text-slate-200 border border-dark-700 text-xs font-mono transition flex items-center space-x-1">
+          <button data-oms-on-click="AnalyticsEngine.closeSessionPage()" class="px-2.5 py-1 rounded-lg bg-dark-900 hover:bg-dark-800 text-slate-200 border border-dark-700 text-xs font-mono transition flex items-center space-x-1">
             <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
             <span>${_bi('返回', 'Back')}</span>
           </button>

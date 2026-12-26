@@ -620,7 +620,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
         listEl.innerHTML = `
           <div class="p-6 rounded-2xl text-center space-y-2.5" style="background: var(--surface-subtle); border: 1px solid var(--border-subtle);">
             <div class="opacity-80">未能获取远端 Release 记录（当前运行版本 v${escHtml(updateRuntimeState.currentVersion)}）</div>
-            <button type="button" onclick="loadReleaseHistoryIntoAboutModal(true)" class="px-3 py-1 rounded-lg text-xs font-semibold border transition hover:border-emerald-500/40" style="background: var(--glass-neutral-bg); border-color: var(--border-subtle);">重试加载</button>
+            <button type="button" data-oms-on-click="loadReleaseHistoryIntoAboutModal(true)" class="px-3 py-1 rounded-lg text-xs font-semibold border transition hover:border-emerald-500/40" style="background: var(--glass-neutral-bg); border-color: var(--border-subtle);">重试加载</button>
           </div>
         `;
         return;
@@ -659,7 +659,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
       listEl.innerHTML = `
         <div class="p-6 rounded-2xl text-center space-y-2.5" style="background: var(--surface-subtle); border: 1px solid var(--border-subtle);">
           <div class="opacity-80">加载更新记录失败，请检查网络连接</div>
-          <button type="button" onclick="loadReleaseHistoryIntoAboutModal(true)" class="px-3 py-1 rounded-lg text-xs font-semibold border transition hover:border-emerald-500/40" style="background: var(--glass-neutral-bg); border-color: var(--border-subtle);">重试加载</button>
+          <button type="button" data-oms-on-click="loadReleaseHistoryIntoAboutModal(true)" class="px-3 py-1 rounded-lg text-xs font-semibold border transition hover:border-emerald-500/40" style="background: var(--glass-neutral-bg); border-color: var(--border-subtle);">重试加载</button>
         </div>
       `;
     }
@@ -785,10 +785,10 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     list.innerHTML = customScanDirsDraft.map((item, idx) => `
       <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
         <label class="flex items-center space-x-2.5 min-w-0 flex-1 cursor-pointer">
-          <input type="checkbox" ${item.enabled !== false ? 'checked' : ''} onchange="toggleCustomScanDir(${idx}, this.checked)" class="rounded border-slate-400 text-emerald-600 focus:ring-emerald-500 flex-shrink-0">
+          <input type="checkbox" ${item.enabled !== false ? 'checked' : ''} data-oms-on-change="toggleCustomScanDir(${idx}, this.checked)" class="rounded border-slate-400 text-emerald-600 focus:ring-emerald-500 flex-shrink-0">
           <span class="text-xs font-mono truncate ${item.enabled === false ? 'opacity-50 line-through' : ''}" title="${escHtml(item.path)}">${escHtml(item.path)}</span>
         </label>
-        <button type="button" onclick="removeCustomScanDir(${idx})" title="移除此目录" class="p-1 rounded-lg text-rose-500/80 hover:text-rose-500 hover:bg-rose-500/10 transition flex-shrink-0">
+        <button type="button" data-oms-on-click="removeCustomScanDir(${idx})" title="移除此目录" class="p-1 rounded-lg text-rose-500/80 hover:text-rose-500 hover:bg-rose-500/10 transition flex-shrink-0">
           <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
         </button>
       </div>

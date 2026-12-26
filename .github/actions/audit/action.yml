@@ -44,6 +44,7 @@ runs:
       env:
         INPUT_BINARY_PATH: ${{ inputs.binary-path }}
         INPUT_VERSION: ${{ inputs.version }}
+        GH_TOKEN: ${{ github.token }}
       run: |
         set -euo pipefail
         if [ -n "${INPUT_BINARY_PATH}" ]; then
@@ -71,7 +72,18 @@ runs:
         REPO="aquarkgn/ohmyskills"
         TMP_DIR="$(mktemp -d "${RUNNER_TEMP}/ohmyskills-audit.XXXXXX")"
         if [ "${INPUT_VERSION}" = "latest" ]; then
-          TAG="$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/latest" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+          AUTH_ARGS=()
+          if [ -n "${GH_TOKEN:-}" ]; then
+            AUTH_ARGS=(-H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json")
+          fi
+          TAG="$(curl -fsSL --retry 3 ${AUTH_ARGS[@]+"${AUTH_ARGS[@]}"} "https://api.github.com/repos/${REPO}/releases/latest" 2>/dev/null | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1 || true)"
+          if [ -z "${TAG}" ]; then
+            EFF_URL="$(curl -fsSL --retry 3 -o /dev/null -w '%{url_effective}' "https://github.com/${REPO}/releases/latest" 2>/dev/null || true)"
+            CAND="$(basename "${EFF_URL%/}")"
+            case "${CAND}" in
+              v*) TAG="${CAND}" ;;
+            esac
+          fi
         else
           TAG="${INPUT_VERSION}"
         fi
@@ -83,8 +95,8 @@ runs:
         ASSET="ohmyskills-cli_${VER}_${OS}_${ARCH}.tar.gz"
         BASE_URL="https://github.com/${REPO}/releases/download/${TAG}"
 
-        curl -fsSL "${BASE_URL}/${ASSET}" -o "${TMP_DIR}/${ASSET}"
-        if curl -fsSL "${BASE_URL}/SHA256SUMS.txt" -o "${TMP_DIR}/SHA256SUMS.txt" 2>/dev/null; then
+        curl -fsSL --retry 3 "${BASE_URL}/${ASSET}" -o "${TMP_DIR}/${ASSET}"
+        if curl -fsSL --retry 3 "${BASE_URL}/SHA256SUMS.txt" -o "${TMP_DIR}/SHA256SUMS.txt" 2>/dev/null; then
           EXPECTED="$(awk -v a="${ASSET}" '$2 == a || $2 == "*" a { print $1; exit }' "${TMP_DIR}/SHA256SUMS.txt")"
           if [ -n "${EXPECTED}" ]; then
             if command -v sha256sum >/dev/null 2>&1; then

@@ -18,9 +18,9 @@ jobs:
   web-and-checks:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
 
@@ -31,14 +31,14 @@ jobs:
         run: bash scripts/build-web.sh --all
 
       - name: Run Node tests
-        run: node --test tests/web/audit-helpers.test.mjs tests/web/analytics-helpers.test.mjs tests/dsh-panel/keyboard.test.mjs
+        run: node --test tests/web/audit-helpers.test.mjs tests/web/analytics-helpers.test.mjs tests/web/csp-and-events.test.mjs tests/dsh-panel/keyboard.test.mjs
 
   rust-tests:
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
 

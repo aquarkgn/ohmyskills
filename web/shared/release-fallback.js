@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.5.5",
-  "tag": "v0.5.5",
+  "version": "0.5.6",
+  "tag": "v0.5.6",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-26",
   "releases": [
+    {
+      "version": "0.5.6",
+      "tag_name": "v0.5.6",
+      "name": "v0.5.6",
+      "published_at": "2026-12-26",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.5.6",
+      "source": "bundled_changelog",
+      "body": "- Complete `T07` CSP hardening (`web/shared/events.js`, `web/app/app.html`, `web/shared/{audit,analytics,editors}.js`, `web/shared/views/*.js`, `src/desktop/tauri/tauri.conf.json`, `scripts/build-web.sh`, `tests/web/{csp-and-events,analytics-helpers}.test.mjs`): migrate all 167 inline `on*=` event attributes to a zero-`eval` delegated event dispatcher (`data-oms-on-*`) and delegated editor image fallback; tighten Tauri CSP from `script-src-attr 'unsafe-inline'` to `script-src-attr 'none'`; verify zero `securitypolicyviolation` events inside real macOS `WKWebView` across all core views.\n- Complete `T10` tray menu, v0.5 screenshots, and landing showcase (`src/desktop/tauri/src/{lib,screenshot}.rs`, `scripts/{capture-screenshots.sh,screenshot-demo-seed.mjs}`, `web/assets/screenshots/**`, `web/landing/index.html`, `web/shared/i18n.js`): expand opt-in `tray` menu with Spotlight and incremental scan actions; add automated Rule Audit capture and real `WKWebView` CSP probe to `screenshot.rs`; regenerate EN/ZH 5-view screenshots and `demo-workflow.gif` (including Rule Audit); add the `Rule Audit` showcase tab and bump `SHOWCASE_ASSET_VERSION` to `0.5.6`.\n- Fix `window.I18n` exposure in `web/shared/i18n.js` so `audit.js` and `editors.js` properly follow English/Chinese language switching in desktop and browser environments (caught during visual screenshot verification).\n- Upgrade GitHub Actions to native Node 24 runtimes and close out `v0.5.x` docs (`.github/workflows/{ci,release,stats-archive}.yml`, `.github/actions/audit/action.yml`, `docs/{PROJECT_PLAN,DEPLOY}.md`): migrate `actions/checkout@v7`, `actions/setup-node@v7`, `actions/upload-artifact@v7`, `actions/download-artifact@v8`, and `softprops/action-gh-release@v3` to eliminate Node 20 deprecation warnings; add optional `GH_TOKEN` auth, `--retry 3`, and redirect fallback in `.github/actions/audit/action.yml`; sync `PROJECT_PLAN.md` and `DEPLOY.md` to `v0.5.6` (retaining `cursor`/`codebuddy` scanners as unverified until real local samples exist)."
+    },
     {
       "version": "0.5.5",
       "tag_name": "v0.5.5",
