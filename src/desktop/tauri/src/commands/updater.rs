@@ -1,3 +1,6 @@
+use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
+use base64::Engine;
+use minisign_verify::{PublicKey, Signature};
 use ohmyskills_core::catalog::get_ohmyskills_dir;
 use ohmyskills_core::paths::hide_console_window;
 use ohmyskills_core::{
@@ -165,12 +168,152 @@ pub(crate) fn find_current_app_bundle() -> Option<PathBuf> {
     None
 }
 
+const TAURI_CONF_JSON: &str = include_str!("../../tauri.conf.json");
+
+pub(crate) fn embedded_updater_pubkey() -> Result<String, String> {
+    let conf: serde_json::Value = serde_json::from_str(TAURI_CONF_JSON)
+        .map_err(|e| format!("解析内置更新配置失败: {e}"))?;
+    let raw = conf
+        .get("plugins")
+        .and_then(|p| p.get("updater"))
+        .and_then(|u| u.get("pubkey"))
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "内置更新配置缺少 plugins.updater.pubkey".to_string())?;
+    Ok(raw.trim().to_string())
+}
+
+pub(crate) fn is_signature_required_asset(asset_name: &str) -> bool {
+    let name = asset_name.trim();
+    name.ends_with(".app.tar.gz")
+        || name.ends_with(".AppImage")
+        || name.ends_with(".deb")
+        || name.ends_with(".rpm")
+        || name.ends_with("-setup.exe")
+        || name.ends_with(".msi")
+}
+
+fn decode_outer_base64_utf8(input: &str) -> Result<String, String> {
+    let compact: String = input.chars().filter(|c| !c.is_ascii_whitespace()).collect();
+    let bytes = BASE64_STANDARD
+        .decode(compact.as_bytes())
+        .map_err(|e| format!("Base64 解码失败: {e}"))?;
+    String::from_utf8(bytes).map_err(|e| format!("签名数据不是合法 UTF-8: {e}"))
+}
+
+pub(crate) fn decode_minisign_pubkey(pubkey_b64: &str) -> Result<PublicKey, String> {
+    let decoded = decode_outer_base64_utf8(pubkey_b64)
+        .map_err(|e| format!("解析内置公钥失败: {e}"))?;
+    let key_line = decoded
+        .lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty() && !line.starts_with("untrusted comment:"))
+        .ok_or_else(|| "内置 Minisign 公钥缺少密钥正文".to_string())?;
+    PublicKey::from_base64(key_line).map_err(|e| format!("非法 Minisign 公钥: {e}"))
+}
+
+pub(crate) fn decode_minisign_signature(raw_sig: &str) -> Result<Signature, String> {
+    let trimmed = raw_sig.trim();
+    if trimmed.is_empty() {
+        return Err("签名文件内容为空".to_string());
+    }
+    if trimmed.starts_with("untrusted comment:") {
+        return Signature::decode(trimmed).map_err(|e| format!("非法 Minisign 签名: {e}"));
+    }
+    let unwrapped = decode_outer_base64_utf8(trimmed)
+        .map_err(|e| format!("解析签名内容失败: {e}"))?;
+    Signature::decode(unwrapped.trim()).map_err(|e| format!("非法 Minisign 签名: {e}"))
+}
+
+pub(crate) fn verify_file_minisign(
+    file_path: &Path,
+    sig_text: &str,
+    pubkey_b64: &str,
+) -> Result<(), String> {
+    let pk = decode_minisign_pubkey(pubkey_b64)?;
+    let sig = decode_minisign_signature(sig_text)?;
+    let mut file = fs::File::open(file_path).map_err(|e| format!("无法打开安装包进行验签: {e}"))?;
+    let mut verifier = pk
+        .verify_stream(&sig)
+        .map_err(|e| format!("初始化 Ed25519/Minisign 验签器失败: {e}"))?;
+    let mut buf = [0u8; 64 * 1024];
+    loop {
+        let n = file
+            .read(&mut buf)
+            .map_err(|e| format!("读取安装包进行验签失败: {e}"))?;
+        if n == 0 {
+            break;
+        }
+        verifier.update(&buf[..n]);
+    }
+    verifier
+        .finalize()
+        .map_err(|e| format!("Ed25519/Minisign 签名校验失败: {e}"))
+}
+
+pub(crate) fn verify_downloaded_signature(
+    file_path: &Path,
+    sig_url: &str,
+    tmp_dir: &Path,
+) -> Result<(), String> {
+    let sig_path = tmp_dir.join("update.sig");
+    if let Err(e) = download_file_via_curl(sig_url, &sig_path) {
+        let _ = fs::remove_file(file_path);
+        return Err(format!("下载更新签名文件失败，已删除未验签文件: {e}"));
+    }
+    let sig_text = match fs::read_to_string(&sig_path) {
+        Ok(s) => s,
+        Err(e) => {
+            let _ = fs::remove_file(file_path);
+            return Err(format!("读取更新签名文件失败，已删除未验签文件: {e}"));
+        }
+    };
+    let pubkey_b64 = match embedded_updater_pubkey() {
+        Ok(k) => k,
+        Err(e) => {
+            let _ = fs::remove_file(file_path);
+            return Err(e);
+        }
+    };
+    if let Err(e) = verify_file_minisign(file_path, &sig_text, &pubkey_b64) {
+        let _ = fs::remove_file(file_path);
+        return Err(format!("{e}，已自动删除未通过验签的安装包"));
+    }
+    Ok(())
+}
+
+pub(crate) fn resolve_effective_signature_url(
+    download_url: &str,
+    asset_name: &str,
+    signature_url: Option<&str>,
+) -> Result<Option<String>, String> {
+    if let Some(raw) = signature_url {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() {
+            if !is_allowed_release_download_url(trimmed) {
+                return Err("不允许的签名文件地址".to_string());
+            }
+            return Ok(Some(trimmed.to_string()));
+        }
+    }
+    if is_signature_required_asset(asset_name) {
+        if !download_url.contains('?') {
+            let derived = format!("{download_url}.sig");
+            if is_allowed_release_download_url(&derived) {
+                return Ok(Some(derived));
+            }
+        }
+        return Err("自动更新包缺少可信 Ed25519 签名地址，已拒绝安装".to_string());
+    }
+    Ok(None)
+}
+
 #[tauri::command]
 pub(crate) async fn install_release_update(
     app: tauri::AppHandle,
     download_url: String,
     asset_name: String,
     sha256_url: Option<String>,
+    signature_url: Option<String>,
 ) -> Result<UpdateInstallResult, String> {
     let url = download_url.trim().to_string();
     let name = asset_name.trim().to_string();
@@ -185,6 +328,8 @@ pub(crate) async fn install_release_update(
             return Err("不允许的校验清单地址".to_string());
         }
     }
+    let effective_sig_url =
+        resolve_effective_signature_url(&url, &name, signature_url.as_deref())?;
 
     let app_handle = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || -> Result<UpdateInstallResult, String> {
@@ -205,6 +350,11 @@ pub(crate) async fn install_release_update(
                 emit_update_progress(&app_handle, "verifying", "正在校验安装包完整性 (SHA256)...");
                 verify_downloaded_sha256(&downloaded_file, &name, trimmed, &updates_dir)?;
             }
+        }
+
+        if let Some(ref sig_url) = effective_sig_url {
+            emit_update_progress(&app_handle, "verifying", "正在验证发布者签名 (Ed25519)...");
+            verify_downloaded_signature(&downloaded_file, sig_url, &updates_dir)?;
         }
 
         #[cfg(target_os = "macos")]

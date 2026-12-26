@@ -17,8 +17,9 @@ pub mod sponsor;
 
 pub use models::UpdateState;
 pub use doctor::{
-    diagnose_skills, diagnose_skills_in_dir, diagnose_skills_with_options, format_sarif,
-    rule_catalog, DiagnoseOptions, DiagnosticIssue, DiagnosticReport, RuleSpec,
+    collect_rule_files, collect_rule_files_with_options, diagnose_skills, diagnose_skills_in_dir,
+    diagnose_skills_with_options, format_sarif, is_rule_file_candidate, rule_catalog,
+    DiagnoseOptions, DiagnosticIssue, DiagnosticReport, RuleSpec,
 };
 pub use parser::{
     estimate_tokens, infer_domain, parse_file, validate_frontmatter, FrontmatterError, SkillModel,

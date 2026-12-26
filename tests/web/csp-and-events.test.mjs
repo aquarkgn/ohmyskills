@@ -13,6 +13,8 @@ const eventsMod = require(path.join(root, "web/shared/events.js"));
 
 const targetFiles = [
   "web/app/app.html",
+  "web/landing/index.html",
+  "web/landing/changelog.html",
   "web/shared/audit.js",
   "web/shared/analytics.js",
   "web/shared/editors.js",
@@ -44,7 +46,7 @@ for (const rel of targetFiles) {
     assert.ok(spec, `${rel} 中的 data-oms-on-${m[1]} 无法解析: ${m[2]}`);
   }
 }
-assert.ok(totalSpecs >= 160, `预期至少校验 160 个委托事件声明，实际 ${totalSpecs}`);
+assert.ok(totalSpecs >= 185, `预期至少校验 185 个委托事件声明，实际 ${totalSpecs}`);
 
 // CSP 收紧校验
 const tauriConf = JSON.parse(fs.readFileSync(path.join(root, "src/desktop/tauri/tauri.conf.json"), "utf8"));
@@ -67,6 +69,14 @@ const mockWin = {
   },
   closeModal() {
     calls.push(["closeModal"]);
+  },
+  toggleFaq(btn) {
+    calls.push(["toggleFaq", btn.tagName]);
+  },
+  I18n: {
+    setLanguage(lang) {
+      calls.push(["I18n.setLanguage", lang]);
+    }
   }
 };
 const el = { value: "hello", checked: true, tagName: "INPUT" };
@@ -93,6 +103,12 @@ assert.equal(calls.length, 0);
 assert.equal(eventsMod.runAction("reset-scans-page", el, ev, mockWin), true);
 assert.equal(mockWin._scansPage, 1);
 assert.deepEqual(calls.pop(), ["renderScanHistoryView", 1]);
+
+assert.equal(eventsMod.runAction("toggleFaq(this)", el, ev, mockWin), false);
+assert.deepEqual(calls.pop(), ["toggleFaq", "INPUT"]);
+
+assert.equal(eventsMod.runAction("I18n.setLanguage('en')", el, ev, mockWin), false);
+assert.deepEqual(calls.pop(), ["I18n.setLanguage", "en"]);
 
 assert.equal(eventsMod.parseActionSpec("constructor.constructor('return 1')()"), null);
 assert.equal(eventsMod.parseActionSpec("__proto__.pollute()"), null);

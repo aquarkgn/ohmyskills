@@ -103,6 +103,10 @@ mod tests {
         JumpCapabilities, SessionJumpPlan,
     };
     use crate::commands::updater::compute_file_sha256;
+    use crate::commands::updater::{
+        decode_minisign_pubkey, embedded_updater_pubkey, is_signature_required_asset,
+        resolve_effective_signature_url, verify_file_minisign,
+    };
     use crate::commands::workbench::is_path_within_allowed_roots;
     use std::fs;
 
@@ -117,6 +121,83 @@ mod tests {
             "3d4a0d2a9803dbca6d4ebea0781a9997d1bd8949ab900935fd03c51b17afb796"
         );
         let _ = fs::remove_file(&tmp);
+    }
+
+    #[test]
+    fn embedded_updater_pubkey_decodes_expected_key_id() {
+        use base64::Engine;
+        let pubkey_b64 = embedded_updater_pubkey().expect("embedded pubkey should exist");
+        let decoded = base64::engine::general_purpose::STANDARD
+            .decode(pubkey_b64.as_bytes())
+            .expect("outer base64 should decode");
+        let text = String::from_utf8(decoded).expect("pubkey file should be utf-8");
+        assert!(text.contains("C58C96F9D8D3D991"), "unexpected key comment: {text}");
+        assert!(decode_minisign_pubkey(&pubkey_b64).is_ok());
+    }
+
+    #[test]
+    fn minisign_verification_accepts_valid_and_rejects_tampered_or_wrong_key() {
+        let test_pubkey_b64 = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDAzQjk3NzA0MTM3NzkxMTMKUldRVGtYY1RCSGU1QS80cWlOTXdGUXpMQUpDMVVpNER6UzN6WHBBOFFzU0RNcStOYXBaZVBCWnkK";
+        let other_pubkey_b64 = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU3Njk5ODFEMzMwOTk0RDYKUldUV2xBa3pIWmhwVTIzWTRIZW15UTVXVUhZQmhiWGtzVTYzUEFrWTlKcnRDOUdNd0Vwa1FibHoK";
+        let wrapped_sig = "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRVGtYY1RCSGU1QTNpU29HZE5zRHFTbVZ0d3g2NkVBZXNiUjBaMnNHd1YwQnlNSnc3TFRQUTZlcmVNOUZtc05XY1c0M3JWVnRXQnovanBRazZ3K1ovbmtucmZLSXVVaHc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mjg5OTE5CWZpbGU6c2FtcGxlLmJpbgpxTWd5TlRIbnRWTUxXQ3NvYkpSVjNUOGJ4dk10V2FlNkNwUG15c25MMS9FWFZxeFZaOXdDOHdTRTl3dGEvWS9oN0JzZE15b0VoVTl5UnhLZkVxYk5DUT09Cg==";
+        let raw_sig = "untrusted comment: signature from tauri secret key\nRUQTkXcTBHe5A3iSoGdNsDqSmVtwx66EAesbR0Z2sGwV0ByMJw7LTPQ6ereM9FmsNWcW43rVVtWBz/jpQk6w+Z/nknrfKIuUhw8=\ntrusted comment: timestamp:1798289919\tfile:sample.bin\nqMgyNTHntVMLWCsobJRV3T8bxvMtWae6CpPmysnL1/EXVqxVZ9wC8wSE9wta/Y/h7BsdMyoEhU9yRxKfEqbNCQ==\n";
+
+        let tmp = std::env::temp_dir().join("oms_test_minisign_fixture.bin");
+        fs::write(&tmp, b"ohmyskills-minisign-fixture").unwrap();
+
+        assert!(verify_file_minisign(&tmp, wrapped_sig, test_pubkey_b64).is_ok());
+        assert!(verify_file_minisign(&tmp, raw_sig, test_pubkey_b64).is_ok());
+        assert!(verify_file_minisign(&tmp, wrapped_sig, other_pubkey_b64).is_err());
+        assert!(verify_file_minisign(&tmp, "not-a-valid-signature", test_pubkey_b64).is_err());
+
+        fs::write(&tmp, b"ohmyskills-minisign-tampered").unwrap();
+        assert!(verify_file_minisign(&tmp, wrapped_sig, test_pubkey_b64).is_err());
+
+        let _ = fs::remove_file(&tmp);
+    }
+
+    #[test]
+    fn updater_signature_policy_enforces_signed_assets_and_allowlist() {
+        assert!(is_signature_required_asset("OhMySkills_aarch64.app.tar.gz"));
+        assert!(is_signature_required_asset("OhMySkills_0.5.6_x86_64.AppImage"));
+        assert!(is_signature_required_asset("OhMySkills_0.5.6_amd64.deb"));
+        assert!(is_signature_required_asset("OhMySkills_0.5.6_x86_64.rpm"));
+        assert!(is_signature_required_asset("OhMySkills_0.5.6_x64-setup.exe"));
+        assert!(is_signature_required_asset("OhMySkills_0.5.6_x64_en-US.msi"));
+        assert!(!is_signature_required_asset("OhMySkills_0.5.6_aarch64.dmg"));
+        assert!(!is_signature_required_asset("OhMySkills_0.5.6_x64-portable.zip"));
+
+        let base = "https://github.com/aquarkgn/ohmyskills/releases/download/v0.5.6";
+        assert_eq!(
+            resolve_effective_signature_url(
+                &format!("{base}/OhMySkills_aarch64.app.tar.gz"),
+                "OhMySkills_aarch64.app.tar.gz",
+                None,
+            )
+            .unwrap(),
+            Some(format!("{base}/OhMySkills_aarch64.app.tar.gz.sig"))
+        );
+        assert!(resolve_effective_signature_url(
+            &format!("{base}/OhMySkills_aarch64.app.tar.gz"),
+            "OhMySkills_aarch64.app.tar.gz",
+            Some("https://evil.example/fake.sig"),
+        )
+        .is_err());
+        assert!(resolve_effective_signature_url(
+            "https://objects.githubusercontent.com/pkg?sig=1",
+            "OhMySkills_aarch64.app.tar.gz",
+            None,
+        )
+        .is_err());
+        assert_eq!(
+            resolve_effective_signature_url(
+                &format!("{base}/OhMySkills_0.5.6_aarch64.dmg"),
+                "OhMySkills_0.5.6_aarch64.dmg",
+                None,
+            )
+            .unwrap(),
+            None
+        );
     }
 
     #[test]

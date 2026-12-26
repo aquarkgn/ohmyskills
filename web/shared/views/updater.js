@@ -547,6 +547,12 @@ if (typeof window !== 'undefined' && window.addEventListener) {
         ? `https://github.com/${updateRuntimeState.repo || 'aquarkgn/ohmyskills'}/releases/download/${target.tag_name}/SHA256SUMS.txt`
         : null
     );
+    const sigAsset = assets.find((a) => a && a.name === `${asset.name}.sig`);
+    const signatureUrl = (sigAsset && sigAsset.download_url) || (
+      target.tag_name
+        ? `https://github.com/${updateRuntimeState.repo || 'aquarkgn/ohmyskills'}/releases/download/${target.tag_name}/${asset.name}.sig`
+        : null
+    );
 
     setUpdateModalBusy(true);
     setUpdateModalProgress(true, 'downloading', `正在下载 ${asset.name}...`);
@@ -558,7 +564,12 @@ if (typeof window !== 'undefined' && window.addEventListener) {
           setUpdateModalProgress(true, ev.stage, ev.message || '正在处理更新...');
         }
       });
-      const res = await EngineBridge.installReleaseUpdate(asset.download_url, asset.name, sha256Url);
+      const res = await EngineBridge.installReleaseUpdate(
+        asset.download_url,
+        asset.name,
+        sha256Url,
+        signatureUrl
+      );
       if (res && res.action === 'restarting') {
         setUpdateModalProgress(true, 'restarting', res.message || '更新完成，即将自动重启...');
         Toast.show(res.message || '更新完成，正在重启...', 'success', 4000);

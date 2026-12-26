@@ -47,6 +47,7 @@ build_site() {
   cp web/shared/i18n.js dist-site/i18n.js
   cp web/shared/editors.js dist-site/editors.js
   cp web/shared/bridge.js dist-site/bridge.js
+  cp web/shared/events.js dist-site/events.js
   cp web/shared/release-fallback.js dist-site/release-fallback.js
   cp web/assets/favicon.svg dist-site/favicon.svg
   cp web/assets/favicon.ico dist-site/favicon.ico

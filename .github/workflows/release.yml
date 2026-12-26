@@ -66,14 +66,9 @@ jobs:
             arch: aarch64
             ext: tar.gz
           - os: macos-latest
-            target: x86_64-apple-darwin
-            platform: darwin
-            arch: x86_64
-            ext: tar.gz
-          - os: macos-latest
             target: aarch64-apple-darwin
             platform: darwin
-            arch: aarch64
+            arch: all
             ext: tar.gz
           - os: windows-latest
             target: x86_64-pc-windows-msvc
@@ -93,14 +88,21 @@ jobs:
       - name: Install Rust target
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.platform == 'darwin' && 'aarch64-apple-darwin,x86_64-apple-darwin' || matrix.target }}
 
       - uses: Swatinem/rust-cache@v2
         with:
-          key: cli-${{ matrix.target }}
+          key: cli-${{ matrix.platform }}-${{ matrix.arch }}
 
       - name: Build ohmyskills-cli
-        run: cargo build --release --target ${{ matrix.target }} -p ohmyskills-cli
+        shell: bash
+        run: |
+          if [ "${{ matrix.platform }}" = "darwin" ]; then
+            cargo build --release --target aarch64-apple-darwin -p ohmyskills-cli
+            cargo build --release --target x86_64-apple-darwin -p ohmyskills-cli
+          else
+            cargo build --release --target ${{ matrix.target }} -p ohmyskills-cli
+          fi
 
       - name: Verify compiled CLI binary (native arch)
         if: matrix.platform != 'windows'
@@ -116,7 +118,9 @@ jobs:
             ARM64) HOST_ARCH="aarch64" ;;
             *) HOST_ARCH="${RUNNER_ARCH_RAW}" ;;
           esac
-          if [ "${HOST_ARCH}" = "${TARGET_ARCH}" ]; then
+          if [ "${TARGET_ARCH}" = "all" ]; then
+            bash scripts/verify-release.sh --binary "target/${HOST_ARCH}-apple-darwin/release/ohmyskills" --version "${VER}"
+          elif [ "${HOST_ARCH}" = "${TARGET_ARCH}" ]; then
             bash scripts/verify-release.sh --binary "${BIN_PATH}" --version "${VER}"
           else
             echo "Skipping exec smoke test for cross-compiled target (${HOST_ARCH} != ${TARGET_ARCH}); will verify on native runner post-publish if available."
@@ -145,12 +149,28 @@ jobs:
         if: matrix.platform != 'windows'
         shell: bash
         run: |
+          set -euo pipefail
           VER="${{ needs.prepare.outputs.version }}"
-          mkdir -p artifacts stage
-          cp "target/${{ matrix.target }}/release/ohmyskills" stage/ohmyskills
-          chmod 755 stage/ohmyskills
-          tar -C stage -czf "artifacts/ohmyskills-cli_${VER}_${{ matrix.platform }}_${{ matrix.arch }}.tar.gz" ohmyskills
-          cp "artifacts/ohmyskills-cli_${VER}_${{ matrix.platform }}_${{ matrix.arch }}.tar.gz" "artifacts/ohmyskills-${{ matrix.target }}.tar.gz"
+          mkdir -p artifacts
+          if [ "${{ matrix.platform }}" = "darwin" ]; then
+            for TRIPLE in aarch64-apple-darwin x86_64-apple-darwin; do
+              ARCH_NAME="${TRIPLE%%-*}"
+              STAGE="stage-${ARCH_NAME}"
+              rm -rf "$STAGE"
+              mkdir -p "$STAGE"
+              cp "target/${TRIPLE}/release/ohmyskills" "$STAGE/ohmyskills"
+              chmod 755 "$STAGE/ohmyskills"
+              tar -C "$STAGE" -czf "artifacts/ohmyskills-cli_${VER}_darwin_${ARCH_NAME}.tar.gz" ohmyskills
+              cp "artifacts/ohmyskills-cli_${VER}_darwin_${ARCH_NAME}.tar.gz" "artifacts/ohmyskills-${TRIPLE}.tar.gz"
+            done
+          else
+            mkdir -p stage
+            cp "target/${{ matrix.target }}/release/ohmyskills" stage/ohmyskills
+            chmod 755 stage/ohmyskills
+            tar -C stage -czf "artifacts/ohmyskills-cli_${VER}_${{ matrix.platform }}_${{ matrix.arch }}.tar.gz" ohmyskills
+            cp "artifacts/ohmyskills-cli_${VER}_${{ matrix.platform }}_${{ matrix.arch }}.tar.gz" "artifacts/ohmyskills-${{ matrix.target }}.tar.gz"
+          fi
+          ls -la artifacts/
 
       - name: Package CLI (Windows)
         if: matrix.platform == 'windows'
@@ -175,15 +195,7 @@ jobs:
         include:
           - os: macos-latest
             platform: darwin
-            arch: aarch64
-            target: aarch64-apple-darwin
-          - os: macos-latest
-            platform: darwin
-            arch: x86_64
-            target: x86_64-apple-darwin
-          - os: macos-latest
-            platform: darwin
-            arch: universal
+            arch: all
             target: universal-apple-darwin
           - os: ubuntu-22.04
             platform: linux
@@ -213,7 +225,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.arch == 'universal' && 'aarch64-apple-darwin,x86_64-apple-darwin' || matrix.target }}
+          targets: ${{ matrix.platform == 'darwin' && 'aarch64-apple-darwin,x86_64-apple-darwin' || matrix.target }}
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -244,6 +256,7 @@ jobs:
         if: matrix.platform == 'darwin'
         shell: bash
         env:
+          VER: ${{ needs.prepare.outputs.version }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
@@ -305,8 +318,59 @@ jobs:
             printf '{"bundle":{"createUpdaterArtifacts":true}}\n' > "$RUNNER_TEMP/updater.json"
             EXTRA_ARGS+=(--config "$RUNNER_TEMP/updater.json")
           fi
+
+          set -euo pipefail
+          REPO_ROOT="$PWD"
+          mkdir -p "$REPO_ROOT/artifacts"
+
+          collect_macos_target() {
+            local triple="$1"
+            local arch_tag="$2"
+            local bundle_dir="$REPO_ROOT/target/${triple}/release/bundle"
+            if [ ! -d "$bundle_dir/macos/OhMySkills.app" ]; then
+              echo "error: missing macOS app bundle for ${triple} at ${bundle_dir}/macos/OhMySkills.app" >&2
+              exit 1
+            fi
+            if codesign --verify --deep --strict "$bundle_dir/macos/OhMySkills.app" 2>/dev/null; then
+              if [ -f "$bundle_dir/macos/OhMySkills.app.tar.gz" ]; then
+                cp "$bundle_dir/macos/OhMySkills.app.tar.gz" "$REPO_ROOT/artifacts/OhMySkills_${arch_tag}.app.tar.gz"
+                if [ -f "$bundle_dir/macos/OhMySkills.app.tar.gz.sig" ]; then
+                  cp "$bundle_dir/macos/OhMySkills.app.tar.gz.sig" "$REPO_ROOT/artifacts/OhMySkills_${arch_tag}.app.tar.gz.sig"
+                fi
+              else
+                tar -C "$bundle_dir/macos" -czf "$REPO_ROOT/artifacts/OhMySkills_${arch_tag}.app.tar.gz" OhMySkills.app
+                if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+                  npx --yes @tauri-apps/cli@2 signer sign --app-version "${VER}" "$REPO_ROOT/artifacts/OhMySkills_${arch_tag}.app.tar.gz"
+                fi
+              fi
+            else
+              xattr -cr "$bundle_dir/macos/OhMySkills.app" || true
+              codesign --force --deep --sign - "$bundle_dir/macos/OhMySkills.app"
+              tar -C "$bundle_dir/macos" -czf "$REPO_ROOT/artifacts/OhMySkills_${arch_tag}.app.tar.gz" OhMySkills.app
+              if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+                npx --yes @tauri-apps/cli@2 signer sign --app-version "${VER}" "$REPO_ROOT/artifacts/OhMySkills_${arch_tag}.app.tar.gz"
+              fi
+            fi
+            local dmg_found=0
+            while IFS= read -r dmg_file; do
+              cp "$dmg_file" "$REPO_ROOT/artifacts/OhMySkills_${VER}_${arch_tag}.dmg"
+              dmg_found=1
+            done < <(find "$bundle_dir/dmg" -maxdepth 1 -name '*.dmg' 2>/dev/null | head -n 1)
+            if [ "$dmg_found" -ne 1 ]; then
+              echo "error: missing macOS DMG for ${triple} in ${bundle_dir}/dmg" >&2
+              exit 1
+            fi
+          }
+
           cd src/desktop/tauri
-          npx --yes @tauri-apps/cli@2 build --target ${{ matrix.target }} --bundles dmg,app --ci "${EXTRA_ARGS[@]}"
+          for SPEC in "aarch64-apple-darwin:aarch64" "x86_64-apple-darwin:x64" "universal-apple-darwin:universal"; do
+            TRIPLE="${SPEC%%:*}"
+            ARCH_TAG="${SPEC##*:}"
+            echo "=== Building macOS desktop target: ${TRIPLE} (${ARCH_TAG}) ==="
+            npx --yes @tauri-apps/cli@2 build --target "${TRIPLE}" --bundles dmg,app --ci "${EXTRA_ARGS[@]}"
+            collect_macos_target "${TRIPLE}" "${ARCH_TAG}"
+          done
+          ls -la "$REPO_ROOT/artifacts/"
 
       - name: Cleanup temporary Apple API key
         if: always() && matrix.platform == 'darwin'
@@ -364,43 +428,12 @@ jobs:
           Pop-Location
 
       - name: Collect desktop artifacts (Unix)
-        if: matrix.platform != 'windows'
+        if: matrix.platform == 'linux'
         shell: bash
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          VER="${{ needs.prepare.outputs.version }}"
           BUNDLE_DIR="target/${{ matrix.target }}/release/bundle"
           mkdir -p artifacts
-          if [ "${{ matrix.platform }}" = "darwin" ]; then
-            ARCH_TAG="${{ matrix.arch == 'x86_64' && 'x64' || matrix.arch }}"
-            if [ -d "$BUNDLE_DIR/macos/OhMySkills.app" ]; then
-              if codesign --verify --deep --strict "$BUNDLE_DIR/macos/OhMySkills.app" 2>/dev/null; then
-                if [ -f "$BUNDLE_DIR/macos/OhMySkills.app.tar.gz" ]; then
-                  cp "$BUNDLE_DIR/macos/OhMySkills.app.tar.gz" "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz"
-                  if [ -f "$BUNDLE_DIR/macos/OhMySkills.app.tar.gz.sig" ]; then
-                    cp "$BUNDLE_DIR/macos/OhMySkills.app.tar.gz.sig" "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz.sig"
-                  fi
-                else
-                  tar -C "$BUNDLE_DIR/macos" -czf "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz" OhMySkills.app
-                  if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
-                    npx --yes @tauri-apps/cli@2 signer sign --app-version "${VER}" "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz"
-                  fi
-                fi
-              else
-                xattr -cr "$BUNDLE_DIR/macos/OhMySkills.app" || true
-                codesign --force --deep --sign - "$BUNDLE_DIR/macos/OhMySkills.app"
-                tar -C "$BUNDLE_DIR/macos" -czf "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz" OhMySkills.app
-                if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
-                  npx --yes @tauri-apps/cli@2 signer sign --app-version "${VER}" "artifacts/OhMySkills_${ARCH_TAG}.app.tar.gz"
-                fi
-              fi
-            fi
-            find "$BUNDLE_DIR/dmg" -maxdepth 1 -name '*.dmg' -exec cp {} "artifacts/OhMySkills_${VER}_${ARCH_TAG}.dmg" \; 2>/dev/null || true
-          else
-            find "$BUNDLE_DIR" -type f \( -name '*.AppImage' -o -name '*.AppImage.sig' -o -name '*.deb' -o -name '*.deb.sig' -o -name '*.rpm' -o -name '*.rpm.sig' \) -exec cp {} artifacts/ \;
-          fi
+          find "$BUNDLE_DIR" -type f \( -name '*.AppImage' -o -name '*.AppImage.sig' -o -name '*.deb' -o -name '*.deb.sig' -o -name '*.rpm' -o -name '*.rpm.sig' \) -exec cp {} artifacts/ \;
           ls -la artifacts/
 
       - name: Collect desktop artifacts (Windows)

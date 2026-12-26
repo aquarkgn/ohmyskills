@@ -10,8 +10,9 @@ use ohmyskills_core::catalog::{
 };
 use ohmyskills_core::history::record_usage;
 use ohmyskills_core::{
-    compile_router, diagnose_skills_in_dir, estimate_tokens, format_sarif, get_default_sponsor,
-    models, parse_file, scan_skill_security, scanner, skillsync, DiagnosticReport, SkillModel,
+    collect_rule_files_with_options, compile_router, diagnose_skills_in_dir, estimate_tokens,
+    format_sarif, get_default_sponsor, models, parse_file, scan_skill_security, scanner, skillsync,
+    DiagnosticReport, SkillModel,
 };
 use std::env;
 use std::fs;
@@ -376,18 +377,20 @@ struct AuditArgs {
     dir: String,
     format: AuditFormat,
     fail_on: AuditFailOn,
+    all_md: bool,
     help: bool,
 }
 
 fn print_audit_help() {
     eprintln!(
-        r#"用法: ohmyskills audit [dir] [--json] [--format <text|json|sarif>] [--fail-on <none|error|warning|info>]
+        r#"用法: ohmyskills audit [dir] [--json] [--format <text|json|sarif>] [--fail-on <none|error|warning|info>] [--all-md]
 
 选项:
   --json                           以 JSON 格式输出（等同于 --format json）
   --format <text|json|sarif>       报告输出格式（默认 text；sarif 为 SARIF 2.1.0）
   --fail-on <none|error|warning|info>
                                    达到指定级别时返回退出码 1（默认 none）
+  --all-md                         额外扫描全部普通 .md 文档（默认仅聚焦 AI 规则与 SKILL.md）
   -h, --help                       显示 audit 命令帮助"#
     );
 }
@@ -415,6 +418,7 @@ fn parse_audit_args(args: &[String]) -> Result<AuditArgs, String> {
     let mut dir: Option<String> = None;
     let mut format = AuditFormat::Text;
     let mut fail_on = AuditFailOn::None;
+    let mut all_md = false;
     let mut i = 0;
 
     while i < args.len() {
@@ -424,10 +428,14 @@ fn parse_audit_args(args: &[String]) -> Result<AuditArgs, String> {
                 dir: ".".to_string(),
                 format,
                 fail_on,
+                all_md,
                 help: true,
             });
         } else if arg == "--json" {
             format = AuditFormat::Json;
+            i += 1;
+        } else if arg == "--all-md" {
+            all_md = true;
             i += 1;
         } else if arg == "--format" {
             let val = args
@@ -461,6 +469,7 @@ fn parse_audit_args(args: &[String]) -> Result<AuditArgs, String> {
         dir: dir.unwrap_or_else(|| ".".to_string()),
         format,
         fail_on,
+        all_md,
         help: false,
     })
 }
@@ -477,38 +486,8 @@ fn should_fail_audit(report: &DiagnosticReport, fail_on: AuditFailOn) -> bool {
     }
 }
 
-fn collect_rule_files(dir: &Path, files: &mut Vec<PathBuf>) {
-    if let Ok(entries) = fs::read_dir(dir) {
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-                if matches!(
-                    name,
-                    "node_modules" | ".git" | "target" | ".planning" | "dist" | "dist-site" | "dist-app"
-                ) {
-                    continue;
-                }
-                collect_rule_files(&path, files);
-            } else if path.is_file() {
-                let fname = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-                if fname.ends_with(".mdc")
-                    || fname.ends_with(".md")
-                    || fname == ".cursorrules"
-                    || fname == "AGENTS.md"
-                    || fname == "CLAUDE.md"
-                {
-                    files.push(path);
-                }
-            }
-        }
-    }
-}
-
-pub(crate) fn parse_directory(dir: &str) -> Vec<SkillModel> {
-    let mut files = Vec::new();
-    collect_rule_files(Path::new(dir), &mut files);
-    files.sort();
+pub(crate) fn parse_directory_with_options(dir: &str, include_all_md: bool) -> Vec<SkillModel> {
+    let files = collect_rule_files_with_options(Path::new(dir), include_all_md);
 
     let mut skills = Vec::new();
     for file_path in files {
@@ -522,6 +501,10 @@ pub(crate) fn parse_directory(dir: &str) -> Vec<SkillModel> {
     skills
 }
 
+pub(crate) fn parse_directory(dir: &str) -> Vec<SkillModel> {
+    parse_directory_with_options(dir, false)
+}
+
 fn run_audit(opts: &AuditArgs) -> i32 {
     let root = Path::new(&opts.dir);
     if !root.exists() || !root.is_dir() {
@@ -529,7 +512,7 @@ fn run_audit(opts: &AuditArgs) -> i32 {
         return 2;
     }
 
-    let skills = parse_directory(&opts.dir);
+    let skills = parse_directory_with_options(&opts.dir, opts.all_md);
     let report = diagnose_skills_in_dir(&skills, root);
 
     match opts.format {
@@ -1166,12 +1149,14 @@ mod audit_cli_tests {
         assert_eq!(parsed.dir, "tests/fixtures/rules");
         assert_eq!(parsed.format, AuditFormat::Sarif);
         assert_eq!(parsed.fail_on, AuditFailOn::Error);
+        assert!(!parsed.all_md);
         assert!(!parsed.help);
 
-        let parsed_eq = parse_audit_args(&s(&["--json", "--fail-on=warning", "rules"])).expect("valid eq args");
+        let parsed_eq = parse_audit_args(&s(&["--json", "--all-md", "--fail-on=warning", "rules"])).expect("valid eq args");
         assert_eq!(parsed_eq.dir, "rules");
         assert_eq!(parsed_eq.format, AuditFormat::Json);
         assert_eq!(parsed_eq.fail_on, AuditFailOn::Warning);
+        assert!(parsed_eq.all_md);
 
         assert!(parse_audit_args(&s(&["--format", "xml"])).is_err());
         assert!(parse_audit_args(&s(&["--fail-on"])).is_err());

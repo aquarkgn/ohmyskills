@@ -19,8 +19,8 @@ use ohmyskills_core::skillsync::{
     run_sync, EditorReport, ExportTargetInfo, SyncReport,
 };
 use ohmyskills_core::{
-    compile_router as core_compile_router, diagnose_skills as core_diagnose_skills,
-    diagnose_skills_in_dir as core_diagnose_skills_in_dir,
+    collect_rule_files as core_collect_rule_files, compile_router as core_compile_router,
+    diagnose_skills as core_diagnose_skills, diagnose_skills_in_dir as core_diagnose_skills_in_dir,
     estimate_tokens as core_estimate_tokens, get_default_sponsor as core_get_default_sponsor, parse_file as core_parse_file, DiagnosticReport,
     SkillModel, SponsorInfo, ROUTER_TARGETS,
 };
@@ -121,31 +121,6 @@ pub(crate) fn load_workbench_snapshot() -> WorkbenchPayload {
     }
 }
 
-pub(crate) fn collect_project_rule_files(dir: &Path, files: &mut Vec<PathBuf>) {
-    if let Ok(entries) = fs::read_dir(dir) {
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-                if matches!(name, "node_modules" | ".git" | "target" | ".planning" | "dist" | "dist-site" | "dist-app") {
-                    continue;
-                }
-                collect_project_rule_files(&path, files);
-            } else if path.is_file() {
-                let fname = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-                if fname.ends_with(".mdc")
-                    || fname.ends_with(".md")
-                    || fname == ".cursorrules"
-                    || fname == "AGENTS.md"
-                    || fname == "CLAUDE.md"
-                {
-                    files.push(path);
-                }
-            }
-        }
-    }
-}
-
 #[tauri::command]
 pub(crate) fn parse_file(filename: String, content: String, path: String) -> SkillModel {
     core_parse_file(&filename, &content, &path)
@@ -207,8 +182,7 @@ pub(crate) async fn audit_directory(dir: String) -> Result<AuditResultPayload, S
         if !root.exists() || !root.is_dir() {
             return Err(format!("目录不存在或不可读: {}", dir));
         }
-        let mut files = Vec::new();
-        collect_project_rule_files(root, &mut files);
+        let files = core_collect_rule_files(root);
         let mut skills = Vec::new();
         for f in files {
             if let Ok(content) = fs::read_to_string(&f) {

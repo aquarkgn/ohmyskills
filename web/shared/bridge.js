@@ -505,14 +505,15 @@
       return { os, arch };
     },
 
-    async installReleaseUpdate(downloadUrl, assetName, sha256Url = null) {
+    async installReleaseUpdate(downloadUrl, assetName, sha256Url = null, signatureUrl = null) {
       if (!this.isNative()) {
         throw new Error('仅桌面端支持应用内自动下载升级');
       }
       return await this._invoke('install_release_update', {
         downloadUrl,
         assetName,
-        sha256Url
+        sha256Url,
+        signatureUrl
       });
     },
 

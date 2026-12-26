@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.5.6",
-  "tag": "v0.5.6",
+  "version": "0.5.7",
+  "tag": "v0.5.7",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-26",
   "releases": [
+    {
+      "version": "0.5.7",
+      "tag_name": "v0.5.7",
+      "name": "v0.5.7",
+      "published_at": "2026-12-26",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.5.7",
+      "source": "bundled_changelog",
+      "body": "- Converge `release.yml` macOS build matrix (`.github/workflows/release.yml`): consolidate 2 macOS CLI jobs and 3 macOS desktop jobs into 1 `build-cli` (`darwin/all`) and 1 `build-desktop` (`darwin/all`) runner building sequentially with warm cache, reducing peak concurrent hosted macOS runners from 5 to 2 while preserving all 57 release assets and 7/7 signed `latest.json` platforms.\n- Unify rule discovery scope in `ohmyskills-core` (`src/crates/ohmyskills-core/src/{doctor,lib}.rs`, `src/crates/ohmyskills-cli/src/main.rs`, `src/desktop/tauri/src/commands/workbench.rs`): centralize `collect_rule_files` / `collect_rule_files_with_options` / `is_rule_file_candidate` to focus audits on AI rule/skill files (`*.mdc`, `SKILL.md`, `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, recognized AI rule dirs) instead of ordinary docs like `README.md`/`CHANGELOG.md`/`docs/*.md`; add `--all-md` CLI flag to restore scanning all `.md` files when desired.\n- Eliminate remaining inline event attributes on the public site (`web/landing/{index,changelog}.html`, `scripts/build-web.sh`, `tests/web/csp-and-events.test.mjs`): copy `web/shared/events.js` into `dist-site/events.js` and migrate all 25 `onclick=` handlers (23 in `index.html`, 2 in `changelog.html`) to `data-oms-on-click`, bringing verified delegated specs to 192 with runtime dispatch tests for `toggleFaq` and `I18n.setLanguage`.\n- Add client-side Ed25519/Minisign updater signature verification (`src/desktop/tauri/Cargo.toml`, `src/desktop/tauri/src/commands/updater.rs`, `src/desktop/tauri/src/lib.rs`, `web/shared/bridge.js`, `web/shared/views/updater.js`): verify downloaded auto-update packages against the embedded `plugins.updater.pubkey` using streaming `minisign-verify` (`0.3.2`) before extraction/installation, deleting any file that fails download, parsing, or signature verification and enforcing signed-asset policies on `.app.tar.gz`, `.AppImage`, `.deb`, `.rpm`, `-setup.exe`, and `.msi`."
+    },
     {
       "version": "0.5.6",
       "tag_name": "v0.5.6",
