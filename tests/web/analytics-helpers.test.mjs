@@ -811,10 +811,9 @@ const mod = require(analyticsPath);
   assert.ok(tauriLibSrc.includes("Software\\Classes"), "Windows 应探测协议注册表项");
 }
 
-// 11. v0.5.0 SSOT 别名查表、离线 CSP 基线与 Rule Audit 模块契约
+// 11. v0.5.0 SSOT 别名查表与离线 CSP 基线契约
 {
   const editorsMod = require(path.resolve(here, "../../web/shared/editors.js"));
-  const auditMod = require(path.resolve(here, "../../web/shared/audit.js"));
   const appHtml = fs.readFileSync(path.resolve(here, "../../web/app/app.html"), "utf8");
   const tauriConf = JSON.parse(
     fs.readFileSync(path.resolve(here, "../../src/desktop/tauri/tauri.conf.json"), "utf8")
@@ -844,18 +843,11 @@ const mod = require(analyticsPath);
   assert.ok(scriptSrcDirective.length > 0, "Tauri CSP 应显式声明 script-src 指令");
   assert.equal(scriptSrcDirective.includes("'unsafe-inline'"), false, "Tauri CSP script-src 必须移除 'unsafe-inline'");
   assert.ok(tauriConf.app.security.csp.includes("style-src-attr 'unsafe-inline'"), "Tauri 注入 style-src nonce/hash 后必须保留 style-src-attr 'unsafe-inline' 以保证内联 style 可用");
-  assert.ok(appHtml.includes('id="tab-view-audit"'), "app.html 应包含规则体检视图 #tab-view-audit");
-  assert.ok(appHtml.includes('src="audit.js"'), "app.html 应加载 audit.js");
+  assert.equal(appHtml.includes('id="tab-view-audit"'), false, "app.html 不应再包含已移除的 #tab-view-audit");
+  assert.equal(appHtml.includes('id="tab-view-workflows"'), false, "app.html 不应再包含已移除的 #tab-view-workflows");
+  assert.equal(appHtml.includes('src="audit.js"'), false, "app.html 不应再加载 audit.js");
+  assert.equal(appHtml.includes('src="views/workflows.js"'), false, "app.html 不应再加载 views/workflows.js");
   assert.ok(appHtml.includes('src="events.js"'), "app.html 应加载 events.js");
-
-  const norm = auditMod.normalizeAuditResult({
-    directory: "/tmp/demo",
-    report: { health_score: "b", total_skills: 2, total_tokens: 500, always_apply_tokens: 200, estimated_savings: 180, issues: [] },
-    routers: { cursor: "router prompt" }
-  });
-  assert.equal(norm.report.health_score, "B");
-  assert.equal(norm.routers.cursor, "router prompt");
-  assert.equal(auditMod.escapeHtml('<script>"&'), "&lt;script&gt;&quot;&amp;");
 }
 
 // 12. v0.5.8 真实下载进度、取消下载、两段式手动确认安装与 latest.json 回退

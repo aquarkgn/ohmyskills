@@ -50,7 +50,7 @@ const {
   assert.equal(stack.peekBack().tab, "sessions");
 
   // Max entries cap (4)
-  stack.push({ tab: "audit" }, 10);
+  stack.push({ tab: "guide" }, 10);
   stack.push({ tab: "faq" }, 20);
   assert.equal(stack.snapshot().length, 4);
   assert.equal(stack.snapshot().entries[0].tab, "sessions");

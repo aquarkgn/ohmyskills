@@ -1954,7 +1954,6 @@ const AnalyticsEngine = (() => {
     skills: { title: "技能库", subtitle: "已纳管技能检索、编辑器识别筛选与标准提示词复用" },
     sessions: { title: "对话历史", subtitle: "跨平台对话历史检索、AI 回复查看与提示词流" },
     scans: { title: "扫描记录", subtitle: "历史自动扫描配置与历次扫描执行详情" },
-    audit: { title: "规则体检", subtitle: "项目规则 Token 膨胀体检与 Meta-Router 编译" },
     guide: { title: "快速上手", subtitle: "快速接入多助手配置与通用引导提示词" },
     scenarios: { title: "常用场景", subtitle: "高频提示词模板，直接复制发给 AI 助手就能用" },
     faq: { title: "常见问题", subtitle: "使用流程、多端同步与本地隐私安全解答" },
@@ -1976,7 +1975,7 @@ const AnalyticsEngine = (() => {
   function switchTab(tab, updateHash = true, navOpts = {}) {
     currentTab = tab === "editors" ? "skills" : (tab || "dashboard");
 
-    const tabs = ["dashboard", "guide", "scenarios", "skills", "sessions", "scans", "audit", "workflows", "faq", "about"];
+    const tabs = ["dashboard", "guide", "scenarios", "skills", "sessions", "scans", "faq", "about"];
     tabs.forEach(t => {
       const view = document.getElementById(`tab-view-${t}`);
       if (view) {
@@ -2029,14 +2028,6 @@ const AnalyticsEngine = (() => {
     } else if (currentTab === "scans") {
       if (typeof window.renderScanHistoryView === 'function') {
         window.renderScanHistoryView();
-      }
-    } else if (currentTab === "audit") {
-      if (typeof window.renderAuditView === 'function') {
-        window.renderAuditView();
-      }
-    } else if (currentTab === "workflows") {
-      if (typeof window.renderWorkflowsView === 'function') {
-        window.renderWorkflowsView();
       }
     } else if (currentTab === "faq") {
       // FAQ static content is ready

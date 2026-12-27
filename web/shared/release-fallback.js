@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.7.4",
-  "tag": "v0.7.4",
+  "version": "0.7.5",
+  "tag": "v0.7.5",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-27",
   "releases": [
+    {
+      "version": "0.7.5",
+      "tag_name": "v0.7.5",
+      "name": "v0.7.5",
+      "published_at": "2026-12-27",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.7.5",
+      "source": "bundled_changelog",
+      "body": "- **Desktop UI streamlining — remove Rule Audit & Workflows tabs (`web/app/app.html`, `web/shared/{analytics,bridge}.js`, `web/shared/views/navigation.js`, `web/shared/i18n/{en,zh}.js`, `src/desktop/tauri/src/{lib,screenshot}.rs`, `src/desktop/tauri/src/commands/{mod,workbench}.rs`)**:\n  - Remove `#side-btn-audit`, `#side-btn-workflows`, `#tab-view-audit`, `#tab-view-workflows`, deleted desktop modules `web/shared/audit.js`, `web/shared/views/workflows.js`, `src/desktop/tauri/src/commands/workflow.rs`, and `tests/web/audit-helpers.test.mjs`, keeping the desktop sidebar focused on the 4 core asset views (`概览仪表盘`, `技能库`, `对话历史`, `扫描记录`) plus `快速上手`, `常用场景`, FAQ, and settings.\n  - Unregister 12 audit/workflow Tauri IPC handlers and prune unused desktop command code in `commands/workbench.rs` (~750 lines) while keeping all core asset, sync, routing, jump, and image-preview commands intact.\n  - Update `scripts/build-web.sh`, `scripts/capture-screenshots.sh` (4-view capture & GIF), `web/app/tailwind.config.js`, `tests/web/{analytics-helpers,csp-and-events,navigation-history}.test.mjs` (`196` delegated CSP specs green; `0 securitypolicyviolation events` verified in real macOS `WKWebView`).\n- **Contracts preserved**: Keep CLI (`audit`, `compile`, `export`, `pack`, `handoff`, `routines`), 11-tool stdio MCP server, and `integrations/vscode-extension` unchanged for backward compatibility with `docs/CONTRACTS.md`."
+    },
     {
       "version": "0.7.4",
       "tag_name": "v0.7.4",

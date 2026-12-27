@@ -15,7 +15,6 @@ const targetFiles = [
   "web/app/app.html",
   "web/landing/index.html",
   "web/landing/changelog.html",
-  "web/shared/audit.js",
   "web/shared/analytics.js",
   "web/shared/editors.js",
   "web/shared/views/updater.js",
@@ -73,7 +72,7 @@ assert.equal(scriptSrcDirective.includes("'unsafe-inline'"), false, "CSP script-
 assert.equal(scriptSrcDirective.includes("'unsafe-eval'"), false, "CSP script-src 不应包含 'unsafe-eval'");
 
 const i18nSrc = fs.readFileSync(path.join(root, "web/shared/i18n.js"), "utf8");
-assert.ok(i18nSrc.includes("window.I18n = I18n;"), "i18n.js 应显式挂载 window.I18n 供 audit.js / editors.js 使用");
+assert.ok(i18nSrc.includes("window.I18n = I18n;"), "i18n.js 应显式挂载 window.I18n 供 editors.js 使用");
 const analyticsSrc = fs.readFileSync(path.join(root, "web/shared/analytics.js"), "utf8");
 assert.ok(analyticsSrc.includes("window.AnalyticsEngine = AnalyticsEngine;"), "analytics.js 应显式挂载 window.AnalyticsEngine 供 events.js 委托事件解析");
 const navSrc = fs.readFileSync(path.join(root, "web/shared/views/navigation.js"), "utf8");

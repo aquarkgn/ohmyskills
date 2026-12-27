@@ -72,16 +72,6 @@ pub fn run() {
             commands::scan::set_auto_scan_config,
             commands::workbench::sync_skills,
             commands::workbench::route_skills,
-            commands::workbench::audit_directory,
-            commands::workbench::fix_directory_rules,
-            commands::workbench::batch_audit_directories,
-            commands::workbench::get_audit_rule_catalog,
-            commands::workbench::get_audit_quick_dirs,
-            commands::workbench::check_directory_exists,
-            commands::workbench::open_path_in_os,
-            commands::workbench::export_audit_report,
-            commands::workbench::save_text_with_dialog,
-            commands::workbench::write_router_to_project,
             commands::workbench::list_export_targets,
             commands::workbench::export_project_rules_cmd,
             commands::registry::list_skill_sources,
@@ -111,11 +101,6 @@ pub fn run() {
             commands::jump::get_jump_capabilities,
             commands::jump::open_session_in_app,
             commands::workbench::read_local_image_data_url,
-            commands::workflow::inspect_team_pack_cmd,
-            commands::workflow::install_team_pack_cmd,
-            commands::workflow::build_session_handoff_cmd,
-            commands::workflow::deliver_handoff_to_app_cmd,
-            commands::workflow::get_routines_summary_cmd,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -594,67 +579,4 @@ mod tests {
         let _ = fs::remove_dir_all(&base);
     }
 
-    #[test]
-    fn audit_router_write_dry_run_backup_and_options_work() {
-        use crate::commands::workbench::{
-            format_audit_markdown, router_target_relative_path, run_audit_sync,
-            write_router_to_project_sync, AuditOptionsInput,
-        };
-
-        assert_eq!(router_target_relative_path("cursor").unwrap(), ".cursor/rules/ohmyskills-meta-router.mdc");
-        assert_eq!(router_target_relative_path("claude").unwrap(), "CLAUDE.md");
-        assert_eq!(router_target_relative_path("codex").unwrap(), "AGENTS.md");
-        assert!(router_target_relative_path("unknown-editor").is_err());
-
-        let base = std::env::temp_dir().join("oms_test_audit_workbench");
-        let _ = fs::remove_dir_all(&base);
-        fs::create_dir_all(base.join(".cursor/rules")).unwrap();
-        fs::write(
-            base.join(".cursor/rules/demo.mdc"),
-            "---\nname: demo\ndescription: valid demo rule\nalwaysApply: true\n---\n# Demo\n",
-        )
-        .unwrap();
-        fs::write(base.join("README.md"), "# Readme\n").unwrap();
-        fs::write(base.join("CLAUDE.md"), "# Old Claude\n").unwrap();
-
-        let default_res = run_audit_sync(base.to_string_lossy().to_string(), None).unwrap();
-        assert_eq!(default_res.report.total_skills, 2); // demo.mdc + CLAUDE.md
-
-        let all_md_opts = AuditOptionsInput {
-            include_all_md: Some(true),
-            ..AuditOptionsInput::default()
-        };
-        let all_res = run_audit_sync(base.to_string_lossy().to_string(), Some(&all_md_opts)).unwrap();
-        assert_eq!(all_res.report.total_skills, 3); // includes README.md
-        let md = format_audit_markdown(&all_res);
-        assert!(md.contains("OhMySkills Rule Audit Report"));
-        assert!(md.contains("Health Grade"));
-
-        let preview = write_router_to_project_sync(
-            &base.to_string_lossy(),
-            "claude",
-            "# New Router\n",
-            true,
-        )
-        .unwrap();
-        assert!(preview.exists);
-        assert!(!preview.written);
-        assert_eq!(fs::read_to_string(base.join("CLAUDE.md")).unwrap(), "# Old Claude\n");
-
-        let wrote = write_router_to_project_sync(
-            &base.to_string_lossy(),
-            "claude",
-            "# New Router\n",
-            false,
-        )
-        .unwrap();
-        assert!(wrote.written);
-        assert_eq!(fs::read_to_string(base.join("CLAUDE.md")).unwrap(), "# New Router\n");
-        assert_eq!(
-            fs::read_to_string(base.join("CLAUDE.md.oms-backup")).unwrap(),
-            "# Old Claude\n"
-        );
-
-        let _ = fs::remove_dir_all(&base);
-    }
 }

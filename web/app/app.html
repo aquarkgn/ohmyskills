@@ -38,8 +38,6 @@
   <script src="views/scans.js"></script>
   <script src="views/spotlight.js"></script>
   <script src="views/registry.js"></script>
-  <script src="views/workflows.js"></script>
-  <script src="audit.js"></script>
 
   <style>
     /* ========================================================================= */
@@ -1175,14 +1173,6 @@
             <i data-lucide="radar" class="w-4 h-4 flex-shrink-0"></i>
             <span class="sidebar-label truncate" data-i18n="app.nav.scans">扫描记录</span>
           </button>
-          <button id="side-btn-audit" data-oms-on-click="selectSidebarNav('audit')" title="规则体检" data-i18n-title="app.nav.audit" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
-            <i data-lucide="stethoscope" class="w-4 h-4 flex-shrink-0"></i>
-            <span class="sidebar-label truncate" data-i18n="app.nav.audit">规则体检</span>
-          </button>
-          <button id="side-btn-workflows" data-oms-on-click="selectSidebarNav('workflows')" title="工作流与接力" data-i18n-title="app.nav.workflows" class="sidebar-item pressable tap-target w-full flex items-center space-x-2.5 px-3 py-2 text-left">
-            <i data-lucide="workflow" class="w-4 h-4 flex-shrink-0"></i>
-            <span class="sidebar-label truncate" data-i18n="app.nav.workflows">工作流</span>
-          </button>
           <button id="side-btn-guide" data-oms-on-click="selectSidebarNav('guide')" title="快速上手（快速接入）" data-i18n-title="app.nav.guide_title" class="sidebar-item sidebar-item-amber pressable tap-target w-full flex items-center justify-between px-3 py-2 text-left">
             <span class="flex items-center space-x-2.5 min-w-0">
               <i data-lucide="compass" class="w-4 h-4 flex-shrink-0 text-amber-500"></i>
@@ -1955,106 +1945,6 @@
             </div>
           </div>
         </section>
-      </div>
-    </div>
-
-    <!-- ========================================================================= -->
-    <!-- VIEW 3-B: RULE AUDIT & META-ROUTER COMPILER (TAB: 规则体检)                -->
-    <!-- ========================================================================= -->
-    <div id="tab-view-audit" class="space-y-4 hidden">
-      <div id="auditDropCard" class="prism-glass-card rounded-2xl p-4 sm:p-5 space-y-3.5 border border-transparent transition">
-        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
-          <div>
-            <h2 class="text-base font-bold" data-i18n="app.audit.title">项目规则体检与 Meta-Router 编译</h2>
-            <p class="text-xs opacity-75 mt-0.5" data-i18n="app.audit.subtitle">只读扫描项目内的 AI 规则文件，量化常驻 Token 膨胀，检查冲突与注入风险，并支持按需编译与安全导出。</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
-            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] cursor-pointer select-none" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
-              <input id="auditAutoRunCheckbox" type="checkbox" checked data-oms-on-change="toggleAuditAutoRun(this.checked)" class="w-3.5 h-3.5 accent-emerald-500 cursor-pointer">
-              <span data-i18n="app.audit.auto_run">选择后自动体检</span>
-            </label>
-            <button id="auditBatchToggleBtn" type="button" data-oms-on-click="toggleAuditBatchPanel()" class="px-3 py-1.5 rounded-xl text-[11px] font-semibold border hover:border-sky-500/45 transition" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" data-i18n="app.audit.batch_btn">批量对比</button>
-          </div>
-        </div>
-
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <button id="auditPickDirBtn" type="button" data-oms-on-click="pickAuditDirectory()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 transition flex-shrink-0" data-i18n="app.audit.pick_btn">选择目录...</button>
-          <div class="relative flex-1 min-w-0">
-            <input id="auditDirInput" type="text" placeholder="/path/to/your/project" data-oms-on-input="handleAuditDirInput(this.value)" data-oms-on-keydown="if(event.key==='Enter')runProjectAudit()" class="w-full min-w-0 pl-3 pr-8 py-2 rounded-xl text-xs font-mono border outline-none focus:ring-2 focus:ring-emerald-500/50" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);">
-            <button id="auditClearDirBtn" type="button" title="清空路径" data-oms-on-click="clearAuditDirectory()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-md flex items-center justify-center text-xs opacity-65 hover:opacity-100 hover:bg-slate-500/15 transition">x</button>
-          </div>
-          <button id="auditOpenDirBtn" type="button" data-oms-on-click="openAuditCurrentDir()" class="px-3 py-2 rounded-xl text-xs font-medium border hover:border-sky-500/45 transition flex-shrink-0 disabled:opacity-45" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" data-i18n="app.audit.open_dir_btn">打开目录</button>
-          <button id="auditRunBtn" type="button" data-oms-on-click="runProjectAudit()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white transition flex-shrink-0" data-i18n="app.audit.run_btn">开始规则体检</button>
-        </div>
-
-        <div id="auditQuickDirsRow" class="space-y-2"></div>
-        <div id="auditOptionsPanel" class="rounded-xl border p-3 space-y-2.5" style="background: var(--surface-subtle); border-color: var(--border-subtle);"></div>
-        <div id="auditNoticeBox" class="hidden rounded-xl px-3 py-2 text-xs border border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-200"></div>
-        <div id="auditErrorBox" class="hidden rounded-xl px-3 py-2 text-xs border border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300"></div>
-      </div>
-      <div id="auditBatchPanel" class="hidden prism-glass-card rounded-2xl p-4 space-y-3"></div>
-      <div id="auditResultContainer" class="space-y-3.5"></div>
-    </div>
-
-    <!-- ========================================================================= -->
-    <!-- VIEW 3-C: WORKFLOWS (TAB: 工作流 — Routines / TeamPack / Handoff)         -->
-    <!-- ========================================================================= -->
-    <div id="tab-view-workflows" class="space-y-4 hidden">
-      <div class="prism-glass-card rounded-2xl p-4 sm:p-5 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-bold" data-i18n="app.workflows.routines_title">治理巡检快照（只读）</h2>
-            <p class="text-xs opacity-75" data-i18n="app.workflows.routines_desc">检测规则漂移、死链、提示词注入与私有源冲突，绝不后台静默修改项目文件。</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <input id="workflowRoutinesDirInput" type="text" placeholder="目录路径 (默认 .)" data-i18n-placeholder="app.workflows.routines_dir_placeholder" class="px-2.5 py-1.5 rounded-lg text-xs border border-black/15 dark:border-white/15 bg-white/70 dark:bg-slate-900/70 font-mono w-56">
-            <button type="button" data-oms-on-click="workflowRefreshRoutines()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white whitespace-nowrap transition" data-i18n="app.workflows.routines_btn">刷新只读巡检</button>
-          </div>
-        </div>
-        <div id="workflowRoutinesResult"></div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="prism-glass-card rounded-2xl p-4 sm:p-5 space-y-3">
-          <div>
-            <h3 class="text-sm font-bold" data-i18n="app.workflows.pack_title">TeamPack 安全预览与安装</h3>
-            <p class="text-xs opacity-75" data-i18n="app.workflows.pack_desc">先校验 SHA-256 与安全风险，无 error 级告警后再手动确认安装。</p>
-          </div>
-          <div class="space-y-2">
-            <input id="workflowPackPathInput" type="text" placeholder="/path/to/role.ompack.json" class="w-full px-2.5 py-1.5 rounded-lg text-xs border border-black/15 dark:border-white/15 bg-white/70 dark:bg-slate-900/70 font-mono">
-            <input id="workflowPackPinInput" type="text" placeholder="可选: 64 位 SHA-256 校验值" data-i18n-placeholder="app.workflows.pack_pin_placeholder" class="w-full px-2.5 py-1.5 rounded-lg text-xs border border-black/15 dark:border-white/15 bg-white/70 dark:bg-slate-900/70 font-mono">
-            <div class="flex items-center gap-2">
-              <button type="button" data-oms-on-click="workflowInspectPack()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition" data-i18n="app.workflows.pack_inspect_btn">安全预览（只读）</button>
-              <button id="workflowPackInstallBtn" type="button" disabled data-oms-on-click="workflowInstallPack()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white transition" data-i18n="app.workflows.pack_install_btn">确认安装</button>
-            </div>
-          </div>
-          <div id="workflowPackResult"></div>
-        </div>
-
-        <div class="prism-glass-card rounded-2xl p-4 sm:p-5 space-y-3">
-          <div>
-            <h3 class="text-sm font-bold" data-i18n="app.workflows.handoff_title">跨工具脱敏会话交接卡</h3>
-            <p class="text-xs opacity-75" data-i18n="app.workflows.handoff_desc">将本地历史会话压缩为带密钥脱敏与 Token 预算约束的 Markdown 交接卡片。</p>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <input id="workflowHandoffSessionInput" type="text" placeholder="session_id" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg text-xs border border-black/15 dark:border-white/15 bg-white/70 dark:bg-slate-900/70 font-mono">
-            <input id="workflowHandoffTokensInput" type="number" min="150" max="8000" value="1200" class="px-2.5 py-1.5 rounded-lg text-xs border border-black/15 dark:border-white/15 bg-white/70 dark:bg-slate-900/70 font-mono">
-          </div>
-          <div class="flex items-center gap-2">
-            <input id="workflowHandoffEditorInput" type="text" placeholder="可选: editor (codex / claude / antigravity)" data-i18n-placeholder="app.workflows.handoff_editor_placeholder" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs border border-black/15 dark:border-white/15 bg-white/70 dark:bg-slate-900/70 font-mono">
-            <button type="button" data-oms-on-click="workflowBuildHandoff()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white whitespace-nowrap transition" data-i18n="app.workflows.handoff_build_btn">生成交接卡</button>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" data-oms-on-click="workflowCopyHandoff()" class="px-2.5 py-1.5 rounded-lg text-xs border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/5 transition" data-i18n="app.workflows.handoff_copy_btn">复制 Markdown</button>
-            <select id="workflowHandoffTargetSelect" class="px-2 py-1.5 rounded-lg text-xs border border-black/15 dark:border-white/15 bg-white/70 dark:bg-slate-900/70 font-mono">
-              <option value="codex">codex</option>
-              <option value="claude">claude</option>
-              <option value="opencode">opencode</option>
-            </select>
-            <button type="button" data-oms-on-click="workflowPreviewDeliverHandoff()" class="px-2.5 py-1.5 rounded-lg text-xs border border-black/15 dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/5 whitespace-nowrap transition" data-i18n="app.workflows.handoff_preview_btn">预览投递</button>
-          </div>
-          <div id="workflowHandoffResult"></div>
-        </div>
       </div>
     </div>
 

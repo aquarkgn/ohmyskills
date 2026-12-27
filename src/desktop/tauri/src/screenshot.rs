@@ -25,8 +25,6 @@ struct CaptureItem {
     #[serde(default)]
     theme: Option<String>,
     #[serde(default)]
-    audit_dir: Option<String>,
-    #[serde(default)]
     update_modal_state: Option<String>,
     out: String,
 }
@@ -165,13 +163,6 @@ fn run_capture_sequence(
             ),
             None => String::new(),
         };
-        let audit_js = match item.audit_dir.as_deref() {
-            Some(ad) => format!(
-                "const adInp = document.getElementById('auditDirInput'); if (adInp) adInp.value = {}; if (typeof runProjectAudit === 'function') runProjectAudit();",
-                serde_json::to_string(ad).map_err(|e| e.to_string())?
-            ),
-            None => String::new(),
-        };
         let update_modal_js = match item.update_modal_state.as_deref() {
             Some("downloading") => r#"
               if (typeof openUpdatePromptModal === 'function') {
@@ -278,7 +269,6 @@ fn run_capture_sequence(
                   switchTab({tab_json});
                 }}
                 {subtab_js}
-                {audit_js}
                 {update_modal_js}
                 requestAnimationFrame(() => {{
                   const activeNav = document.querySelector('.sidebar-item.active');

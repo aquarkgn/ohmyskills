@@ -9,6 +9,14 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.7.5] - 2026-12-27
+
+- **Desktop UI streamlining — remove Rule Audit & Workflows tabs (`web/app/app.html`, `web/shared/{analytics,bridge}.js`, `web/shared/views/navigation.js`, `web/shared/i18n/{en,zh}.js`, `src/desktop/tauri/src/{lib,screenshot}.rs`, `src/desktop/tauri/src/commands/{mod,workbench}.rs`)**:
+  - Remove `#side-btn-audit`, `#side-btn-workflows`, `#tab-view-audit`, `#tab-view-workflows`, deleted desktop modules `web/shared/audit.js`, `web/shared/views/workflows.js`, `src/desktop/tauri/src/commands/workflow.rs`, and `tests/web/audit-helpers.test.mjs`, keeping the desktop sidebar focused on the 4 core asset views (`概览仪表盘`, `技能库`, `对话历史`, `扫描记录`) plus `快速上手`, `常用场景`, FAQ, and settings.
+  - Unregister 12 audit/workflow Tauri IPC handlers and prune unused desktop command code in `commands/workbench.rs` (~750 lines) while keeping all core asset, sync, routing, jump, and image-preview commands intact.
+  - Update `scripts/build-web.sh`, `scripts/capture-screenshots.sh` (4-view capture & GIF), `web/app/tailwind.config.js`, `tests/web/{analytics-helpers,csp-and-events,navigation-history}.test.mjs` (`196` delegated CSP specs green; `0 securitypolicyviolation events` verified in real macOS `WKWebView`).
+- **Contracts preserved**: Keep CLI (`audit`, `compile`, `export`, `pack`, `handoff`, `routines`), 11-tool stdio MCP server, and `integrations/vscode-extension` unchanged for backward compatibility with `docs/CONTRACTS.md`.
+
 ## [0.7.4] - 2026-12-27
 
 - **Rule Audit workbench redesign & temp-path leak fix (`web/shared/audit.js`, `src/desktop/tauri/src/commands/workbench.rs`, `src/crates/ohmyskills-core/src/doctor/{discovery,fix,mod}.rs`, `web/app/app.html`, `web/shared/bridge.js`, `web/shared/views/scans.js`)**:

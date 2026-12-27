@@ -134,7 +134,6 @@ build_app() {
   cp web/shared/analytics.js dist-app/analytics.js
   mkdir -p dist-app/views
   cp -R web/shared/views/. dist-app/views/
-  cp web/shared/audit.js dist-app/audit.js
   cp -R web/assets/. dist-app/assets/
   rm -f dist-app/assets/tailwind.cdn.js
   cp web/assets/favicon.svg dist-app/favicon.svg
