@@ -452,7 +452,7 @@ fn handle_tree(domain_filter: Option<&str>) {
         }
         by_domain
             .entry(skill.domain.clone())
-            .or_insert_with(Vec::new)
+            .or_default()
             .push(skill);
     }
 
@@ -488,7 +488,7 @@ fn handle_scan(full_rescan: bool) {
 
             println!("\n会话日志扫描与分析完成！");
             println!("  - 识别会话调用总数: {} 次 (增量 {:+})", analytics.total_invocations, record.invocations_delta);
-            for (_ed, stats) in &analytics.editor_stats {
+            for stats in analytics.editor_stats.values() {
                 println!("  - 编辑器 [{}]: 共 {} 次调用 (涵盖 {} 个独立会话)", stats.editor, stats.total_calls, stats.sessions_count);
             }
             println!("\n本地索引、分析与扫描记录已写入: {:?}", catalog::get_ohmyskills_dir());
@@ -682,7 +682,7 @@ fn is_valid_skill_slug(name: &str) -> bool {
 
 fn handle_skill(args: &[String]) -> i32 {
     let Some(sub) = args.first().map(String::as_str) else {
-        eprintln!("用法: ohmyskills skill <init|diff|check> ...");
+        eprintln!("用法: ohmyskills skill <init|diff|check|pack|unpack> ...");
         return 2;
     };
     match sub {
@@ -795,8 +795,81 @@ fn handle_skill(args: &[String]) -> i32 {
                 }
             }
         }
+        "pack" => {
+            let as_json = args.iter().any(|a| a == "--json");
+            let Some(skill_dir) = args.get(1).filter(|a| !a.starts_with('-')).map(PathBuf::from) else {
+                eprintln!("错误: 用法 ohmyskills skill pack <dir> --out <bundle.omskill.json>");
+                return 2;
+            };
+            let Some(out_file) = args
+                .iter()
+                .position(|a| a == "--out")
+                .and_then(|i| args.get(i + 1))
+                .map(PathBuf::from)
+            else {
+                eprintln!("错误: 缺少 --out <bundle.omskill.json>");
+                return 2;
+            };
+            match ohmyskills_core::pack_skill_bundle(&skill_dir, &out_file) {
+                Ok(report) => {
+                    if as_json {
+                        println!("{}", serde_json::to_string_pretty(&report).unwrap_or_else(|_| "{}".to_string()));
+                    } else {
+                        println!(
+                            "已打包技能 '{}' ({} 文件, {} bytes, tree_sha256={}) -> {}",
+                            report.skill_name,
+                            report.file_count,
+                            report.total_bytes,
+                            &report.tree_sha256[..report.tree_sha256.len().min(12)],
+                            report.bundle_path
+                        );
+                    }
+                    0
+                }
+                Err(e) => {
+                    eprintln!("错误: {}", e);
+                    1
+                }
+            }
+        }
+        "unpack" => {
+            let as_json = args.iter().any(|a| a == "--json");
+            let dry_run = args.iter().any(|a| a == "--dry-run");
+            let force = args.iter().any(|a| a == "--force");
+            let Some(bundle_file) = args.get(1).filter(|a| !a.starts_with('-')).map(PathBuf::from) else {
+                eprintln!("错误: 用法 ohmyskills skill unpack <bundle.omskill.json> [--dir <target>] [--dry-run] [--force]");
+                return 2;
+            };
+            let target_parent = args
+                .iter()
+                .position(|a| a == "--dir")
+                .and_then(|i| args.get(i + 1))
+                .map(PathBuf::from)
+                .unwrap_or_else(get_catalog_dir);
+            match ohmyskills_core::unpack_skill_bundle(&bundle_file, &target_parent, dry_run, force) {
+                Ok(report) => {
+                    if as_json {
+                        println!("{}", serde_json::to_string_pretty(&report).unwrap_or_else(|_| "{}".to_string()));
+                    } else {
+                        println!(
+                            "已{}技能 '{}' ({} 文件, tree_sha256={}) -> {}",
+                            if report.dry_run { "预演校验" } else { "解包安装" },
+                            report.skill_name,
+                            report.file_count,
+                            &report.tree_sha256[..report.tree_sha256.len().min(12)],
+                            report.target_dir.as_deref().unwrap_or("-")
+                        );
+                    }
+                    0
+                }
+                Err(e) => {
+                    eprintln!("错误: {}", e);
+                    1
+                }
+            }
+        }
         other => {
-            eprintln!("未知 skill 子命令 '{}'（可选: init, diff, check）", other);
+            eprintln!("未知 skill 子命令 '{}'（可选: init, diff, check, pack, unpack）", other);
             2
         }
     }

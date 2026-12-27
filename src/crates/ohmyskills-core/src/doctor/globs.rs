@@ -180,10 +180,8 @@ fn segments_overlap(a: &[&str], b: &[&str]) -> bool {
                 dp[i][j] = dp[i + 1][j] || (j < n && dp[i][j + 1]);
             } else if j < n && b[j] == "**" {
                 dp[i][j] = dp[i][j + 1] || (i < m && dp[i + 1][j]);
-            } else if i < m && j < n {
-                if segment_patterns_overlap(a[i], b[j]) {
-                    dp[i][j] = dp[i + 1][j + 1];
-                }
+            } else if i < m && j < n && segment_patterns_overlap(a[i], b[j]) {
+                dp[i][j] = dp[i + 1][j + 1];
             }
         }
     }
@@ -207,10 +205,8 @@ fn segment_patterns_overlap(a: &str, b: &str) -> bool {
                 dp[i][j] = dp[i + 1][j] || (j < n && dp[i][j + 1]);
             } else if j < n && cb[j] == '*' {
                 dp[i][j] = dp[i][j + 1] || (i < m && dp[i + 1][j]);
-            } else if i < m && j < n {
-                if ca[i] == '?' || cb[j] == '?' || ca[i] == cb[j] {
-                    dp[i][j] = dp[i + 1][j + 1];
-                }
+            } else if i < m && j < n && (ca[i] == '?' || cb[j] == '?' || ca[i] == cb[j]) {
+                dp[i][j] = dp[i + 1][j + 1];
             }
         }
     }

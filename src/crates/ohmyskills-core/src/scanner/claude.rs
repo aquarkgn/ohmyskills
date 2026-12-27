@@ -88,7 +88,7 @@ pub fn scan_claude(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
     if history_file.exists() {
         if let Ok(file) = File::open(&history_file) {
             let reader = BufReader::new(file);
-            for line in reader.lines().flatten() {
+            for line in reader.lines().map_while(Result::ok) {
                 if line.trim().is_empty() {
                     continue;
                 }
@@ -309,7 +309,7 @@ fn scan_claude_project_dir(
                     }
                 };
 
-                for line in reader.lines().flatten() {
+                for line in reader.lines().map_while(Result::ok) {
                     if line.trim().is_empty() {
                         continue;
                     }

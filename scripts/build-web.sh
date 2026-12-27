@@ -45,6 +45,8 @@ build_site() {
   # Copy landing page & its direct scripts/icons into dist-site/
   cp web/landing/index.html dist-site/index.html
   cp web/shared/i18n.js dist-site/i18n.js
+  mkdir -p dist-site/i18n
+  cp -R web/shared/i18n/. dist-site/i18n/
   cp web/shared/editors.js dist-site/editors.js
   cp web/shared/bridge.js dist-site/bridge.js
   cp web/shared/events.js dist-site/events.js
@@ -105,6 +107,8 @@ build_app() {
   cp web/app/app.html dist-app/app.html
   cp data/editors.json dist-app/editors.json
   cp web/shared/i18n.js dist-app/i18n.js
+  mkdir -p dist-app/i18n
+  cp -R web/shared/i18n/. dist-app/i18n/
   cp web/shared/editors.js dist-app/editors.js
   cp web/shared/bridge.js dist-app/bridge.js
   cp web/shared/release-fallback.js dist-app/release-fallback.js

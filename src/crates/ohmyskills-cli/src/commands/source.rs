@@ -2,8 +2,9 @@
 
 use ohmyskills_core::{
     add_source_with_paths, detect_lock_drift_with_paths, detect_source_conflicts_with_paths,
-    diff_sources_with_paths, list_source_statuses_with_paths, remove_source_with_paths,
-    sync_source_with_paths, RegistryPaths, SkillSource, SourceKind, SourceSyncOptions,
+    diff_sources_with_paths, list_source_statuses_with_paths, plan_source_upgrades_with_paths,
+    remove_source_with_paths, sync_source_with_paths, RegistryPaths, SkillSource, SourceKind,
+    SourceSyncOptions,
 };
 
 fn parse_flag_value(args: &[String], flag: &str) -> Option<String> {
@@ -15,7 +16,7 @@ fn parse_flag_value(args: &[String], flag: &str) -> Option<String> {
 
 pub fn handle_source(args: &[String]) -> i32 {
     let Some(sub) = args.first().map(String::as_str) else {
-        eprintln!("用法: ohmyskills source <add|list|status|diff|conflicts|sync|remove> ...");
+        eprintln!("用法: ohmyskills source <add|list|status|diff|conflicts|upgrade|sync|remove> ...");
         return 2;
     };
     let paths = RegistryPaths::default_paths();
@@ -50,6 +51,7 @@ pub fn handle_source(args: &[String]) -> i32 {
                 subdir: parse_flag_value(args, "--subdir"),
                 enabled: !args.iter().any(|a| a == "--disabled"),
                 auth_env: parse_flag_value(args, "--auth-env"),
+                priority: parse_flag_value(args, "--priority").and_then(|v| v.parse::<i32>().ok()),
             };
             match add_source_with_paths(&paths, source) {
                 Ok(saved) => {
@@ -206,6 +208,39 @@ pub fn handle_source(args: &[String]) -> i32 {
                 1
             }
         },
+        "upgrade" => {
+            let filter = args.get(1).filter(|a| !a.starts_with('-')).map(String::as_str);
+            match plan_source_upgrades_with_paths(&paths, filter) {
+                Ok(plans) => {
+                    if as_json {
+                        println!(
+                            "{}",
+                            serde_json::to_string_pretty(&plans).unwrap_or_else(|_| "[]".to_string())
+                        );
+                    } else if plans.is_empty() {
+                        println!("未找到匹配的私有源。");
+                    } else {
+                        for p in &plans {
+                            let cur = p.current_ref.as_deref().unwrap_or("-");
+                            let latest = p.latest_tag.as_deref().unwrap_or("-");
+                            println!(
+                                "- {} [{}]: ref={} -> latest={} (read-only dry-run){}",
+                                p.source_name,
+                                p.status,
+                                cur,
+                                latest,
+                                p.note.as_deref().map(|n| format!(" | {}", n)).unwrap_or_default()
+                            );
+                        }
+                    }
+                    0
+                }
+                Err(e) => {
+                    eprintln!("错误: {}", e);
+                    1
+                }
+            }
+        }
         "remove" => {
             let Some(name) = args.get(1).filter(|a| !a.starts_with('-')) else {
                 eprintln!("错误: 请指定要移除的源名称");
@@ -318,7 +353,7 @@ pub fn handle_source(args: &[String]) -> i32 {
             exit_code
         }
         other => {
-            eprintln!("未知 source 子命令 '{}'（可选: add, list, status, diff, conflicts, sync, remove）", other);
+            eprintln!("未知 source 子命令 '{}'（可选: add, list, status, diff, conflicts, upgrade, sync, remove）", other);
             2
         }
     }

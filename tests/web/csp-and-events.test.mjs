@@ -24,7 +24,12 @@ const targetFiles = [
   "web/shared/views/inspectors.js",
   "web/shared/views/scans.js",
   "web/shared/views/registry.js",
-  "web/shared/views/navigation.js"
+  "web/shared/views/navigation.js",
+  "web/shared/views/analytics-dashboard.js",
+  "web/shared/views/analytics-filters.js",
+  "web/shared/views/analytics-jump.js",
+  "web/shared/views/startup.js",
+  "web/shared/views/shell.js"
 ];
 
 const inlineAttrRe = /\bon(click|change|input|keydown|keyup|keypress|submit|focus|blur|mouseenter|mouseleave|mouseover|mouseout|error|load|dblclick|contextmenu|scroll)\s*=\s*["']/g;
@@ -50,11 +55,22 @@ for (const rel of targetFiles) {
 }
 assert.ok(totalSpecs >= 185, `预期至少校验 185 个委托事件声明，实际 ${totalSpecs}`);
 
+// app.html 零内联 <script> 断言（为后续移除 CSP script-src 'unsafe-inline' 铺路）
+const appHtmlSrc = fs.readFileSync(path.join(root, "web/app/app.html"), "utf8");
+const inlineScriptTags = appHtmlSrc.match(/<script(?![^>]*\bsrc=)[^>]*>/gi) || [];
+assert.equal(inlineScriptTags.length, 0, `web/app/app.html 不应包含内联 <script>: ${inlineScriptTags.join(", ")}`);
+assert.ok(appHtmlSrc.includes('<script src="views/startup.js"></script>'), "app.html 应加载 views/startup.js");
+assert.ok(appHtmlSrc.includes('<script src="views/shell.js"></script>'), "app.html 应加载 views/shell.js");
+
 // CSP 收紧校验
 const tauriConf = JSON.parse(fs.readFileSync(path.join(root, "src/desktop/tauri/tauri.conf.json"), "utf8"));
 const csp = String(tauriConf.app?.security?.csp || "");
 assert.ok(csp.includes("script-src-attr 'none'"), "CSP 应设置 script-src-attr 'none'");
 assert.equal(csp.includes("script-src-attr 'unsafe-inline'"), false, "CSP 不应包含 script-src-attr 'unsafe-inline'");
+const scriptSrcDirective = csp.split(";").map((d) => d.trim()).find((d) => d.startsWith("script-src ")) || "";
+assert.ok(scriptSrcDirective.length > 0, "CSP 应显式声明 script-src 指令");
+assert.equal(scriptSrcDirective.includes("'unsafe-inline'"), false, "CSP script-src 不应包含 'unsafe-inline'");
+assert.equal(scriptSrcDirective.includes("'unsafe-eval'"), false, "CSP script-src 不应包含 'unsafe-eval'");
 
 const i18nSrc = fs.readFileSync(path.join(root, "web/shared/i18n.js"), "utf8");
 assert.ok(i18nSrc.includes("window.I18n = I18n;"), "i18n.js 应显式挂载 window.I18n 供 audit.js / editors.js 使用");

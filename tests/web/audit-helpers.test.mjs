@@ -372,7 +372,11 @@ function createAuditHarness(options = {}) {
       },
       async listExportTargets() {
         return [
-          { id: "devin", name: "Devin", sync_mode: "project_export", verified: false, target_template: ".devin/rules.md" }
+          { id: "devin", name: "Devin", sync_mode: "project_export", verified: false, target_template: ".devin/rules.md" },
+          { id: "tabnine", name: "Tabnine", sync_mode: "project_export", verified: false, target_template: ".tabnine/rules.md" },
+          { id: "replit", name: "Replit", sync_mode: "project_export", verified: false, target_template: "replit.md" },
+          { id: "bolt", name: "Bolt", sync_mode: "project_export", verified: false, target_template: ".bolt/prompt" },
+          { id: "v0", name: "v0", sync_mode: "project_export", verified: false, target_template: ".v0/rules.md" }
         ];
       },
       async exportProjectRules(targetId, projectDir, dryRun) {
@@ -386,6 +390,9 @@ function createAuditHarness(options = {}) {
   const htmlAfterAudit = hExp.elements.get("auditResultContainer").innerHTML;
   for (const t of ["copilot", "codex", "windsurf", "cline", "auditExportTargetSelect"]) {
     assert.ok(htmlAfterAudit.includes(t), `missing ${t} in rendered audit HTML`);
+  }
+  for (const expId of ["devin", "tabnine", "replit", "bolt", "v0"]) {
+    assert.ok(htmlAfterAudit.includes(`value="${expId}"`), `missing project_export target ${expId} in selector`);
   }
   await hExp.window.runAuditProjectExport(true);
   await hExp.window.runAuditProjectExport(false);

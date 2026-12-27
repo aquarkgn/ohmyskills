@@ -332,10 +332,7 @@ fn strip_xml_block(input: &str, tag: &str) -> String {
     let open = format!("<{}>", tag);
     let close = format!("</{}>", tag);
     let mut out = input.to_string();
-    loop {
-        let Some(start) = out.find(&open) else {
-            break;
-        };
+    while let Some(start) = out.find(&open) {
         if let Some(end_rel) = out[start..].find(&close) {
             let end = start + end_rel + close.len();
             out.replace_range(start..end, "\n");
@@ -645,14 +642,14 @@ pub fn run_full_scan_with_options(
     }
 
     let mut unique_invocations: Vec<SessionInvocation> = dedup_map.into_values().collect();
-    unique_invocations.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
+    unique_invocations.sort_by_key(|a| std::cmp::Reverse(a.timestamp));
 
     // 6. Aggregate analytics
     let mut skills_summary: HashMap<String, SkillAnalytics> = HashMap::new();
     let mut editor_stats: HashMap<String, EditorStats> = HashMap::new();
 
     // Initialize with known skills
-    for (name, _) in &registry.skills {
+    for name in registry.skills.keys() {
         let hist_count = history.records.get(name).map(|r| r.count).unwrap_or(0);
         let hist_last = history.records.get(name).map(|r| r.last_used).unwrap_or(0);
         let hist_prompts = history.records.get(name).map(|r| r.prompts.clone()).unwrap_or_default();
@@ -727,7 +724,7 @@ pub fn run_full_scan_with_options(
 
     // Sort top prompts for each skill
     for item in skills_summary.values_mut() {
-        item.top_prompts.sort_by(|a, b| b.count.cmp(&a.count));
+        item.top_prompts.sort_by_key(|a| std::cmp::Reverse(a.count));
         if item.top_prompts.len() > 10 {
             item.top_prompts.truncate(10);
         }
@@ -758,7 +755,7 @@ pub fn run_full_scan_with_options(
 
     let mut sessions_tree = Vec::new();
     for ((editor, session_id), mut items) in session_map {
-        items.sort_by(|a, b| a.timestamp.cmp(&b.timestamp));
+        items.sort_by_key(|a| a.timestamp);
         if items.is_empty() {
             continue;
         }
@@ -850,7 +847,7 @@ pub fn run_full_scan_with_options(
     }
 
     // Sort sessions_tree by latest active time descending
-    sessions_tree.sort_by(|a, b| b.last_time.cmp(&a.last_time));
+    sessions_tree.sort_by_key(|a| std::cmp::Reverse(a.last_time));
 
     let now_ts = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -1136,20 +1133,20 @@ mod tests {
             ..Default::default()
         };
 
-        let (first, hit1) = scan_with_cache(&mut cache, "k1", &[file.clone()], false, || {
+        let (first, hit1) = scan_with_cache(&mut cache, "k1", std::slice::from_ref(&file), false, || {
             vec![sample("1")]
         });
         assert!(!hit1);
         assert_eq!(first.len(), 1);
 
-        let (second, hit2) = scan_with_cache(&mut cache, "k1", &[file.clone()], false, || {
+        let (second, hit2) = scan_with_cache(&mut cache, "k1", std::slice::from_ref(&file), false, || {
             panic!("should hit cache when unchanged")
         });
         assert!(hit2);
         assert_eq!(second[0].id, "1");
 
         fs::write(&file, "second-longer").expect("modify file");
-        let (third, hit3) = scan_with_cache(&mut cache, "k1", &[file.clone()], false, || {
+        let (third, hit3) = scan_with_cache(&mut cache, "k1", std::slice::from_ref(&file), false, || {
             vec![sample("2")]
         });
         assert!(!hit3);
@@ -1181,5 +1178,117 @@ mod tests {
         let lean = r#"{"updated_at":"2026-12-25 00:00:00","total_invocations":0,"skills_summary":{},"editor_stats":{},"sessions_tree":[]}"#;
         let parsed_lean: AnalyticsReport = serde_json::from_str(lean).expect("lean ok");
         assert!(parsed_lean.recent_invocations.is_empty());
+    }
+
+    /// Deterministic 1,200+ session cold vs warm incremental scan benchmark.
+    /// Run with:
+    /// `cargo test --release -p ohmyskills-core bench_1200_sessions_cold_vs_warm_scan -- --ignored --nocapture --test-threads=1`
+    #[test]
+    #[ignore]
+    fn bench_1200_sessions_cold_vs_warm_scan() {
+        use crate::models::SkillMeta;
+        use std::ffi::OsString;
+
+        struct HomeGuard(Option<OsString>);
+        impl Drop for HomeGuard {
+            fn drop(&mut self) {
+                match self.0.take() {
+                    Some(v) => std::env::set_var("HOME", v),
+                    None => std::env::remove_var("HOME"),
+                }
+            }
+        }
+
+        const SESSION_COUNT: usize = 1200;
+        let tmp = std::env::temp_dir().join(format!(
+            "ohmyskills-bench-1200-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&tmp);
+        let proj_dir = tmp.join(".claude").join("projects").join("bench-proj");
+        fs::create_dir_all(&proj_dir).expect("create bench projects dir");
+        fs::create_dir_all(tmp.join(".ohmyskills")).expect("create bench data dir");
+
+        for i in 0..SESSION_COUNT {
+            let secs = i % 60;
+            let mins = (i / 60) % 60;
+            let hours = (i / 3600) % 24;
+            let ts_user = format!("2026-12-20T{:02}:{:02}:{:02}Z", hours, mins, secs);
+            let ts_asst = format!("2026-12-20T{:02}:{:02}:{:02}Z", hours, mins, secs.min(58) + 1);
+            let body = format!(
+                "{{\"type\":\"custom-title\",\"customTitle\":\"Bench Session {i:04}\"}}\n\
+                 {{\"type\":\"user\",\"timestamp\":\"{ts_user}\",\"message\":{{\"role\":\"user\",\"content\":\"Run /bench-skill for benchmark task {i:04}\"}}}}\n\
+                 {{\"type\":\"assistant\",\"timestamp\":\"{ts_asst}\",\"message\":{{\"role\":\"assistant\",\"content\":[{{\"type\":\"text\",\"text\":\"Completed benchmark task {i:04}.\"}}]}}}}\n"
+            );
+            fs::write(proj_dir.join(format!("bench-session-{i:04}.jsonl")), body)
+                .expect("write synthetic session");
+        }
+
+        let _guard = HomeGuard(std::env::var_os("HOME"));
+        std::env::set_var("HOME", &tmp);
+
+        let mut skills = HashMap::new();
+        skills.insert(
+            "bench-skill".to_string(),
+            SkillMeta {
+                name: "bench-skill".to_string(),
+                description: "Synthetic benchmark skill".to_string(),
+                domain: "bench".to_string(),
+                domain_name: "Bench".to_string(),
+                triggers: vec!["bench".to_string()],
+                path: String::new(),
+                prompts: Vec::new(),
+                installed_editors: Vec::new(),
+            },
+        );
+        let registry = Registry {
+            updated_at: "2026-12-27 00:00:00".to_string(),
+            total: 1,
+            domains: HashMap::new(),
+            skills,
+        };
+
+        let mut cold_history = HistoryStore::default();
+        let t_cold = Instant::now();
+        let (cold_report, cold_details) =
+            run_full_scan_with_options(&registry, &mut cold_history, true);
+        let cold_ms = t_cold.elapsed().as_secs_f64() * 1000.0;
+
+        let mut warm_history = HistoryStore::default();
+        let t_warm = Instant::now();
+        let (warm_report, warm_details) =
+            run_full_scan_with_options(&registry, &mut warm_history, false);
+        let warm_ms = t_warm.elapsed().as_secs_f64() * 1000.0;
+
+        let cache_bytes = fs::metadata(get_scan_cache_path())
+            .map(|m| m.len())
+            .unwrap_or(0);
+        let cold_claude = cold_details.iter().find(|d| d.editor == "claude").expect("claude cold");
+        let warm_claude = warm_details.iter().find(|d| d.editor == "claude").expect("claude warm");
+
+        println!(
+            "[bench] sessions={SESSION_COUNT} cold_total={cold_ms:.2}ms (claude={}ms) warm_total={warm_ms:.2}ms (claude={}ms) speedup={:.2}x cache_bytes={cache_bytes} cold_note=\"{}\" warm_note=\"{}\"",
+            cold_claude.duration_ms,
+            warm_claude.duration_ms,
+            if warm_ms > 0.0 { cold_ms / warm_ms } else { 0.0 },
+            cold_claude.note,
+            warm_claude.note
+        );
+
+        assert_eq!(cold_claude.sessions_count, SESSION_COUNT as u64);
+        assert_eq!(cold_claude.invocations_count, SESSION_COUNT as u64);
+        assert_eq!(warm_claude.sessions_count, SESSION_COUNT as u64);
+        assert_eq!(warm_claude.invocations_count, SESSION_COUNT as u64);
+        assert_eq!(cold_report.total_invocations, SESSION_COUNT as u64);
+        assert_eq!(warm_report.total_invocations, SESSION_COUNT as u64);
+        assert!(
+            warm_claude.note.contains("命中增量缓存"),
+            "expected warm scan cache hit, got: {}",
+            warm_claude.note
+        );
+        assert!(cache_bytes > 0, "scan_cache.json must be written");
+
+        drop(_guard);
+        let _ = fs::remove_dir_all(&tmp);
     }
 }

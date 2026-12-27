@@ -124,7 +124,7 @@ pub fn save_custom_scan_dirs(dirs: &[CustomScanDir]) -> std::io::Result<()> {
             cfg.directories.push(ScanDirectoryEntry {
                 id: format!("custom_{}", cfg.directories.len() + 1),
                 path: trimmed.clone(),
-                label: d.label.clone().unwrap_or_else(|| trimmed),
+                label: d.label.clone().unwrap_or(trimmed),
                 kind: "custom".to_string(),
                 enabled: d.enabled,
                 include_in_auto_scan: true,
@@ -192,7 +192,7 @@ pub fn load_scan_rules_config() -> ScanRulesConfig {
             cfg.directories.push(ScanDirectoryEntry {
                 id: format!("custom_{}", cfg.directories.len() + 1),
                 path: trimmed.clone(),
-                label: custom.label.unwrap_or_else(|| trimmed),
+                label: custom.label.unwrap_or(trimmed),
                 kind: "custom".to_string(),
                 enabled: custom.enabled,
                 include_in_auto_scan: true,

@@ -188,53 +188,46 @@ const AnalyticsEngine = (() => {
     }
   }
 
-  function renderPaginationBar(containerId, totalItems, currentPage, pageSize, targetTab) {
-    const el = document.getElementById(containerId);
-    if (!el) return;
-    const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
-    if (totalItems <= 0) {
-      el.innerHTML = "";
-      return;
-    }
-    const safePage = Math.min(Math.max(1, currentPage), totalPages);
-    const startItem = (safePage - 1) * pageSize + 1;
-    const endItem = Math.min(totalItems, safePage * pageSize);
+  const _dashMod = (typeof window !== 'undefined' && window.AnalyticsDashboardView)
+    || (typeof globalThis !== 'undefined' && globalThis.AnalyticsDashboardView)
+    || (typeof require === 'function' ? require('./views/analytics-dashboard.js') : null);
+  const _filtMod = (typeof window !== 'undefined' && window.AnalyticsFiltersView)
+    || (typeof globalThis !== 'undefined' && globalThis.AnalyticsFiltersView)
+    || (typeof require === 'function' ? require('./views/analytics-filters.js') : null);
+  const _jumpMod = (typeof window !== 'undefined' && window.AnalyticsJumpView)
+    || (typeof globalThis !== 'undefined' && globalThis.AnalyticsJumpView)
+    || (typeof require === 'function' ? require('./views/analytics-jump.js') : null);
+  const _dashHelpers = _dashMod.createAnalyticsDashboardHelpers({
+    getState: () => ({ rawAnalytics, dashboardFocusEditor, detectedEditors, fusedSkillsMap, autoScanConfig, isTopBannerCollapsed }),
+    _bi: (...a) => _bi(...a),
+    _isZh: (...a) => _isZh(...a),
+    escapeHtml: (...a) => escapeHtml(...a),
+    refreshIcons: (...a) => refreshIcons(...a),
+    registerAction: (...a) => registerAction(...a),
+    getEditorDisplayName: (ed) => getEditorDisplayName(ed),
+    isEditorDetected: (ed) => isEditorDetected(ed),
+    getSessionCardMeta: (g) => getSessionCardMeta(g),
+    toggleTopBanner: () => toggleTopBanner()
+  });
+  const { renderPaginationBar, compareAssistantsByUsageAndPriority, renderGlobalHUD, renderDashboardView, renderGuideCards, renderTopBanner } = _dashHelpers;
+  const _filtHelpers = _filtMod.createAnalyticsFilterHelpers({
+    getState: () => ({ sessionSkillDropdownQuery, sessionSkillOptions, fusedSkillsMap, sessionSkill, skillEditorFilter, detectedEditors, rawAnalytics, EDITORS_META }),
+    _bi: (...a) => _bi(...a),
+    _isZh: (...a) => _isZh(...a),
+    escapeHtml: (...a) => escapeHtml(...a),
+    refreshIcons: (...a) => refreshIcons(...a),
+    registerAction: (...a) => registerAction(...a),
+    getAiAssistantCatalogItems: (m) => getAiAssistantCatalogItems(m),
+    getEditorDisplayName: (ed) => getEditorDisplayName(ed),
+    isEditorDetected: (ed) => isEditorDetected(ed)
+  });
+  const { renderEditorDropdownList, renderEditorFilterBar, renderSessionSkillDropdownList, renderSkillEditorMetaStrip } = _filtHelpers;
+  const _jumpHelpers = _jumpMod.createAnalyticsJumpHelpers({
+    getJumpCapabilities: () => jumpCapabilities,
+    _bi: (...a) => _bi(...a)
+  });
+  const { _isValidSessionIdForJump, getSessionJumpMeta, canOpenSessionInApp, _getJumpTargetLabel, getEditorBadgeColor, getEditorDisplayName } = _jumpHelpers;
 
-    // Build compact page number list (max 5 visible buttons for dedicated pagination row)
-    const pages = [];
-    if (totalPages <= 5) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      if (safePage > 3) pages.push('...');
-      const from = Math.max(2, safePage - 1);
-      const to = Math.min(totalPages - 1, safePage + 1);
-      for (let i = from; i <= to; i++) pages.push(i);
-      if (safePage < totalPages - 2) pages.push('...');
-      pages.push(totalPages);
-    }
-
-    const prevAct = safePage > 1 ? registerAction('setPage', { target: targetTab, page: safePage - 1 }) : '';
-    const nextAct = safePage < totalPages ? registerAction('setPage', { target: targetTab, page: safePage + 1 }) : '';
-
-    const pageBtns = pages.map(p => {
-      if (p === '...') {
-        return `<span class="px-1 text-[11px] opacity-55 font-mono select-none">…</span>`;
-      }
-      const isCur = p === safePage;
-      const act = isCur ? '' : registerAction('setPage', { target: targetTab, page: p });
-      return `<button type="button" ${act ? `data-oms-action="${act}"` : 'disabled'} class="min-w-[26px] h-6 px-1.5 rounded-lg text-[11px] font-mono transition ${isCur ? 'bg-brand-600 text-white font-bold shadow-sm' : 'border hover:border-emerald-500/45'}" style="${isCur ? '' : 'background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);'}">${p}</button>`;
-    }).join("");
-
-    el.innerHTML = `
-      <div class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-mono" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-secondary);">
-        <span class="px-1" title="${_bi(`当前页显示 ${startItem}-${endItem}，共 ${totalItems} 项`, `Showing ${startItem}-${endItem} of ${totalItems} items`)}">${_bi(`第 ${safePage}/${totalPages} 页 · ${startItem}-${endItem}/${totalItems}`, `Page ${safePage}/${totalPages} · ${startItem}-${endItem}/${totalItems}`)}</span>
-        <button type="button" ${prevAct ? `data-oms-action="${prevAct}"` : 'disabled'} title="${_bi('上一页', 'Previous page')}" class="h-6 px-2 rounded-lg border transition ${prevAct ? 'hover:border-emerald-500/45 cursor-pointer' : 'opacity-40 cursor-not-allowed'}" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">‹</button>
-        <div class="inline-flex items-center gap-1">${pageBtns}</div>
-        <button type="button" ${nextAct ? `data-oms-action="${nextAct}"` : 'disabled'} title="${_bi('下一页', 'Next page')}" class="h-6 px-2 rounded-lg border transition ${nextAct ? 'hover:border-emerald-500/45 cursor-pointer' : 'opacity-40 cursor-not-allowed'}" style="background: var(--surface-input); border-color: var(--border-subtle); color: var(--ink-primary);">›</button>
-      </div>
-    `;
-  }
 
   // Safe action payload registry (avoids inline onclick string interpolation bugs)
   const _actionStore = new Map();
@@ -864,87 +857,6 @@ const AnalyticsEngine = (() => {
   /**
    * Global HUD Cards Rendering (AI Assistant Dimension)
    */
-  function renderGlobalHUD() {
-    const elUpdated = document.getElementById("analytics-updated-at");
-    const elTotal = document.getElementById("stat-analytics-total");
-    const elEditors = document.getElementById("stat-analytics-editors");
-    const elSkills = document.getElementById("stat-analytics-skills");
-    const elSessions = document.getElementById("stat-analytics-sessions");
-    const elFocusLabel = document.getElementById("hud-focus-label");
-    const elSessionsSub = document.getElementById("hud-sessions-sub");
-    const elAutoScanPill = document.getElementById("hud-autoscan-pill");
-    const hudLogos = document.getElementById("hud-editor-logos");
-
-    const editorStats = rawAnalytics.editor_stats || {};
-    const hasFocus = dashboardFocusEditor && dashboardFocusEditor !== "all";
-    const focusedStats = hasFocus ? (editorStats[dashboardFocusEditor] || { total_calls: 0, sessions_count: 0 }) : null;
-
-    if (elUpdated) elUpdated.textContent = rawAnalytics.updated_at || "-";
-    if (elTotal) {
-      const val = hasFocus ? (focusedStats.total_calls || 0) : (rawAnalytics.total_invocations || 0);
-      elTotal.textContent = Number(val).toLocaleString();
-    }
-    if (elFocusLabel) {
-      elFocusLabel.textContent = hasFocus
-        ? _bi(`当前焦点: ${getEditorDisplayName(dashboardFocusEditor)}`, `Focus: ${getEditorDisplayName(dashboardFocusEditor)}`)
-        : _bi("全部 AI 助手去重汇总", "All AI assistants combined");
-    }
-
-    const installedList = (detectedEditors || []).filter(e => e && (e.installed || e.default_enabled));
-    const activeEditorCount = installedList.length || Object.keys(editorStats).length || 4;
-    if (elEditors) elEditors.textContent = activeEditorCount;
-
-    const totalSessions = hasFocus
-      ? Number(focusedStats.sessions_count || 0)
-      : (Object.values(editorStats).reduce((acc, st) => acc + Number(st?.sessions_count || 0), 0) || (rawAnalytics.sessions_tree || []).length);
-    if (elSessions) elSessions.textContent = totalSessions.toLocaleString();
-    if (elSessionsSub) {
-      elSessionsSub.textContent = hasFocus
-        ? _bi(`${getEditorDisplayName(dashboardFocusEditor)} 会话归档`, `${getEditorDisplayName(dashboardFocusEditor)} chat archive`)
-        : _bi("跨助手多轮对话索引", "Cross-assistant conversation index");
-    }
-
-    const totalSkillsCount = Object.keys(fusedSkillsMap).length || 0;
-    if (elSkills) elSkills.textContent = totalSkillsCount;
-
-    if (elAutoScanPill) {
-      const enabled = autoScanConfig && autoScanConfig.enabled !== false;
-      const mins = Number((autoScanConfig && autoScanConfig.interval_minutes) || 0);
-      elAutoScanPill.textContent = enabled
-        ? (mins > 0
-            ? _bi(`自动扫描每 ${mins} 分钟 · 点此配置规则`, `Auto-scan every ${mins}m · Configure`)
-            : _bi("仅启动自动扫描 · 点此配置规则", "Scan on startup · Configure"))
-        : _bi("自动扫描已关闭 · 点此配置规则", "Auto-scan off · Configure");
-    }
-
-    if (hudLogos && typeof getEditorLogoSvg === 'function') {
-      const langPrio = (id) => (typeof getEditorLanguagePriority === 'function' ? getEditorLanguagePriority(id) : 0);
-      const fallbackFeatured = _isZh() ? ["workbuddy", "doubao", "qwenworkcn", "qoder"] : ["claude", "codex", "cursor", "antigravity"];
-      const candidateIds = Array.from(new Set([
-        ...Object.keys(editorStats),
-        ...installedList.map(e => e.id),
-        ...fallbackFeatured
-      ])).filter(id => id && id !== "vscode");
-      const rankedIds = candidateIds.map(id => {
-        const st = editorStats[id] || {};
-        const meta = typeof getEditorMeta === 'function' ? getEditorMeta(id) : { en: id };
-        return {
-          id,
-          calls: Number(st.total_calls || st.invocations || st.calls || 0),
-          sessions: Number(st.sessions_count || 0),
-          detected: isEditorDetected(id),
-          langPriority: langPrio(id),
-          en: meta.en || id
-        };
-      }).sort((a, b) => compareAssistantsByUsageAndPriority(a, b, "calls", "sessions"))
-        .map(item => item.id)
-        .slice(0, 4);
-
-      hudLogos.innerHTML = rankedIds.map(id => `
-        <div class="w-8 h-8 rounded-lg border flex items-center justify-center hover:border-emerald-500/40 transition" style="background: var(--surface-input); border-color: var(--border-subtle);" title="${escapeHtml(getEditorDisplayName(id))}">${getEditorLogoSvg(id, 'w-6 h-6')}</div>
-      `).join("");
-    }
-  }
 
   function setDashboardFocusEditor(ed) {
     dashboardFocusEditor = ed || "all";
@@ -972,217 +884,10 @@ const AnalyticsEngine = (() => {
   /**
    * Dashboard Overview View Rendering (AI Assistant Dimension Panorama + Linked Insights)
    */
-  function renderDashboardView() {
-    const matrixEl = document.getElementById("dashboard-assistant-matrix");
-    const focusBadgeEl = document.getElementById("dashboardFocusBadge");
-    const focusResetBtn = document.getElementById("dashboardFocusResetBtn");
-    const editorStats = rawAnalytics.editor_stats || {};
-    const sessionsTree = rawAnalytics.sessions_tree || [];
-
-    const hasFocus = Boolean(dashboardFocusEditor && dashboardFocusEditor !== "all");
-    if (focusBadgeEl) {
-      focusBadgeEl.textContent = hasFocus
-        ? _bi(`当前视角: ${getEditorDisplayName(dashboardFocusEditor)}`, `Focus: ${getEditorDisplayName(dashboardFocusEditor)}`)
-        : _bi("全部 AI 助手视角", "All AI Assistants");
-    }
-    if (focusResetBtn) {
-      focusResetBtn.classList.toggle("hidden", !hasFocus);
-    }
-
-    if (matrixEl) {
-      const candidateIds = Array.from(new Set([
-        ...Object.keys(editorStats),
-        ...(detectedEditors || []).filter(e => e.installed || e.default_enabled).map(e => e.id),
-        ...sessionsTree.map(g => g.editor).filter(Boolean)
-      ])).filter(id => id && id !== "vscode");
-
-      const totalCallsAll = candidateIds.reduce((sum, id) => {
-        const st = editorStats[id];
-        return sum + Number(st?.total_calls || st?.invocations || st?.calls || 0);
-      }, 0) || 1;
-
-      const cards = candidateIds.map(id => {
-        const st = editorStats[id] || {};
-        const calls = Number(st.total_calls || st.invocations || st.calls || 0);
-        const sessionsCount = Number(st.sessions_count || sessionsTree.filter(g => g.editor === id).length || 0);
-        const installed = isEditorDetected(id);
-        const dist = st.skill_distribution || {};
-        const topSkills = Object.entries(dist)
-          .filter(([name]) => name && name !== "无关联技能")
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 2);
-        const latestSession = sessionsTree.find(g => g.editor === id);
-        const lastTime = latestSession ? (latestSession.formatted_last_time || "-") : "-";
-        const meta = typeof getEditorMeta === 'function' ? getEditorMeta(id) : { id, zh: getEditorDisplayName(id), en: id };
-        const langPriority = typeof getEditorLanguagePriority === 'function' ? getEditorLanguagePriority(id) : 0;
-        return { id, meta, calls, sessions: sessionsCount, sessionsCount, installed, detected: installed, langPriority, en: meta.en || id, topSkills, lastTime };
-      }).filter(item => item.installed || item.calls > 0 || item.sessionsCount > 0)
-        .sort((a, b) => compareAssistantsByUsageAndPriority(a, b, "calls", "sessions"));
-
-      if (cards.length === 0) {
-        matrixEl.innerHTML = `<div class="col-span-full p-6 text-center text-xs opacity-60">${_bi('暂无 AI 助手数据，请点击「立即扫描」发现本机已安装助手与对话记录。', 'No AI assistant data yet. Click "Scan Now" to discover local assistants and chat logs.')}</div>`;
-      } else {
-        matrixEl.innerHTML = cards.map(item => {
-          const isFocused = dashboardFocusEditor === item.id;
-          const pct = item.calls > 0 ? Math.max(4, Math.round((item.calls / totalCallsAll) * 100)) : 0;
-          const logo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(item.id, "w-7 h-7") : "";
-          const actId = registerAction('toggleDashboardFocus', { editor: item.id });
-          const primaryName = _isZh() ? item.meta.zh : (item.meta.en || item.meta.zh);
-          const subTitle = _isZh()
-            ? (item.meta.zh !== item.meta.en ? item.meta.en : (item.meta.vendor || item.id))
-            : (item.meta.vendor || item.id);
-          const skillsChips = item.topSkills.length > 0
-            ? item.topSkills.map(([sName, sCount]) => `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-500/20 truncate max-w-[130px]" title="${escapeHtml(sName)}">${escapeHtml(sName)} · ${sCount}</span>`).join("")
-            : `<span class="text-[10px] opacity-55 font-mono">${_bi('暂无关联技能调用', 'No skill invocations')}</span>`;
-
-          return `
-            <div data-oms-action="${actId}" class="p-3.5 rounded-2xl border cursor-pointer transition space-y-2.5 ${isFocused ? 'border-emerald-500 ring-2 ring-emerald-500/25 shadow-md' : 'border-white/15 hover:border-sky-500/45'}" style="background: var(--surface-subtle);">
-              <div class="flex items-start justify-between gap-2">
-                <div class="flex items-center space-x-2.5 min-w-0">
-                  <span class="w-9 h-9 rounded-xl border flex items-center justify-center flex-shrink-0" style="background: var(--surface-card); border-color: var(--border-subtle);">${logo}</span>
-                  <div class="min-w-0">
-                    <div class="flex items-center space-x-1.5 min-w-0">
-                      <span class="text-xs font-bold truncate" style="color: var(--ink-primary);">${escapeHtml(primaryName)}</span>
-                      ${isFocused ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500 text-white flex-shrink-0">${_bi('焦点', 'Focus')}</span>` : ''}
-                    </div>
-                    <div class="text-[10px] opacity-60 truncate font-mono">${escapeHtml(subTitle)}</div>
-                  </div>
-                </div>
-                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono flex-shrink-0 ${item.installed ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25' : 'bg-slate-500/15 text-slate-400 border border-slate-500/25'}">${item.installed ? _bi('本机已安装', 'Installed') : _bi('历史记录', 'History')}</span>
-              </div>
-
-              <div class="space-y-1">
-                <div class="flex items-center justify-between text-[11px] font-mono">
-                  <span>${_bi('调用', 'Calls')} <strong class="text-emerald-600 dark:text-emerald-400">${item.calls}</strong> ${_bi('次', '')} (${pct}%)</span>
-                  <span class="opacity-75">${_bi('会话', 'Chats')} <strong>${item.sessionsCount}</strong>${_bi(' 条', '')}</span>
-                </div>
-                <div class="w-full h-1.5 rounded-full bg-slate-500/20 overflow-hidden">
-                  <div class="h-full rounded-full ${isFocused ? 'bg-emerald-500' : 'bg-gradient-to-r from-emerald-500 to-sky-500'}" style="width: ${pct}%"></div>
-                </div>
-              </div>
-
-              <div class="flex items-center justify-between gap-2 pt-1 border-t" style="border-color: var(--border-subtle);">
-                <div class="flex items-center flex-wrap gap-1 min-w-0">${skillsChips}</div>
-                <span class="text-[10px] font-mono opacity-55 flex-shrink-0">${escapeHtml(item.lastTime === '-' ? _bi('未活跃', 'Idle') : item.lastTime.slice(5, 16))}</span>
-              </div>
-            </div>
-          `;
-        }).join("");
-      }
-    }
-
-    const topSkillsEl = document.getElementById("dashboard-top-skills");
-    const topSkillsSubEl = document.getElementById("dashboard-top-skills-subtitle");
-    if (topSkillsSubEl) {
-      topSkillsSubEl.textContent = hasFocus
-        ? _bi(`${getEditorDisplayName(dashboardFocusEditor)} 高频调用技能排行（点击可查看详情）`, `Top invoked skills in ${getEditorDisplayName(dashboardFocusEditor)} (click for details)`)
-        : _bi("按全部 AI 助手跨端实际调用频次降序排列，点击可查看详情", "Ranked by cross-assistant invocation frequency. Click for details.");
-    }
-    if (topSkillsEl) {
-      const sorted = Object.values(fusedSkillsMap)
-        .map(s => {
-          const countForView = hasFocus ? Number((s.by_editor && s.by_editor[dashboardFocusEditor]) || 0) : Number(s.total_count || 0);
-          return { skill: s, countForView };
-        })
-        .filter(it => it.countForView > 0)
-        .sort((a, b) => b.countForView - a.countForView)
-        .slice(0, 8);
-
-      if (sorted.length === 0) {
-        topSkillsEl.innerHTML = `<div class="p-6 text-center text-xs opacity-60">${hasFocus ? _bi('该 AI 助手暂无关联技能调用记录', 'No skill invocation records for this assistant') : _bi('暂无调用记录，请点击「立即扫描」或前往技能库浏览。', 'No records yet. Click "Scan Now" or browse the Skills Catalog.')}</div>`;
-      } else {
-        const maxCalls = sorted[0].countForView || 1;
-        const dashDomainEnMap = {
-          governance: 'Governance & Dev',
-          dingtalk: 'DingTalk Collab',
-          gstack: 'Engineering Workflow',
-          platform: 'Enterprise Platform',
-          hardware: 'AI & Peripherals',
-          efficiency: 'Office & Diagrams'
-        };
-        topSkillsEl.innerHTML = sorted.map(({ skill: s, countForView }, idx) => {
-          const pct = Math.max(6, Math.round((countForView / maxCalls) * 100));
-          const actId = registerAction('openSkill', { name: s.name });
-          const dashDomainLabel = _isZh() ? (s.domain_name || s.domain || '') : (dashDomainEnMap[s.domain] || s.domain || 'General');
-          return `
-            <div data-oms-action="${actId}" class="p-2.5 rounded-xl border border-white/10 hover:border-emerald-500/40 cursor-pointer transition flex items-center justify-between gap-3" style="background: var(--surface-subtle);">
-              <div class="flex items-center space-x-2.5 min-w-0 flex-1">
-                <span class="w-5 h-5 rounded-md bg-emerald-500/15 text-emerald-500 font-mono text-[11px] font-bold flex items-center justify-center flex-shrink-0">${idx + 1}</span>
-                <span class="font-mono font-semibold text-xs truncate">${escapeHtml(s.name)}</span>
-                <span class="text-[10px] opacity-60 truncate hidden sm:inline">${escapeHtml(dashDomainLabel)}</span>
-              </div>
-              <div class="flex items-center space-x-3 flex-shrink-0">
-                <div class="w-20 h-1.5 rounded-full bg-slate-500/20 overflow-hidden hidden sm:block">
-                  <div class="h-full rounded-full bg-emerald-500" style="width: ${pct}%"></div>
-                </div>
-                <span class="font-mono text-xs font-bold text-emerald-500 tabular-nums w-14 text-right">${countForView} ${_bi('次', 'x')}</span>
-              </div>
-            </div>
-          `;
-        }).join("");
-      }
-    }
-
-    const recentSessionsEl = document.getElementById("dashboard-recent-sessions");
-    const recentSessionsSubEl = document.getElementById("dashboard-recent-sessions-subtitle");
-    if (recentSessionsSubEl) {
-      recentSessionsSubEl.textContent = hasFocus
-        ? _bi(`${getEditorDisplayName(dashboardFocusEditor)} 最近活跃会话`, `Recent active chats in ${getEditorDisplayName(dashboardFocusEditor)}`)
-        : _bi("最近活跃的 AI 助手对话记录", "Latest active conversations across AI assistants");
-    }
-    if (recentSessionsEl) {
-      const filteredGroups = hasFocus
-        ? sessionsTree.filter(g => g.editor === dashboardFocusEditor)
-        : sessionsTree;
-      const groups = filteredGroups.slice(0, 5);
-      if (groups.length === 0) {
-        recentSessionsEl.innerHTML = `<div class="text-xs opacity-60 py-4 text-center">${hasFocus ? _bi('该 AI 助手暂无会话记录', 'No conversations for this assistant') : _bi('暂无最近会话记录', 'No recent conversations')}</div>`;
-      } else {
-        recentSessionsEl.innerHTML = groups.map(g => {
-          const actId = registerAction('openSession', { sessionId: g.session_id });
-          const editorName = getEditorDisplayName(g.editor);
-          const logo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(g.editor, 'w-4 h-4') : '';
-          const { sessionTitle, firstPromptPreview, showSubPreview } = getSessionCardMeta(g);
-          const fullTime = String(g.formatted_last_time || '');
-          const compactTime = fullTime.length >= 16 ? fullTime.slice(5, 16) : fullTime;
-          return `
-            <div data-oms-action="${actId}" class="px-3 py-2.5 rounded-xl border border-white/10 hover:border-purple-500/40 cursor-pointer transition space-y-1" style="background: var(--surface-subtle);">
-              <!-- Row 1 (2-Layer aligned): Assistant Icon + Session Title | Compact Time + Turns -->
-              <div class="flex items-center justify-between gap-2 min-w-0">
-                <div class="flex items-center gap-1.5 min-w-0 flex-1">
-                  <span class="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0 border" style="border-color: var(--border-subtle); background: var(--surface-card);" title="${escapeHtml(editorName)}">${logo}</span>
-                  <span class="text-xs font-bold leading-snug truncate" style="color: var(--ink-primary);" title="${escapeHtml(sessionTitle)}">${escapeHtml(sessionTitle)}</span>
-                </div>
-                <span class="text-[10px] font-mono tabular-nums opacity-70 whitespace-nowrap flex-shrink-0" style="color: var(--ink-secondary);" title="${escapeHtml(fullTime)}">${escapeHtml(compactTime)}${compactTime ? ' · ' : ''}${g.message_count || 0} ${_bi('轮', 'turns')}</span>
-              </div>
-              <!-- Row 2: First Prompt Preview (hidden when duplicate of title) -->
-              ${showSubPreview ? `<p class="text-[11px] truncate opacity-75" style="color: var(--ink-secondary);" title="${escapeHtml(firstPromptPreview)}">${escapeHtml(firstPromptPreview)}</p>` : ''}
-            </div>
-          `;
-        }).join("");
-      }
-    }
-  }
 
   /**
    * Render Tab: 使用引导 status badge
    */
-  function renderGuideCards() {
-    const isGuided = (typeof localStorage !== 'undefined') && localStorage.getItem('ohmyskills_guided') === 'true';
-    const badge = document.getElementById("guide-status-badge");
-    if (badge) {
-      if (isGuided) {
-        badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
-        badge.textContent = "已完成新手引导";
-      } else {
-        badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-cyan-500/15 text-cyan-300 border border-cyan-500/30";
-        badge.textContent = "首次访问优先引导";
-      }
-    }
-    if (typeof window.renderGuideWorkspace === 'function') {
-      window.renderGuideWorkspace();
-    }
-  }
 
   /**
    * Top Banner in Tab 1 (技能全景卡片): 默认折叠，仅展示第1条最推荐提示词 + 悬停200字 + 跳转完整引导
@@ -1194,83 +899,6 @@ const AnalyticsEngine = (() => {
     renderTopBanner();
   }
 
-  function renderTopBanner() {
-    const banner = document.getElementById("ohmyskills-top-banner");
-    if (!banner) return;
-
-    // 核心引导提示词：基础快速扫描、启动本地看板服务并引导用户使用
-    const topPrompt = "使用 ohmyskills 自检本机环境并扫描已纳管技能，启动本地看板服务并引导我开始使用";
-
-    const isLong = topPrompt.length > 200;
-    const previewText = isLong ? topPrompt.slice(0, 200) + '...' : topPrompt;
-
-    if (isTopBannerCollapsed) {
-      // 默认折叠：单行紧凑栏
-      banner.innerHTML = `
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
-          <div class="flex items-center space-x-2.5 min-w-0 flex-1">
-            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[11px] font-mono font-bold flex-shrink-0 flex items-center space-x-1">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-400"></i>
-              <span>OhMySkills 核心推荐</span>
-            </span>
-            <div class="truncate text-slate-200 font-mono text-xs flex-1 cursor-pointer" data-oms-action="${isLong ? registerAction('openPrompt', { title: 'OhMySkills 核心提示词', text: topPrompt, meta: '推荐意图' }) : registerAction('copy', { text: topPrompt })}" title="${isLong ? '提示词超过200字，点击右侧卡片查看全文' : '点击复制提示词'}">
-              <span>${escapeHtml(previewText)}</span>
-              ${isLong ? `<span class="text-amber-400 hover:text-amber-300 font-sans ml-1.5 underline text-[11px] font-semibold">[超过200字，点击在右侧查看全文]</span>` : ''}
-            </div>
-          </div>
-          <div class="flex items-center space-x-2 flex-shrink-0">
-            <button data-oms-action="${registerAction('copy', { text: topPrompt })}" class="px-2.5 py-1 text-xs rounded bg-brand-600 hover:bg-brand-500 text-white font-mono font-semibold transition flex items-center space-x-1 shadow-sm">
-              <i data-lucide="copy" class="w-3 h-3"></i>
-              <span>复制提示词</span>
-            </button>
-            <button data-oms-on-click="switchMainTab('guide')" class="px-2.5 py-1 text-xs rounded bg-dark-950 hover:bg-dark-800 text-cyan-300 hover:text-cyan-200 border border-cyan-500/30 font-medium transition flex items-center space-x-1">
-              <i data-lucide="compass" class="w-3 h-3"></i>
-              <span>前往完整使用引导 →</span>
-            </button>
-            <button data-oms-on-click="toggleTopBanner()" class="p-1 rounded hover:bg-dark-800 text-slate-400 hover:text-slate-200 transition" title="展开更多指引">
-              <i data-lucide="chevron-down" class="w-4 h-4"></i>
-            </button>
-          </div>
-        </div>
-      `;
-    } else {
-      // 展开状态
-      banner.innerHTML = `
-        <div class="space-y-3 text-xs">
-          <div class="flex items-center justify-between border-b border-dark-800 pb-2.5">
-            <div class="flex items-center space-x-2">
-              <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[11px] font-mono font-bold flex items-center space-x-1">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-400"></i>
-                <span>OhMySkills 核心指引 (展开视图)</span>
-              </span>
-              <span class="text-slate-400 text-xs">无需记忆技能名，直接向 AI 说出大白话即可触发智能路由</span>
-            </div>
-            <div class="flex items-center space-x-2">
-              <button data-oms-on-click="switchMainTab('guide')" class="px-2.5 py-1 text-xs rounded bg-dark-950 hover:bg-dark-800 text-cyan-300 border border-cyan-500/30 transition flex items-center space-x-1">
-                <i data-lucide="compass" class="w-3 h-3"></i>
-                <span>查看极简两步使用引导</span>
-              </button>
-              <button data-oms-on-click="toggleTopBanner()" class="p-1 rounded hover:bg-dark-800 text-slate-400 hover:text-slate-200 transition" title="收起为单行条">
-                <i data-lucide="chevron-up" class="w-4 h-4"></i>
-              </button>
-            </div>
-          </div>
-          <div class="p-3.5 rounded-lg bg-dark-950 border border-dark-800 flex items-center justify-between gap-3">
-            <div class="font-mono text-slate-200 text-xs leading-relaxed flex-1 select-text">
-              ${escapeHtml(previewText)}
-              ${isLong ? `<button data-oms-action="${registerAction('openPrompt', { title: 'OhMySkills 核心提示词', text: topPrompt, meta: '推荐意图' })}" class="text-amber-400 hover:text-amber-300 font-sans ml-2 underline font-bold">[超过200字，点击在右侧查看全文]</button>` : ''}
-            </div>
-            <button data-oms-action="${registerAction('copy', { text: topPrompt })}" class="px-3 py-1.5 rounded bg-brand-600 hover:bg-brand-500 text-white font-mono text-xs transition flex items-center space-x-1 flex-shrink-0 font-semibold shadow-sm">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-              <span>复制提示词</span>
-            </button>
-          </div>
-        </div>
-      `;
-    }
-
-    refreshIcons(banner);
-  }
 
   /**
    * TAB 1: RENDER SKILLS FUSED CARDS
@@ -1534,32 +1162,6 @@ const AnalyticsEngine = (() => {
    * 2. 有使用记录组内：主频次降序 -> 次频次降序 -> langPriority 降序 -> 已安装 -> 英文名
    * 3. 零使用记录组内（含冷启动）：已安装 -> langPriority 降序 -> 英文名
    */
-  function compareAssistantsByUsageAndPriority(a, b, primaryField = "calls", secondaryField = "sessions") {
-    const aPrimary = Number((a && a[primaryField]) || 0);
-    const bPrimary = Number((b && b[primaryField]) || 0);
-    const aSecondary = Number((a && a[secondaryField]) || 0);
-    const bSecondary = Number((b && b[secondaryField]) || 0);
-    const aHasUsage = aPrimary > 0 || aSecondary > 0;
-    const bHasUsage = bPrimary > 0 || bSecondary > 0;
-
-    if (aHasUsage !== bHasUsage) {
-      return Number(bHasUsage) - Number(aHasUsage);
-    }
-    if (aHasUsage && bHasUsage) {
-      if (bPrimary !== aPrimary) return bPrimary - aPrimary;
-      if (bSecondary !== aSecondary) return bSecondary - aSecondary;
-      const prioDiff = Number((b && b.langPriority) || 0) - Number((a && a.langPriority) || 0);
-      if (prioDiff !== 0) return prioDiff;
-      const detDiff = Number(Boolean(b && b.detected)) - Number(Boolean(a && a.detected));
-      if (detDiff !== 0) return detDiff;
-      return String((a && a.en) || (a && a.id) || "").localeCompare(String((b && b.en) || (b && b.id) || ""));
-    }
-    const detDiff = Number(Boolean(b && b.detected)) - Number(Boolean(a && a.detected));
-    if (detDiff !== 0) return detDiff;
-    const prioDiff = Number((b && b.langPriority) || 0) - Number((a && a.langPriority) || 0);
-    if (prioDiff !== 0) return prioDiff;
-    return String((a && a.en) || (a && a.id) || "").localeCompare(String((b && b.en) || (b && b.id) || ""));
-  }
 
   /**
    * Build unified, deduplicated AI assistant platform catalog for dropdown
@@ -1599,118 +1201,6 @@ const AnalyticsEngine = (() => {
   /**
    * 共享渲染函数：AI 助手下拉菜单候选列表（供技能图谱与对话历史复用）
    */
-  function renderEditorDropdownList(opts) {
-    const {
-      listId,
-      tabsId,
-      activeTab,
-      query,
-      activeFilter,
-      tabAction,
-      selectAction,
-      allSubLabel,
-      totalCount,
-      metricField = "calls",
-      metricSuffix = "次"
-    } = opts;
-    const listEl = document.getElementById(listId);
-    const tabsEl = document.getElementById(tabsId);
-    if (!listEl) return;
-
-    const items = getAiAssistantCatalogItems(metricField);
-    const q = (query || "").trim().toLowerCase();
-
-    if (tabsEl) {
-      const tabDefs = [
-        { id: "all", label: _bi(`全部 (${items.length})`, `All (${items.length})`) },
-        { id: "detected", label: _bi(`本机已安装 (${items.filter(i => i.detected).length})`, `Installed (${items.filter(i => i.detected).length})`) },
-        { id: "global", label: _bi(`国际 (${items.filter(i => i.region !== "cn").length})`, `Global (${items.filter(i => i.region !== "cn").length})`) },
-        { id: "cn", label: _bi(`国产 (${items.filter(i => i.region === "cn").length})`, `CN (${items.filter(i => i.region === "cn").length})`) }
-      ];
-      tabsEl.innerHTML = tabDefs.map(t => {
-        const active = activeTab === t.id;
-        const act = registerAction(tabAction, { tab: t.id });
-        return `<button type="button" data-oms-action="${act}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${active ? 'bg-emerald-500 text-white font-bold shadow-sm' : 'opacity-75 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10'}">${escapeHtml(t.label)}</button>`;
-      }).join("");
-    }
-
-    const filtered = items.filter(item => {
-      if (activeTab === "detected" && !item.detected) return false;
-      if (activeTab === "global" && item.region === "cn") return false;
-      if (activeTab === "cn" && item.region !== "cn") return false;
-      if (!q) return true;
-      return item.id.toLowerCase().includes(q) ||
-        item.zh.toLowerCase().includes(q) ||
-        item.en.toLowerCase().includes(q) ||
-        item.vendor.toLowerCase().includes(q);
-    });
-
-    const allAct = registerAction(selectAction, { editor: "all" });
-    const allActive = activeFilter === "all";
-    let html = "";
-    if (!q && activeTab === "all") {
-      html += `
-        <button type="button" data-oms-action="${allAct}" class="col-span-1 sm:col-span-2 w-full px-3 py-2 rounded-xl text-left transition flex items-center justify-between border ${allActive ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-300 font-bold' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/10'}">
-          <div class="flex items-center space-x-2.5 min-w-0">
-            <span class="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center flex-shrink-0">
-              <i data-lucide="layers" class="w-5 h-5 text-emerald-500"></i>
-            </span>
-            <div class="min-w-0">
-              <div class="text-xs font-semibold truncate">${_bi('全部 AI 助手', 'All AI Assistants')}</div>
-              <div class="text-[10px] opacity-60 truncate">${escapeHtml(allSubLabel)}</div>
-            </div>
-          </div>
-        </button>
-      `;
-    }
-
-    if (filtered.length === 0) {
-      html += `<div class="col-span-1 sm:col-span-2 py-6 text-center text-xs opacity-60">${_bi('未找到匹配的 AI 助手', 'No matching AI assistants')}</div>`;
-    } else {
-      html += filtered.map(item => {
-        const active = activeFilter === item.id;
-        const iconSvg = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(item.id, "w-7 h-7") : "";
-        const primary = _isZh() ? item.zh : (item.en || item.zh);
-        const sub = item.zh !== item.en ? (_isZh() ? item.en : item.zh) : (item.vendor || item.id);
-        const dot = item.detected
-          ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" title="${_bi('本机已安装', 'Installed')}"></span>`
-          : "";
-        const cnTag = item.region === "cn"
-          ? `<span class="px-1 py-0.5 rounded text-[9px] font-mono bg-rose-500/10 text-rose-500 border border-rose-500/20 flex-shrink-0">CN</span>`
-          : "";
-        const featuredTag = item.langPriority > 0
-          ? `<span class="px-1 py-0.5 rounded text-[9px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25 flex-shrink-0">${_bi('主推', 'Top')}</span>`
-          : "";
-        const metricVal = Number(item[metricField] || 0);
-        const metricBadge = metricVal > 0
-          ? `<span class="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded-md opacity-75 flex-shrink-0 border whitespace-nowrap" style="border-color: var(--border-subtle); background: var(--surface-subtle);">${metricVal}${escapeHtml(metricSuffix)}</span>`
-          : "";
-        const act = registerAction(selectAction, { editor: item.id });
-        return `
-          <button type="button" data-oms-action="${act}" class="w-full px-2.5 py-2 rounded-xl text-left transition flex items-center justify-between gap-2 border ${active ? 'bg-emerald-500/15 border-emerald-500/45 shadow-sm' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/10'}">
-            <div class="flex items-center space-x-2.5 min-w-0 flex-1">
-              <span class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 border" style="border-color: var(--border-subtle); background: var(--surface-card);">${iconSvg}</span>
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="text-xs font-semibold truncate" title="${escapeHtml(primary)}">${escapeHtml(primary)}</span>
-                </div>
-                <div class="flex items-center gap-1 min-w-0 mt-0.5">
-                  <span class="text-[10px] opacity-60 truncate">${escapeHtml(sub)}</span>
-                  ${featuredTag}
-                  ${dot}
-                  ${cnTag}
-                </div>
-              </div>
-            </div>
-            ${metricBadge}
-          </button>
-        `;
-      }).join("");
-    }
-
-    listEl.innerHTML = html;
-    refreshIcons(listEl);
-  }
 
   function renderAiDropdownList() {
     renderEditorDropdownList({
@@ -1749,79 +1239,6 @@ const AnalyticsEngine = (() => {
   /**
    * 共享渲染函数：AI 助手触发按钮与浮动面板（全站统一样式）
    */
-  function renderEditorFilterBar(opts) {
-    const {
-      barId,
-      triggerId,
-      panelId,
-      searchInputId,
-      tabsId,
-      listId,
-      labelPrefix,
-      activeFilter,
-      isOpen,
-      query,
-      toggleAction,
-      clearAction,
-      onQueryChange,
-      renderListFn,
-      totalCount,
-      countField = "total_calls",
-      countSuffix = ""
-    } = opts;
-    const bar = document.getElementById(barId);
-    if (!bar) return;
-
-    const isAll = !activeFilter || activeFilter === "all";
-    const activeMeta = !isAll && typeof getEditorMeta === 'function' ? getEditorMeta(activeFilter) : null;
-    const currentLang = (typeof I18n !== 'undefined' && I18n.getLang) ? I18n.getLang() : 'zh';
-    const activeLabel = isAll
-      ? _bi("全部 AI 助手", "All Assistants")
-      : (activeMeta ? (currentLang === 'en' ? (activeMeta.en || activeMeta.zh) : (activeMeta.zh || activeMeta.en)) : getEditorDisplayName(activeFilter));
-    const activeIcon = isAll
-      ? `<i data-lucide="cpu" class="w-4 h-4 text-sky-500 flex-shrink-0"></i>`
-      : (typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(activeFilter, "w-4 h-4") : "");
-
-    const toggleAct = registerAction(toggleAction, {});
-    const clearAct = registerAction(clearAction, { editor: "all" });
-
-    bar.innerHTML = `
-      <div class="relative inline-flex items-center max-w-full">
-        <button type="button" id="${triggerId}" data-oms-action="${toggleAct}" class="prism-glass-inner rounded-xl px-3 py-1.5 text-xs font-medium border transition flex items-center space-x-2 max-w-full ${!isAll ? 'border-emerald-500/45 ring-1 ring-emerald-500/25' : 'border-white/20 dark:border-slate-700/70 hover:border-sky-500/40'}" style="background: var(--surface-subtle); color: var(--ink-primary);">
-          <span class="text-[11px] opacity-60 flex-shrink-0">${escapeHtml(labelPrefix)}:</span>
-          ${activeIcon}
-          <span class="font-semibold whitespace-nowrap">${escapeHtml(activeLabel)}</span>
-          <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-60 flex-shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}"></i>
-        </button>
-        ${!isAll ? `<button type="button" data-oms-action="${clearAct}" title="${_bi('清除 AI 助手筛选', 'Clear assistant filter')}" class="ml-1 p-1.5 rounded-lg opacity-65 hover:opacity-100 hover:bg-black/10 dark:hover:bg-white/10 transition flex-shrink-0"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
-      </div>
-      ${isOpen ? `
-        <div id="${panelId}" class="absolute left-0 top-full mt-2 w-[360px] sm:w-[560px] max-w-[calc(100vw-2rem)] z-[70] rounded-2xl border shadow-2xl backdrop-blur-2xl overflow-hidden" style="background: var(--surface-popover); border-color: var(--border-subtle); color: var(--ink-primary);">
-          <div class="p-2.5 border-b space-y-2" style="border-color: var(--border-subtle);">
-            <div class="relative">
-              <i data-lucide="search" class="w-3.5 h-3.5 opacity-50 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-              <input type="text" id="${searchInputId}" value="${escapeHtml(query)}" placeholder="${_bi('搜索 AI 助手 / 厂商 / English...', 'Search assistant / vendor...')}" class="w-full rounded-xl pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/40 border" style="background: var(--surface-subtle); border-color: var(--border-subtle); color: var(--ink-primary);" />
-            </div>
-            <div id="${tabsId}" class="flex items-center flex-wrap gap-1"></div>
-          </div>
-          <div id="${listId}" class="max-h-[340px] overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-2"></div>
-        </div>
-      ` : ''}
-    `;
-
-    refreshIcons(bar);
-
-    if (isOpen) {
-      renderListFn();
-      const searchInp = document.getElementById(searchInputId);
-      if (searchInp) {
-        searchInp.addEventListener("input", (ev) => {
-          onQueryChange(ev.target.value || "");
-          renderListFn();
-        });
-      }
-    }
-  }
 
   /**
    * Render unified AI助手 Dropdown inside Skills Catalog
@@ -1875,70 +1292,6 @@ const AnalyticsEngine = (() => {
     });
   }
 
-  function renderSessionSkillDropdownList() {
-    const listEl = document.getElementById("sessionSkillDropdownList");
-    if (!listEl) return;
-
-    const q = (sessionSkillDropdownQuery || "").trim().toLowerCase();
-    const enriched = sessionSkillOptions.map(item => {
-      const meta = fusedSkillsMap[item.name] || null;
-      const summary = meta
-        ? (((_isZh() ? meta.description_zh : meta.description_en) || meta.description || "").replace(/\s+/g, " ").trim() || _bi("暂无摘要说明", "No summary"))
-        : _bi("未在当前技能冷库索引中", "Not indexed in local vault");
-      const domainLabel = meta ? (meta.domain_name || meta.domain || "") : "";
-      return { ...item, summary, domainLabel };
-    });
-
-    const filtered = enriched.filter(item =>
-      !q ||
-      item.name.toLowerCase().includes(q) ||
-      item.summary.toLowerCase().includes(q) ||
-      item.domainLabel.toLowerCase().includes(q)
-    );
-    const totalCount = sessionSkillOptions.reduce((sum, item) => sum + item.count, 0);
-
-    let html = "";
-    if (!q) {
-      const allAct = registerAction('selectSessionSkill', { skill: 'all' });
-      const allActive = !sessionSkill || sessionSkill === 'all';
-      html += `
-        <button type="button" data-oms-action="${allAct}" class="w-full px-3 py-2 rounded-xl text-left transition flex items-center justify-between gap-2 border ${allActive ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-300 font-bold' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/10'}">
-          <div class="flex items-center space-x-2 min-w-0">
-            <span class="w-7 h-7 rounded-lg bg-emerald-500/15 flex items-center justify-center flex-shrink-0">
-              <i data-lucide="sparkles" class="w-4 h-4 text-emerald-500"></i>
-            </span>
-            <div class="min-w-0">
-              <div class="text-xs font-semibold truncate">${_bi('全部关联技能', 'All Linked Skills')}</div>
-              <div class="text-[10px] opacity-60 truncate">${_bi('显示全部技能调用及无关联会话', 'Show all linked and unlinked chats')}</div>
-            </div>
-          </div>
-        </button>
-      `;
-    }
-
-    if (filtered.length === 0) {
-      html += `<div class="py-6 text-center text-xs opacity-60">${_bi('未找到匹配的技能', 'No matching skills')}</div>`;
-    } else {
-      html += filtered.map(item => {
-        const active = sessionSkill === item.name;
-        const act = registerAction('selectSessionSkill', { skill: item.name });
-        return `
-          <button type="button" data-oms-action="${act}" class="w-full px-3 py-2 rounded-xl text-left transition space-y-1 border ${active ? 'bg-emerald-500/15 border-emerald-500/45 shadow-sm' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/10'}">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center space-x-1.5 min-w-0">
-                <span class="text-xs font-mono font-semibold truncate ${active ? 'text-emerald-600 dark:text-emerald-300' : ''}">${escapeHtml(item.name)}</span>
-                ${item.domainLabel ? `<span class="px-1.5 py-0.5 rounded text-[9px] bg-sky-500/10 text-sky-600 dark:text-sky-300 border border-sky-500/20 flex-shrink-0">${escapeHtml(item.domainLabel)}</span>` : ''}
-              </div>
-            </div>
-            <div class="text-[11px] opacity-65 truncate">${escapeHtml(item.summary)}</div>
-          </button>
-        `;
-      }).join("");
-    }
-
-    listEl.innerHTML = html;
-    refreshIcons(listEl);
-  }
 
   function renderSessionSkillFilterBar() {
     const wrapper = document.getElementById("sessionSkillSelectWrapper");
@@ -2037,61 +1390,6 @@ const AnalyticsEngine = (() => {
   /**
    * Render compact status strip when a specific editor is selected
    */
-  function renderSkillEditorMetaStrip() {
-    const strip = document.getElementById("skillEditorMetaStrip");
-    if (!strip) return;
-    if (!skillEditorFilter || skillEditorFilter === "all") {
-      strip.classList.add("hidden");
-      strip.innerHTML = "";
-      return;
-    }
-
-    const ssotMeta = typeof getEditorMeta === 'function' ? getEditorMeta(skillEditorFilter) : null;
-    const regMeta = (typeof EDITORS_REGISTRY !== 'undefined' && EDITORS_REGISTRY[skillEditorFilter]) || {};
-    const fallbackMeta = EDITORS_META[skillEditorFilter] || {};
-    const detectedEntry = (detectedEditors || []).find(item => item.id === skillEditorFilter);
-    const detected = isEditorDetected(skillEditorFilter);
-    const meta = {
-      name: (ssotMeta && ssotMeta.zh) || fallbackMeta.name || regMeta.name || (typeof getEditorDisplayName === 'function' ? getEditorDisplayName(skillEditorFilter) : skillEditorFilter),
-      badge: (ssotMeta && ssotMeta.en) || fallbackMeta.badge || regMeta.badge || skillEditorFilter,
-      configPath: fallbackMeta.configPath || (detectedEntry && detectedEntry.path) || (Array.isArray(regMeta.configPaths) ? regMeta.configPaths[0] : "") || "-",
-      protocol: fallbackMeta.protocol || regMeta.format || "SKILL.md"
-    };
-    const stats = (rawAnalytics.editor_stats && rawAnalytics.editor_stats[skillEditorFilter]) || { total_calls: 0, sessions_count: 0 };
-    const builtinCount = (typeof EDITORS_BUILTIN_SKILLS !== 'undefined' && EDITORS_BUILTIN_SKILLS[skillEditorFilter]) ? EDITORS_BUILTIN_SKILLS[skillEditorFilter].length : 0;
-    const officialLogo = typeof getEditorLogoSvg === 'function' ? getEditorLogoSvg(skillEditorFilter, "w-7 h-7") : `<i data-lucide="cpu" class="w-6 h-6 text-sky-400"></i>`;
-
-    strip.classList.remove("hidden");
-    strip.innerHTML = `
-      <div class="prism-glass-inner rounded-xl px-3.5 py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2.5 border" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
-        <div class="flex items-center space-x-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl flex items-center justify-center border flex-shrink-0" style="border-color: var(--border-subtle); background: var(--surface-card);">
-            ${officialLogo}
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center flex-wrap gap-1.5">
-              <span class="text-xs font-bold">${escapeHtml(meta.name)}</span>
-              <span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-sky-500/15 text-sky-500 border border-sky-500/25">${escapeHtml(meta.badge)}</span>
-              <span class="px-1.5 py-0.5 rounded text-[10px] font-mono ${detected ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/25' : 'bg-slate-500/15 text-slate-400 border border-slate-500/25'}">${detected ? _bi('本机已安装', 'Installed') : _bi('未安装', 'Not Installed')}</span>
-            </div>
-            <div class="text-[11px] font-mono opacity-70 truncate mt-0.5">
-              <span>${_bi('路径:', 'Path:')} ${escapeHtml(meta.configPath)}</span>
-              <span class="mx-1.5">·</span>
-              <span>${_bi('协议:', 'Format:')} ${escapeHtml(meta.protocol)}</span>
-            </div>
-          </div>
-        </div>
-        <div class="flex items-center space-x-3 text-[11px] font-mono flex-shrink-0">
-          <span>${_bi('端调用', 'Calls')} <b class="text-emerald-500">${stats.total_calls || 0}</b></span>
-          <span class="opacity-30">|</span>
-          <span>${_bi('会话', 'Chats')} <b class="text-sky-500">${stats.sessions_count || 0}</b></span>
-          <span class="opacity-30">|</span>
-          <span>${_bi('内置', 'Built-in')} <b class="text-purple-400">${builtinCount}</b></span>
-        </div>
-      </div>
-    `;
-    refreshIcons(strip);
-  }
 
   /**
    * TAB 3: RENDER SESSIONS & PROMPT GOVERNANCE
@@ -2324,197 +1622,10 @@ const AnalyticsEngine = (() => {
     refreshIcons(feedGrid);
   }
 
-  const _FALLBACK_JUMP_ID_RULES = {
-    doubao: (sid) => /^\d{1,32}$/.test(sid),
-    codex: (sid) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sid),
-    claude: (sid) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sid),
-    antigravity: (sid) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sid),
-    opencode: (sid) => /^[A-Za-z0-9._-]{1,128}$/.test(sid) && !sid.startsWith('-'),
-    workbuddy: (sid) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sid),
-    qwenworkcn: (sid) => /^[A-Za-z0-9_-]{1,64}$/.test(sid) && !sid.startsWith('-')
-  };
 
-  function _isValidSessionIdForJump(ed, sid) {
-    if (typeof EngineBridge !== 'undefined' && EngineBridge.SESSION_JUMP_SPECS && EngineBridge.SESSION_JUMP_SPECS[ed]) {
-      return EngineBridge.SESSION_JUMP_SPECS[ed].isValidId(sid);
-    }
-    const rule = _FALLBACK_JUMP_ID_RULES[ed];
-    return rule ? rule(sid) : false;
-  }
 
-  function getSessionJumpMeta(g, caps = jumpCapabilities) {
-    const empty = { eligible: false, tier: null, editor: '', sourceApp: '', defaultTarget: '', showInCard: false, showInDetail: false, cardIcon: 'external-link', cardTitle: '', detailButtons: [] };
-    if (!g) return empty;
-    const ed = String(g.editor || '').trim().toLowerCase();
-    const sid = String(g.session_id || '').trim();
-    const src = String(g.source_app || '').trim().toLowerCase();
-    if (!_isValidSessionIdForJump(ed, sid)) return empty;
 
-    if (ed === 'doubao') {
-      const isWork = src === 'doubaowork';
-      const defaultTarget = isWork ? 'doubaowork' : 'doubao';
-      const noLocalDesktop = Boolean(caps && !caps.is_web && !caps.doubao && !caps.doubaowork);
-      const cardTitle = noLocalDesktop
-        ? _bi('未检测到豆包客户端，在默认浏览器打开网页版', 'No Doubao desktop app found; open in browser')
-        : (isWork ? _bi('在豆包工作版打开此对话', 'Open in DoubaoWork app') : _bi('在豆包原应用打开此对话', 'Open in Doubao app'));
-      const primaryBtn = isWork
-        ? { target: 'doubaowork', label: _bi('在豆包工作版打开', 'Open in DoubaoWork'), title: _bi('在豆包工作版桌面端打开此对话', 'Open in DoubaoWork desktop app'), primary: true, icon: 'external-link' }
-        : { target: 'doubao', label: _bi('在豆包打开', 'Open in Doubao'), title: _bi('在豆包桌面端打开此对话', 'Open in Doubao desktop app'), primary: true, icon: 'external-link' };
-      const altBtn = isWork
-        ? { target: 'doubao', label: _bi('豆包', 'Doubao'), title: _bi('尝试在豆包桌面端打开此对话', 'Try opening in Doubao desktop app'), primary: false }
-        : { target: 'doubaowork', label: _bi('工作版', 'Work'), title: _bi('在豆包工作版打开此对话', 'Open in DoubaoWork desktop app'), primary: false };
-      return {
-        eligible: true,
-        tier: 'A',
-        editor: ed,
-        sourceApp: src,
-        defaultTarget: noLocalDesktop ? 'web' : defaultTarget,
-        showInCard: true,
-        showInDetail: true,
-        cardIcon: 'external-link',
-        cardTitle,
-        detailButtons: [
-          primaryBtn,
-          altBtn,
-          { target: 'web', label: _bi('网页版', 'Web'), title: _bi('在浏览器网页版打开此对话', 'Open in Doubao Web'), primary: false }
-        ]
-      };
-    }
 
-    if (ed === 'codex') {
-      const useApp = !caps || caps.is_web || Boolean(caps.codex_app);
-      const cardTitle = useApp
-        ? _bi('在 Codex 客户端打开此对话', 'Open in Codex desktop app')
-        : (caps.codex_cli ? _bi('未检测到桌面端，在终端续聊 Codex', 'Open Codex session in terminal') : _bi('复制 Codex 续聊命令', 'Copy Codex resume command'));
-      return {
-        eligible: true,
-        tier: 'A',
-        editor: ed,
-        sourceApp: '',
-        defaultTarget: useApp ? 'codex_app' : 'cli',
-        showInCard: true,
-        showInDetail: true,
-        cardIcon: useApp ? 'external-link' : 'terminal',
-        cardTitle,
-        detailButtons: [
-          { target: 'codex_app', label: _bi('在 Codex 打开', 'Open in Codex'), title: _bi('优先通过 codex:// 打开桌面端会话', 'Open session via codex:// desktop link'), primary: true, icon: 'external-link' },
-          { target: 'cli', label: _bi('终端续聊', 'Terminal'), title: _bi('在系统终端执行 codex resume', 'Resume session in terminal'), primary: false, icon: 'terminal' },
-          { target: 'copy', label: _bi('复制命令', 'Copy Cmd'), title: _bi('复制 codex resume 命令', 'Copy codex resume command'), primary: false }
-        ]
-      };
-    }
-
-    if (ed === 'claude') {
-      return {
-        eligible: true,
-        tier: 'B',
-        editor: ed,
-        sourceApp: '',
-        defaultTarget: 'cli',
-        showInCard: true,
-        showInDetail: true,
-        cardIcon: 'terminal',
-        cardTitle: _bi('在终端续聊 Claude Code 会话（无 CLI 时复制命令）', 'Resume Claude Code session in terminal'),
-        detailButtons: [
-          { target: 'cli', label: _bi('终端续聊', 'Resume in Terminal'), title: _bi('在系统终端执行 claude --resume', 'Run claude --resume in terminal'), primary: true, icon: 'terminal' },
-          { target: 'copy', label: _bi('复制命令', 'Copy Cmd'), title: _bi('复制 claude --resume 命令', 'Copy claude --resume command'), primary: false }
-        ]
-      };
-    }
-
-    if (ed === 'antigravity') {
-      return {
-        eligible: true,
-        tier: 'B',
-        editor: ed,
-        sourceApp: '',
-        defaultTarget: 'cli',
-        showInCard: true,
-        showInDetail: true,
-        cardIcon: 'terminal',
-        cardTitle: _bi('在终端续聊 Antigravity 会话（无 CLI 时复制命令）', 'Resume Antigravity session in terminal'),
-        detailButtons: [
-          { target: 'cli', label: _bi('终端续聊', 'Resume in Terminal'), title: _bi('在系统终端执行 agy --resume', 'Run agy --resume in terminal'), primary: true, icon: 'terminal' },
-          { target: 'copy', label: _bi('复制命令', 'Copy Cmd'), title: _bi('复制 agy --resume 命令', 'Copy agy --resume command'), primary: false }
-        ]
-      };
-    }
-
-    if (ed === 'opencode') {
-      const hasCli = Boolean(caps && caps.opencode_cli);
-      if (!hasCli) return empty;
-      return {
-        eligible: true,
-        tier: 'B',
-        editor: ed,
-        sourceApp: '',
-        defaultTarget: 'cli',
-        showInCard: true,
-        showInDetail: true,
-        cardIcon: 'terminal',
-        cardTitle: _bi('在终端续聊 OpenCode 会话', 'Resume OpenCode session in terminal'),
-        detailButtons: [
-          { target: 'cli', label: _bi('终端续聊', 'Resume in Terminal'), title: _bi('在系统终端执行 opencode --session', 'Run opencode --session in terminal'), primary: true, icon: 'terminal' },
-          { target: 'copy', label: _bi('复制命令', 'Copy Cmd'), title: _bi('复制 opencode --session 命令', 'Copy opencode --session command'), primary: false }
-        ]
-      };
-    }
-
-    if (ed === 'workbuddy') {
-      return {
-        eligible: true,
-        tier: 'A',
-        editor: ed,
-        sourceApp: '',
-        defaultTarget: 'workbuddy',
-        showInCard: true,
-        showInDetail: true,
-        cardIcon: 'external-link',
-        cardTitle: _bi('在 WorkBuddy 打开此对话', 'Open in WorkBuddy app'),
-        detailButtons: [
-          { target: 'workbuddy', label: _bi('在 WorkBuddy 打开', 'Open in WorkBuddy'), title: _bi('通过 workbuddy://chat/<id> 直达客户端对话', 'Open conversation via workbuddy://chat/<id>'), primary: true, icon: 'external-link' }
-        ]
-      };
-    }
-
-    if (ed === 'qwenworkcn') {
-      return {
-        eligible: true,
-        tier: 'A',
-        editor: ed,
-        sourceApp: '',
-        defaultTarget: 'qwenworkcn',
-        showInCard: true,
-        showInDetail: true,
-        cardIcon: 'external-link',
-        cardTitle: _bi('在千问办公打开此对话', 'Open in QwenWorkCN app'),
-        detailButtons: [
-          { target: 'qwenworkcn', label: _bi('在千问办公打开', 'Open in QwenWorkCN'), title: _bi('通过 qwenwork-cn://notification-click?chatId=<id> 直达客户端对话', 'Open conversation via qwenwork-cn://notification-click?chatId=<id>'), primary: true, icon: 'external-link' }
-        ]
-      };
-    }
-
-    return empty;
-  }
-
-  function canOpenSessionInApp(g) {
-    return getSessionJumpMeta(g).showInCard;
-  }
-
-  function _getJumpTargetLabel(targetUsed) {
-    const key = String(targetUsed || '').toLowerCase();
-    if (key === 'doubaowork' || key === 'work') return _bi('豆包工作版', 'DoubaoWork');
-    if (key === 'doubao') return _bi('豆包', 'Doubao');
-    if (key === 'web') return _bi('豆包网页版', 'Doubao Web');
-    if (key === 'codex_app' || key === 'codex') return _bi('Codex', 'Codex');
-    if (key === 'codex_cli') return _bi('Codex CLI', 'Codex CLI');
-    if (key === 'claude_cli') return _bi('Claude Code CLI', 'Claude Code CLI');
-    if (key === 'agy_cli') return _bi('Antigravity CLI', 'Antigravity CLI');
-    if (key === 'opencode_cli') return _bi('OpenCode CLI', 'OpenCode CLI');
-    if (key === 'workbuddy') return _bi('WorkBuddy', 'WorkBuddy');
-    if (key === 'qwenworkcn') return _bi('千问办公', 'QwenWorkCN');
-    return String(targetUsed || '');
-  }
 
   async function openSessionInOriginalApp(editor, sessionId, target = '', sourceApp = '') {
     if (typeof EngineBridge === 'undefined' || typeof EngineBridge.openSessionInApp !== 'function') {
@@ -3399,31 +2510,7 @@ const AnalyticsEngine = (() => {
   }
 
   // Helpers
-  function getEditorBadgeColor(ed) {
-    if (typeof window !== 'undefined' && typeof window.getEditorBadgeColor === 'function' && window.getEditorBadgeColor !== getEditorBadgeColor) {
-      return window.getEditorBadgeColor(ed);
-    }
-    switch (ed) {
-      case "antigravity": return "bg-indigo-500/20 text-indigo-300 border border-indigo-500/30";
-      case "claude": return "bg-purple-500/20 text-purple-300 border border-purple-500/30";
-      case "codex": return "bg-cyan-500/20 text-cyan-300 border border-cyan-500/30";
-      case "qoder": return "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
-      default: return "bg-slate-500/20 text-slate-300 border border-slate-500/30";
-    }
-  }
 
-  function getEditorDisplayName(ed) {
-    if (typeof window !== 'undefined' && typeof window.getEditorDisplayName === 'function' && window.getEditorDisplayName !== getEditorDisplayName) {
-      return window.getEditorDisplayName(ed);
-    }
-    switch (ed) {
-      case "antigravity": return "Antigravity";
-      case "claude": return "Claude Code";
-      case "codex": return "Codex";
-      case "qoder": return "Qoder";
-      default: return ed;
-    }
-  }
 
   function searchSpotlight(query, tab = "all", limit = 40) {
     const tokens = tokenizeSearchQuery(query);

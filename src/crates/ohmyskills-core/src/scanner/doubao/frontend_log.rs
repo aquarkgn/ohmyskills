@@ -242,7 +242,7 @@ pub(crate) fn scan_doubao_frontend_logs(
                 continue;
             };
             let reader = BufReader::new(file);
-            for line in reader.lines().flatten() {
+            for line in reader.lines().map_while(Result::ok) {
                 if !line.contains("conversation_status_change_notify")
                     && !line.contains("update_conv_info_notify")
                     && !line.contains("conversation_info")

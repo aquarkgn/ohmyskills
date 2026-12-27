@@ -377,8 +377,6 @@ pub fn diagnose_skills_with_options(
     }
 }
 
-/// Serialize a DiagnosticReport as SARIF 2.1.0 JSON for GitHub Code Scanning and CI gates.
-
 #[cfg(test)]
 mod tests {
     use super::*;

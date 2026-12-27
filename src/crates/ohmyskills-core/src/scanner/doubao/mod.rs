@@ -469,12 +469,12 @@ mod tests {
         encode_varint(data.len(), &mut out);
         let len_m1 = data.len() - 1;
         if len_m1 < 60 {
-            out.push(((len_m1 as u8) << 2) | 0);
+            out.push((len_m1 as u8) << 2);
         } else if len_m1 < 256 {
-            out.push((60u8 << 2) | 0);
+            out.push(60u8 << 2);
             out.push(len_m1 as u8);
         } else {
-            out.push((61u8 << 2) | 0);
+            out.push(61u8 << 2);
             out.extend_from_slice(&(len_m1 as u16).to_le_bytes());
         }
         out.extend_from_slice(data);
@@ -776,7 +776,7 @@ mod tests {
     fn snappy_uncompress_decodes_valid_and_rejects_corrupt() {
         // Literal "hello " (len 6 -> tag = (5 << 2) | 0 = 20) + copy-1 (len 6, offset 6) -> "hello hello "
         let mut compressed = vec![12u8]; // uncompressed length = 12
-        compressed.push((5 << 2) | 0);
+        compressed.push(5 << 2);
         compressed.extend_from_slice(b"hello ");
         // tag type 1: ((len - 4) << 2) | 1 | ((offset >> 8) << 5); len=6 -> 2<<2=8 | 1 = 9
         compressed.push(9u8);

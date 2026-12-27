@@ -1,21 +1,40 @@
-use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
-use base64::Engine;
-use minisign_verify::{PublicKey, Signature};
-use ohmyskills_core::catalog::get_ohmyskills_dir;
+mod download;
+mod install;
+mod verify;
+
+pub(crate) use download::{
+    download_file_with_progress, format_curl_error,
+};
+#[cfg(test)]
+pub(crate) use download::{
+    compute_download_progress, parse_final_content_length,
+};
+pub(crate) use install::{
+    check_directory_writable, get_updates_dir, is_file_inside_dir, load_prepared_from_disk,
+    remove_prepared_metadata, resolve_install_target_and_mode, save_prepared_metadata,
+    shell_single_quote, validate_prepared_update,
+};
+pub(crate) use verify::{
+    find_current_app_bundle, resolve_effective_signature_url,
+    verify_downloaded_sha256_with_progress, verify_downloaded_signature_with_progress,
+};
+#[cfg(test)]
+pub(crate) use verify::{
+    compute_file_sha256, decode_minisign_pubkey, embedded_updater_pubkey,
+    is_signature_required_asset, verify_file_minisign,
+};
+
 use ohmyskills_core::paths::hide_console_window;
 use ohmyskills_core::{
     load_update_state, save_update_state, UpdateState,
 };
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
-use std::collections::VecDeque;
 use std::fs;
-use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use tauri::{Emitter, Manager, UserAttentionType};
 
 pub(crate) const DOWNLOAD_CANCELLED_ERR: &str = "DOWNLOAD_CANCELLED";
@@ -86,7 +105,7 @@ impl Drop for DownloadingGuard<'_> {
     }
 }
 
-fn normalize_version_str(v: &str) -> String {
+pub(crate) fn normalize_version_str(v: &str) -> String {
     v.trim().trim_start_matches('v').to_string()
 }
 
@@ -147,673 +166,6 @@ pub(crate) fn emit_update_progress_detail(
     );
 }
 
-pub(crate) fn parse_final_content_length(headers_text: &str) -> Option<u64> {
-    let mut current_status: Option<u16> = None;
-    let mut current_len: Option<u64> = None;
-    let mut final_ok_len: Option<u64> = None;
-
-    let flush_block = |status: Option<u16>, len: Option<u64>, out: &mut Option<u64>| {
-        if matches!(status, Some(200) | Some(206)) {
-            *out = len.filter(|&v| v > 0);
-        }
-    };
-
-    for raw in headers_text.lines() {
-        let line = raw.trim();
-        if line.is_empty() {
-            flush_block(current_status, current_len, &mut final_ok_len);
-            current_status = None;
-            current_len = None;
-            continue;
-        }
-        if line.to_ascii_uppercase().starts_with("HTTP/") {
-            flush_block(current_status, current_len, &mut final_ok_len);
-            current_status = line
-                .split_whitespace()
-                .nth(1)
-                .and_then(|code| code.parse::<u16>().ok());
-            current_len = None;
-            continue;
-        }
-        if let Some((name, value)) = line.split_once(':') {
-            if name.trim().eq_ignore_ascii_case("content-length") {
-                if let Ok(parsed) = value.trim().parse::<u64>() {
-                    current_len = Some(parsed);
-                }
-            }
-        }
-    }
-    flush_block(current_status, current_len, &mut final_ok_len);
-    final_ok_len
-}
-
-pub(crate) fn compute_download_progress(
-    downloaded_bytes: u64,
-    total_bytes: Option<u64>,
-    speed_bps: Option<u64>,
-    finished: bool,
-) -> (Option<f64>, Option<u64>) {
-    if finished {
-        return (Some(100.0), Some(0));
-    }
-    let Some(total) = total_bytes.filter(|&v| v > 0) else {
-        return (None, None);
-    };
-    let pct = ((downloaded_bytes as f64 / total as f64) * 100.0).clamp(0.0, 99.9);
-    let eta = speed_bps.filter(|&s| s > 0).map(|s| {
-        let rem = total.saturating_sub(downloaded_bytes);
-        (rem + s - 1) / s
-    });
-    (Some(pct), eta)
-}
-
-struct SpeedTracker {
-    samples: VecDeque<(Instant, u64)>,
-    window: Duration,
-}
-
-impl SpeedTracker {
-    fn new(window: Duration) -> Self {
-        Self {
-            samples: VecDeque::new(),
-            window,
-        }
-    }
-
-    fn record(&mut self, now: Instant, bytes: u64) -> Option<u64> {
-        if let Some(&(_, last_bytes)) = self.samples.back() {
-            if bytes < last_bytes {
-                self.samples.clear();
-            }
-        }
-        self.samples.push_back((now, bytes));
-        while self.samples.len() > 2 {
-            if let Some(&(ts, _)) = self.samples.front() {
-                if now.saturating_duration_since(ts) > self.window {
-                    self.samples.pop_front();
-                    continue;
-                }
-            }
-            break;
-        }
-        let &(first_ts, first_bytes) = self.samples.front()?;
-        let elapsed = now.saturating_duration_since(first_ts);
-        if elapsed < Duration::from_millis(120) || bytes <= first_bytes {
-            return None;
-        }
-        let delta_bytes = bytes - first_bytes;
-        Some(((delta_bytes as f64) / elapsed.as_secs_f64()).round() as u64)
-    }
-}
-
-fn read_capped_stderr<R: Read>(mut reader: R) -> String {
-    let mut buf = Vec::new();
-    let _ = reader.by_ref().take(4096).read_to_end(&mut buf);
-    String::from_utf8_lossy(&buf).trim().to_string()
-}
-
-fn format_curl_error(code: Option<i32>, stderr_tail: &str) -> String {
-    let cleaned = stderr_tail
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty())
-        .last()
-        .unwrap_or("");
-    if cleaned.is_empty() {
-        format!("下载失败（curl 退出码 {:?}）", code)
-    } else {
-        format!("下载失败（curl 退出码 {:?}）：{}", code, cleaned)
-    }
-}
-
-pub(crate) fn download_file_via_curl(url: &str, dest: &Path) -> Result<(), String> {
-    let mut cmd = Command::new("curl");
-    hide_console_window(&mut cmd);
-    let output = cmd
-        .args([
-            "-fSL",
-            "-sS",
-            "--connect-timeout",
-            "15",
-            "--max-time",
-            "45",
-            "--retry",
-            "2",
-            "-o",
-        ])
-        .arg(dest)
-        .arg(url)
-        .output()
-        .map_err(|e| format!("无法启动下载器 curl: {e}"))?;
-    if !output.status.success() {
-        let stderr_text = String::from_utf8_lossy(&output.stderr);
-        return Err(format_curl_error(output.status.code(), &stderr_text));
-    }
-    let meta = fs::metadata(dest).map_err(|e| format!("无法读取已下载文件: {e}"))?;
-    if meta.len() == 0 {
-        return Err("下载的文件为空".to_string());
-    }
-    Ok(())
-}
-
-pub(crate) fn download_file_with_progress<F>(
-    url: &str,
-    dest: &Path,
-    expected_size: Option<u64>,
-    cancel_flag: &AtomicBool,
-    mut on_progress: F,
-) -> Result<u64, String>
-where
-    F: FnMut(u64, Option<u64>, Option<f64>, Option<u64>, Option<u64>),
-{
-    let part_path = dest.with_file_name(format!(
-        "{}.part",
-        dest.file_name().and_then(|n| n.to_str()).unwrap_or("download")
-    ));
-    let headers_path = dest.with_file_name(format!(
-        "{}.headers.txt",
-        dest.file_name().and_then(|n| n.to_str()).unwrap_or("download")
-    ));
-    let _ = fs::remove_file(&part_path);
-    let _ = fs::remove_file(&headers_path);
-
-    let mut cmd = Command::new("curl");
-    hide_console_window(&mut cmd);
-    cmd.args([
-        "-fSL",
-        "-sS",
-        "--connect-timeout",
-        "15",
-        "--max-time",
-        "300",
-        "--retry",
-        "2",
-        "-D",
-    ])
-    .arg(&headers_path)
-    .arg("-o")
-    .arg(&part_path)
-    .arg(url)
-    .stdin(Stdio::null())
-    .stdout(Stdio::null())
-    .stderr(Stdio::piped());
-
-    let mut child = cmd.spawn().map_err(|e| format!("无法启动下载器 curl: {e}"))?;
-    let stderr_handle = child
-        .stderr
-        .take()
-        .map(|stderr| std::thread::spawn(move || read_capped_stderr(stderr)));
-
-    let mut tracker = SpeedTracker::new(Duration::from_secs(2));
-    let mut last_bytes: Option<u64> = None;
-    let mut last_total: Option<u64> = expected_size.filter(|&v| v > 0);
-    let mut last_emit = Instant::now() - Duration::from_secs(1);
-
-    let status = loop {
-        if cancel_flag.load(Ordering::SeqCst) {
-            let _ = child.kill();
-            let _ = child.wait();
-            if let Some(handle) = stderr_handle {
-                let _ = handle.join();
-            }
-            let _ = fs::remove_file(&part_path);
-            let _ = fs::remove_file(&headers_path);
-            return Err(DOWNLOAD_CANCELLED_ERR.to_string());
-        }
-
-        let header_total = fs::read_to_string(&headers_path)
-            .ok()
-            .and_then(|txt| parse_final_content_length(&txt));
-        let effective_total = header_total.or(expected_size.filter(|&v| v > 0));
-        let current_bytes = fs::metadata(&part_path).map(|m| m.len()).unwrap_or(0);
-        let now = Instant::now();
-        let speed = tracker.record(now, current_bytes);
-        let changed = last_bytes != Some(current_bytes) || last_total != effective_total;
-        if changed || last_emit.elapsed() >= Duration::from_millis(250) {
-            let (pct, eta) = compute_download_progress(current_bytes, effective_total, speed, false);
-            on_progress(current_bytes, effective_total, pct, speed, eta);
-            last_bytes = Some(current_bytes);
-            last_total = effective_total;
-            last_emit = now;
-        }
-
-        match child.try_wait() {
-            Ok(Some(st)) => break st,
-            Ok(None) => std::thread::sleep(Duration::from_millis(150)),
-            Err(e) => {
-                let _ = child.kill();
-                let _ = child.wait();
-                if let Some(handle) = stderr_handle {
-                    let _ = handle.join();
-                }
-                let _ = fs::remove_file(&part_path);
-                let _ = fs::remove_file(&headers_path);
-                return Err(format!("监控下载进程失败: {e}"));
-            }
-        }
-    };
-
-    let stderr_tail = stderr_handle
-        .and_then(|h| h.join().ok())
-        .unwrap_or_default();
-
-    if cancel_flag.load(Ordering::SeqCst) {
-        let _ = fs::remove_file(&part_path);
-        let _ = fs::remove_file(&headers_path);
-        return Err(DOWNLOAD_CANCELLED_ERR.to_string());
-    }
-
-    if !status.success() {
-        let _ = fs::remove_file(&part_path);
-        let _ = fs::remove_file(&headers_path);
-        return Err(format_curl_error(status.code(), &stderr_tail));
-    }
-
-    let meta = fs::metadata(&part_path).map_err(|e| {
-        let _ = fs::remove_file(&headers_path);
-        format!("无法读取已下载文件: {e}")
-    })?;
-    let final_len = meta.len();
-    if final_len == 0 {
-        let _ = fs::remove_file(&part_path);
-        let _ = fs::remove_file(&headers_path);
-        return Err("下载的文件为空".to_string());
-    }
-
-    if dest.exists() {
-        let _ = fs::remove_file(dest);
-    }
-    fs::rename(&part_path, dest).map_err(|e| {
-        let _ = fs::remove_file(&part_path);
-        let _ = fs::remove_file(&headers_path);
-        format!("保存更新包失败: {e}")
-    })?;
-    let _ = fs::remove_file(&headers_path);
-
-    let (pct, eta) = compute_download_progress(final_len, Some(final_len), None, true);
-    on_progress(final_len, Some(final_len), pct, None, eta);
-    Ok(final_len)
-}
-
-pub(crate) fn compute_file_sha256_with_progress<F>(
-    path: &Path,
-    mut on_progress: F,
-) -> Result<String, String>
-where
-    F: FnMut(u64, u64, f64),
-{
-    let total = fs::metadata(path).map(|m| m.len()).unwrap_or(0);
-    let mut file =
-        fs::File::open(path).map_err(|e| format!("无法打开文件计算 SHA256: {e}"))?;
-    let mut hasher = Sha256::new();
-    let mut buf = [0u8; 64 * 1024];
-    let mut read_bytes: u64 = 0;
-    let mut last_emit = Instant::now() - Duration::from_secs(1);
-    loop {
-        let n = file
-            .read(&mut buf)
-            .map_err(|e| format!("读取文件计算 SHA256 失败: {e}"))?;
-        if n == 0 {
-            break;
-        }
-        hasher.update(&buf[..n]);
-        read_bytes += n as u64;
-        if total > 0 && last_emit.elapsed() >= Duration::from_millis(120) {
-            let pct = ((read_bytes as f64 / total as f64) * 100.0).clamp(0.0, 99.9);
-            on_progress(read_bytes, total, pct);
-            last_emit = Instant::now();
-        }
-    }
-    on_progress(read_bytes, total.max(read_bytes), 100.0);
-    let digest = hasher.finalize();
-    Ok(digest.iter().map(|b| format!("{:02x}", b)).collect())
-}
-
-pub(crate) fn compute_file_sha256(path: &Path) -> Result<String, String> {
-    compute_file_sha256_with_progress(path, |_, _, _| {})
-}
-
-pub(crate) fn verify_downloaded_sha256_with_progress<F>(
-    file_path: &Path,
-    asset_name: &str,
-    sha256_url: Option<&str>,
-    tmp_dir: &Path,
-    on_progress: F,
-) -> Result<(String, bool), String>
-where
-    F: FnMut(u64, u64, f64),
-{
-    let expected = if let Some(raw_url) = sha256_url.map(str::trim).filter(|s| !s.is_empty()) {
-        let sums_path = tmp_dir.join("SHA256SUMS.txt");
-        download_file_via_curl(raw_url, &sums_path)?;
-        let sums_text =
-            fs::read_to_string(&sums_path).map_err(|e| format!("读取校验清单失败: {e}"))?;
-        sums_text.lines().find_map(|line| {
-            let mut parts = line.split_whitespace();
-            let hash = parts.next()?;
-            let name = parts.next()?.trim_start_matches('*');
-            if name == asset_name {
-                Some(hash.to_ascii_lowercase())
-            } else {
-                None
-            }
-        })
-    } else {
-        None
-    };
-
-    let actual_hash = compute_file_sha256_with_progress(file_path, on_progress)?;
-    if let Some(expected_hash) = expected {
-        if actual_hash != expected_hash {
-            let _ = fs::remove_file(file_path);
-            return Err(format!(
-                "安装包 SHA256 校验失败（期望 {}，实际 {}），已自动删除损坏文件",
-                &expected_hash[..12.min(expected_hash.len())],
-                &actual_hash[..12.min(actual_hash.len())]
-            ));
-        }
-        return Ok((actual_hash, true));
-    }
-    Ok((actual_hash, false))
-}
-
-#[cfg(target_os = "macos")]
-pub(crate) fn find_current_app_bundle() -> Option<PathBuf> {
-    let exe = std::env::current_exe().ok()?;
-    for ancestor in exe.ancestors() {
-        if ancestor.extension().and_then(|e| e.to_str()) == Some("app") {
-            return Some(ancestor.to_path_buf());
-        }
-    }
-    None
-}
-
-const TAURI_CONF_JSON: &str = include_str!("../../tauri.conf.json");
-
-pub(crate) fn embedded_updater_pubkey() -> Result<String, String> {
-    let conf: serde_json::Value = serde_json::from_str(TAURI_CONF_JSON)
-        .map_err(|e| format!("解析内置更新配置失败: {e}"))?;
-    let raw = conf
-        .get("plugins")
-        .and_then(|p| p.get("updater"))
-        .and_then(|u| u.get("pubkey"))
-        .and_then(|v| v.as_str())
-        .ok_or_else(|| "内置更新配置缺少 plugins.updater.pubkey".to_string())?;
-    Ok(raw.trim().to_string())
-}
-
-pub(crate) fn is_signature_required_asset(asset_name: &str) -> bool {
-    let name = asset_name.trim();
-    name.ends_with(".app.tar.gz")
-        || name.ends_with(".AppImage")
-        || name.ends_with(".deb")
-        || name.ends_with(".rpm")
-        || name.ends_with("-setup.exe")
-        || name.ends_with(".msi")
-}
-
-fn decode_outer_base64_utf8(input: &str) -> Result<String, String> {
-    let compact: String = input.chars().filter(|c| !c.is_ascii_whitespace()).collect();
-    let bytes = BASE64_STANDARD
-        .decode(compact.as_bytes())
-        .map_err(|e| format!("Base64 解码失败: {e}"))?;
-    String::from_utf8(bytes).map_err(|e| format!("签名数据不是合法 UTF-8: {e}"))
-}
-
-pub(crate) fn decode_minisign_pubkey(pubkey_b64: &str) -> Result<PublicKey, String> {
-    let decoded = decode_outer_base64_utf8(pubkey_b64)
-        .map_err(|e| format!("解析内置公钥失败: {e}"))?;
-    let key_line = decoded
-        .lines()
-        .map(str::trim)
-        .find(|line| !line.is_empty() && !line.starts_with("untrusted comment:"))
-        .ok_or_else(|| "内置 Minisign 公钥缺少密钥正文".to_string())?;
-    PublicKey::from_base64(key_line).map_err(|e| format!("非法 Minisign 公钥: {e}"))
-}
-
-pub(crate) fn decode_minisign_signature(raw_sig: &str) -> Result<Signature, String> {
-    let trimmed = raw_sig.trim();
-    if trimmed.is_empty() {
-        return Err("签名文件内容为空".to_string());
-    }
-    if trimmed.starts_with("untrusted comment:") {
-        return Signature::decode(trimmed).map_err(|e| format!("非法 Minisign 签名: {e}"));
-    }
-    let unwrapped = decode_outer_base64_utf8(trimmed)
-        .map_err(|e| format!("解析签名内容失败: {e}"))?;
-    Signature::decode(unwrapped.trim()).map_err(|e| format!("非法 Minisign 签名: {e}"))
-}
-
-pub(crate) fn verify_file_minisign_with_progress<F>(
-    file_path: &Path,
-    sig_text: &str,
-    pubkey_b64: &str,
-    mut on_progress: F,
-) -> Result<(), String>
-where
-    F: FnMut(u64, u64, f64),
-{
-    let pk = decode_minisign_pubkey(pubkey_b64)?;
-    let sig = decode_minisign_signature(sig_text)?;
-    let total = fs::metadata(file_path).map(|m| m.len()).unwrap_or(0);
-    let mut file = fs::File::open(file_path).map_err(|e| format!("无法打开安装包进行验签: {e}"))?;
-    let mut verifier = pk
-        .verify_stream(&sig)
-        .map_err(|e| format!("初始化 Ed25519/Minisign 验签器失败: {e}"))?;
-    let mut buf = [0u8; 64 * 1024];
-    let mut read_bytes: u64 = 0;
-    let mut last_emit = Instant::now() - Duration::from_secs(1);
-    loop {
-        let n = file
-            .read(&mut buf)
-            .map_err(|e| format!("读取安装包进行验签失败: {e}"))?;
-        if n == 0 {
-            break;
-        }
-        verifier.update(&buf[..n]);
-        read_bytes += n as u64;
-        if total > 0 && last_emit.elapsed() >= Duration::from_millis(120) {
-            let pct = ((read_bytes as f64 / total as f64) * 100.0).clamp(0.0, 99.9);
-            on_progress(read_bytes, total, pct);
-            last_emit = Instant::now();
-        }
-    }
-    on_progress(read_bytes, total.max(read_bytes), 100.0);
-    verifier
-        .finalize()
-        .map_err(|e| format!("Ed25519/Minisign 签名校验失败: {e}"))
-}
-
-#[cfg(test)]
-pub(crate) fn verify_file_minisign(
-    file_path: &Path,
-    sig_text: &str,
-    pubkey_b64: &str,
-) -> Result<(), String> {
-    verify_file_minisign_with_progress(file_path, sig_text, pubkey_b64, |_, _, _| {})
-}
-
-pub(crate) fn verify_downloaded_signature_with_progress<F>(
-    file_path: &Path,
-    sig_url: &str,
-    tmp_dir: &Path,
-    on_progress: F,
-) -> Result<(), String>
-where
-    F: FnMut(u64, u64, f64),
-{
-    let sig_path = tmp_dir.join("update.sig");
-    if let Err(e) = download_file_via_curl(sig_url, &sig_path) {
-        let _ = fs::remove_file(file_path);
-        return Err(format!("下载更新签名文件失败，已删除未验签文件: {e}"));
-    }
-    let sig_text = match fs::read_to_string(&sig_path) {
-        Ok(s) => s,
-        Err(e) => {
-            let _ = fs::remove_file(file_path);
-            return Err(format!("读取更新签名文件失败，已删除未验签文件: {e}"));
-        }
-    };
-    let pubkey_b64 = match embedded_updater_pubkey() {
-        Ok(k) => k,
-        Err(e) => {
-            let _ = fs::remove_file(file_path);
-            return Err(e);
-        }
-    };
-    if let Err(e) = verify_file_minisign_with_progress(file_path, &sig_text, &pubkey_b64, on_progress) {
-        let _ = fs::remove_file(file_path);
-        return Err(format!("{e}，已自动删除未通过验签的安装包"));
-    }
-    Ok(())
-}
-
-pub(crate) fn resolve_effective_signature_url(
-    download_url: &str,
-    asset_name: &str,
-    signature_url: Option<&str>,
-) -> Result<Option<String>, String> {
-    if let Some(raw) = signature_url {
-        let trimmed = raw.trim();
-        if !trimmed.is_empty() {
-            if !is_allowed_release_download_url(trimmed) {
-                return Err("不允许的签名文件地址".to_string());
-            }
-            return Ok(Some(trimmed.to_string()));
-        }
-    }
-    if is_signature_required_asset(asset_name) {
-        if !download_url.contains('?') {
-            let derived = format!("{download_url}.sig");
-            if is_allowed_release_download_url(&derived) {
-                return Ok(Some(derived));
-            }
-        }
-        return Err("自动更新包缺少可信 Ed25519 签名地址，已拒绝安装".to_string());
-    }
-    Ok(None)
-}
-
-fn get_updates_dir() -> PathBuf {
-    get_ohmyskills_dir().join("updates")
-}
-
-fn check_directory_writable(dir: &Path) -> Result<(), String> {
-    if !dir.exists() {
-        return Err(format!("目标目录不存在：{}", dir.display()));
-    }
-    let probe = dir.join(format!(".oms_write_probe_{}", std::process::id()));
-    fs::OpenOptions::new()
-        .create(true)
-        .write(true)
-        .open(&probe)
-        .map_err(|e| format!("目标目录不可写（{}）：{e}", dir.display()))?;
-    let _ = fs::remove_file(&probe);
-    Ok(())
-}
-
-fn resolve_install_target_and_mode(asset_name: &str) -> (Option<String>, String) {
-    #[cfg(target_os = "macos")]
-    {
-        if asset_name.ends_with(".app.tar.gz") {
-            let target_app = find_current_app_bundle()
-                .unwrap_or_else(|| PathBuf::from("/Applications/OhMySkills.app"));
-            return (
-                Some(target_app.to_string_lossy().to_string()),
-                "replace_app".to_string(),
-            );
-        }
-        return (None, "open_package".to_string());
-    }
-    #[cfg(target_os = "windows")]
-    {
-        let _ = asset_name;
-        return (None, "launch_installer".to_string());
-    }
-    #[cfg(target_os = "linux")]
-    {
-        if asset_name.ends_with(".AppImage") {
-            if let Ok(appimage_path) = std::env::var("APPIMAGE") {
-                if !appimage_path.trim().is_empty() {
-                    return (Some(appimage_path), "replace_appimage".to_string());
-                }
-            }
-        }
-        (None, "open_package".to_string())
-    }
-}
-
-fn save_prepared_metadata(updates_dir: &Path, record: &PreparedUpdateRecord) -> Result<(), String> {
-    let json = serde_json::to_string_pretty(record)
-        .map_err(|e| format!("序列化已验证更新元数据失败: {e}"))?;
-    fs::write(updates_dir.join(READY_METADATA_FILE), json)
-        .map_err(|e| format!("写入已验证更新元数据失败: {e}"))
-}
-
-fn remove_prepared_metadata(updates_dir: &Path) {
-    let _ = fs::remove_file(updates_dir.join(READY_METADATA_FILE));
-}
-
-fn is_file_inside_dir(file_path: &Path, base_dir: &Path) -> bool {
-    let Ok(base_canon) = fs::canonicalize(base_dir) else {
-        return false;
-    };
-    let Ok(file_canon) = fs::canonicalize(file_path) else {
-        return false;
-    };
-    file_canon.starts_with(&base_canon) && file_canon.is_file()
-}
-
-fn load_prepared_from_disk(updates_dir: &Path) -> Option<PreparedUpdateRecord> {
-    let raw = fs::read_to_string(updates_dir.join(READY_METADATA_FILE)).ok()?;
-    let record: PreparedUpdateRecord = serde_json::from_str(&raw).ok()?;
-    if !is_safe_asset_name(&record.asset_name) {
-        return None;
-    }
-    let file_path = PathBuf::from(&record.file_path);
-    if !is_file_inside_dir(&file_path, updates_dir) {
-        return None;
-    }
-    let meta = fs::metadata(&file_path).ok()?;
-    if meta.len() != record.byte_size || record.byte_size == 0 {
-        return None;
-    }
-    Some(record)
-}
-
-pub(crate) fn validate_prepared_update(
-    record: &PreparedUpdateRecord,
-    expected_version: &str,
-    expected_asset_name: &str,
-    updates_dir: &Path,
-) -> Result<PathBuf, String> {
-    if normalize_version_str(&record.version) != normalize_version_str(expected_version)
-        || record.asset_name != expected_asset_name
-    {
-        return Err("待安装更新记录与当前确认版本不匹配，请重新下载".to_string());
-    }
-    if !is_safe_asset_name(&record.asset_name) {
-        return Err("非法的安装包文件名".to_string());
-    }
-    if is_signature_required_asset(&record.asset_name) && !record.signature_verified {
-        return Err("待安装更新缺少有效 Ed25519 签名校验标记，已拒绝安装".to_string());
-    }
-    let file_path = PathBuf::from(&record.file_path);
-    if !is_file_inside_dir(&file_path, updates_dir) {
-        return Err("待安装更新文件不存在或路径越界，请重新下载".to_string());
-    }
-    let meta = fs::metadata(&file_path).map_err(|e| format!("无法读取待安装文件: {e}"))?;
-    if meta.len() != record.byte_size || record.byte_size == 0 {
-        return Err("待安装更新文件大小已变化，已拒绝安装，请重新下载".to_string());
-    }
-    let actual_sha = compute_file_sha256(&file_path)?;
-    if actual_sha != record.sha256 {
-        let _ = fs::remove_file(&file_path);
-        remove_prepared_metadata(updates_dir);
-        return Err("待安装更新文件在安装前被修改（SHA256 不一致），已自动删除".to_string());
-    }
-    Ok(file_path)
-}
 
 #[tauri::command]
 pub(crate) async fn fetch_latest_release_manifest(repo: String) -> Result<String, String> {
@@ -913,7 +265,10 @@ pub(crate) fn open_prepared_update_folder(
             .arg(&file_path)
             .spawn()
             .map_err(|e| format!("无法打开 Finder: {e}"))?;
-        return Ok(());
+        #[allow(clippy::needless_return)]
+        {
+            return Ok(());
+        }
     }
     #[cfg(target_os = "windows")]
     {
@@ -1278,6 +633,7 @@ pub(crate) async fn apply_prepared_update(
                 .spawn()
                 .map_err(|e| format!("无法打开安装包: {e}"))?;
             remove_prepared_metadata(&updates_dir);
+            #[allow(clippy::needless_return)]
             return Ok(UpdateInstallResult {
                 action: "opened_installer".to_string(),
                 message: "已校验安装包，已为您打开安装程序。".to_string(),
@@ -1401,10 +757,6 @@ pub(crate) async fn apply_prepared_update(
         });
     }
     Ok(result)
-}
-
-pub(crate) fn shell_single_quote(s: &str) -> String {
-    format!("'{}'", s.replace('\'', "'\"'\"'"))
 }
 
 #[tauri::command]

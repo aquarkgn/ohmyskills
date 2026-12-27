@@ -287,7 +287,7 @@ mod tests {
         fs::write(&file, &raw).expect("write rule");
 
         let parsed = parse_file("bloated.mdc", &raw, &file.to_string_lossy());
-        let dry = apply_rule_fixes(&[parsed.clone()], true);
+        let dry = apply_rule_fixes(std::slice::from_ref(&parsed), true);
         assert!(dry.dry_run);
         assert_eq!(dry.modified_files, 0);
         let codes: Vec<&str> = dry.actions.iter().map(|a| a.rule_code.as_str()).collect();

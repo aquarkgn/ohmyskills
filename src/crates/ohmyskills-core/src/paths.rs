@@ -144,7 +144,7 @@ pub fn resolve_platform_path(template: &str) -> PathBuf {
 /// Return `true` when `path` is one of the catalog entries worth scanning:
 /// a skill directory, or a loose Markdown file.
 pub fn is_catalog_entry(path: &Path) -> bool {
-    path.is_dir() || path.extension().map_or(false, |ext| ext == "md")
+    path.is_dir() || path.extension().is_some_and(|ext| ext == "md")
 }
 
 #[cfg(test)]

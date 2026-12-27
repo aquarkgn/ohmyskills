@@ -1,7 +1,7 @@
 # OhMySkills (ohmyskills) 项目全景开发计划手册
 
 > **项目代号**：OhMySkills (`ohmyskills`)  
-> **当前基线**：`v0.7.2`（2026-12-27；加固新版本前置弹出与窗口聚焦立即重弹逻辑，修复多级回退共享超时 `AbortSignal` 缺陷，禁止误点遮罩/`Escape` 关闭更新弹窗并保持人工选择确认；此前 `v0.7.1` / `v0.7.0` 全量能力均已保留；许可证为 MIT）。  
+> **当前基线**：`v0.7.3`（2026-12-27；合并 `PLAN-24` 与 4 核心大文件拆分、`app.html` 零内联脚本并移除 Tauri CSP `script-src 'unsafe-inline'`、冻结 v1 契约与 `contracts.test.mjs`、CI 启用 `clippy -D warnings`、新增 1,200 会话性能基准与 `docs/MIGRATION.md`；此前 `v0.7.2` / `v0.7.1` / `v0.7.0` 全量能力均已保留；许可证为 MIT）。  
 > **核心定位**：对标 `oh-my-zsh` 开发者心智的零后端极简纯前端 AI 技能与规则治理工作台 + 跨平台原生 CLI / Tauri 2 桌面端引擎，专注解决多 AI 助手共存下的上下文膨胀、规则冲突、跨端软链漂移、会话日志离散与缺乏可视化溯源的痛点。
 
 ---
@@ -160,17 +160,17 @@ OhMySkills 采用**双引擎协同架构**：纯客户端浏览器工作台（We
   - Apple Developer 公证签名证书（`APPLE_*`）；
   - Windows / Linux 物理机桌面 GUI 验收。
 
-### Phase 9: 长期发布迭代与功能扩展路线图（v0.7.0 至 v1.0.0 GA）
+### Phase 9: 长期发布迭代与功能扩展路线图（统一收口至 v0.7.x）
 
-严格遵循 SemVer（`PATCH` 仅限修复/纯减债/测试，`MINOR` 为向后兼容新功能，`MAJOR` 为破坏性变更）与 **100% 零后端纯本地** 原则，按当前真实完成进度单调排序：
+严格遵循 **100% 零后端纯本地** 与稳健发版节奏原则，按用户要求现阶段所有未来计划与里程碑统一收口在 **`v0.7.x`** 序列内推进（跨 `0.8.0+` 跳号须另行确认）：
 
 | 阶段 / 版本 | SemVer 类型 | 状态 / 周期 | 核心主题与交付物 | 退出门禁 |
 | :--- | :--- | :--- | :--- | :--- |
 | `v0.7.0` | `MINOR` | 已收口发布（2026-12-27） | **规则修复、源差异与桌面/扩展体验闭环**：落地 `SECURITY.md`、`release.sh --check` 文档/扩展校验、CLI `commands/{audit,source}.rs` 拆分、核心单测补强、`audit --fix [--dry-run]`、`explain_no_match`、`ranking.rs` ASCII 误命中修复、`source diff/conflicts`、MCP `doctor_summary`（8 工具）、桌面端 `audit --fix` 与 `source diff/conflicts` UI、Windows Audit Action、`gen-windows-manifests.sh`、VS Code 扩展状态栏评级与 `fixRules` | `release.sh --gate`、全量单测、CSP、扩展集成与 `verify-release.sh` 全绿 |
-| `v0.7.1–v0.7.x` | `PATCH` | 第 1–2 个月 | **纯减债与稳定性维护**（无新增契约功能）：拆解 `analytics.js`、`app.html`、`i18n.js`、`updater.rs`、`registry_source.rs`、`skillsync.rs`；补齐扫描器边界单测；评估外置 `app.html` 残留内联脚本 | 行为零变更、CI 全绿、核心大文件行数显著下降 |
-| `v0.8.0` | `MINOR` | 第 3–6 个月 | **编辑器实证扩张、私有源进阶与分发打通**：分批实证高频未验证编辑器（目标显著提升 `14/44`）；条件接入 `cursor`/`codebuddy` 扫描器（需真实样本）；`registry_source` 支持 tag/`semver` 升级计划（`source upgrade --dry-run`）、多源优先级与离线 Bundle；桌面端补齐全部 5 个 `project_export` 目标 UI；`ohmyskills skill` 单技能校验包导入/导出；凭据就绪时打通 `APPLE_*` 公证、`HOMEBREW_TAP_*` 自动同步、`VSCE_PAT`/`OVSX_PAT` 市场上架 | 每个新增 `verified: true` 或扫描器附真实路径/样本证据；隔离 `HOME` 通过升级/离线 Bundle 验证 |
-| `v0.9.0`（RC） | `MINOR`（Pre-release） | 第 7–8 个月 | **v1.0 契约冻结、安全与性能加固**：冻结 CLI JSON、MCP schema 与 `analytics.json`/`scan_cache.json`/`skills.lock.json` 契约及 deprecation 策略；收紧 Tauri CSP（推进移除 `script-src 'unsafe-inline'`）；完成 1000+ 会话性能基准与 Windows/Linux 物理机 GUI 验收 | 契约兼容全绿；CSP 零违规；无已知 P0/P1 |
-| `v1.0.0`（GA） | `MAJOR` / 稳定里程碑 | 第 9–12 个月 | **正式版发布与长期生态治理**：切换正式主域名 `ohmyskills.dev`（域名就绪时）；发布 v1.0 迁移指南、完整中英文档与多渠道稳定包；建立季度兼容性维护节奏 | 连续 2 个 RC 无阻塞问题；签名/校验/回滚全链路演练通过 |
+| `v0.7.1` | `PATCH` | 已收口发布（2026-12-27） | **委托事件与导航体验修复**：修复 `window.AnalyticsEngine` 挂载，新增类浏览器顶部 `←`/`→` 导航栏、统一历史栈与跨平台快捷键 | CI 3/3 全绿，Release `52048763587` 16/16 全绿 |
+| `v0.7.2` | `PATCH` | 已收口发布（2026-12-27） | **更新弹窗前置与超时信号修复**：前置检测并行化、窗口聚焦重弹、`focus_update_window` 与独立 `AbortController` | CI `52051481507` 与 Release `52051487938` 全绿 |
+| `v0.7.3` | `PATCH` | 本轮发布（2026-12-27） | **减债、严格 CSP、契约冻结与便携技能包全量收口**：合并 `PLAN-24`（扩展 `LICENSE`、`qoder`/`antigravity` 单测、59 条 clippy 清零、`app.html` 零内联脚本、`registry_source` 拆分、`source` 优先级与 `upgrade --dry-run`、`skill pack/unpack`、5 目标导出 UI 验证）+ 4 大核心文件拆分（`i18n.js`、`analytics.js`、`updater.rs`、`skillsync.rs`）+ 移除 CSP `script-src 'unsafe-inline'`（真实 macOS `WKWebView` 5 视图 0 违规）+ `docs/CONTRACTS.md` / `contracts.test.mjs` + CI `clippy -D warnings` + 1,200 会话性能基准（冷 `36.13 ms` / 热 `14.13 ms`）+ `docs/MIGRATION.md` | `release.sh --gate`、`clippy -D warnings`、workspace/web/ext 全量单测、真实 `WKWebView` 探针与 `verify-release.sh` 全绿 |
+| `v0.7.x 后续` | `PATCH` | 外部条件独立跟踪 | **外部就绪清单（不阻断本机发版，详见 `docs/MIGRATION.md` §6）**：正式主域名 `ohmyskills.dev` 绑定、`cursor`/`codebuddy` 真实会话样本、剩余 `30/44` 编辑器实证、Windows/Linux 物理机 GUI 验收、`APPLE_*` 公证、`HOMEBREW_TAP_*` 推送、`VSCE_PAT`/`OVSX_PAT` 市场上架（升入 `0.8.0+` 须另行确认） | 外部条件就绪后按实证逐项闭环 |
 
 ---
 
@@ -182,7 +182,7 @@ OhMySkills 采用**双引擎协同架构**：纯客户端浏览器工作台（We
 | :--- | :--- |
 | 扫描与体检 | `scan [--full]`、`doctor [--editors]`、`audit [dir] [--json\|--format <text\|json\|sarif>] [--fail-on <sev>] [--fix] [--dry-run]`、`compile [dir] [--target id]`、`tokens <text\|file>` |
 | 路由与记录 | `route "<query>" [--limit N]`、`load <skill_name> [--prompt "<prompt>"]`、`record <skill_name> "<prompt>"`、`tree [--domain <d>]`、`sponsor` |
-| 冷库与导出 | `archive [--dry-run]`、`restore`、`sync [--dry-run] [--only <editors\|all>]`、`export --target <id> [--project <dir>] [--dry-run]`、`skill <init\|diff\|check>`、`source <add\|list\|status\|diff\|conflicts\|sync\|remove>` |
+| 冷库与导出 | `archive [--dry-run]`、`restore`、`sync [--dry-run] [--only <editors\|all>]`、`export --target <id> [--project <dir>] [--dry-run]`、`skill <init\|diff\|check\|pack\|unpack>`、`source <add\|list\|status\|diff\|conflicts\|upgrade\|sync\|remove>` |
 | 服务与桌面 | `open [--landing]`、`daemon <install\|uninstall>`、`serve [--port N] [--quiet]`、`mcp [config --target <id>]`（8 个工具）、`telemetry`、`--version` / `--help` |
 
 ### 2. 已实证会话扫描器（10 个模块，`src/crates/ohmyskills-core/src/scanner/`）

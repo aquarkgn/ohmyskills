@@ -9,6 +9,20 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.7.3] - 2026-12-27
+
+- **Core large-file refactoring & zero warnings (`PLAN-24` + 4-file splits)**:
+  - Clear all 59 `cargo clippy --workspace --all-targets` warnings (`-D warnings` clean) and add unit tests for `qoder` and `antigravity` scanners (10/10 scanners tested).
+  - Split `registry_source.rs` (`1,673` lines) into `registry_source/{mod,validate,lockfile,sync,diff,bundle}.rs`, `skillsync.rs` (`1,326` lines) into `skillsync/{mod,export,links,targets}.rs`, and `commands/updater.rs` (`1,471` lines) into `commands/updater/{mod,download,verify,install}.rs`.
+  - Split `web/shared/i18n.js` (`1,531` → `159` lines) into `web/shared/i18n/{en,zh,skills}.js` and `web/shared/analytics.js` (`3,652` → `2,737` lines) into `web/shared/views/analytics-{dashboard,filters,jump}.js`; update `scripts/build-web.sh` and HTML loaders while keeping full runtime/VM compatibility.
+- **Private source governance, portable skill bundles & IDE/desktop polish (`PLAN-24`)**:
+  - Add optional `SkillSource.priority`, `SourceConflictItem.winner` (`(priority desc, name asc)`), read-only `source upgrade [name] --dry-run [--json]`, portable `ohmyskills skill pack/unpack` (`SKILL_BUNDLE_SCHEMA_VERSION = 1`, fail-closed traversal + SHA-256 + `scan_skill_security`), and `integrations/vscode-extension/LICENSE` (MIT) with SIGPIPE-safe `.vsix` packaging verification in `scripts/build-vscode-ext.sh`.
+  - Verify all 5 `project_export` targets (`devin`, `tabnine`, `replit`, `bolt`, `v0`) render in `#auditExportTargetSelect`.
+- **Strict CSP, frozen v1 contracts, CI gates, benchmark & migration docs**:
+  - Extract the remaining 2 inline `<script>` blocks from `web/app/app.html` to `web/shared/views/{startup,shell}.js` and remove `'unsafe-inline'` from `script-src` in `src/desktop/tauri/tauri.conf.json` (verified `0 securitypolicyviolation events` across all 5 desktop views in real macOS `WKWebView`, preserving `style-src-attr 'unsafe-inline'`).
+  - Add `docs/CONTRACTS.md` (freezing local schema versions, CLI JSON contracts, and 8-tool MCP `2024-11-05` surface) and `tests/web/contracts.test.mjs`; enable `cargo clippy --workspace --all-targets -- -D warnings`, `tests/web/navigation-history.test.mjs`, and `tests/web/contracts.test.mjs` in `.github/workflows/ci.yml`.
+  - Add deterministic `#[ignore]` 1,200-session cold/warm scan benchmark `scanner::tests::bench_1200_sessions_cold_vs_warm_scan` (`36.13 ms` cold vs `14.13 ms` warm, `2.56x` speedup, `490,984`-byte cache on Apple M4 Pro) and `docs/MIGRATION.md` (backup/upgrade/rollback guide, quarterly compatibility cadence, and external readiness checklist).
+
 ## [0.7.2] - 2026-12-27
 
 - Harden foreground update prompting and refocus re-prompting (`web/shared/analytics.js`, `web/shared/views/updater.js`, `web/app/app.html`, `src/desktop/tauri/src/commands/updater.rs`, `src/desktop/tauri/src/lib.rs`, `web/shared/bridge.js`, `tests/web/analytics-helpers.test.mjs`): trigger `initUpdateChecker()` immediately in parallel at the start of `AnalyticsEngine.init()` instead of delaying `1500ms`; immediately pop up `#updatePromptModal` whenever the user refocuses the desktop window (`focus` / `visibilitychange`) and an unskipped newer version is already detected (without waiting for the `60s` throttle or network round-trip), while preserving skipped-version suppression and explicit manual download/install choices.

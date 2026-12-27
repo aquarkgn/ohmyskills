@@ -53,7 +53,7 @@ pub fn score_skill(name: &str, triggers: &[&str], description: &str, query: &str
         .filter(|t| t.chars().count() >= 2)
         .filter(|t| *t != name_l)
         .collect();
-    phrases.sort_by(|a, b| b.len().cmp(&a.len()));
+    phrases.sort_by_key(|p| std::cmp::Reverse(p.len()));
 
     // The first phrase of a skill's trigger list is its key trigger; it keeps
     // its slot when the longest-first ordering reshuffles the rest.

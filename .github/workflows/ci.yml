@@ -31,7 +31,7 @@ jobs:
         run: bash scripts/build-web.sh --all
 
       - name: Run Node tests
-        run: node --test tests/web/audit-helpers.test.mjs tests/web/analytics-helpers.test.mjs tests/web/csp-and-events.test.mjs tests/dsh-panel/keyboard.test.mjs
+        run: node --test tests/web/audit-helpers.test.mjs tests/web/analytics-helpers.test.mjs tests/web/csp-and-events.test.mjs tests/web/navigation-history.test.mjs tests/web/contracts.test.mjs tests/dsh-panel/keyboard.test.mjs
 
   vscode-ext-check:
     runs-on: ubuntu-22.04
@@ -59,6 +59,8 @@ jobs:
           node-version: '22'
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -84,6 +86,9 @@ jobs:
 
       - name: Run workspace unit tests
         run: cargo test --workspace -- --test-threads=4
+
+      - name: Run clippy with -D warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Run rule audit SARIF gate on fixtures
         run: cargo run -p ohmyskills-cli -- audit tests/fixtures/rules --format sarif --fail-on error > /dev/null

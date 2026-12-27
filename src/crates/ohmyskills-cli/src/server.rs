@@ -576,7 +576,7 @@ pub(crate) fn search_sessions_json(query: &str, registry: &Registry, limit: usiz
                     if !needle.is_empty() && matched.to_lowercase() == needle {
                         score += 0.6;
                     }
-                    if trigger_skills.iter().any(|name| *name == matched) {
+                    if trigger_skills.contains(&matched) {
                         score += 0.45;
                     }
                 }

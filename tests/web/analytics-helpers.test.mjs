@@ -12,6 +12,9 @@ const analyticsPath = path.resolve(here, "../../web/shared/analytics.js");
 const markdownViewPath = path.resolve(here, "../../web/shared/views/markdown.js");
 const analyticsViewRelPaths = [
   "../../web/shared/views/markdown.js",
+  "../../web/shared/views/analytics-dashboard.js",
+  "../../web/shared/views/analytics-filters.js",
+  "../../web/shared/views/analytics-jump.js",
   "../../web/shared/views/guide.js",
   "../../web/shared/views/inspectors.js",
   "../../web/shared/views/updater.js",
@@ -24,9 +27,18 @@ const readAnalyticsBundle = () =>
 const readTauriBundle = () => {
   const tauriSrcDir = path.resolve(here, "../../src/desktop/tauri/src");
   const cmdDir = path.join(tauriSrcDir, "commands");
+  const collectRs = (dir) => {
+    const out = [];
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) out.push(...collectRs(full));
+      else if (ent.name.endsWith(".rs")) out.push(full);
+    }
+    return out;
+  };
   const files = [
     path.join(tauriSrcDir, "lib.rs"),
-    ...fs.readdirSync(cmdDir).filter((f) => f.endsWith(".rs")).sort().map((f) => path.join(cmdDir, f))
+    ...collectRs(cmdDir)
   ];
   return files.map((f) => fs.readFileSync(f, "utf8")).join("\n");
 };
@@ -387,7 +399,8 @@ const mod = require(analyticsPath);
   sandbox.globalThis = sandbox;
 
   const flushPromises = () => new Promise((resolve) => setImmediate(resolve));
-  const orderedPaths = [markdownViewPath, analyticsPath, ...analyticsViewPaths.filter((p) => p !== markdownViewPath)];
+  const preAnalytics = (p) => p === markdownViewPath || path.basename(p).startsWith("analytics-");
+  const orderedPaths = [...analyticsViewPaths.filter(preAnalytics), analyticsPath, ...analyticsViewPaths.filter((p) => !preAnalytics(p))];
   for (const fp of orderedPaths) {
     vm.runInNewContext(fs.readFileSync(fp, "utf8"), sandbox, { filename: path.basename(fp) });
   }
@@ -556,13 +569,19 @@ const mod = require(analyticsPath);
   ctx.window.addEventListener = () => {};
 
   const scripts = [
+    "../../web/shared/i18n/en.js",
+    "../../web/shared/i18n/zh.js",
+    "../../web/shared/i18n/skills.js",
     "../../web/shared/i18n.js",
     "../../web/shared/editors.js",
     "../../web/shared/bridge.js",
     "../../web/shared/release-fallback.js",
     "../../web/shared/views/markdown.js",
+    "../../web/shared/views/analytics-dashboard.js",
+    "../../web/shared/views/analytics-filters.js",
+    "../../web/shared/views/analytics-jump.js",
     "../../web/shared/analytics.js",
-    ...analyticsViewRelPaths.filter((p) => !p.endsWith("/markdown.js"))
+    ...analyticsViewRelPaths.filter((p) => !p.endsWith("/markdown.js") && !p.includes("/analytics-"))
   ];
   for (const rel of scripts) {
     vm.runInNewContext(fs.readFileSync(path.resolve(here, rel), "utf8"), ctx, { filename: rel });
@@ -690,7 +709,7 @@ const mod = require(analyticsPath);
   );
 
   // 9e. 源码契约：renderSessionsTree 采用无裁切 2 层结构（Row 1: 徽章+标题|时间+轮次+操作；Row 2: 摘要+技能）
-  const src = fs.readFileSync(analyticsPath, "utf8");
+  const src = readAnalyticsBundle();
   const treeStart = src.indexOf("function renderSessionsTree(");
   const treeEnd = src.indexOf("function initSessionSkillOptions(");
   assert.ok(treeStart > 0 && treeEnd > treeStart, "应能定位 renderSessionsTree 函数范围");
@@ -729,7 +748,7 @@ const mod = require(analyticsPath);
   const bridgePath = path.resolve(here, "../../web/shared/bridge.js");
   const bridgeSrc = fs.readFileSync(bridgePath, "utf8");
   const { EngineBridge } = require(bridgePath);
-  const analyticsSrc = fs.readFileSync(analyticsPath, "utf8");
+  const analyticsSrc = readAnalyticsBundle();
   const tauriLibSrc = readTauriBundle();
   const uuid = "01a13a8d-a366-7573-8870-16d15aee3377";
 
@@ -821,6 +840,9 @@ const mod = require(analyticsPath);
   assert.ok(typeof tauriConf.app?.security?.csp === "string" && tauriConf.app.security.csp.length > 20, "Tauri CSP 应显式配置");
   assert.ok(tauriConf.app.security.csp.includes("script-src-attr 'none'"), "完成内联事件迁移后必须设置 script-src-attr 'none'");
   assert.equal(tauriConf.app.security.csp.includes("script-src-attr 'unsafe-inline'"), false, "不应再保留 script-src-attr 'unsafe-inline'");
+  const scriptSrcDirective = tauriConf.app.security.csp.split(";").map((d) => d.trim()).find((d) => d.startsWith("script-src ")) || "";
+  assert.ok(scriptSrcDirective.length > 0, "Tauri CSP 应显式声明 script-src 指令");
+  assert.equal(scriptSrcDirective.includes("'unsafe-inline'"), false, "Tauri CSP script-src 必须移除 'unsafe-inline'");
   assert.ok(tauriConf.app.security.csp.includes("style-src-attr 'unsafe-inline'"), "Tauri 注入 style-src nonce/hash 后必须保留 style-src-attr 'unsafe-inline' 以保证内联 style 可用");
   assert.ok(appHtml.includes('id="tab-view-audit"'), "app.html 应包含规则体检视图 #tab-view-audit");
   assert.ok(appHtml.includes('src="audit.js"'), "app.html 应加载 audit.js");
@@ -1053,7 +1075,8 @@ const mod = require(analyticsPath);
     console: { log() {}, warn() {}, error() {} }
   };
   sandbox.globalThis = sandbox;
-  for (const fp of [markdownViewPath, analyticsPath, ...analyticsViewPaths.filter((p) => p !== markdownViewPath)]) {
+  const preAnalytics = (p) => p === markdownViewPath || path.basename(p).startsWith("analytics-");
+  for (const fp of [...analyticsViewPaths.filter(preAnalytics), analyticsPath, ...analyticsViewPaths.filter((p) => !preAnalytics(p))]) {
     vm.runInNewContext(fs.readFileSync(fp, "utf8"), sandbox, { filename: path.basename(fp) });
   }
 

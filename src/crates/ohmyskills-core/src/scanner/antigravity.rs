@@ -138,18 +138,28 @@ struct Turn {
 }
 
 pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
-    let mut results = Vec::new();
     let brain_dir = dirs_home().join(".gemini").join("antigravity").join("brain");
+    if !brain_dir.exists() {
+        return Vec::new();
+    }
+    let db_titles = load_antigravity_db_titles();
+    scan_antigravity_in_brain_dir(&brain_dir, &db_titles, known_skills)
+}
+
+fn scan_antigravity_in_brain_dir(
+    brain_dir: &Path,
+    db_titles: &HashMap<String, String>,
+    known_skills: &HashSet<String>,
+) -> Vec<SessionInvocation> {
+    let mut results = Vec::new();
     if !brain_dir.exists() {
         return results;
     }
 
-    let entries = match std::fs::read_dir(&brain_dir) {
+    let entries = match std::fs::read_dir(brain_dir) {
         Ok(e) => e,
         Err(_) => return results,
     };
-
-    let db_titles = load_antigravity_db_titles();
 
     for entry in entries.flatten() {
         let path = entry.path();
@@ -220,7 +230,7 @@ pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation
                 }
             };
 
-            for line in reader.lines().flatten() {
+            for line in reader.lines().map_while(Result::ok) {
                 if line.trim().is_empty() {
                     continue;
                 }
@@ -329,4 +339,70 @@ pub fn scan_antigravity(known_skills: &HashSet<String>) -> Vec<SessionInvocation
     }
 
     results
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn temp_dir(label: &str) -> PathBuf {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("oms-antigravity-test-{}-{}", label, nonce));
+        let _ = std::fs::create_dir_all(&dir);
+        dir
+    }
+
+    #[test]
+    fn extracts_titles_from_metadata_markdown_and_scans_transcript_turns() {
+        let brain = temp_dir("brain");
+        let sess = brain.join("conv-001");
+        let logs = sess.join(".system_generated").join("logs");
+        std::fs::create_dir_all(&logs).unwrap();
+        std::fs::write(
+            sess.join(".metadata.json"),
+            r#"{"title":"  修复导航返回按钮  "}"#,
+        )
+        .unwrap();
+        let transcript = [
+            r#"{"type":"USER_INPUT","content":"请帮我 /rule-audit 检查规则","created_at":"2026-12-27T01:00:00Z","media":[{"uri":"/tmp/shot.png"}]}"#,
+            r#"{"type":"PLANNER_RESPONSE","response":"已完成检查。","created_at":"2026-12-27T01:00:10Z"}"#,
+        ]
+        .join("\n");
+        std::fs::write(logs.join("transcript.jsonl"), transcript).unwrap();
+
+        let known: HashSet<String> = ["rule-audit"].iter().map(|s| s.to_string()).collect();
+        let rows = scan_antigravity_in_brain_dir(&brain, &HashMap::new(), &known);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].editor, "antigravity");
+        assert_eq!(rows[0].session_id, "conv-001");
+        assert_eq!(rows[0].session_title, "修复导航返回按钮");
+        assert_eq!(rows[0].matched_skill, "rule-audit");
+        assert_eq!(rows[0].images, vec!["/tmp/shot.png"]);
+
+        // DB title mapping takes precedence over .metadata.json
+        let mut db_titles = HashMap::new();
+        db_titles.insert("conv-001".to_string(), "数据库标题优先".to_string());
+        let db_rows = scan_antigravity_in_brain_dir(&brain, &db_titles, &known);
+        assert_eq!(db_rows[0].session_title, "数据库标题优先");
+
+        // Empty/missing brain dir returns empty Vec cleanly
+        let missing = brain.join("does-not-exist");
+        assert!(scan_antigravity_in_brain_dir(&missing, &HashMap::new(), &known).is_empty());
+
+        // Fallback to task.md heading when .metadata.json is absent
+        let sess2 = brain.join("conv-002");
+        std::fs::create_dir_all(&sess2).unwrap();
+        std::fs::write(sess2.join("task.md"), "# 私有源升级计划\n- item").unwrap();
+        assert_eq!(
+            extract_antigravity_session_title(&sess2).as_deref(),
+            Some("私有源升级计划")
+        );
+
+        let _ = std::fs::remove_dir_all(&brain);
+    }
 }

@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.7.2",
-  "tag": "v0.7.2",
+  "version": "0.7.3",
+  "tag": "v0.7.3",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-27",
   "releases": [
+    {
+      "version": "0.7.3",
+      "tag_name": "v0.7.3",
+      "name": "v0.7.3",
+      "published_at": "2026-12-27",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.7.3",
+      "source": "bundled_changelog",
+      "body": "- **Core large-file refactoring & zero warnings (`PLAN-24` + 4-file splits)**:\n  - Clear all 59 `cargo clippy --workspace --all-targets` warnings (`-D warnings` clean) and add unit tests for `qoder` and `antigravity` scanners (10/10 scanners tested).\n  - Split `registry_source.rs` (`1,673` lines) into `registry_source/{mod,validate,lockfile,sync,diff,bundle}.rs`, `skillsync.rs` (`1,326` lines) into `skillsync/{mod,export,links,targets}.rs`, and `commands/updater.rs` (`1,471` lines) into `commands/updater/{mod,download,verify,install}.rs`.\n  - Split `web/shared/i18n.js` (`1,531` → `159` lines) into `web/shared/i18n/{en,zh,skills}.js` and `web/shared/analytics.js` (`3,652` → `2,737` lines) into `web/shared/views/analytics-{dashboard,filters,jump}.js`; update `scripts/build-web.sh` and HTML loaders while keeping full runtime/VM compatibility.\n- **Private source governance, portable skill bundles & IDE/desktop polish (`PLAN-24`)**:\n  - Add optional `SkillSource.priority`, `SourceConflictItem.winner` (`(priority desc, name asc)`), read-only `source upgrade [name] --dry-run [--json]`, portable `ohmyskills skill pack/unpack` (`SKILL_BUNDLE_SCHEMA_VERSION = 1`, fail-closed traversal + SHA-256 + `scan_skill_security`), and `integrations/vscode-extension/LICENSE` (MIT) with SIGPIPE-safe `.vsix` packaging verification in `scripts/build-vscode-ext.sh`.\n  - Verify all 5 `project_export` targets (`devin`, `tabnine`, `replit`, `bolt`, `v0`) render in `#auditExportTargetSelect`.\n- **Strict CSP, frozen v1 contracts, CI gates, benchmark & migration docs**:\n  - Extract the remaining 2 inline `<script>` blocks from `web/app/app.html` to `web/shared/views/{startup,shell}.js` and remove `'unsafe-inline'` from `script-src` in `src/desktop/tauri/tauri.conf.json` (verified `0 securitypolicyviolation events` across all 5 desktop views in real macOS `WKWebView`, preserving `style-src-attr 'unsafe-inline'`).\n  - Add `docs/CONTRACTS.md` (freezing local schema versions, CLI JSON contracts, and 8-tool MCP `2024-11-05` surface) and `tests/web/contracts.test.mjs`; enable `cargo clippy --workspace --all-targets -- -D warnings`, `tests/web/navigation-history.test.mjs`, and `tests/web/contracts.test.mjs` in `.github/workflows/ci.yml`.\n  - Add deterministic `#[ignore]` 1,200-session cold/warm scan benchmark `scanner::tests::bench_1200_sessions_cold_vs_warm_scan` (`36.13 ms` cold vs `14.13 ms` warm, `2.56x` speedup, `490,984`-byte cache on Apple M4 Pro) and `docs/MIGRATION.md` (backup/upgrade/rollback guide, quarterly compatibility cadence, and external readiness checklist)."
+    },
     {
       "version": "0.7.2",
       "tag_name": "v0.7.2",

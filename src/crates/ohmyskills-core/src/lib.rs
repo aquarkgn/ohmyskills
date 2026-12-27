@@ -31,11 +31,13 @@ pub use ranking::{explain_no_match, rank, score_skill, usage_multiplier, Match};
 pub use registry_source::{
     add_source_with_paths, compute_tree_sha256, detect_lock_drift, detect_lock_drift_with_paths,
     detect_source_conflicts_with_paths, diff_sources_with_paths, list_source_statuses_with_paths,
-    load_lockfile, load_sources_config, lockfile_path, remove_source_with_paths, save_lockfile,
-    save_sources_config, sources_config_path, sync_source, sync_source_with_paths, LockDriftItem,
-    RegistryPaths, SkillSource, SkillSyncAction, SkillsLockfile, SourceConflictItem,
-    SourceDiffReport, SourceKind, SourceLockEntry, SourceSkillDiffItem, SourceStatusEntry,
-    SourceSyncOptions, SourceSyncReport, SourcesConfig,
+    load_lockfile, load_sources_config, lockfile_path, pack_skill_bundle,
+    plan_source_upgrades_with_paths, remove_source_with_paths, save_lockfile, save_sources_config,
+    sources_config_path, sync_source, sync_source_with_paths, unpack_skill_bundle, LockDriftItem,
+    RegistryPaths, SkillBundle, SkillBundleFile, SkillBundleReport, SkillSource, SkillSyncAction,
+    SkillsLockfile, SourceConflictItem, SourceDiffReport, SourceKind, SourceLockEntry,
+    SourceSkillDiffItem, SourceStatusEntry, SourceSyncOptions, SourceSyncReport,
+    SourceUpgradePlanItem, SourcesConfig, SKILL_BUNDLE_SCHEMA_VERSION,
 };
 pub use router::{compile_router, ROUTER_TARGETS};
 pub use security::{scan_skill_security, SecurityFinding};

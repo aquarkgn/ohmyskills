@@ -39,6 +39,12 @@ if [ ! -s "$VSIX_PATH" ]; then
   echo "error: failed to produce VSIX bundle at $VSIX_PATH" >&2
   exit 1
 fi
+if command -v unzip >/dev/null 2>&1; then
+  if ! unzip -l "$VSIX_PATH" | grep -E 'extension/LICENSE(\.txt|\.md)?$' >/dev/null; then
+    echo "error: extension/LICENSE missing from VSIX bundle $VSIX_PATH" >&2
+    exit 1
+  fi
+fi
 
 if command -v sha256sum >/dev/null 2>&1; then
   (cd "$OUT_DIR" && sha256sum "$VSIX_NAME" > "${VSIX_NAME}.sha256")

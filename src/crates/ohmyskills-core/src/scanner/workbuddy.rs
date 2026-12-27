@@ -101,10 +101,10 @@ fn push_skill_if_known(
     if trimmed.is_empty() {
         return;
     }
-    if known_skills.is_empty() || known_skills.contains(trimmed) {
-        if !matched.iter().any(|s| s == trimmed) {
-            matched.push(trimmed.to_string());
-        }
+    if (known_skills.is_empty() || known_skills.contains(trimmed))
+        && !matched.iter().any(|s| s == trimmed)
+    {
+        matched.push(trimmed.to_string());
     }
 }
 
@@ -240,7 +240,7 @@ fn parse_workbuddy_jsonl_file(
             }
         };
 
-    for line in reader.lines().flatten() {
+    for line in reader.lines().map_while(Result::ok) {
         if line.trim().is_empty() {
             continue;
         }

@@ -13,7 +13,7 @@ fn load_codex_session_index_titles(codex_dir: &Path) -> HashMap<String, String> 
     let Ok(file) = File::open(&idx_path) else {
         return map;
     };
-    for line in BufReader::new(file).lines().flatten() {
+    for line in BufReader::new(file).lines().map_while(Result::ok) {
         if line.trim().is_empty() {
             continue;
         }
@@ -147,7 +147,7 @@ pub fn scan_codex(known_skills: &HashSet<String>) -> Vec<SessionInvocation> {
     if history_file.exists() {
         if let Ok(file) = File::open(&history_file) {
             let reader = BufReader::new(file);
-            for line in reader.lines().flatten() {
+            for line in reader.lines().map_while(Result::ok) {
                 if line.trim().is_empty() {
                     continue;
                 }
@@ -295,7 +295,7 @@ fn walk_codex_sessions(
                     }
                 };
 
-                for line in reader.lines().flatten() {
+                for line in reader.lines().map_while(Result::ok) {
                     if line.trim().is_empty() {
                         continue;
                     }

@@ -63,10 +63,12 @@ pub fn is_daemon_installed() -> bool {
 pub fn install_daemon() -> std::io::Result<()> {
     #[cfg(target_os = "macos")]
     {
+        #[allow(clippy::needless_return)]
         return install_macos_launchagent();
     }
     #[cfg(target_os = "linux")]
     {
+        #[allow(clippy::needless_return)]
         return install_linux_systemd();
     }
     #[cfg(target_os = "windows")]
@@ -85,10 +87,12 @@ pub fn install_daemon() -> std::io::Result<()> {
 pub fn uninstall_daemon() -> std::io::Result<()> {
     #[cfg(target_os = "macos")]
     {
+        #[allow(clippy::needless_return)]
         return uninstall_macos_launchagent();
     }
     #[cfg(target_os = "linux")]
     {
+        #[allow(clippy::needless_return)]
         return uninstall_linux_systemd();
     }
     #[cfg(target_os = "windows")]
@@ -148,11 +152,11 @@ fn install_macos_launchagent() -> std::io::Result<()> {
     }
 
     let _ = Command::new("launchctl")
-        .args(&["unload", plist_path.to_str().unwrap_or_default()])
+        .args(["unload", plist_path.to_str().unwrap_or_default()])
         .output();
 
     let status = Command::new("launchctl")
-        .args(&["load", plist_path.to_str().unwrap_or_default()])
+        .args(["load", plist_path.to_str().unwrap_or_default()])
         .status()?;
 
     if status.success() {
@@ -173,7 +177,7 @@ fn uninstall_macos_launchagent() -> std::io::Result<()> {
 
     if plist_path.exists() {
         let _ = Command::new("launchctl")
-            .args(&["unload", plist_path.to_str().unwrap_or_default()])
+            .args(["unload", plist_path.to_str().unwrap_or_default()])
             .output();
         let _ = fs::remove_file(&plist_path);
         println!("已成功卸载并删除 LaunchAgent 定时扫描任务。");

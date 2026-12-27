@@ -2,7 +2,7 @@
 //! 正常用户启动桌面应用时完全不触发任何行为。
 
 use serde::Deserialize;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Listener, LogicalSize, Manager, Size, WebviewWindow};
@@ -315,7 +315,7 @@ fn run_capture_sequence(
 #[cfg(target_os = "macos")]
 fn capture_webview_png(
     window: &WebviewWindow,
-    out_path: &PathBuf,
+    out_path: &Path,
     target_pixel_width: f64,
 ) -> Result<(), String> {
     use block2::RcBlock;
@@ -327,7 +327,7 @@ fn capture_webview_png(
 
     let scale_factor = window.scale_factor().unwrap_or(2.0).max(1.0);
     let snapshot_points = (target_pixel_width / scale_factor).max(1.0);
-    let out_clone = out_path.clone();
+    let out_clone = out_path.to_path_buf();
 
     let (tx, rx) = mpsc::channel::<Result<(), String>>();
     let win_clone = window.clone();

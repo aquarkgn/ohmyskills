@@ -109,8 +109,6 @@ pub fn run() {
 }
 
 #[cfg(test)]
-
-#[cfg(test)]
 mod tests {
     use crate::commands::jump::{
         build_session_deep_link, extract_cwd_from_jsonl, resolve_session_jump_plan,
@@ -404,7 +402,7 @@ mod tests {
         fs::create_dir_all(img.parent().unwrap()).unwrap();
         fs::write(&img, b"png").unwrap();
         let canonical = fs::canonicalize(&img).unwrap();
-        assert!(is_path_within_allowed_roots(&canonical, &[base.clone()]));
+        assert!(is_path_within_allowed_roots(&canonical, std::slice::from_ref(&base)));
         let _ = fs::remove_dir_all(&base);
     }
 

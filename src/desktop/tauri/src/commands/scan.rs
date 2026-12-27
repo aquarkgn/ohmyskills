@@ -117,7 +117,10 @@ pub(crate) async fn pick_scan_directory() -> Result<Option<String>, String> {
                 return Ok(Some(p.trim_end_matches('/').to_string()));
             }
         }
-        return Ok(None);
+        #[allow(clippy::needless_return)]
+        {
+            return Ok(None);
+        }
     }
     #[cfg(target_os = "windows")]
     {

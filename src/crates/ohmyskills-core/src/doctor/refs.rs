@@ -90,7 +90,7 @@ fn clean_ref_target(raw: &str) -> String {
     if let Some((before_q, _)) = s.split_once('?') {
         s = before_q;
     }
-    s.trim_end_matches(|c| matches!(c, '.' | ',' | ';' | ':' | ')' | ']'))
+    s.trim_end_matches(['.', ',', ';', ':', ')', ']'])
         .to_string()
 }
 
@@ -180,10 +180,7 @@ pub(crate) fn path_ref_exists(
     let rel = Path::new(raw_ref.trim_start_matches("./"));
     let check_root = || root_dir.join(rel).exists();
     let check_parent = || rule_parent.is_some_and(|dir| dir.join(p).exists());
-    if prefer_root {
-        check_root() || check_parent()
-    } else {
-        check_parent() || check_root()
-    }
+    let _ = prefer_root;
+    check_root() || check_parent()
 }
 

@@ -221,6 +221,7 @@ pub(crate) fn detect_jump_capabilities() -> JumpCapabilities {
 
     #[cfg(target_os = "macos")]
     {
+        #[allow(clippy::needless_return)]
         return JumpCapabilities {
             os,
             doubao: has_macos_app(&["Doubao"]),
@@ -627,7 +628,10 @@ pub(crate) fn launch_deep_link(bundle_id: &str, url: Option<&str>, scheme_fallba
         if !status.success() {
             return Err(format!("open -b {bundle_id} exited with status {status}"));
         }
-        return Ok(());
+        #[allow(clippy::needless_return)]
+        {
+            return Ok(());
+        }
     }
     #[cfg(target_os = "linux")]
     {
@@ -773,7 +777,10 @@ pub(crate) fn launch_terminal_cli(program: &str, args: &[String]) -> Result<(), 
         if !status.success() {
             return Err(format!("osascript exited with status {status}"));
         }
-        return Ok(());
+        #[allow(clippy::needless_return)]
+        {
+            return Ok(());
+        }
     }
     #[cfg(target_os = "windows")]
     {
