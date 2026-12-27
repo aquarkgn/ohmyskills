@@ -190,7 +190,18 @@ const mod = require(analyticsPath);
   assert.equal(src.includes("startUpdatePolling"), false, "不应保留后台定时轮询函数");
   assert.equal(src.includes("_updatePollTimer"), false, "不应保留后台轮询定时器");
   assert.equal(src.includes("4 * 60 * 60"), false, "不应保留 4 小时启动冷却常量");
+  assert.equal(src.includes("setTimeout(() => {\n        if (typeof window.initUpdateChecker === 'function')"), false, "不应延迟 1500ms 才启动版本检测");
+  assert.ok(src.includes("if (updateModal && !updateModal.classList.contains(\"hidden\"))"), "Escape 处理器应在更新弹窗显示时拦截按键而不是关闭弹窗");
+  assert.equal(src.includes('["updatePromptModal", "closeUpdatePromptModal"]'), false, "不应通过 Escape 自动关闭更新弹窗");
+  const appHtml = fs.readFileSync(path.resolve(here, "../../web/app/app.html"), "utf8");
+  assert.ok(appHtml.includes("#updatePromptModal {\n      z-index: 160;\n    }"), "updatePromptModal 应置于 spotlight/lightbox 之上 (z-index: 160)");
+  assert.equal(
+    appHtml.includes('id="updatePromptModal" class="fixed inset-0 z-[125] hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-md" data-oms-on-click='),
+    false,
+    "updatePromptModal 不应通过点击遮罩层关闭"
+  );
   assert.ok(bridgeSrc.includes("cache: 'no-store'"), "bridge.js 请求远端版本时应禁用缓存");
+  assert.ok(bridgeSrc.includes("focusUpdateWindow("), "bridge.js 应提供 focusUpdateWindow 原生置前调用");
 }
 
 // 7. 真实运行态 DOM 交互事件链路仿真（无轮询、自动弹窗、节流、排队冲刷与失败退避）
@@ -271,6 +282,8 @@ const mod = require(analyticsPath);
   let shouldFailFetch = false;
   let savedLastCheckedAt = null;
   let autoCheckEnabled = true;
+  let skippedVersion = null;
+  let focusWindowCalls = 0;
 
   const docEl = makeEl("html");
   const documentMock = {
@@ -321,20 +334,34 @@ const mod = require(analyticsPath);
     getUpdateState: async () => ({
       current_version: "0.4.3",
       repo: "aquarkgn/ohmyskills",
-      skipped_version: null,
+      skipped_version: skippedVersion,
       last_checked_at: savedLastCheckedAt,
       auto_check_enabled: autoCheckEnabled
     }),
+    setSkippedVersion: async (ver) => {
+      skippedVersion = ver || null;
+      return {
+        current_version: "0.4.3",
+        repo: "aquarkgn/ohmyskills",
+        skipped_version: skippedVersion,
+        last_checked_at: savedLastCheckedAt,
+        auto_check_enabled: autoCheckEnabled
+      };
+    },
     saveUpdateCheckState: async (ts, enabled) => {
       if (typeof ts === "number") savedLastCheckedAt = ts;
       if (typeof enabled === "boolean") autoCheckEnabled = enabled;
       return {
         current_version: "0.4.3",
         repo: "aquarkgn/ohmyskills",
-        skipped_version: null,
+        skipped_version: skippedVersion,
         last_checked_at: savedLastCheckedAt,
         auto_check_enabled: autoCheckEnabled
       };
+    },
+    focusUpdateWindow: async () => {
+      focusWindowCalls++;
+      return true;
     },
     fetchLatestRelease: async () => {
       fetchCalls++;
@@ -375,6 +402,7 @@ const mod = require(analyticsPath);
   assert.equal(modal.classList.contains("hidden"), false, "检测到新版后应自动移除 hidden");
   assert.equal(modal.classList.contains("flex"), true, "检测到新版后应添加 flex 显示弹窗");
   assert.equal(targetVer.textContent, "v0.4.4", "弹窗应显示远端目标版本 v0.4.4");
+  assert.equal(focusWindowCalls, 1, "启动检测到新版本后应触发原生窗口置前");
 
   // 7.2 60 秒内连续触发 mouseenter / pointerdown / keydown 均被节流拦截
   windowMock.closeUpdatePromptModal();
@@ -421,6 +449,36 @@ const mod = require(analyticsPath);
   await windowMock.initUpdateChecker();
   await flushPromises();
   assert.equal(fetchCalls, 3, "关闭自动检测开关后启动首检不应发起网络请求");
+
+  // 7.7 聚焦桌面版必须立即重新弹出已检测到的未跳过新版（不等待 60s 或网络请求），且可压过 Spotlight
+  autoCheckEnabled = true;
+  await windowMock.toggleAutoUpdateCheck(true);
+  await flushPromises();
+  windowMock.closeUpdatePromptModal();
+  assert.equal(modal.classList.contains("hidden"), true);
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+  spotlight.classList.remove("hidden");
+  spotlight.classList.add("flex");
+  const beforeRefocusFetches = fetchCalls;
+  const beforeFocusWindowCalls = focusWindowCalls;
+  windowMock.dispatch("blur");
+  windowMock.dispatch("focus");
+  await flushPromises();
+  assert.equal(modal.classList.contains("hidden"), false, "失焦后重新聚焦桌面版必须立即弹出未跳过新版本");
+  assert.equal(targetVer.textContent, "v0.4.5", "重新聚焦应立即展示已缓存的最新版本 v0.4.5");
+  assert.equal(fetchCalls, beforeRefocusFetches, "60s 内重新聚焦应零延迟直接弹窗而不必等待网络");
+  assert.equal(focusWindowCalls, beforeFocusWindowCalls + 1, "重新聚焦弹窗应调用窗口置前逻辑");
+
+  // 7.8 跳过此版本后，再次失焦并聚焦不再重复弹出该版本
+  await windowMock.skipDetectedVersion();
+  assert.equal(modal.classList.contains("hidden"), true);
+  documentMock.visibilityState = "hidden";
+  documentMock.dispatch("visibilitychange");
+  documentMock.visibilityState = "visible";
+  documentMock.dispatch("visibilitychange");
+  await flushPromises();
+  assert.equal(modal.classList.contains("hidden"), true, "已跳过的版本在重新聚焦时不应再次自动弹出");
 }
 
 // 8. 浏览器全局 <script> 模式 DOMContentLoaded 全链路回归（防 window.getCliUpgradeCommand 同名自递归阻塞 init）
@@ -1097,6 +1155,41 @@ const mod = require(analyticsPath);
   assert.equal(fallbackRel.source, "latest_manifest");
   assert.equal(fallbackRel.version, "0.5.8");
   assert.equal(fallbackRel.assets[0].name, "OhMySkills_aarch64.app.tar.gz");
+
+  // 12d. fetchLatestRelease 各回退阶段使用独立 AbortController，避免超时信号污染 raw VERSION
+  const signalsSeen = [];
+  const bridgeTimeoutSandbox = {
+    window: {},
+    fetch: async (url, opts) => {
+      signalsSeen.push({ url, aborted: Boolean(opts && opts.signal && opts.signal.aborted), signal: opts && opts.signal });
+      if (String(url).includes("api.github.com/repos/")) {
+        if (opts && opts.signal) {
+          await new Promise((_, reject) => {
+            opts.signal.addEventListener("abort", () => reject(new Error("aborted")));
+          });
+        }
+        throw new Error("timeout");
+      }
+      if (String(url).includes("/main/VERSION")) {
+        return { ok: true, status: 200, text: async () => "0.7.1\n" };
+      }
+      return { ok: false, status: 404, text: async () => "" };
+    },
+    URL,
+    AbortController,
+    setTimeout,
+    clearTimeout,
+    console: { log() {}, warn() {}, error() {} }
+  };
+  bridgeTimeoutSandbox.globalThis = bridgeTimeoutSandbox;
+  vm.runInNewContext(bridgeSrc, bridgeTimeoutSandbox, { filename: "bridge.js" });
+  const rawRel = await bridgeTimeoutSandbox.window.EngineBridge.fetchLatestRelease("aquarkgn/ohmyskills", 30);
+  assert.equal(rawRel.source, "raw_version", "API 超时后 raw VERSION 应能正常回退而非共享 aborted signal");
+  assert.equal(rawRel.version, "0.7.1");
+  const apiSig = signalsSeen.find((s) => s.url.includes("api.github.com/repos/"));
+  const rawSig = signalsSeen.find((s) => s.url.includes("/main/VERSION"));
+  assert.ok(apiSig && rawSig && apiSig.signal !== rawSig.signal, "不同回退阶段必须使用独立的 AbortSignal");
+  assert.equal(rawSig.aborted, false, "raw VERSION 请求开始时其 AbortSignal 不应处于 aborted 状态");
 }
 
 console.log("web/analytics-helpers: 12/12 checks passed");

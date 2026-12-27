@@ -16,7 +16,7 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use tauri::Emitter;
+use tauri::{Emitter, Manager, UserAttentionType};
 
 pub(crate) const DOWNLOAD_CANCELLED_ERR: &str = "DOWNLOAD_CANCELLED";
 const READY_METADATA_FILE: &str = "ready.json";
@@ -1436,5 +1436,29 @@ pub(crate) fn save_update_check_state(
     }
     save_update_state(&state)?;
     Ok(build_update_state_payload(state))
+}
+
+#[tauri::command]
+pub(crate) fn focus_update_window(app: tauri::AppHandle) -> Result<(), String> {
+    let Some(win) = app.get_webview_window("main") else {
+        return Ok(());
+    };
+    let needs_raise = win.is_minimized().unwrap_or(false)
+        || !win.is_visible().unwrap_or(true)
+        || !win.is_focused().unwrap_or(false);
+    if !needs_raise {
+        return Ok(());
+    }
+    let _ = win.unminimize();
+    let _ = win.show();
+    let _ = win.set_focus();
+    let _ = win.request_user_attention(Some(UserAttentionType::Critical));
+    let _ = win.set_always_on_top(true);
+    let win_clone = win.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(180));
+        let _ = win_clone.set_always_on_top(false);
+    });
+    Ok(())
 }
 

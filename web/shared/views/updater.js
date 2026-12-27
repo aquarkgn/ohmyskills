@@ -89,6 +89,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   const UPDATE_INTERACTION_COOLDOWN_SEC = 60;
   let _updateCheckInFlight = false;
   let _lastUpdateAttemptAt = 0;
+  let _windowLostFocus = false;
   let updateRuntimeState = {
     currentVersion: (typeof window !== 'undefined' && window.OMS_RELEASE_FALLBACK && window.OMS_RELEASE_FALLBACK.version) || '0.5.8',
     repo: 'aquarkgn/ohmyskills',
@@ -315,7 +316,21 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     syncCliUpgradeCommandUI(_cachedPlatformInfo);
   }
 
-  async function runUpdateCheck(manual = false, bypassCooldown = false) {
+  function canAutoPromptRelease(release) {
+    if (!release || !release.version || !updateRuntimeState.currentVersion) return false;
+    if (typeof EngineBridge === 'undefined' || typeof EngineBridge.compareSemver !== 'function') return false;
+    if (EngineBridge.compareSemver(release.version, updateRuntimeState.currentVersion) <= 0) return false;
+    if (
+      updateRuntimeState.skippedVersion &&
+      EngineBridge.compareSemver(release.version, updateRuntimeState.skippedVersion) === 0
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  async function runUpdateCheck(manual = false, bypassCooldown = false, opts = {}) {
+    const forceForeground = Boolean(opts && opts.forceForeground);
     if (typeof EngineBridge === 'undefined' || typeof EngineBridge.getUpdateState !== 'function') return null;
     if (!manual && _updateCheckInFlight) return null;
     _updateCheckInFlight = true;
@@ -378,7 +393,11 @@ if (typeof window !== 'undefined' && window.addEventListener) {
             promptedVersion: updateRuntimeState.promptedVersion,
             compareSemver: EngineBridge.compareSemver
           })) {
-            triggerAutoUpdatePrompt(release);
+            if (forceForeground) {
+              triggerAutoUpdatePrompt(release, { forceForeground: true });
+            } else {
+              triggerAutoUpdatePrompt(release);
+            }
           }
         } else if (manual) {
           if (statusEl) {
@@ -418,7 +437,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     }
   }
 
-  function triggerInteractionUpdateCheck() {
+  function triggerInteractionUpdateCheck(opts = {}) {
     if (_updateCheckInFlight || _isInstallingUpdate) return;
     if (!updateRuntimeState.autoCheckEnabled) return;
     const modal = document.getElementById('updatePromptModal');
@@ -428,7 +447,33 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     if (lastTs && nowSec - lastTs < UPDATE_INTERACTION_COOLDOWN_SEC) {
       return;
     }
-    runUpdateCheck(false, false).catch(() => {});
+    runUpdateCheck(false, false, opts).catch(() => {});
+  }
+
+  function handleWindowBlur() {
+    _windowLostFocus = true;
+  }
+
+  function handleWindowFocus() {
+    if (_isInstallingUpdate) return;
+    if (!updateRuntimeState.autoCheckEnabled) return;
+    const modal = document.getElementById('updatePromptModal');
+    if (modal && !modal.classList.contains('hidden')) return;
+
+    const wasBlurred = _windowLostFocus;
+    _windowLostFocus = false;
+    if (wasBlurred) {
+      updateRuntimeState.promptedVersion = null;
+    }
+
+    const cachedRelease = updateRuntimeState.latestRelease;
+    if (canAutoPromptRelease(cachedRelease) && (wasBlurred || !updateRuntimeState.promptedVersion)) {
+      triggerAutoUpdatePrompt(cachedRelease, { forceForeground: true });
+      triggerInteractionUpdateCheck({ forceForeground: true });
+      return;
+    }
+
+    triggerInteractionUpdateCheck({ forceForeground: true });
   }
 
   async function initUpdateChecker() {
@@ -441,13 +486,16 @@ if (typeof window !== 'undefined' && window.addEventListener) {
       document.addEventListener('keydown', triggerInteractionUpdateCheck, { passive: true });
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
-          triggerInteractionUpdateCheck();
+          handleWindowFocus();
+        } else if (document.visibilityState === 'hidden') {
+          handleWindowBlur();
         }
       });
-      window.addEventListener('focus', triggerInteractionUpdateCheck);
+      window.addEventListener('blur', handleWindowBlur);
+      window.addEventListener('focus', handleWindowFocus);
     }
     try {
-      await runUpdateCheck(false, true);
+      await runUpdateCheck(false, true, { forceForeground: true });
     } catch (e) {
       // Silent background failure
     }
@@ -671,20 +719,27 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     return false;
   }
 
-  function triggerAutoUpdatePrompt(release) {
+  function triggerAutoUpdatePrompt(release, opts = {}) {
+    const forceForeground = Boolean(opts && opts.forceForeground);
     if (!release || !release.version || _isInstallingUpdate) return;
     const modal = document.getElementById('updatePromptModal');
     if (modal && !modal.classList.contains('hidden')) {
       updateRuntimeState.promptedVersion = release.version;
       return;
     }
-    if (isHigherPriorityModalOpen()) {
+    if (!forceForeground && isHigherPriorityModalOpen()) {
       updateRuntimeState.pendingAutoPromptRelease = release;
       return;
     }
     updateRuntimeState.pendingAutoPromptRelease = null;
     updateRuntimeState.promptedVersion = release.version;
+    if (typeof window.hideStartupLoader === 'function') {
+      window.hideStartupLoader();
+    }
     openUpdatePromptModal(release);
+    if (forceForeground && typeof EngineBridge !== 'undefined' && typeof EngineBridge.focusUpdateWindow === 'function') {
+      Promise.resolve(EngineBridge.focusUpdateWindow()).catch(() => {});
+    }
   }
 
   function flushPendingUpdatePrompt() {

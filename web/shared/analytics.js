@@ -563,6 +563,16 @@ const AnalyticsEngine = (() => {
   }
 
   async function init() {
+    if (typeof window !== 'undefined' && !window.__omsStartupUpdateStarted) {
+      window.__omsStartupUpdateStarted = true;
+      try {
+        if (typeof window.initUpdateChecker === 'function') {
+          Promise.resolve(window.initUpdateChecker()).catch(() => {});
+        }
+      } catch (e) {
+        console.warn("initUpdateChecker start warning:", e);
+      }
+    }
     let loadedNative = false;
     try {
       if (typeof EngineBridge !== 'undefined' && typeof EngineBridge.getWorkbenchData === 'function') {
@@ -607,13 +617,6 @@ const AnalyticsEngine = (() => {
       }).catch(() => {});
     }
     scheduleStartupAutoScan();
-    if (typeof window !== 'undefined') {
-      setTimeout(() => {
-        if (typeof window.initUpdateChecker === 'function') {
-          window.initUpdateChecker();
-        }
-      }, 1500);
-    }
   }
 
   /**
@@ -3326,6 +3329,12 @@ const AnalyticsEngine = (() => {
       if (e.key !== "Escape") return;
 
       // Close strictly in visual z-index order (topmost overlay first)
+      // Update prompt modal sits at z-index 160 and requires explicit button choice.
+      const updateModal = document.getElementById("updatePromptModal");
+      if (updateModal && !updateModal.classList.contains("hidden")) {
+        e.preventDefault();
+        return;
+      }
       const lightbox = document.getElementById("imageLightboxModal");
       if (lightbox && !lightbox.classList.contains("hidden") && typeof window.closeImageLightbox === "function") {
         e.preventDefault();
@@ -3339,7 +3348,6 @@ const AnalyticsEngine = (() => {
         return;
       }
       const highZModals = [
-        ["updatePromptModal", "closeUpdatePromptModal"],
         ["scanRuleAddDirModal", "closeScanRuleAddModal"],
         ["customScanDirsModal", "closeCustomScanDirsModal"],
         ["registriesModal", "closeRegistriesModal"]

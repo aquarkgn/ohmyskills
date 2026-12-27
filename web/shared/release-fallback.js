@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.7.1",
-  "tag": "v0.7.1",
+  "version": "0.7.2",
+  "tag": "v0.7.2",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-27",
   "releases": [
+    {
+      "version": "0.7.2",
+      "tag_name": "v0.7.2",
+      "name": "v0.7.2",
+      "published_at": "2026-12-27",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.7.2",
+      "source": "bundled_changelog",
+      "body": "- Harden foreground update prompting and refocus re-prompting (`web/shared/analytics.js`, `web/shared/views/updater.js`, `web/app/app.html`, `src/desktop/tauri/src/commands/updater.rs`, `src/desktop/tauri/src/lib.rs`, `web/shared/bridge.js`, `tests/web/analytics-helpers.test.mjs`): trigger `initUpdateChecker()` immediately in parallel at the start of `AnalyticsEngine.init()` instead of delaying `1500ms`; immediately pop up `#updatePromptModal` whenever the user refocuses the desktop window (`focus` / `visibilitychange`) and an unskipped newer version is already detected (without waiting for the `60s` throttle or network round-trip), while preserving skipped-version suppression and explicit manual download/install choices.\n- Add native desktop window foregrounding (`focus_update_window` Tauri command and `EngineBridge.focusUpdateWindow()`): when the main window is minimized, hidden, or unfocused during an update prompt, invoke `unminimize`, `show`, `set_focus`, `request_user_attention(Critical)`, and a brief `180ms` `set_always_on_top(true)` pulse before restoring normal stacking.\n- Elevate `#updatePromptModal` to `z-index: 160` (above Spotlight `140` and Lightbox `150`), block accidental backdrop-click and `Escape` dismissal so the user makes an explicit button choice, and fix `EngineBridge.fetchLatestRelease()` to create independent per-request `AbortController` signals across `api.github.com`, `CHANGELOG.md` enrichment, and `raw.githubusercontent.com/.../VERSION` fallbacks."
+    },
     {
       "version": "0.7.1",
       "tag_name": "v0.7.1",

@@ -567,6 +567,17 @@
       return this._writeLocalUpdateState(patch);
     },
 
+    async focusUpdateWindow() {
+      if (!this.isNative()) return false;
+      try {
+        await this._invoke('focus_update_window');
+        return true;
+      } catch (err) {
+        console.warn('[EngineBridge] Native focus_update_window failed:', err);
+        return false;
+      }
+    },
+
     async getPlatformInfo() {
       if (this._platformInfoCache) return this._platformInfoCache;
       if (this.isNative()) {
@@ -918,17 +929,26 @@
     },
 
     async fetchLatestRelease(repo = 'aquarkgn/ohmyskills', timeoutMs = 8000) {
-      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
-      const signal = controller ? controller.signal : undefined;
+      const withPerRequestSignal = async (ms, fn) => {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), ms) : null;
+        try {
+          return await fn(controller ? controller.signal : undefined);
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      };
+      const enrichTimeoutMs = Math.min(timeoutMs, 5000);
       try {
         let lastStatus = 0;
         try {
-          const resp = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
-            headers: { Accept: 'application/vnd.github+json' },
-            cache: 'no-store',
-            signal
-          });
+          const resp = await withPerRequestSignal(timeoutMs, (signal) =>
+            fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+              headers: { Accept: 'application/vnd.github+json' },
+              cache: 'no-store',
+              signal
+            })
+          );
           lastStatus = resp.status;
           if (resp.ok) {
             const data = await resp.json();
@@ -955,7 +975,9 @@
                 source: 'github_release'
               };
               if (this.isMinimalReleaseBody(rel.body)) {
-                const [enriched] = await this.enrichReleasesWithChangelog([rel], repo, signal);
+                const [enriched] = await withPerRequestSignal(enrichTimeoutMs, (signal) =>
+                  this.enrichReleasesWithChangelog([rel], repo, signal)
+                );
                 return enriched || rel;
               }
               return rel;
@@ -1002,7 +1024,9 @@
               };
               if (this.isMinimalReleaseBody(rel.body) || rel.body.trim() === `OhMySkills ${tag}`) {
                 rel.body = '';
-                const [enriched] = await this.enrichReleasesWithChangelog([rel], repo, signal);
+                const [enriched] = await withPerRequestSignal(enrichTimeoutMs, (signal) =>
+                  this.enrichReleasesWithChangelog([rel], repo, signal)
+                );
                 return enriched || rel;
               }
               return rel;
@@ -1013,10 +1037,12 @@
         }
 
         try {
-          const rawResp = await fetch(`https://raw.githubusercontent.com/${repo}/main/VERSION`, {
-            cache: 'no-store',
-            signal
-          });
+          const rawResp = await withPerRequestSignal(timeoutMs, (signal) =>
+            fetch(`https://raw.githubusercontent.com/${repo}/main/VERSION`, {
+              cache: 'no-store',
+              signal
+            })
+          );
           if (rawResp.ok) {
             const ver = this.normalizeVersion(await rawResp.text());
             if (ver) {
@@ -1031,7 +1057,9 @@
                 source: 'raw_version'
               };
               try {
-                const [enriched] = await this.enrichReleasesWithChangelog([rel], repo, signal);
+                const [enriched] = await withPerRequestSignal(enrichTimeoutMs, (signal) =>
+                  this.enrichReleasesWithChangelog([rel], repo, signal)
+                );
                 if (enriched && enriched.body) {
                   return enriched;
                 }
@@ -1062,7 +1090,6 @@
         }
         throw new Error(lastStatus ? `HTTP ${lastStatus}` : 'Network error');
       } finally {
-        if (timer) clearTimeout(timer);
       }
     },
 

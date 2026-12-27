@@ -2,7 +2,7 @@
   "name": "ohmyskills-vscode",
   "displayName": "OhMySkills Rule Governance",
   "description": "Zero-backend AI rule auditing, private skill registry status, and meta-router diagnostics for VS Code and Cursor.",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "publisher": "ohmyskills",
   "license": "MIT",
   "repository": {

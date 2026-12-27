@@ -752,6 +752,10 @@
       z-index: 140;
     }
 
+    #updatePromptModal {
+      z-index: 160;
+    }
+
     /* < 1s 棱镜聚光开屏 */
     #startup-loader {
       background: var(--ambient-light-field) !important;
@@ -2417,7 +2421,7 @@
   </div>
 
   <!-- MODAL: VERSION UPGRADE PROMPT (图3风格简洁升级弹窗) -->
-  <div id="updatePromptModal" class="fixed inset-0 z-[125] hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-md" data-oms-on-click="if (event.target === this) closeUpdatePromptModal()">
+  <div id="updatePromptModal" class="fixed inset-0 z-[125] hidden items-center justify-center p-4 bg-slate-950/50 backdrop-blur-md">
     <div class="prism-modal-sheet max-w-lg w-full max-h-[85dvh] flex flex-col overflow-hidden relative" style="color: var(--ink-primary);">
       <!-- Header -->
       <div class="flex items-center justify-between px-6 py-4 border-b flex-shrink-0" style="border-color: var(--border-subtle);">

@@ -92,6 +92,7 @@ pub fn run() {
             commands::updater::open_prepared_update_folder,
             commands::updater::set_skipped_version,
             commands::updater::save_update_check_state,
+            commands::updater::focus_update_window,
             commands::scan::get_custom_scan_dirs,
             commands::scan::set_custom_scan_dirs,
             commands::scan::get_scan_rules_config,

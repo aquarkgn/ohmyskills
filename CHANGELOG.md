@@ -9,6 +9,12 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.7.2] - 2026-12-27
+
+- Harden foreground update prompting and refocus re-prompting (`web/shared/analytics.js`, `web/shared/views/updater.js`, `web/app/app.html`, `src/desktop/tauri/src/commands/updater.rs`, `src/desktop/tauri/src/lib.rs`, `web/shared/bridge.js`, `tests/web/analytics-helpers.test.mjs`): trigger `initUpdateChecker()` immediately in parallel at the start of `AnalyticsEngine.init()` instead of delaying `1500ms`; immediately pop up `#updatePromptModal` whenever the user refocuses the desktop window (`focus` / `visibilitychange`) and an unskipped newer version is already detected (without waiting for the `60s` throttle or network round-trip), while preserving skipped-version suppression and explicit manual download/install choices.
+- Add native desktop window foregrounding (`focus_update_window` Tauri command and `EngineBridge.focusUpdateWindow()`): when the main window is minimized, hidden, or unfocused during an update prompt, invoke `unminimize`, `show`, `set_focus`, `request_user_attention(Critical)`, and a brief `180ms` `set_always_on_top(true)` pulse before restoring normal stacking.
+- Elevate `#updatePromptModal` to `z-index: 160` (above Spotlight `140` and Lightbox `150`), block accidental backdrop-click and `Escape` dismissal so the user makes an explicit button choice, and fix `EngineBridge.fetchLatestRelease()` to create independent per-request `AbortController` signals across `api.github.com`, `CHANGELOG.md` enrichment, and `raw.githubusercontent.com/.../VERSION` fallbacks.
+
 ## [0.7.1] - 2026-12-27
 
 - Fix unresponsive Session Detail back button and `AnalyticsEngine.*` delegated handlers (`web/shared/analytics.js`, `tests/web/csp-and-events.test.mjs`): explicitly expose `window.AnalyticsEngine = AnalyticsEngine;` so `events.js` resolves `AnalyticsEngine.closeSessionPage()` and all other delegated `AnalyticsEngine.*` actions in browser and Tauri `WKWebView` environments.
