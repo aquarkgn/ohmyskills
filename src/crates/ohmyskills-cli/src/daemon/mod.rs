@@ -222,11 +222,11 @@ WantedBy=timers.target
     fs::write(&timer_path, timer_content)?;
 
     let _ = Command::new("systemctl")
-        .args(&["--user", "daemon-reload"])
+        .args(["--user", "daemon-reload"])
         .status();
 
     let status = Command::new("systemctl")
-        .args(&["--user", "enable", "--now", "ohmyskills-scan.timer"])
+        .args(["--user", "enable", "--now", "ohmyskills-scan.timer"])
         .status()?;
 
     if status.success() {
@@ -242,7 +242,7 @@ fn uninstall_linux_systemd() -> std::io::Result<()> {
     let service_path = systemd_dir.join("ohmyskills-scan.service");
 
     let _ = Command::new("systemctl")
-        .args(&["--user", "disable", "--now", "ohmyskills-scan.timer"])
+        .args(["--user", "disable", "--now", "ohmyskills-scan.timer"])
         .output();
 
     if timer_path.exists() {
