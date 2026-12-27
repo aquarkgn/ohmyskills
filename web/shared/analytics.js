@@ -2847,7 +2847,19 @@ const AnalyticsEngine = (() => {
     about: { title: "应用设置与关于", subtitle: "版本检测、命令行工具、扫描目录与项目信息" }
   };
 
-  function switchTab(tab, updateHash = true) {
+  function getActiveSubTab(tab) {
+    if (tab === "scans") {
+      const rulesPanel = typeof document !== "undefined" ? document.getElementById("scanSubPanelRules") : null;
+      return rulesPanel && !rulesPanel.classList.contains("hidden") ? "rules" : "history";
+    }
+    if (tab === "about") {
+      const histPanel = typeof document !== "undefined" ? document.getElementById("aboutSubViewHistory") : null;
+      return histPanel && !histPanel.classList.contains("hidden") ? "history" : "info";
+    }
+    return "";
+  }
+
+  function switchTab(tab, updateHash = true, navOpts = {}) {
     currentTab = tab === "editors" ? "skills" : (tab || "dashboard");
 
     const tabs = ["dashboard", "guide", "scenarios", "skills", "sessions", "scans", "audit", "faq", "about"];
@@ -2879,9 +2891,16 @@ const AnalyticsEngine = (() => {
     }
 
     closeSkillInspector();
-    closeSessionPage();
+    closeSessionPage({ skipNav: true });
     renderActiveTab();
     refreshIcons(document.getElementById(`tab-view-${currentTab}`));
+
+    if (!navOpts || !navOpts.skipNav) {
+      if (typeof window !== "undefined" && window.AppNav && typeof window.AppNav.record === "function") {
+        const subTab = (navOpts && navOpts.subTab) ? navOpts.subTab : getActiveSubTab(currentTab);
+        window.AppNav.record({ tab: currentTab, subTab, sessionId: "" }, navOpts);
+      }
+    }
   }
 
   function renderActiveTab() {
@@ -3227,6 +3246,19 @@ const AnalyticsEngine = (() => {
     detailContainer.classList.remove("hidden");
     refreshIcons(detailContainer);
 
+    if ((!options || !options.skipNav) && typeof window !== "undefined" && window.AppNav && typeof window.AppNav.record === "function") {
+      const navSessionOpts = {};
+      if (highlightQuery) navSessionOpts.highlightQuery = highlightQuery;
+      if (targetTurnIndex >= 0) navSessionOpts.targetTurnIndex = targetTurnIndex;
+      window.AppNav.record({
+        tab: "sessions",
+        subTab: "",
+        sessionId: String(g.session_id || sessionId),
+        sessionOptions: Object.keys(navSessionOpts).length ? navSessionOpts : null,
+        label: sessionTitle || String(g.session_id || sessionId)
+      });
+    }
+
     if (targetTurnIndex >= 0) {
       requestAnimationFrame(() => {
         const targetCard = detailContainer.querySelector(`.session-turn-card[data-turn-index="${targetTurnIndex}"]`);
@@ -3250,9 +3282,15 @@ const AnalyticsEngine = (() => {
     }
   }
 
-  function closeSessionPage() {
+  function closeSessionPage(options) {
+    const skipNav = Boolean(options && options.skipNav);
+    if (!skipNav && typeof window !== "undefined" && window.AppNav && typeof window.AppNav.canCloseSessionViaBack === "function" && window.AppNav.canCloseSessionViaBack()) {
+      window.AppNav.goBack();
+      return;
+    }
     const listShell = document.getElementById("sessionsListShell");
     const detailContainer = document.getElementById("sessionInlineDetailContainer");
+    const wasDetailOpen = Boolean(detailContainer && !detailContainer.classList.contains("hidden"));
     if (detailContainer) {
       detailContainer.classList.add("hidden");
       detailContainer.innerHTML = "";
@@ -3260,6 +3298,9 @@ const AnalyticsEngine = (() => {
     if (listShell) listShell.classList.remove("hidden");
     if (typeof closeSkillInspector === 'function') {
       closeSkillInspector();
+    }
+    if (!skipNav && wasDetailOpen && typeof window !== "undefined" && window.AppNav && typeof window.AppNav.record === "function") {
+      window.AppNav.record({ tab: "sessions", subTab: "", sessionId: "" });
     }
   }
 
@@ -3605,4 +3646,7 @@ if (typeof module !== 'undefined' && module.exports) {
     getSessionJumpMeta: AnalyticsEngine.getSessionJumpMeta,
     shouldAutoPromptUpdate: _updater.shouldAutoPromptUpdate
   };
+}
+if (typeof window !== 'undefined') {
+  window.AnalyticsEngine = AnalyticsEngine;
 }

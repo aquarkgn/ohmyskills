@@ -9,6 +9,11 @@ Versioning follows Semantic Versioning (`MAJOR.MINOR.PATCH`), with `./VERSION` a
 
 Release rule: A new version is published only when effective source/config changes exist (`src/`, `web/`, `integrations/`, `scripts/`, `Cargo.toml`, `Cargo.lock`, `install.sh`) since the last `v*` tag.
 
+## [0.7.1] - 2026-12-27
+
+- Fix unresponsive Session Detail back button and `AnalyticsEngine.*` delegated handlers (`web/shared/analytics.js`, `tests/web/csp-and-events.test.mjs`): explicitly expose `window.AnalyticsEngine = AnalyticsEngine;` so `events.js` resolves `AnalyticsEngine.closeSessionPage()` and all other delegated `AnalyticsEngine.*` actions in browser and Tauri `WKWebView` environments.
+- Add browser-style Back/Forward navigation bar, unified view history stack, and cross-platform shortcuts (`web/shared/views/navigation.js`, `web/app/app.html`, `web/shared/analytics.js`, `web/shared/views/scans.js`, `web/shared/views/updater.js`, `web/shared/i18n.js`, `tests/web/navigation-history.test.mjs`): track top-level tabs, `scans`/`about` sub-tabs, session detail views, and scroll position with deduplication and forward-branch truncation; add compact top bar `←` / `→` buttons and breadcrumb while moving `.sidebar-drawer-tab` clear of workspace cards; support `Cmd+[`/`Cmd+]`/`Cmd+←`/`Cmd+→` (macOS), `Alt+←`/`Alt+→`/`Ctrl+[`/`Ctrl+]` (cross-platform), and mouse side buttons (`button 3/4`) with editable-input and open-modal conflict guards.
+
 ## [0.7.0] - 2026-12-27
 
 - Add deterministic, idempotent safe rule auto-fix (`src/crates/ohmyskills-core/src/doctor/fix.rs`, `src/crates/ohmyskills-cli/src/commands/audit.rs`, `src/desktop/tauri/src/commands/workbench.rs`, `web/shared/audit.js`): support `ohmyskills audit [dir] --fix [--dry-run]` to normalize tab indentation, downgrade `ALWAYS_APPLY_BLOAT`, and populate missing/blank `description` fields without overwriting user descriptions or injection bodies; integrate desktop `fix_directory_rules` with Dry-Run preview, explicit confirmation, and automatic re-audit.

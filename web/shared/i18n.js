@@ -331,6 +331,8 @@ const I18N_TRANSLATIONS = {
     "app.nav.settings_title": "Settings, Version & Updates",
     "app.nav.update_badge": "Update",
     "app.nav.collapse_title": "Collapse / Expand Sidebar",
+    "app.nav.back_label": "Back",
+    "app.nav.forward_label": "Forward",
 
     "app.onboarding.badge": "First-Run Onboarding",
     "app.onboarding.title": "Welcome to OhMySkills (100% Local, Zero Upload)",
@@ -939,6 +941,8 @@ const I18N_TRANSLATIONS = {
     "app.nav.settings_title": "设置、版本与检查更新",
     "app.nav.update_badge": "发现新版",
     "app.nav.collapse_title": "收起/展开侧边栏",
+    "app.nav.back_label": "后退",
+    "app.nav.forward_label": "前进",
 
     "app.onboarding.badge": "首次启动引导",
     "app.onboarding.title": "欢迎使用 OhMySkills（纯本地运行，不上报数据）",

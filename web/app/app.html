@@ -24,6 +24,7 @@
   <script src="events.js"></script>
   <script src="bridge.js"></script>
   <script src="views/markdown.js"></script>
+  <script src="views/navigation.js"></script>
   <script src="analytics.js"></script>
   <script src="views/guide.js"></script>
   <script src="views/inspectors.js"></script>
@@ -261,9 +262,9 @@
     .sidebar-drawer-tab {
       position: absolute;
       left: 100%;
-      top: 22px;
+      top: 6px;
       width: 22px;
-      height: 36px;
+      height: 32px;
       border-top-right-radius: 10px;
       border-bottom-right-radius: 10px;
       background: var(--glass-sidebar-bg);
@@ -287,6 +288,31 @@
     [data-theme="dark"] .sidebar-drawer-tab,
     html.dark .sidebar-drawer-tab {
       box-shadow: 3px 4px 14px rgba(0, 0, 0, 0.32);
+    }
+    .app-nav-bar {
+      background: rgba(255, 255, 255, 0.52);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    [data-theme="dark"] .app-nav-bar,
+    html.dark .app-nav-bar {
+      background: rgba(15, 23, 42, 0.52);
+    }
+    .app-nav-btn {
+      color: var(--ink-primary);
+      cursor: pointer;
+    }
+    .app-nav-btn:hover:not(:disabled) {
+      background: rgba(148, 163, 184, 0.22);
+    }
+    .app-nav-btn:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+    .app-nav-btn:disabled {
+      color: var(--ink-secondary);
+      opacity: 0.34;
+      cursor: default;
     }
     .app-sidebar.collapsed .sidebar-item {
       justify-content: center;
@@ -1227,6 +1253,21 @@
 
     <!-- Right Main Content Area -->
     <div class="flex-1 min-w-0 flex flex-col overflow-hidden">
+
+      <!-- Compact Browser-Style Navigation Bar -->
+      <header id="appNavBar" class="app-nav-bar flex-shrink-0 h-11 px-4 pl-9 flex items-center justify-between gap-3 select-none relative z-20">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="inline-flex items-center gap-0.5 rounded-full p-0.5 border flex-shrink-0" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
+            <button id="appNavBackBtn" type="button" data-oms-on-click="AppNav.goBack()" disabled aria-disabled="true" class="app-nav-btn w-7 h-7 rounded-full flex items-center justify-center transition" title="后退 (⌘[ / ⌥←)" data-i18n-aria-label="app.nav.back_label" aria-label="后退">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            </button>
+            <button id="appNavForwardBtn" type="button" data-oms-on-click="AppNav.goForward()" disabled aria-disabled="true" class="app-nav-btn w-7 h-7 rounded-full flex items-center justify-center transition" title="前进 (⌘] / ⌥→)" data-i18n-aria-label="app.nav.forward_label" aria-label="前进">
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div id="appNavBreadcrumb" class="text-xs font-medium truncate min-w-0 flex items-center gap-1.5" style="color: var(--ink-secondary);"></div>
+        </div>
+      </header>
 
       <!-- Scrollable App Workspace -->
       <div class="flex-1 min-w-0 overflow-y-auto scroll-contain">

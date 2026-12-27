@@ -1061,7 +1061,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     }
   }
 
-  function switchAboutSubTab(subTab) {
+  function switchAboutSubTab(subTab, skipNav = false) {
     const isHistory = subTab === 'history';
     const infoView = document.getElementById('aboutSubViewInfo');
     const historyView = document.getElementById('aboutSubViewHistory');
@@ -1079,11 +1079,14 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     } else {
       refreshIcons(infoView);
     }
+    if (!skipNav && typeof window !== 'undefined' && window.AppNav && typeof window.AppNav.record === 'function') {
+      window.AppNav.record({ tab: 'about', subTab: isHistory ? 'history' : 'info', sessionId: '' });
+    }
   }
 
   function openAboutUpdatesModal() {
-    AnalyticsEngine.switchTab('about');
-    switchAboutSubTab('info');
+    AnalyticsEngine.switchTab('about', true, { subTab: 'info' });
+    switchAboutSubTab('info', true);
     syncSidebarUpdateUI();
     if (!updateRuntimeState.sessionChecked) {
       runUpdateCheck(false, true).catch(() => {});
@@ -1161,13 +1164,16 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   }
 
   function openScanRulesSettingsFromSkills() {
-    if (typeof selectSidebarNav === 'function') {
+    if (typeof setSidebarActive === 'function') {
+      setSidebarActive('side-btn-scans');
+    }
+    if (typeof AnalyticsEngine !== 'undefined' && AnalyticsEngine.switchTab) {
+      AnalyticsEngine.switchTab('scans', true, { subTab: 'rules' });
+    } else if (typeof selectSidebarNav === 'function') {
       selectSidebarNav('scans');
-    } else if (typeof AnalyticsEngine !== 'undefined' && AnalyticsEngine.switchTab) {
-      AnalyticsEngine.switchTab('scans');
     }
     if (typeof window.switchScanSubTab === 'function') {
-      window.switchScanSubTab('rules');
+      window.switchScanSubTab('rules', true);
     }
   }
 

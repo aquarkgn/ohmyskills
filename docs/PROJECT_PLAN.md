@@ -1,7 +1,7 @@
 # OhMySkills (ohmyskills) 项目全景开发计划手册
 
 > **项目代号**：OhMySkills (`ohmyskills`)  
-> **当前基线**：`v0.7.0`（2026-12-27；规则安全自动修复 `audit --fix`、路由可解释性与 ASCII 误命中修复、私有源 `diff`/`conflicts`、MCP `doctor_summary`、桌面端与 VS Code/Cursor 扩展闭环、Windows 分发模板与 `SECURITY.md` 已落地；许可证为 MIT）。  
+> **当前基线**：`v0.7.1`（2026-12-27；修复 `window.AnalyticsEngine` 未挂载导致详情页返回及委托事件失效问题，新增类浏览器顶部 `←`/`→` 导航栏、统一历史栈与跨平台快捷键并修复侧栏抽屉标签压边；此前 `v0.7.0` 全量能力均已保留；许可证为 MIT）。  
 > **核心定位**：对标 `oh-my-zsh` 开发者心智的零后端极简纯前端 AI 技能与规则治理工作台 + 跨平台原生 CLI / Tauri 2 桌面端引擎，专注解决多 AI 助手共存下的上下文膨胀、规则冲突、跨端软链漂移、会话日志离散与缺乏可视化溯源的痛点。
 
 ---

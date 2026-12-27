@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.7.0",
-  "tag": "v0.7.0",
+  "version": "0.7.1",
+  "tag": "v0.7.1",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-27",
   "releases": [
+    {
+      "version": "0.7.1",
+      "tag_name": "v0.7.1",
+      "name": "v0.7.1",
+      "published_at": "2026-12-27",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.7.1",
+      "source": "bundled_changelog",
+      "body": "- Fix unresponsive Session Detail back button and `AnalyticsEngine.*` delegated handlers (`web/shared/analytics.js`, `tests/web/csp-and-events.test.mjs`): explicitly expose `window.AnalyticsEngine = AnalyticsEngine;` so `events.js` resolves `AnalyticsEngine.closeSessionPage()` and all other delegated `AnalyticsEngine.*` actions in browser and Tauri `WKWebView` environments.\n- Add browser-style Back/Forward navigation bar, unified view history stack, and cross-platform shortcuts (`web/shared/views/navigation.js`, `web/app/app.html`, `web/shared/analytics.js`, `web/shared/views/scans.js`, `web/shared/views/updater.js`, `web/shared/i18n.js`, `tests/web/navigation-history.test.mjs`): track top-level tabs, `scans`/`about` sub-tabs, session detail views, and scroll position with deduplication and forward-branch truncation; add compact top bar `←` / `→` buttons and breadcrumb while moving `.sidebar-drawer-tab` clear of workspace cards; support `Cmd+[`/`Cmd+]`/`Cmd+←`/`Cmd+→` (macOS), `Alt+←`/`Alt+→`/`Ctrl+[`/`Ctrl+]` (cross-platform), and mouse side buttons (`button 3/4`) with editable-input and open-modal conflict guards."
+    },
     {
       "version": "0.7.0",
       "tag_name": "v0.7.0",

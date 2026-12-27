@@ -23,7 +23,8 @@ const targetFiles = [
   "web/shared/views/guide.js",
   "web/shared/views/inspectors.js",
   "web/shared/views/scans.js",
-  "web/shared/views/registry.js"
+  "web/shared/views/registry.js",
+  "web/shared/views/navigation.js"
 ];
 
 const inlineAttrRe = /\bon(click|change|input|keydown|keyup|keypress|submit|focus|blur|mouseenter|mouseleave|mouseover|mouseout|error|load|dblclick|contextmenu|scroll)\s*=\s*["']/g;
@@ -57,6 +58,10 @@ assert.equal(csp.includes("script-src-attr 'unsafe-inline'"), false, "CSP 不应
 
 const i18nSrc = fs.readFileSync(path.join(root, "web/shared/i18n.js"), "utf8");
 assert.ok(i18nSrc.includes("window.I18n = I18n;"), "i18n.js 应显式挂载 window.I18n 供 audit.js / editors.js 使用");
+const analyticsSrc = fs.readFileSync(path.join(root, "web/shared/analytics.js"), "utf8");
+assert.ok(analyticsSrc.includes("window.AnalyticsEngine = AnalyticsEngine;"), "analytics.js 应显式挂载 window.AnalyticsEngine 供 events.js 委托事件解析");
+const navSrc = fs.readFileSync(path.join(root, "web/shared/views/navigation.js"), "utf8");
+assert.ok(navSrc.includes("window.AppNav = AppNav;"), "navigation.js 应显式挂载 window.AppNav 供 events.js 委托事件解析");
 
 // 运行时派发与安全防护测试（零 eval / 禁止原型链访问）
 const calls = [];
@@ -77,6 +82,11 @@ const mockWin = {
   I18n: {
     setLanguage(lang) {
       calls.push(["I18n.setLanguage", lang]);
+    }
+  },
+  AnalyticsEngine: {
+    closeSessionPage() {
+      calls.push(["AnalyticsEngine.closeSessionPage"]);
     }
   }
 };
@@ -110,6 +120,8 @@ assert.deepEqual(calls.pop(), ["toggleFaq", "INPUT"]);
 
 assert.equal(eventsMod.runAction("I18n.setLanguage('en')", el, ev, mockWin), false);
 assert.deepEqual(calls.pop(), ["I18n.setLanguage", "en"]);
+assert.equal(eventsMod.runAction("AnalyticsEngine.closeSessionPage()", el, ev, mockWin), false);
+assert.deepEqual(calls.pop(), ["AnalyticsEngine.closeSessionPage"]);
 
 mockWin.registrySyncSource = (target, dryRun) => calls.push(["registrySyncSource", target.dataset.omsSourceName, dryRun]);
 mockWin.registryRemoveSource = (target) => calls.push(["registryRemoveSource", target.dataset.omsSourceName]);

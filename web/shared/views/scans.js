@@ -44,7 +44,7 @@ function parseCsvList(raw) {
 
 let _scanSubTab = 'history';
 
-function switchScanSubTab(tab) {
+function switchScanSubTab(tab, skipNav = false) {
   _scanSubTab = tab === 'rules' ? 'rules' : 'history';
   const histPanel = document.getElementById('scanSubPanelHistory');
   const rulesPanel = document.getElementById('scanSubPanelRules');
@@ -65,6 +65,9 @@ function switchScanSubTab(tab) {
   const activePanel = _scanSubTab === 'rules' ? rulesPanel : histPanel;
   if (activePanel && typeof refreshIcons === 'function') {
     refreshIcons(activePanel);
+  }
+  if (!skipNav && typeof window !== 'undefined' && window.AppNav && typeof window.AppNav.record === 'function') {
+    window.AppNav.record({ tab: 'scans', subTab: _scanSubTab, sessionId: '' });
   }
 }
 
