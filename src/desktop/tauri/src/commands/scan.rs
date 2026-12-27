@@ -206,7 +206,7 @@ $owner.Dispose()
         })
         .await
         .map_err(|e| e.to_string())??;
-        return Ok(res);
+        Ok(res)
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
     {

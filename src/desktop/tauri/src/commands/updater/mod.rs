@@ -287,7 +287,7 @@ pub(crate) fn open_prepared_update_folder(
             .arg(&updates_dir)
             .spawn()
             .map_err(|e| format!("无法打开目录: {e}"))?;
-        return Ok(());
+        Ok(())
     }
 }
 
@@ -737,11 +737,11 @@ pub(crate) async fn apply_prepared_update(
                     file_path: Some(downloaded_file.to_string_lossy().to_string()),
                 });
             }
-            return Ok(UpdateInstallResult {
+            Ok(UpdateInstallResult {
                 action: "downloaded".to_string(),
                 message: format!("安装包已校验至 {}", downloaded_file.to_string_lossy()),
                 file_path: Some(downloaded_file.to_string_lossy().to_string()),
-            });
+            })
         }
     })
     .await

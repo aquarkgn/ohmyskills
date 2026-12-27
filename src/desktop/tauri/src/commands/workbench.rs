@@ -289,7 +289,7 @@ pub(crate) fn open_external_url(url: String) -> Result<(), String> {
             .arg(trimmed)
             .spawn()
             .map_err(|e| format!("Failed to open URL: {e}"))?;
-        return Ok(());
+        Ok(())
     }
     #[cfg(target_os = "windows")]
     {

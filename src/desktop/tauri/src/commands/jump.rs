@@ -264,7 +264,7 @@ pub(crate) fn detect_jump_capabilities() -> JumpCapabilities {
     }
     #[cfg(target_os = "linux")]
     {
-        return JumpCapabilities {
+        JumpCapabilities {
             os,
             doubao: linux_has_url_scheme("doubao") || linux_has_url_scheme("doubaoapp"),
             doubaowork: linux_has_url_scheme("doubaowork") || linux_has_url_scheme("doubaoworkapp"),
@@ -275,7 +275,7 @@ pub(crate) fn detect_jump_capabilities() -> JumpCapabilities {
             opencode_cli,
             workbuddy: linux_has_url_scheme("workbuddy"),
             qwenworkcn: linux_has_url_scheme("qwenwork-cn"),
-        };
+        }
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
     {
@@ -641,7 +641,7 @@ pub(crate) fn launch_deep_link(bundle_id: &str, url: Option<&str>, scheme_fallba
             .arg(target)
             .spawn()
             .map_err(|e| format!("Failed to invoke xdg-open: {e}"))?;
-        return Ok(());
+        Ok(())
     }
     #[cfg(target_os = "windows")]
     {
@@ -661,6 +661,7 @@ pub(crate) fn launch_deep_link(bundle_id: &str, url: Option<&str>, scheme_fallba
     }
 }
 
+#[cfg(target_os = "macos")]
 pub(crate) fn posix_shell_quote(arg: &str) -> String {
     format!("'{}'", arg.replace('\'', "'\\''"))
 }
@@ -823,7 +824,7 @@ pub(crate) fn launch_terminal_cli(program: &str, args: &[String]) -> Result<(), 
                 }
             }
         }
-        return Err("No supported terminal emulator found on Linux".to_string());
+        Err("No supported terminal emulator found on Linux".to_string())
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
     {
