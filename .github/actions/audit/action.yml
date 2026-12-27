@@ -61,6 +61,7 @@ runs:
         case "${OS_RAW}" in
           Linux) OS="linux" ;;
           Darwin) OS="darwin" ;;
+          MINGW*|MSYS*|CYGWIN*|Windows_NT) OS="windows" ;;
           *) echo "error: unsupported OS for composite action: ${OS_RAW}" >&2; exit 2 ;;
         esac
         case "${ARCH_RAW}" in
@@ -92,7 +93,11 @@ runs:
           exit 1
         fi
         VER="${TAG#v}"
-        ASSET="ohmyskills-cli_${VER}_${OS}_${ARCH}.tar.gz"
+        if [ "${OS}" = "windows" ]; then
+          ASSET="ohmyskills-cli_${VER}_${OS}_${ARCH}.zip"
+        else
+          ASSET="ohmyskills-cli_${VER}_${OS}_${ARCH}.tar.gz"
+        fi
         BASE_URL="https://github.com/${REPO}/releases/download/${TAG}"
 
         curl -fsSL --retry 3 "${BASE_URL}/${ASSET}" -o "${TMP_DIR}/${ASSET}"
@@ -111,9 +116,18 @@ runs:
           fi
         fi
 
-        tar -xzf "${TMP_DIR}/${ASSET}" -C "${TMP_DIR}"
-        chmod +x "${TMP_DIR}/ohmyskills"
-        echo "bin=${TMP_DIR}/ohmyskills" >> "${GITHUB_OUTPUT}"
+        if [ "${OS}" = "windows" ]; then
+          if command -v unzip >/dev/null 2>&1; then
+            unzip -q -o "${TMP_DIR}/${ASSET}" -d "${TMP_DIR}"
+          else
+            powershell.exe -NoProfile -Command "Expand-Archive -Path '${TMP_DIR}/${ASSET}' -DestinationPath '${TMP_DIR}' -Force"
+          fi
+          echo "bin=${TMP_DIR}/ohmyskills.exe" >> "${GITHUB_OUTPUT}"
+        else
+          tar -xzf "${TMP_DIR}/${ASSET}" -C "${TMP_DIR}"
+          chmod +x "${TMP_DIR}/ohmyskills"
+          echo "bin=${TMP_DIR}/ohmyskills" >> "${GITHUB_OUTPUT}"
+        fi
 
     - name: Run OhMySkills Rule Audit
       id: audit

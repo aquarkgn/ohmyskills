@@ -18,21 +18,23 @@ pub mod sponsor;
 
 pub use models::UpdateState;
 pub use doctor::{
-    collect_rule_files, collect_rule_files_with_options, diagnose_skills, diagnose_skills_in_dir,
-    diagnose_skills_with_options, format_sarif, is_rule_file_candidate, rule_catalog,
-    DiagnoseOptions, DiagnosticIssue, DiagnosticReport, RuleSpec,
+    apply_rule_fixes, collect_rule_files, collect_rule_files_with_options, diagnose_skills,
+    diagnose_skills_in_dir, diagnose_skills_with_options, format_sarif, is_rule_file_candidate,
+    plan_rule_fixes, rule_catalog, DiagnoseOptions, DiagnosticIssue, DiagnosticReport,
+    RuleFixAction, RuleFixReport, RuleSpec,
 };
 pub use parser::{
     estimate_tokens, infer_domain, parse_file, validate_frontmatter, FrontmatterError, SkillModel,
 };
 pub use paths::{catalog_dir, data_dir, data_file, home_dir, is_catalog_entry};
-pub use ranking::{rank, score_skill, usage_multiplier, Match};
+pub use ranking::{explain_no_match, rank, score_skill, usage_multiplier, Match};
 pub use registry_source::{
     add_source_with_paths, compute_tree_sha256, detect_lock_drift, detect_lock_drift_with_paths,
-    list_source_statuses_with_paths, load_lockfile, load_sources_config, lockfile_path,
-    remove_source_with_paths, save_lockfile, save_sources_config, sources_config_path,
-    sync_source, sync_source_with_paths, LockDriftItem, RegistryPaths, SkillSource,
-    SkillSyncAction, SkillsLockfile, SourceKind, SourceLockEntry, SourceStatusEntry,
+    detect_source_conflicts_with_paths, diff_sources_with_paths, list_source_statuses_with_paths,
+    load_lockfile, load_sources_config, lockfile_path, remove_source_with_paths, save_lockfile,
+    save_sources_config, sources_config_path, sync_source, sync_source_with_paths, LockDriftItem,
+    RegistryPaths, SkillSource, SkillSyncAction, SkillsLockfile, SourceConflictItem,
+    SourceDiffReport, SourceKind, SourceLockEntry, SourceSkillDiffItem, SourceStatusEntry,
     SourceSyncOptions, SourceSyncReport, SourcesConfig,
 };
 pub use router::{compile_router, ROUTER_TARGETS};

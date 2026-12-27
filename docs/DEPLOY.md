@@ -19,18 +19,26 @@ bash scripts/release.sh --check                                   # 校验 VERSI
 bash scripts/release.sh --gate                                    # 校验版本递增、有效变更与 CHANGELOG
 bash scripts/build-web.sh --all                                   # 构建 dist-site/ 与 dist-app/
 bash scripts/verify-release.sh --binary target/release/ohmyskills # 本地 CLI 全链路真实验证
-bash scripts/verify-release.sh --tag v0.6.0 --require-signatures  # 下载线上发布包并核验 SHA256、Ed25519 签名与全部命令
+bash scripts/verify-release.sh --tag v0.7.0 --require-signatures  # 下载线上发布包并核验 SHA256、Ed25519 签名与全部命令
 ```
 
 ## 3. Homebrew Formula 模板生成
 
 ```bash
-bash scripts/gen-homebrew-formula.sh 0.6.0 ./SHA256SUMS.txt ./Formula/ohmyskills.rb
+bash scripts/gen-homebrew-formula.sh 0.7.0 ./SHA256SUMS.txt ./Formula/ohmyskills.rb
 ```
 
 省略第二个参数时会自动拉取对应 GitHub Release 的 `SHA256SUMS.txt`。
 
 可选独立 Tap 自动同步钩子：显式同时设置 `HOMEBREW_TAP_REPO`（如 `aquarkgn/homebrew-ohmyskills`）与 `HOMEBREW_TAP_TOKEN` 时，脚本会在 `ruby -c` 语法校验通过后浅克隆目标 Tap 仓、更新 `Formula/ohmyskills.rb` 并推送（可选覆盖 `HOMEBREW_TAP_BRANCH` / `HOMEBREW_TAP_PATH`）；未配置时仅生成本地 Formula 文件，不触发任何远端写入。
+
+## 3.0.1 Windows Winget / Scoop 清单生成（离线模板）
+
+```bash
+bash scripts/gen-windows-manifests.sh 0.7.0 ./SHA256SUMS.txt ./dist-manifests
+```
+
+仅在本地生成 Scoop bucket JSON 与 Winget YAML 清单模板（自动填入 Release 下载地址与 SHA-256），不执行远端 PR/推送。
 
 ## 3.1 VS Code / Cursor 扩展离线打包与可选发布
 
@@ -51,3 +59,6 @@ bash scripts/build-vscode-ext.sh dist-vscode-ext
 ## 5. 自定义域名绑定
 
 域名变更时同步修改 `web/seo/build-seo-pages.js` 的 `BASE_URL` 以及 `web/landing/index.html` 与 `web/app/app.html` 中的绝对链接。
+## 6. 安全策略与漏洞反馈
+
+详见仓库根目录 [SECURITY.md](../SECURITY.md)。

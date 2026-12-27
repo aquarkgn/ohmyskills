@@ -396,4 +396,60 @@ function createAuditHarness(options = {}) {
   assert.equal(hExp.toasts.length, 2);
 }
 
-console.log("web/audit-helpers: 9/9 checks passed");
+// 10. 安全自动修复（Dry-Run -> 确认写入 -> 自动刷新）状态流
+{
+  const fixCalls = [];
+  let auditCalls = 0;
+  const hFix = createAuditHarness({
+    engineBridge: {
+      async auditDirectory() {
+        auditCalls++;
+        return {
+          directory: "/tmp/fixproj",
+          report: {
+            health_score: auditCalls === 1 ? "C" : "A",
+            total_skills: 1,
+            total_tokens: 200,
+            always_apply_tokens: 0,
+            estimated_savings: 0,
+            issues: auditCalls === 1 ? [{ level: "error", code: "MISSING_DESCRIPTION", skill_name: "s1", message_zh: "缺描述", fix_zh: "补描述" }] : []
+          },
+          routers: { cursor: "c" }
+        };
+      },
+      async fixDirectoryRules(dir, dryRun) {
+        fixCalls.push({ dir, dryRun });
+        return {
+          dry_run: dryRun,
+          modified_files: dryRun ? 0 : 1,
+          skipped_files: 0,
+          actions: [
+            {
+              path: "/tmp/fixproj/.cursor/rules/s1.mdc",
+              rule_code: "MISSING_DESCRIPTION",
+              summary: "Insert missing description field.",
+              summary_zh: "补齐缺失的 description 字段。",
+              before_snippet: "(missing)",
+              after_snippet: "description: \"s1\"",
+              applied: !dryRun
+            }
+          ]
+        };
+      }
+    }
+  });
+  hFix.elements.get("auditDirInput").value = "/tmp/fixproj";
+  await hFix.window.runProjectAudit();
+  assert.ok(hFix.elements.get("auditResultContainer").innerHTML.includes("auditFixPreviewBtn"));
+  await hFix.window.runAuditSafeFixes(true);
+  assert.ok(hFix.elements.get("auditResultContainer").innerHTML.includes("MISSING_DESCRIPTION"));
+  await hFix.window.runAuditSafeFixes(false);
+  assert.deepEqual(fixCalls, [
+    { dir: "/tmp/fixproj", dryRun: true },
+    { dir: "/tmp/fixproj", dryRun: false }
+  ]);
+  assert.equal(auditCalls, 2, "applying safe fixes must re-audit the directory");
+  assert.ok(hFix.elements.get("auditResultContainer").innerHTML.includes(">A<"));
+}
+
+console.log("web/audit-helpers: 10/10 checks passed");

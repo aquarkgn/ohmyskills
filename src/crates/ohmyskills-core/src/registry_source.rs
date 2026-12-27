@@ -7,6 +7,7 @@
 use crate::paths::{catalog_dir, data_dir, data_file, hide_console_window};
 use crate::security::{scan_skill_security, SecurityFinding};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 use std::env;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
@@ -176,6 +177,38 @@ pub struct SourceStatusEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_synced_at: Option<u64>,
     pub auth_env_present: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SourceConflictItem {
+    pub skill_name: String,
+    pub sources: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SourceSkillDiffItem {
+    pub skill_name: String,
+    /// "add" | "update" | "unchanged" | "removed"
+    pub action: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locked_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub upstream_sha256: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SourceDiffReport {
+    pub source_name: String,
+    pub source_kind: SourceKind,
+    /// "ready" | "uninitialized" | "unavailable"
+    pub status: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub locked_commit_sha: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cached_commit_sha: Option<String>,
+    pub changes: Vec<SourceSkillDiffItem>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -470,6 +503,200 @@ pub fn detect_lock_drift_with_paths(paths: &RegistryPaths) -> Result<Vec<LockDri
 
 pub fn detect_lock_drift() -> Result<Vec<LockDriftItem>, String> {
     detect_lock_drift_with_paths(&RegistryPaths::default_paths())
+}
+
+/// Resolve the local inspectable root of a source without forcing network access.
+fn inspectable_source_root(source: &SkillSource, cache_dir: &Path) -> Option<PathBuf> {
+    match source.kind {
+        SourceKind::LocalDir => {
+            let p = expand_local_path(&source.location);
+            if p.is_dir() {
+                Some(p)
+            } else {
+                None
+            }
+        }
+        SourceKind::GitRepo => {
+            let p = cache_dir.join(&source.name);
+            if p.join(".git").exists() {
+                Some(p)
+            } else {
+                None
+            }
+        }
+    }
+}
+
+/// Detect skills that are provided by more than one enabled source (without mutating disk).
+pub fn detect_source_conflicts_with_paths(
+    paths: &RegistryPaths,
+) -> Result<Vec<SourceConflictItem>, String> {
+    let cfg = load_sources_config_from_path(&paths.sources_file)?;
+    let lock = load_lockfile_from_path(&paths.lock_file)?;
+    let mut map: std::collections::BTreeMap<String, BTreeSet<String>> =
+        std::collections::BTreeMap::new();
+
+    for entry in &lock.entries {
+        map.entry(entry.skill_name.clone())
+            .or_default()
+            .insert(entry.source_name.clone());
+    }
+
+    for source in cfg.sources.iter().filter(|s| s.enabled) {
+        let Some(root) = inspectable_source_root(source, &paths.cache_dir) else {
+            continue;
+        };
+        if let Ok(skills) = discover_source_skills(source, &root) {
+            for (skill_name, _) in skills {
+                map.entry(skill_name)
+                    .or_default()
+                    .insert(source.name.clone());
+            }
+        }
+    }
+
+    Ok(map
+        .into_iter()
+        .filter_map(|(skill_name, sources)| {
+            if sources.len() >= 2 {
+                Some(SourceConflictItem {
+                    skill_name,
+                    sources: sources.into_iter().collect(),
+                })
+            } else {
+                None
+            }
+        })
+        .collect())
+}
+
+/// Compute a read-only diff between locked entries and currently inspectable source roots.
+pub fn diff_sources_with_paths(
+    paths: &RegistryPaths,
+    source_filter: Option<&str>,
+) -> Result<Vec<SourceDiffReport>, String> {
+    let cfg = load_sources_config_from_path(&paths.sources_file)?;
+    let lock = load_lockfile_from_path(&paths.lock_file)?;
+    let mut reports = Vec::new();
+
+    for source in cfg.sources {
+        if let Some(target) = source_filter {
+            if source.name != target {
+                continue;
+            }
+        }
+        let locked_entries: std::collections::BTreeMap<String, &SourceLockEntry> = lock
+            .entries
+            .iter()
+            .filter(|e| e.source_name == source.name)
+            .map(|e| (e.skill_name.clone(), e))
+            .collect();
+        let locked_commit_sha = locked_entries
+            .values()
+            .find_map(|e| e.commit_sha.clone());
+
+        let Some(root) = inspectable_source_root(&source, &paths.cache_dir) else {
+            let status = match source.kind {
+                SourceKind::GitRepo => "uninitialized",
+                SourceKind::LocalDir => "unavailable",
+            };
+            let note = match source.kind {
+                SourceKind::GitRepo => {
+                    "本地 Git 缓存尚未初始化；请先执行 source sync --dry-run 或 source sync。".to_string()
+                }
+                SourceKind::LocalDir => {
+                    format!("本地源目录不存在或不可读: {}", source.location)
+                }
+            };
+            reports.push(SourceDiffReport {
+                source_name: source.name,
+                source_kind: source.kind,
+                status: status.to_string(),
+                locked_commit_sha,
+                cached_commit_sha: None,
+                changes: Vec::new(),
+                note: Some(note),
+            });
+            continue;
+        };
+
+        let cached_commit_sha = if source.kind == SourceKind::GitRepo {
+            read_git_head_sha(&root).ok()
+        } else {
+            None
+        };
+        let discovered = match discover_source_skills(&source, &root) {
+            Ok(list) => list,
+            Err(e) => {
+                reports.push(SourceDiffReport {
+                    source_name: source.name,
+                    source_kind: source.kind,
+                    status: "unavailable".to_string(),
+                    locked_commit_sha,
+                    cached_commit_sha,
+                    changes: Vec::new(),
+                    note: Some(e),
+                });
+                continue;
+            }
+        };
+
+        let mut seen = BTreeSet::new();
+        let mut changes = Vec::new();
+        for (skill_name, skill_dir) in discovered {
+            seen.insert(skill_name.clone());
+            let upstream_sha256 = compute_tree_sha256(&skill_dir).ok();
+            match locked_entries.get(&skill_name) {
+                None => changes.push(SourceSkillDiffItem {
+                    skill_name,
+                    action: "add".to_string(),
+                    locked_sha256: None,
+                    upstream_sha256,
+                }),
+                Some(entry) => {
+                    let action = if upstream_sha256.as_deref() == Some(entry.tree_sha256.as_str()) {
+                        "unchanged"
+                    } else {
+                        "update"
+                    };
+                    changes.push(SourceSkillDiffItem {
+                        skill_name,
+                        action: action.to_string(),
+                        locked_sha256: Some(entry.tree_sha256.clone()),
+                        upstream_sha256,
+                    });
+                }
+            }
+        }
+        for (skill_name, entry) in locked_entries {
+            if !seen.contains(&skill_name) {
+                changes.push(SourceSkillDiffItem {
+                    skill_name,
+                    action: "removed".to_string(),
+                    locked_sha256: Some(entry.tree_sha256.clone()),
+                    upstream_sha256: None,
+                });
+            }
+        }
+        changes.sort_by(|a, b| a.skill_name.cmp(&b.skill_name));
+
+        reports.push(SourceDiffReport {
+            source_name: source.name,
+            source_kind: source.kind,
+            status: "ready".to_string(),
+            locked_commit_sha,
+            cached_commit_sha,
+            changes,
+            note: None,
+        });
+    }
+
+    if let Some(target) = source_filter {
+        if reports.is_empty() {
+            return Err(format!("未找到私有源 '{}'", target));
+        }
+    }
+    Ok(reports)
 }
 
 fn detect_lock_drift_from_lock(lock: &SkillsLockfile) -> Vec<LockDriftItem> {
@@ -1364,6 +1591,82 @@ mod tests {
         let lock = load_lockfile_from_path(&paths.lock_file).expect("load lock");
         assert_eq!(lock.entries.len(), 1);
         assert_eq!(lock.entries[0].commit_sha, report.commit_sha);
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn detects_multi_source_conflicts_and_reports_local_diff() {
+        let root = temp_root("conflict_diff");
+        let paths = test_paths(&root);
+        let dir_a = root.join("src-a");
+        let dir_b = root.join("src-b");
+        write_skill(
+            &dir_a,
+            "shared-skill",
+            "---\nname: shared-skill\ndescription: From source A.\n---\n# A\n",
+        );
+        write_skill(
+            &dir_b,
+            "shared-skill",
+            "---\nname: shared-skill\ndescription: From source B.\n---\n# B\n",
+        );
+        write_skill(
+            &dir_a,
+            "only-a",
+            "---\nname: only-a\ndescription: Unique to source A.\n---\n# Only A\n",
+        );
+
+        add_source_with_paths(
+            &paths,
+            SkillSource {
+                name: "team-a".to_string(),
+                kind: SourceKind::LocalDir,
+                location: dir_a.to_string_lossy().to_string(),
+                git_ref: None,
+                subdir: None,
+                enabled: true,
+                auth_env: None,
+            },
+        )
+        .expect("add team-a");
+        add_source_with_paths(
+            &paths,
+            SkillSource {
+                name: "team-b".to_string(),
+                kind: SourceKind::LocalDir,
+                location: dir_b.to_string_lossy().to_string(),
+                git_ref: None,
+                subdir: None,
+                enabled: true,
+                auth_env: None,
+            },
+        )
+        .expect("add team-b");
+
+        let conflicts = detect_source_conflicts_with_paths(&paths).expect("conflicts");
+        assert_eq!(conflicts.len(), 1);
+        assert_eq!(conflicts[0].skill_name, "shared-skill");
+        assert_eq!(conflicts[0].sources, vec!["team-a".to_string(), "team-b".to_string()]);
+
+        let diff_before = diff_sources_with_paths(&paths, Some("team-a")).expect("diff before");
+        assert_eq!(diff_before.len(), 1);
+        assert_eq!(diff_before[0].status, "ready");
+        assert!(diff_before[0].changes.iter().all(|c| c.action == "add"));
+
+        sync_source_with_paths(&paths, "team-a", SourceSyncOptions::default()).expect("sync team-a");
+        write_skill(
+            &dir_a,
+            "only-a",
+            "---\nname: only-a\ndescription: Updated unique skill.\n---\n# Only A v2\n",
+        );
+
+        let diff_after = diff_sources_with_paths(&paths, Some("team-a")).expect("diff after");
+        let only_a = diff_after[0].changes.iter().find(|c| c.skill_name == "only-a").unwrap();
+        let shared = diff_after[0].changes.iter().find(|c| c.skill_name == "shared-skill").unwrap();
+        assert_eq!(only_a.action, "update");
+        assert_eq!(shared.action, "unchanged");
+        assert!(diff_sources_with_paths(&paths, Some("nonexistent")).is_err());
 
         let _ = fs::remove_dir_all(&root);
     }

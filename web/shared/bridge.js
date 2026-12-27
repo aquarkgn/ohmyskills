@@ -255,6 +255,21 @@
     },
 
     /**
+     * Preview or apply safe deterministic rule fixes inside a project directory
+     */
+    async fixDirectoryRules(dir, dryRun = true) {
+      if (this.isNative()) {
+        return await this._invoke('fix_directory_rules', {
+          dir: String(dir || ''),
+          dryRun: Boolean(dryRun)
+        });
+      }
+      throw new Error((typeof I18n !== 'undefined' && I18n.getLang && I18n.getLang() === 'en')
+        ? 'Rule auto-fix requires desktop app or `ohmyskills audit <dir> --fix [--dry-run]`'
+        : '规则自动修复需在桌面端运行或执行 `ohmyskills audit <dir> --fix [--dry-run]`');
+    },
+
+    /**
      * List project-level export targets (project_export and rule_file modes)
      */
     async listExportTargets() {
@@ -292,7 +307,29 @@
       if (this.isNative()) {
         return await this._invoke('list_skill_sources');
       }
-      return { sources: [], drift: [] };
+      return { sources: [], drift: [], conflicts: [] };
+    },
+
+    /**
+     * Compute read-only diff between locked skill entries and inspectable local/cached sources
+     */
+    async diffSkillSources(name = null) {
+      if (this.isNative()) {
+        return await this._invoke('diff_skill_sources', {
+          name: name ? String(name) : null
+        });
+      }
+      throw new Error('Private skill source diff requires the desktop app or `ohmyskills source diff`');
+    },
+
+    /**
+     * Detect duplicate skill names shared across enabled private sources
+     */
+    async detectSkillSourceConflicts() {
+      if (this.isNative()) {
+        return await this._invoke('detect_skill_source_conflicts');
+      }
+      return [];
     },
 
     /**

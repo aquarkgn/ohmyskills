@@ -77,14 +77,22 @@ test("sidebar HTML enforces strict CSP with zero inline event handlers", () => {
   assert.ok(!/\son[a-z]+=/i.test(src), "inline event handler detected in extension.ts");
 });
 
-test("real CLI integration: runAuditJson on tests/fixtures/rules and runSourceListJson", async (t) => {
+function resolveTestBinary() {
   const envBin = process.env.OHMYSKILLS_TEST_BIN;
-  const candidates = [
-    envBin,
+  if (envBin) {
+    return fs.existsSync(envBin) ? envBin : null;
+  }
+  const existing = [
     path.join(repoRoot, "target/release/ohmyskills"),
     path.join(repoRoot, "target/debug/ohmyskills"),
-  ].filter(Boolean);
-  const realBin = candidates.find((p) => fs.existsSync(p));
+  ].filter((p) => fs.existsSync(p));
+  if (existing.length === 0) return null;
+  existing.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+  return existing[0];
+}
+
+test("real CLI integration: runAuditJson on tests/fixtures/rules and runSourceListJson", async (t) => {
+  const realBin = resolveTestBinary();
   if (!realBin) {
     t.skip("No compiled ohmyskills binary available; set OHMYSKILLS_TEST_BIN to enable.");
     return;
@@ -107,5 +115,35 @@ test("real CLI integration: runAuditJson on tests/fixtures/rules and runSourceLi
     assert.ok(Array.isArray(sources.drift));
   } finally {
     fs.rmSync(tmpHome, { recursive: true, force: true });
+  }
+});
+
+test("real CLI integration: runAuditFixJson dry-run and idempotency on temp rule", async (t) => {
+  const realBin = resolveTestBinary();
+  if (!realBin) {
+    t.skip("No compiled ohmyskills binary available; set OHMYSKILLS_TEST_BIN to enable.");
+    return;
+  }
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "oms-ext-fix-"));
+  try {
+    const rulesDir = path.join(tmpDir, ".cursor", "rules");
+    fs.mkdirSync(rulesDir, { recursive: true });
+    const ruleFile = path.join(rulesDir, "sample.mdc");
+    const raw = "---\nname: sample\n\talwaysApply: false\n---\n# Sample Rule Guidance\nFollow modular standards.\n";
+    fs.writeFileSync(ruleFile, raw, "utf8");
+
+    const dry = await cli.runAuditFixJson(tmpDir, true, { binaryPath: realBin });
+    assert.ok(dry.fixes && dry.fixes.dry_run === true);
+    assert.ok(dry.fixes.actions.length >= 2);
+    assert.equal(fs.readFileSync(ruleFile, "utf8"), raw, "dry-run must not modify file");
+
+    const applied = await cli.runAuditFixJson(tmpDir, false, { binaryPath: realBin });
+    assert.equal(applied.fixes.modified_files, 1);
+
+    const second = await cli.runAuditFixJson(tmpDir, true, { binaryPath: realBin });
+    assert.equal(second.fixes.actions.length, 0, "second run must be idempotent");
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });

@@ -19,10 +19,11 @@ use ohmyskills_core::skillsync::{
     run_sync, EditorReport, ExportTargetInfo, SyncReport,
 };
 use ohmyskills_core::{
-    collect_rule_files as core_collect_rule_files, compile_router as core_compile_router,
+    apply_rule_fixes as core_apply_rule_fixes, collect_rule_files as core_collect_rule_files,
+    compile_router as core_compile_router,
     diagnose_skills as core_diagnose_skills, diagnose_skills_in_dir as core_diagnose_skills_in_dir,
     estimate_tokens as core_estimate_tokens, get_default_sponsor as core_get_default_sponsor, parse_file as core_parse_file, DiagnosticReport,
-    SkillModel, SponsorInfo, ROUTER_TARGETS,
+    RuleFixReport, SkillModel, SponsorInfo, ROUTER_TARGETS,
 };
 use serde::Serialize;
 use std::collections::HashMap;
@@ -202,6 +203,28 @@ pub(crate) async fn audit_directory(dir: String) -> Result<AuditResultPayload, S
             report,
             routers,
         })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub(crate) async fn fix_directory_rules(dir: String, dry_run: bool) -> Result<RuleFixReport, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let root = Path::new(&dir);
+        if !root.exists() || !root.is_dir() {
+            return Err(format!("目录不存在或不可读: {}", dir));
+        }
+        let files = core_collect_rule_files(root);
+        let mut skills = Vec::new();
+        for f in files {
+            if let Ok(content) = fs::read_to_string(&f) {
+                let fname = f.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                let p_str = f.to_string_lossy().to_string();
+                skills.push(core_parse_file(fname, &content, &p_str));
+            }
+        }
+        Ok(core_apply_rule_fixes(&skills, dry_run))
     })
     .await
     .map_err(|e| e.to_string())?

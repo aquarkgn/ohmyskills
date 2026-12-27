@@ -25,9 +25,11 @@
     loading: false,
     sources: [],
     drift: [],
+    conflicts: [],
     lastMessage: '',
     lastError: '',
-    lastReport: null
+    lastReport: null,
+    lastDiff: null
   };
 
   function ensureStatusBox() {
@@ -54,6 +56,51 @@
           ${escapeHtml(report.source_name)} (${mode}) · sha=${sha} · +${Number(report.added || 0)} / ~${Number(report.updated || 0)} / =${Number(report.unchanged || 0)} / !${Number(report.blocked || 0)} / c${Number(report.conflicts || 0)}
         </div>
         ${rows}
+      </div>`;
+  }
+
+  function renderConflictsHtml(conflicts) {
+    if (!Array.isArray(conflicts) || conflicts.length === 0) return '';
+    const rows = conflicts.map((c) => `
+      <div class="text-[11px] font-mono flex flex-wrap items-center justify-between gap-2">
+        <span class="font-bold text-amber-700 dark:text-amber-300">${escapeHtml(c.skill_name || '')}</span>
+        <span class="opacity-80">${escapeHtml((Array.isArray(c.sources) ? c.sources : []).join(', '))}</span>
+      </div>`).join('');
+    return `
+      <div class="p-2.5 rounded-lg border border-amber-500/35 bg-amber-500/10 space-y-1">
+        <div class="text-[11px] font-semibold text-amber-700 dark:text-amber-300">${escapeHtml(t('app.registry.conflicts_title', 'Multi-source Skill Conflicts'))} (${conflicts.length})</div>
+        ${rows}
+      </div>`;
+  }
+
+  function renderDiffHtml(diffList) {
+    if (!Array.isArray(diffList) || diffList.length === 0) return '';
+    const blocks = diffList.map((r) => {
+      const lockedSha = r.locked_commit_sha ? escapeHtml(String(r.locked_commit_sha).slice(0, 10)) : '-';
+      const cachedSha = r.cached_commit_sha ? escapeHtml(String(r.cached_commit_sha).slice(0, 10)) : '-';
+      const changes = Array.isArray(r.changes) ? r.changes.filter((c) => c.action !== 'unchanged') : [];
+      const rows = changes.length === 0
+        ? `<div class="text-[11px] opacity-75">${escapeHtml(r.note || t('app.registry.diff_clean', 'No pending differences against skills.lock.json.'))}</div>`
+        : changes.map((c) => {
+          const cls = c.action === 'removed'
+            ? 'text-rose-600 dark:text-rose-400'
+            : c.action === 'update'
+              ? 'text-amber-600 dark:text-amber-400'
+              : 'text-emerald-600 dark:text-emerald-400';
+          return `<div class="text-[11px] font-mono"><span class="font-semibold ${cls}">[${escapeHtml(c.action)}]</span> ${escapeHtml(c.skill_name)}</div>`;
+        }).join('');
+      return `
+        <div class="space-y-1 border-t first:border-t-0 pt-1.5 first:pt-0" style="border-color: var(--border-subtle);">
+          <div class="text-[11px] font-mono font-semibold" style="color: var(--ink-primary);">
+            ${escapeHtml(r.source_name)} (${escapeHtml(r.source_kind)}) · [${escapeHtml(r.status)}] · locked=${lockedSha} cached=${cachedSha}
+          </div>
+          ${rows}
+        </div>`;
+    }).join('');
+    return `
+      <div class="p-2.5 rounded-lg border text-[11px] space-y-2" style="background: var(--surface-input); border-color: var(--border-subtle);">
+        <div class="font-semibold" style="color: var(--ink-primary);">${escapeHtml(t('app.registry.diff_title', 'Source Diff'))}</div>
+        ${blocks}
       </div>`;
   }
 
@@ -98,6 +145,7 @@
                     <div class="text-[10px] font-mono opacity-65">synced=${Number(st.synced_skills || 0)} · sha=${escapeHtml(sha)}${src.git_ref ? ' · ref=' + escapeHtml(src.git_ref) : ''}${src.subdir ? ' · subdir=' + escapeHtml(src.subdir) : ''}</div>
                   </div>
                   <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <button type="button" data-oms-source-name="${escapeHtml(name)}" data-oms-on-click="registryDiffSource(this)" class="px-2.5 py-1 rounded-lg border text-[11px] font-mono transition" style="border-color: var(--border-subtle); background: var(--surface-subtle); color: var(--ink-primary);">${escapeHtml(t('app.registry.diff', 'Diff'))}</button>
                     <button type="button" data-oms-source-name="${escapeHtml(name)}" data-oms-on-click="registrySyncSource(this, true)" class="px-2.5 py-1 rounded-lg border text-[11px] font-mono transition" style="border-color: var(--border-subtle); background: var(--surface-subtle); color: var(--ink-primary);">${escapeHtml(t('app.registry.dry_run', 'Dry-run'))}</button>
                     <button type="button" data-oms-source-name="${escapeHtml(name)}" data-oms-on-click="registrySyncSource(this, false)" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-mono font-semibold transition">${escapeHtml(t('app.registry.sync', 'Sync'))}</button>
                     <button type="button" data-oms-source-name="${escapeHtml(name)}" data-oms-on-click="registryRemoveSource(this)" class="px-2 py-1 rounded-lg border border-rose-500/35 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 text-[11px] font-mono transition">${escapeHtml(t('app.registry.remove', 'Remove'))}</button>
@@ -134,10 +182,15 @@
           <h4 class="text-sm font-bold" style="color: var(--ink-primary);">${escapeHtml(t('app.registry.title', 'Private Skills Registry'))}</h4>
           <p class="text-[11px]" style="color: var(--ink-secondary);">${escapeHtml(t('app.registry.desc', 'Zero-backend local/Git sources with fail-closed security check and skills.lock.json pinning.'))}</p>
         </div>
-        <button type="button" data-oms-on-click="registryRefreshSources()" class="px-2.5 py-1 rounded-lg border text-[11px] font-mono transition" style="border-color: var(--border-subtle); background: var(--surface-subtle); color: var(--ink-primary);">${escapeHtml(t('app.registry.refresh', 'Refresh'))}</button>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          ${isNative ? `<button type="button" data-oms-on-click="registryDiffSource('')" class="px-2.5 py-1 rounded-lg border text-[11px] font-mono transition" style="border-color: var(--border-subtle); background: var(--surface-subtle); color: var(--ink-primary);">${escapeHtml(t('app.registry.diff', 'Diff'))}</button>` : ''}
+          <button type="button" data-oms-on-click="registryRefreshSources()" class="px-2.5 py-1 rounded-lg border text-[11px] font-mono transition" style="border-color: var(--border-subtle); background: var(--surface-subtle); color: var(--ink-primary);">${escapeHtml(t('app.registry.refresh', 'Refresh'))}</button>
+        </div>
       </div>
       ${notice}
+      ${renderConflictsHtml(state.conflicts)}
       <div class="space-y-2">${listHtml}</div>
+      ${renderDiffHtml(state.lastDiff)}
       ${renderReportHtml(state.lastReport)}
       ${formHtml}
     `;
@@ -155,6 +208,7 @@
       const payload = await global.EngineBridge.listSkillSources();
       state.sources = Array.isArray(payload && payload.sources) ? payload.sources : [];
       state.drift = Array.isArray(payload && payload.drift) ? payload.drift : [];
+      state.conflicts = Array.isArray(payload && payload.conflicts) ? payload.conflicts : [];
     } catch (err) {
       state.lastError = String(err && err.message ? err.message : err);
     } finally {
@@ -191,6 +245,24 @@
     }
   }
 
+  async function diffByName(name) {
+    if (!global.EngineBridge || typeof global.EngineBridge.diffSkillSources !== 'function') {
+      return;
+    }
+    state.lastError = '';
+    state.lastMessage = '';
+    state.lastDiff = null;
+    render();
+    try {
+      const reports = await global.EngineBridge.diffSkillSources(name || null);
+      state.lastDiff = Array.isArray(reports) ? reports : [];
+      render();
+    } catch (err) {
+      state.lastError = String(err && err.message ? err.message : err);
+      render();
+    }
+  }
+
   async function syncByName(name, dryRun) {
     state.lastError = '';
     state.lastMessage = '';
@@ -218,6 +290,7 @@
       await global.EngineBridge.removeSkillSource(name);
       state.lastMessage = `Removed source '${name}'`;
       state.lastReport = null;
+      state.lastDiff = null;
       await load();
     } catch (err) {
       state.lastError = String(err && err.message ? err.message : err);
@@ -225,7 +298,7 @@
     }
   }
 
-  global.RegistryView = { load, render, addFromForm, syncByName, removeByName };
+  global.RegistryView = { load, render, addFromForm, diffByName, syncByName, removeByName };
   function resolveSourceName(target) {
     if (typeof target === 'string') return target;
     if (target && target.dataset && typeof target.dataset.omsSourceName === 'string') {
@@ -235,6 +308,7 @@
   }
   global.registryRefreshSources = function () { return load(); };
   global.registryAddSource = function () { return addFromForm(); };
+  global.registryDiffSource = function (target) { return diffByName(resolveSourceName(target)); };
   global.registrySyncSource = function (target, dryRun) { return syncByName(resolveSourceName(target), dryRun); };
   global.registryRemoveSource = function (target) { return removeByName(resolveSourceName(target)); };
 

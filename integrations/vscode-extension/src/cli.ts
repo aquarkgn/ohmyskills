@@ -29,6 +29,24 @@ export interface AuditJsonResult {
   directory: string;
   skills: Array<Record<string, unknown>>;
   report: DiagnosticReport;
+  fixes?: RuleFixReport;
+}
+
+export interface RuleFixAction {
+  path: string;
+  rule_code: string;
+  summary: string;
+  summary_zh?: string;
+  before_snippet: string;
+  after_snippet: string;
+  applied: boolean;
+}
+
+export interface RuleFixReport {
+  dry_run: boolean;
+  actions: RuleFixAction[];
+  modified_files: number;
+  skipped_files: number;
 }
 
 export interface SourceStatusEntry {
@@ -178,6 +196,22 @@ export async function runAuditJson(
   const res = await execCliRaw(["audit", dir, "--format", "json"], opts);
   if (res.exitCode !== 0 && !res.stdout.trim()) {
     throw new Error(`ohmyskills audit failed (${res.exitCode}): ${res.stderr.trim()}`);
+  }
+  return JSON.parse(res.stdout) as AuditJsonResult;
+}
+
+export async function runAuditFixJson(
+  dir: string,
+  dryRun = true,
+  opts: CliExecOptions = {},
+): Promise<AuditJsonResult> {
+  const args = ["audit", dir, "--format", "json", "--fix"];
+  if (dryRun) {
+    args.push("--dry-run");
+  }
+  const res = await execCliRaw(args, opts);
+  if (res.exitCode !== 0 && !res.stdout.trim()) {
+    throw new Error(`ohmyskills audit --fix failed (${res.exitCode}): ${res.stderr.trim()}`);
   }
   return JSON.parse(res.stdout) as AuditJsonResult;
 }

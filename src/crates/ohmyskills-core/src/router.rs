@@ -311,4 +311,29 @@ mod tests {
         assert!(compile_router(&skills, "windsurf").contains(".windsurf/rules"));
         assert!(compile_router(&skills, "cline").contains(".clinerules"));
     }
+
+    #[test]
+    fn test_compile_router_escapes_table_pipes_and_handles_empty_skills() {
+        let empty_out = compile_router(&[], "cursor");
+        assert!(empty_out.contains("Available Skills & Rules Index"));
+
+        let skills = vec![SkillModel {
+            id: "s-pipe".to_string(),
+            name: "pipe-rule".to_string(),
+            description: "Handle a|b cases".to_string(),
+            platform: "codex".to_string(),
+            domain: "Backend".to_string(),
+            globs: "*".to_string(),
+            always_apply: false,
+            triggers: vec!["foo|bar".to_string()],
+            tags: vec![],
+            token_count: 50,
+            raw_content: String::new(),
+            path: ".codex/pipe-rule.md".to_string(),
+        }];
+        let cursor_out = compile_router(&skills, "cursor");
+        assert!(cursor_out.contains("foo\\|bar"), "pipes must be escaped in markdown tables");
+        let fallback_out = compile_router(&skills, "unknown-editor");
+        assert!(fallback_out.contains("pipe-rule"), "unknown target should safely fall back");
+    }
 }

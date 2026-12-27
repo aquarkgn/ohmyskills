@@ -4,7 +4,8 @@
 use crate::{parse_directory, server};
 use ohmyskills_core::history::{load_history, rank_skills};
 use ohmyskills_core::registry_source::{
-    detect_lock_drift_with_paths, list_source_statuses_with_paths, RegistryPaths,
+    detect_lock_drift_with_paths, detect_source_conflicts_with_paths,
+    list_source_statuses_with_paths, RegistryPaths,
 };
 use ohmyskills_core::skillsync::export_project_rules;
 use ohmyskills_core::{diagnose_skills_in_dir, format_sarif};
@@ -123,6 +124,16 @@ fn tool_definitions() -> Value {
                     "dry_run": { "type": "boolean", "description": "Preview only without writing files.", "default": true }
                 },
                 "required": ["target", "dir"]
+            }
+        },
+        {
+            "name": "doctor_summary",
+            "description": "Read-only combined health summary for a project rule directory plus local private source drift and conflict counts.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "dir": { "type": "string", "description": "Optional project directory path to audit.", "default": "." }
+                }
             }
         }
     ])
@@ -260,6 +271,49 @@ fn call_tool(name: &str, args: &Value) -> Value {
                 Err(err) => tool_text_result(err, true),
             }
         }
+        "doctor_summary" => {
+            let dir = args
+                .get("dir")
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .unwrap_or(".");
+            let root = Path::new(dir);
+            if !root.exists() || !root.is_dir() {
+                return tool_text_result(format!("directory not found or unreadable: {}", dir), true);
+            }
+            let skills = parse_directory(dir);
+            let report = diagnose_skills_in_dir(&skills, root);
+            let error_count = report.issues.iter().filter(|i| i.level == "error").count();
+            let warning_count = report.issues.iter().filter(|i| i.level == "warning").count();
+            let paths = RegistryPaths::default_paths();
+            let sources_count = list_source_statuses_with_paths(&paths)
+                .map(|s| s.len())
+                .unwrap_or(0);
+            let lock_drift_count = detect_lock_drift_with_paths(&paths)
+                .map(|d| d.len())
+                .unwrap_or(0);
+            let source_conflicts_count = detect_source_conflicts_with_paths(&paths)
+                .map(|c| c.len())
+                .unwrap_or(0);
+            let payload = json!({
+                "directory": dir,
+                "health_score": report.health_score.to_string(),
+                "total_skills": report.total_skills,
+                "total_tokens": report.total_tokens,
+                "always_apply_tokens": report.always_apply_tokens,
+                "estimated_savings": report.estimated_savings,
+                "error_count": error_count,
+                "warning_count": warning_count,
+                "sources_count": sources_count,
+                "lock_drift_count": lock_drift_count,
+                "source_conflicts_count": source_conflicts_count
+            });
+            tool_text_result(
+                serde_json::to_string_pretty(&payload).unwrap_or_else(|_| "{}".to_string()),
+                false,
+            )
+        }
         other => tool_text_result(format!("unknown tool: {}", other), true),
     }
 }
@@ -359,7 +413,7 @@ mod tests {
         let list = handle_request(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#)
             .expect("tools/list reply");
         let tools = list["result"]["tools"].as_array().expect("tools array");
-        assert_eq!(tools.len(), 7);
+        assert_eq!(tools.len(), 8);
         let names: Vec<&str> = tools.iter().filter_map(|t| t["name"].as_str()).collect();
         for expected in [
             "route_skills",
@@ -369,6 +423,7 @@ mod tests {
             "record_skill_usage",
             "list_sources",
             "export_project_rules",
+            "doctor_summary",
         ] {
             assert!(names.contains(&expected), "missing tool {}", expected);
         }
@@ -448,5 +503,29 @@ mod tests {
         let export_text = export_res["result"]["content"][0]["text"].as_str().unwrap_or("");
         assert!(export_text.contains("dry_run=true"));
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn test_mcp_doctor_summary() {
+        let fixtures_dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../tests/fixtures/rules");
+        let req = json!({
+            "jsonrpc": "2.0",
+            "id": 20,
+            "method": "tools/call",
+            "params": {
+                "name": "doctor_summary",
+                "arguments": { "dir": fixtures_dir.to_string_lossy() }
+            }
+        })
+        .to_string();
+        let res = handle_request(&req).expect("doctor_summary reply");
+        assert_eq!(res["result"]["isError"], false);
+        let text = res["result"]["content"][0]["text"].as_str().unwrap_or("");
+        let summary: Value = serde_json::from_str(text).expect("valid summary json");
+        assert!(summary["health_score"].is_string());
+        assert!(summary["total_skills"].is_number());
+        assert!(summary["lock_drift_count"].is_number());
+        assert!(summary["source_conflicts_count"].is_number());
     }
 }

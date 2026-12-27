@@ -6,6 +6,7 @@ import {
   CliExecOptions,
   SourceListJsonResult,
   findOhMySkillsBinary,
+  runAuditFixJson,
   runAuditJson,
   runCompileRouter,
   runOpenDesktop,
@@ -113,6 +114,7 @@ export function buildSidebarHtml(
   </div>
   <div class="actions">
     <button type="button" data-action="refresh">Refresh</button>
+    <button type="button" class="secondary" data-action="fixRules">Safe Fix</button>
     <button type="button" class="secondary" data-action="compileRouter">Compile Router</button>
     <button type="button" class="secondary" data-action="openDesktop">Open Desktop</button>
   </div>
@@ -177,6 +179,9 @@ export class OhMySkillsViewProvider implements vscode.WebviewViewProvider {
         case "refresh":
           await vscode.commands.executeCommand("ohmyskills.refreshDiagnostics");
           break;
+        case "fixRules":
+          await vscode.commands.executeCommand("ohmyskills.fixRules");
+          break;
         case "compileRouter":
           await vscode.commands.executeCommand("ohmyskills.compileRouter");
           break;
@@ -210,6 +215,23 @@ export class OhMySkillsViewProvider implements vscode.WebviewViewProvider {
 
 let activeAbort: AbortController | undefined;
 let debounceTimer: NodeJS.Timeout | undefined;
+let statusBarItem: vscode.StatusBarItem | undefined;
+
+function updateStatusBar(state: SidebarState): void {
+  if (!statusBarItem) {
+    return;
+  }
+  if (state.error || !state.audit?.report) {
+    statusBarItem.text = "$(shield) OMS: -";
+    statusBarItem.tooltip = state.error || "OhMySkills rule health unavailable";
+    statusBarItem.show();
+    return;
+  }
+  const { health_score, total_skills, issues } = state.audit.report;
+  statusBarItem.text = `$(shield) OMS: ${health_score} (${issues.length})`;
+  statusBarItem.tooltip = `OhMySkills: ${total_skills} rules, ${issues.length} issue(s). Click to refresh.`;
+  statusBarItem.show();
+}
 
 export async function refreshWorkspaceDiagnostics(
   collection: vscode.DiagnosticCollection,
@@ -220,21 +242,25 @@ export async function refreshWorkspaceDiagnostics(
   const binaryPath = findOhMySkillsBinary(cliOpts.binaryPath);
 
   if (!root) {
-    provider.render({
+    const nextState: SidebarState = {
       workspaceRoot: "",
       binaryPath,
       issues: [],
       error: "Open a workspace folder to audit AI rules.",
-    });
+    };
+    provider.render(nextState);
+    updateStatusBar(nextState);
     return;
   }
   if (!binaryPath) {
-    provider.render({
+    const nextState: SidebarState = {
       workspaceRoot: root,
       binaryPath: null,
       issues: [],
       error: "ohmyskills CLI binary not found. Install it or set ohmyskills.binaryPath.",
-    });
+    };
+    provider.render(nextState);
+    updateStatusBar(nextState);
     return;
   }
 
@@ -252,17 +278,21 @@ export async function refreshWorkspaceDiagnostics(
       return;
     }
     const issues = applyAuditToCollection(vscode, collection, audit.report, root);
-    provider.render({ workspaceRoot: root, binaryPath, audit, issues, sources });
+    const nextState: SidebarState = { workspaceRoot: root, binaryPath, audit, issues, sources };
+    provider.render(nextState);
+    updateStatusBar(nextState);
   } catch (err) {
     if (controller.signal.aborted) {
       return;
     }
-    provider.render({
+    const nextState: SidebarState = {
       workspaceRoot: root,
       binaryPath,
       issues: [],
       error: err instanceof Error ? err.message : String(err),
-    });
+    };
+    provider.render(nextState);
+    updateStatusBar(nextState);
   }
 }
 
@@ -285,9 +315,14 @@ function scheduleRefresh(
 export function activate(context: vscode.ExtensionContext): void {
   const collection = vscode.languages.createDiagnosticCollection("ohmyskills");
   const provider = new OhMySkillsViewProvider();
+  statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
+  statusBarItem.command = "ohmyskills.refreshDiagnostics";
+  statusBarItem.text = "$(shield) OMS: ...";
+  statusBarItem.show();
 
   context.subscriptions.push(
     collection,
+    statusBarItem,
     vscode.window.registerWebviewViewProvider(OhMySkillsViewProvider.viewType, provider),
     vscode.commands.registerCommand("ohmyskills.refreshDiagnostics", () =>
       refreshWorkspaceDiagnostics(collection, provider),
@@ -332,6 +367,44 @@ export function activate(context: vscode.ExtensionContext): void {
           content: JSON.stringify(diff, null, 2),
         });
         await vscode.window.showTextDocument(doc);
+      } catch (err) {
+        vscode.window.showErrorMessage(err instanceof Error ? err.message : String(err));
+      }
+    }),
+    vscode.commands.registerCommand("ohmyskills.fixRules", async () => {
+      const root = getWorkspaceRoot();
+      if (!root) {
+        vscode.window.showWarningMessage("Open a workspace folder before running safe fixes.");
+        return;
+      }
+      const { cliOpts } = readConfigOptions();
+      try {
+        const preview = await runAuditFixJson(root, true, cliOpts);
+        const actions = preview.fixes?.actions ?? [];
+        if (actions.length === 0) {
+          vscode.window.showInformationMessage("OhMySkills: No safe deterministic fixes needed.");
+          return;
+        }
+        const choice = await vscode.window.showInformationMessage(
+          `OhMySkills found ${actions.length} safe deterministic fix(es). Apply them now?`,
+          { modal: true },
+          "Apply Fixes",
+          "Preview JSON",
+        );
+        if (choice === "Preview JSON") {
+          const doc = await vscode.workspace.openTextDocument({
+            language: "json",
+            content: JSON.stringify(preview.fixes, null, 2),
+          });
+          await vscode.window.showTextDocument(doc);
+        } else if (choice === "Apply Fixes") {
+          const applied = await runAuditFixJson(root, false, cliOpts);
+          const count = applied.fixes?.modified_files ?? 0;
+          vscode.window.showInformationMessage(
+            `OhMySkills applied safe fixes to ${count} file(s).`,
+          );
+          await refreshWorkspaceDiagnostics(collection, provider);
+        }
       } catch (err) {
         vscode.window.showErrorMessage(err instanceof Error ? err.message : String(err));
       }

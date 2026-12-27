@@ -1,20 +1,21 @@
 mod archive;
+mod commands;
 mod daemon;
 mod mcp;
 mod route;
 mod server;
 mod telemetry;
 
+use commands::audit::{parse_audit_args, print_audit_help, run_audit};
+use commands::source::handle_source;
 use ohmyskills_core::catalog::{
     self, get_catalog_dir, get_registry_path, load_registry, scan_and_rebuild_registry,
 };
 use ohmyskills_core::history::record_usage;
 use ohmyskills_core::{
-    add_source_with_paths, collect_rule_files_with_options, compile_router,
-    detect_lock_drift_with_paths, diagnose_skills_in_dir, estimate_tokens, format_sarif,
-    get_default_sponsor, list_source_statuses_with_paths, models, parse_file,
-    remove_source_with_paths, scan_skill_security, scanner, skillsync, sync_source_with_paths,
-    DiagnosticReport, RegistryPaths, SkillModel, SkillSource, SourceKind, SourceSyncOptions,
+    collect_rule_files_with_options, compile_router, estimate_tokens,
+    get_default_sponsor, models, parse_file, scan_skill_security, scanner, skillsync,
+    SkillModel,
 };
 use std::env;
 use std::fs;
@@ -344,7 +345,7 @@ fn print_help() {
   ohmyskills daemon <install|uninstall>
                                    注册或卸载跨平台后台定时扫描服务
   ohmyskills serve [--port N]      启动本地 HTTP 服务 (默认 127.0.0.1:39091)
-  ohmyskills mcp                   启动本地无端口 stdio JSON-RPC 2.0 MCP Server（5 个工具）
+  ohmyskills mcp                   启动本地无端口 stdio JSON-RPC 2.0 MCP Server（8 个工具）
   ohmyskills mcp config --target <cursor|claude|codex|antigravity>
                                    输出对应助手的 MCP 配置片段
   ohmyskills skill init <name> [--dir <parent>]
@@ -355,7 +356,7 @@ fn print_help() {
                                    静态扫描危险 Shell、明文密钥与提示词注入风险
   ohmyskills source add <name> --kind <local_dir|git_repo> --location <path|url> [--ref <r>] [--subdir <s>] [--auth-env <ENV>] [--disabled] [--json]
                                    登记零后端私有技能源（仅存环境变量名，禁明文 Token）
-  ohmyskills source <list|status> [--json]
+  ohmyskills source <list|status|diff|conflicts> [--json]
                                    查看已登记私有源、锁定 commit SHA 与本地漂移状态
   ohmyskills source sync <name|--all> [--dry-run] [--allow-unsafe] [--force] [--json]
                                    同步私有源至冷库（默认 fail-closed 安全拦截）并更新 lockfile
@@ -363,7 +364,7 @@ fn print_help() {
                                    移除已登记私有源及其缓存
 
 项目级规则审计与元路由编译:
-  ohmyskills audit [dir] [--json] [--format <text|json|sarif>] [--fail-on <none|error|warning|info>]
+  ohmyskills audit [dir] [--json] [--format <text|json|sarif>] [--fail-on <none|error|warning|info>] [--fix] [--dry-run]
                                    审计指定目录的规则文件、输出文本/JSON/SARIF 报告与 CI 门禁退出码
   ohmyskills compile [dir] [--target id]
                                    编译按需元路由提示词 (cursor|claude|antigravity|copilot|codex|windsurf|cline)
@@ -371,135 +372,6 @@ fn print_help() {
   ohmyskills sponsor               查看生态赞助与推荐规则
   ohmyskills --version             显示版本与许可证信息"#
     );
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum AuditFormat {
-    Text,
-    Json,
-    Sarif,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum AuditFailOn {
-    None,
-    Error,
-    Warning,
-    Info,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct AuditArgs {
-    dir: String,
-    format: AuditFormat,
-    fail_on: AuditFailOn,
-    all_md: bool,
-    help: bool,
-}
-
-fn print_audit_help() {
-    eprintln!(
-        r#"用法: ohmyskills audit [dir] [--json] [--format <text|json|sarif>] [--fail-on <none|error|warning|info>] [--all-md]
-
-选项:
-  --json                           以 JSON 格式输出（等同于 --format json）
-  --format <text|json|sarif>       报告输出格式（默认 text；sarif 为 SARIF 2.1.0）
-  --fail-on <none|error|warning|info>
-                                   达到指定级别时返回退出码 1（默认 none）
-  --all-md                         额外扫描全部普通 .md 文档（默认仅聚焦 AI 规则与 SKILL.md）
-  -h, --help                       显示 audit 命令帮助"#
-    );
-}
-
-fn parse_audit_format(val: &str) -> Result<AuditFormat, String> {
-    match val.to_ascii_lowercase().as_str() {
-        "text" => Ok(AuditFormat::Text),
-        "json" => Ok(AuditFormat::Json),
-        "sarif" => Ok(AuditFormat::Sarif),
-        other => Err(format!("不支持的输出格式 '{}'（可选: text, json, sarif）", other)),
-    }
-}
-
-fn parse_audit_fail_on(val: &str) -> Result<AuditFailOn, String> {
-    match val.to_ascii_lowercase().as_str() {
-        "none" => Ok(AuditFailOn::None),
-        "error" => Ok(AuditFailOn::Error),
-        "warning" | "warn" => Ok(AuditFailOn::Warning),
-        "info" | "note" => Ok(AuditFailOn::Info),
-        other => Err(format!("不支持的 --fail-on 级别 '{}'（可选: none, error, warning, info）", other)),
-    }
-}
-
-fn parse_audit_args(args: &[String]) -> Result<AuditArgs, String> {
-    let mut dir: Option<String> = None;
-    let mut format = AuditFormat::Text;
-    let mut fail_on = AuditFailOn::None;
-    let mut all_md = false;
-    let mut i = 0;
-
-    while i < args.len() {
-        let arg = args[i].as_str();
-        if arg == "-h" || arg == "--help" {
-            return Ok(AuditArgs {
-                dir: ".".to_string(),
-                format,
-                fail_on,
-                all_md,
-                help: true,
-            });
-        } else if arg == "--json" {
-            format = AuditFormat::Json;
-            i += 1;
-        } else if arg == "--all-md" {
-            all_md = true;
-            i += 1;
-        } else if arg == "--format" {
-            let val = args
-                .get(i + 1)
-                .ok_or_else(|| "选项 --format 缺少参数值".to_string())?;
-            format = parse_audit_format(val)?;
-            i += 2;
-        } else if let Some(val) = arg.strip_prefix("--format=") {
-            format = parse_audit_format(val)?;
-            i += 1;
-        } else if arg == "--fail-on" {
-            let val = args
-                .get(i + 1)
-                .ok_or_else(|| "选项 --fail-on 缺少参数值".to_string())?;
-            fail_on = parse_audit_fail_on(val)?;
-            i += 2;
-        } else if let Some(val) = arg.strip_prefix("--fail-on=") {
-            fail_on = parse_audit_fail_on(val)?;
-            i += 1;
-        } else if arg.starts_with('-') {
-            return Err(format!("未知选项: {}", arg));
-        } else if dir.is_none() {
-            dir = Some(arg.to_string());
-            i += 1;
-        } else {
-            return Err(format!("多余的位置参数: {}", arg));
-        }
-    }
-
-    Ok(AuditArgs {
-        dir: dir.unwrap_or_else(|| ".".to_string()),
-        format,
-        fail_on,
-        all_md,
-        help: false,
-    })
-}
-
-fn should_fail_audit(report: &DiagnosticReport, fail_on: AuditFailOn) -> bool {
-    match fail_on {
-        AuditFailOn::None => false,
-        AuditFailOn::Error => report.issues.iter().any(|i| i.level == "error"),
-        AuditFailOn::Warning => report
-            .issues
-            .iter()
-            .any(|i| i.level == "error" || i.level == "warning"),
-        AuditFailOn::Info => !report.issues.is_empty(),
-    }
 }
 
 pub(crate) fn parse_directory_with_options(dir: &str, include_all_md: bool) -> Vec<SkillModel> {
@@ -519,84 +391,6 @@ pub(crate) fn parse_directory_with_options(dir: &str, include_all_md: bool) -> V
 
 pub(crate) fn parse_directory(dir: &str) -> Vec<SkillModel> {
     parse_directory_with_options(dir, false)
-}
-
-fn run_audit(opts: &AuditArgs) -> i32 {
-    let root = Path::new(&opts.dir);
-    if !root.exists() || !root.is_dir() {
-        eprintln!("错误: 审计目录不存在或不可读: {}", opts.dir);
-        return 2;
-    }
-
-    let skills = parse_directory_with_options(&opts.dir, opts.all_md);
-    let report = diagnose_skills_in_dir(&skills, root);
-
-    match opts.format {
-        AuditFormat::Text => {
-            println!("Scanning directory: {}", opts.dir);
-            println!("\nFound {} rule/skill definitions.\n", skills.len());
-            println!("{:<28} {:<12} {:<10} {:<12}", "RULE IDENTIFIER", "DOMAIN", "TOKENS", "ALWAYS_APPLY");
-            println!("{:-<66}", "");
-
-            for s in &skills {
-                println!("{:<28} {:<12} {:<10} {:<12}", s.name, s.domain, s.token_count, s.always_apply);
-            }
-
-            println!("\n--- DIAGNOSTIC AUDIT REPORT ---");
-            println!("Health Grade:        Grade {}", report.health_score);
-            println!("Total Rule Tokens:   {} tokens", report.total_tokens);
-            println!("Always-Apply Tokens: {} tokens per turn", report.always_apply_tokens);
-            println!("Estimated Savings:   {} tokens (via Meta-Router)", report.estimated_savings);
-
-            if !report.issues.is_empty() {
-                println!("\nIssues Detected ({}):", report.issues.len());
-                for (idx, issue) in report.issues.iter().enumerate() {
-                    let loc = match (issue.path.is_empty(), issue.line) {
-                        (false, Some(l)) => format!(" ({}:{})", issue.path, l),
-                        (false, None) => format!(" ({})", issue.path),
-                        _ => String::new(),
-                    };
-                    println!(
-                        "{}. [{}] {} {}{}: {}",
-                        idx + 1,
-                        issue.level.to_uppercase(),
-                        issue.code,
-                        issue.skill_name,
-                        loc,
-                        issue.message_zh
-                    );
-                    println!("   建议: {}", issue.fix_zh);
-                }
-            } else {
-                println!("\nAll rules comply with modular best practices! No issues found.");
-            }
-        }
-        AuditFormat::Json => {
-            let payload = serde_json::json!({
-                "directory": opts.dir,
-                "skills": skills,
-                "report": report,
-            });
-            println!(
-                "{}",
-                serde_json::to_string_pretty(&payload).unwrap_or_else(|_| "{}".to_string())
-            );
-        }
-        AuditFormat::Sarif => {
-            let sarif = format_sarif(&report, Some(root), env!("CARGO_PKG_VERSION"));
-            println!(
-                "{}",
-                serde_json::to_string_pretty(&sarif).unwrap_or_else(|_| "{}".to_string())
-            );
-        }
-    }
-
-    telemetry::record_activation("first_audit");
-    if should_fail_audit(&report, opts.fail_on) {
-        1
-    } else {
-        0
-    }
 }
 
 fn run_compile(dir: &str, target: &str) {
@@ -1008,238 +802,6 @@ fn handle_skill(args: &[String]) -> i32 {
     }
 }
 
-fn parse_flag_value(args: &[String], flag: &str) -> Option<String> {
-    args.iter()
-        .position(|a| a == flag)
-        .and_then(|i| args.get(i + 1))
-        .cloned()
-}
-
-fn handle_source(args: &[String]) -> i32 {
-    let Some(sub) = args.first().map(String::as_str) else {
-        eprintln!("用法: ohmyskills source <add|list|status|sync|remove> ...");
-        return 2;
-    };
-    let paths = RegistryPaths::default_paths();
-    let as_json = args.iter().any(|a| a == "--json");
-
-    match sub {
-        "add" => {
-            let Some(name) = args.get(1).filter(|a| !a.starts_with('-')) else {
-                eprintln!("错误: 请指定源名称，例如: ohmyskills source add team-rules --kind git_repo --location <url>");
-                return 2;
-            };
-            let Some(kind_raw) = parse_flag_value(args, "--kind") else {
-                eprintln!("错误: 缺少 --kind <local_dir|git_repo>");
-                return 2;
-            };
-            let kind = match SourceKind::parse(&kind_raw) {
-                Ok(k) => k,
-                Err(e) => {
-                    eprintln!("错误: {}", e);
-                    return 2;
-                }
-            };
-            let Some(location) = parse_flag_value(args, "--location") else {
-                eprintln!("错误: 缺少 --location <path|url>");
-                return 2;
-            };
-            let source = SkillSource {
-                name: name.to_string(),
-                kind,
-                location,
-                git_ref: parse_flag_value(args, "--ref"),
-                subdir: parse_flag_value(args, "--subdir"),
-                enabled: !args.iter().any(|a| a == "--disabled"),
-                auth_env: parse_flag_value(args, "--auth-env"),
-            };
-            match add_source_with_paths(&paths, source) {
-                Ok(saved) => {
-                    if as_json {
-                        println!(
-                            "{}",
-                            serde_json::to_string_pretty(&saved).unwrap_or_else(|_| "{}".to_string())
-                        );
-                    } else {
-                        println!(
-                            "已登记私有源 '{}' ({}) -> {}",
-                            saved.name,
-                            saved.kind.as_str(),
-                            saved.location
-                        );
-                    }
-                    0
-                }
-                Err(e) => {
-                    eprintln!("错误: {}", e);
-                    2
-                }
-            }
-        }
-        "list" | "status" => match list_source_statuses_with_paths(&paths) {
-            Ok(statuses) => {
-                if as_json {
-                    let drift = detect_lock_drift_with_paths(&paths).unwrap_or_default();
-                    let payload = serde_json::json!({
-                        "sources": statuses,
-                        "drift": drift,
-                    });
-                    println!(
-                        "{}",
-                        serde_json::to_string_pretty(&payload).unwrap_or_else(|_| "{}".to_string())
-                    );
-                } else if statuses.is_empty() {
-                    println!("尚未配置私有技能源。示例: ohmyskills source add team-rules --kind git_repo --location <url>");
-                } else {
-                    println!("已配置 {} 个私有技能源:", statuses.len());
-                    for st in &statuses {
-                        let sha = st
-                            .commit_sha
-                            .as_deref()
-                            .map(|s| s.chars().take(10).collect::<String>())
-                            .unwrap_or_else(|| "-".to_string());
-                        let auth_note = match (st.source.auth_env.as_deref(), st.auth_env_present) {
-                            (Some(k), Some(true)) => format!(" auth={} (已设置)", k),
-                            (Some(k), Some(false)) => format!(" auth={} (未设置)", k),
-                            _ => String::new(),
-                        };
-                        println!(
-                            "  - [{}] {:<16} {:<9} synced={} drifted={} sha={}{}",
-                            if st.source.enabled { "on" } else { "off" },
-                            st.source.name,
-                            st.source.kind.as_str(),
-                            st.synced_skills,
-                            st.drifted_skills,
-                            sha,
-                            auth_note
-                        );
-                    }
-                }
-                0
-            }
-            Err(e) => {
-                eprintln!("错误: {}", e);
-                1
-            }
-        },
-        "remove" => {
-            let Some(name) = args.get(1).filter(|a| !a.starts_with('-')) else {
-                eprintln!("错误: 请指定要移除的源名称");
-                return 2;
-            };
-            match remove_source_with_paths(&paths, name) {
-                Ok(removed) => {
-                    if as_json {
-                        println!(
-                            "{}",
-                            serde_json::json!({ "name": name, "removed": removed })
-                        );
-                    } else if removed {
-                        println!("已移除私有源 '{}'（本地已同步技能保留在冷库中）。", name);
-                    } else {
-                        println!("未找到私有源 '{}'", name);
-                    }
-                    if removed { 0 } else { 1 }
-                }
-                Err(e) => {
-                    eprintln!("错误: {}", e);
-                    2
-                }
-            }
-        }
-        "sync" => {
-            let opts = SourceSyncOptions {
-                dry_run: args.iter().any(|a| a == "--dry-run"),
-                allow_unsafe: args.iter().any(|a| a == "--allow-unsafe"),
-                force: args.iter().any(|a| a == "--force"),
-            };
-            let sync_all = args.iter().any(|a| a == "--all");
-            let target_names: Vec<String> = if sync_all {
-                match list_source_statuses_with_paths(&paths) {
-                    Ok(list) => list
-                        .into_iter()
-                        .filter(|s| s.source.enabled)
-                        .map(|s| s.source.name)
-                        .collect(),
-                    Err(e) => {
-                        eprintln!("错误: {}", e);
-                        return 1;
-                    }
-                }
-            } else if let Some(name) = args.get(1).filter(|a| !a.starts_with('-')) {
-                vec![name.to_string()]
-            } else {
-                eprintln!("错误: 请指定源名称或 --all");
-                return 2;
-            };
-            if target_names.is_empty() {
-                if as_json {
-                    println!("[]");
-                } else {
-                    println!("没有可同步的已启用私有源。");
-                }
-                return 0;
-            }
-            let mut reports = Vec::new();
-            let mut exit_code = 0;
-            for target in &target_names {
-                match sync_source_with_paths(&paths, target, opts) {
-                    Ok(report) => {
-                        if report.blocked > 0 && !opts.allow_unsafe {
-                            exit_code = 1;
-                        }
-                        reports.push(report);
-                    }
-                    Err(e) => {
-                        eprintln!("错误: 同步 '{}' 失败: {}", target, e);
-                        exit_code = 1;
-                    }
-                }
-            }
-            if as_json {
-                if !sync_all && reports.len() == 1 {
-                    println!(
-                        "{}",
-                        serde_json::to_string_pretty(&reports[0]).unwrap_or_else(|_| "{}".to_string())
-                    );
-                } else {
-                    println!(
-                        "{}",
-                        serde_json::to_string_pretty(&reports).unwrap_or_else(|_| "[]".to_string())
-                    );
-                }
-            } else {
-                for r in &reports {
-                    let sha = r
-                        .commit_sha
-                        .as_deref()
-                        .map(|s| s.chars().take(10).collect::<String>())
-                        .unwrap_or_else(|| "-".to_string());
-                    println!(
-                        "源 '{}' ({}) sha={}: 新增 {} / 更新 {} / 未变 {} / 安全拦截 {} / 冲突跳过 {}",
-                        r.source_name,
-                        if r.dry_run { "dry-run" } else { "applied" },
-                        sha,
-                        r.added,
-                        r.updated,
-                        r.unchanged,
-                        r.blocked,
-                        r.conflicts
-                    );
-                    for a in &r.actions {
-                        println!("  - [{}] {}: {}", a.status, a.skill_name, a.detail);
-                    }
-                }
-            }
-            exit_code
-        }
-        other => {
-            eprintln!("未知 source 子命令 '{}'（可选: add, list, status, sync, remove）", other);
-            2
-        }
-    }
-}
-
 fn handle_doctor(editors_mode: bool) {
     if editors_mode {
         let targets = skillsync::default_targets();
@@ -1384,75 +946,6 @@ fn handle_export(target_id: &str, project_dir: &Path, dry_run: bool) {
             eprintln!("导出失败: {}", e);
             std::process::exit(1);
         }
-    }
-}
-
-#[cfg(test)]
-mod audit_cli_tests {
-    use super::*;
-    use ohmyskills_core::DiagnosticIssue;
-
-    fn s(list: &[&str]) -> Vec<String> {
-        list.iter().map(|v| v.to_string()).collect()
-    }
-
-    fn issue_with_level(level: &str) -> DiagnosticIssue {
-        DiagnosticIssue {
-            level: level.to_string(),
-            code: "TEST_RULE".to_string(),
-            skill_id: "id".to_string(),
-            skill_name: "name".to_string(),
-            message: "msg".to_string(),
-            message_zh: "消息".to_string(),
-            fix: "fix".to_string(),
-            fix_zh: "修复".to_string(),
-            path: "a.mdc".to_string(),
-            line: Some(1),
-        }
-    }
-
-    #[test]
-    fn test_parse_audit_args_variants() {
-        let parsed = parse_audit_args(&s(&["tests/fixtures/rules", "--format", "sarif", "--fail-on", "error"]))
-            .expect("valid args");
-        assert_eq!(parsed.dir, "tests/fixtures/rules");
-        assert_eq!(parsed.format, AuditFormat::Sarif);
-        assert_eq!(parsed.fail_on, AuditFailOn::Error);
-        assert!(!parsed.all_md);
-        assert!(!parsed.help);
-
-        let parsed_eq = parse_audit_args(&s(&["--json", "--all-md", "--fail-on=warning", "rules"])).expect("valid eq args");
-        assert_eq!(parsed_eq.dir, "rules");
-        assert_eq!(parsed_eq.format, AuditFormat::Json);
-        assert_eq!(parsed_eq.fail_on, AuditFailOn::Warning);
-        assert!(parsed_eq.all_md);
-
-        assert!(parse_audit_args(&s(&["--format", "xml"])).is_err());
-        assert!(parse_audit_args(&s(&["--fail-on"])).is_err());
-        assert!(parse_audit_args(&s(&["--unknown"])).is_err());
-        assert!(parse_audit_args(&s(&["a", "b"])).is_err());
-    }
-
-    #[test]
-    fn test_should_fail_audit_thresholds() {
-        let warn_report = DiagnosticReport {
-            issues: vec![issue_with_level("warning")],
-            total_skills: 1,
-            total_tokens: 10,
-            always_apply_tokens: 0,
-            estimated_savings: 0,
-            health_score: 'A',
-        };
-        assert!(!should_fail_audit(&warn_report, AuditFailOn::None));
-        assert!(!should_fail_audit(&warn_report, AuditFailOn::Error));
-        assert!(should_fail_audit(&warn_report, AuditFailOn::Warning));
-        assert!(should_fail_audit(&warn_report, AuditFailOn::Info));
-
-        let err_report = DiagnosticReport {
-            issues: vec![issue_with_level("error")],
-            ..warn_report.clone()
-        };
-        assert!(should_fail_audit(&err_report, AuditFailOn::Error));
     }
 }
 

@@ -196,4 +196,45 @@ mod tests {
         }
         let _ = fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn allows_placeholder_secret_assignments_and_rejects_missing_path() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let dir = std::env::temp_dir().join(format!("oms_sec_placeholder_{}", nonce));
+        fs::create_dir_all(&dir).unwrap();
+        let doc = dir.join("SKILL.md");
+        fs::write(
+            &doc,
+            "api_key = \"YOUR_API_KEY_EXAMPLE_PLACEHOLDER_123456\"\npassword = \"dummy_xxxxxxxxxxxxxxxxxxxx\"\n",
+        )
+        .unwrap();
+        let findings = scan_skill_security(&doc).unwrap();
+        assert!(findings.is_empty(), "placeholders should not trigger warning: {:?}", findings);
+        assert!(scan_skill_security(&dir.join("missing.md")).is_err());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn detects_aws_and_github_tokens_without_echoing_secret() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let dir = std::env::temp_dir().join(format!("oms_sec_tokens_{}", nonce));
+        fs::create_dir_all(&dir).unwrap();
+        let fake_ghp = format!("{}{}", "ghp_", "A1b2C3d4E5f6G7h8I9j0K1");
+        let fake_aws = format!("{}{}", "AKIA", "IOSFODNN7EXAMPLE");
+        let file = dir.join("env.yaml");
+        fs::write(&file, format!("gh: {}\naws: {}\n", fake_ghp, fake_aws)).unwrap();
+        let findings = scan_skill_security(&file).unwrap();
+        assert_eq!(findings.iter().filter(|f| f.code == "PLAINTEXT_SECRET").count(), 2);
+        for f in &findings {
+            assert!(!f.message.contains(&fake_ghp));
+            assert!(!f.message.contains(&fake_aws));
+        }
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

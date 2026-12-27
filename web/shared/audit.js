@@ -12,7 +12,11 @@
     exportLoading: false,
     exportError: '',
     exportReport: null,
-    exportDryRunPassed: false
+    exportDryRunPassed: false,
+    fixLoading: false,
+    fixError: '',
+    fixReport: null,
+    fixDryRunPassed: false
   };
 
   function _lang() {
@@ -224,6 +228,48 @@
         </section>`
       : '';
 
+    const fixActions = auditState.fixReport && Array.isArray(auditState.fixReport.actions)
+      ? auditState.fixReport.actions
+      : [];
+    const fixReportHtml = auditState.fixReport
+      ? `<div class="rounded-xl border p-3 space-y-1.5 text-xs" style="background: var(--surface-subtle); border-color: var(--border-subtle);">
+          <div class="font-mono text-[11px] font-semibold">
+            ${auditState.fixReport.dry_run
+              ? _bi(`预览完成：共 ${fixActions.length} 项安全修复待执行`, `Preview ready: ${fixActions.length} safe fix(es) planned`)
+              : _bi(`已应用：修改 ${Number(auditState.fixReport.modified_files || 0)} 个文件，跳过 ${Number(auditState.fixReport.skipped_files || 0)} 个`, `Applied: ${Number(auditState.fixReport.modified_files || 0)} file(s) modified, ${Number(auditState.fixReport.skipped_files || 0)} skipped`)}
+          </div>
+          ${fixActions.length === 0
+            ? `<div class="text-[11px] opacity-75">${_bi('当前无需要自动修复的确定性元信息问题（安全告警与规则正文保持不变）。', 'No safe deterministic metadata fixes needed (security warnings and rule bodies stay untouched).')}</div>`
+            : fixActions.map((act) => `
+              <div class="border-t pt-1.5 space-y-0.5" style="border-color: var(--border-subtle);">
+                <div class="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+                  <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold">${escapeHtml(act.rule_code || 'FIX')}</span>
+                  <span class="opacity-80 truncate" title="${escapeHtml(act.path || '')}">${escapeHtml(act.path || '')}</span>
+                  <span class="opacity-65">${act.applied ? _bi('已写入', 'applied') : _bi('待写入', 'planned')}</span>
+                </div>
+                <div class="text-[11px] opacity-85">${escapeHtml(_lang() === 'en' ? (act.summary || act.summary_zh || '') : (act.summary_zh || act.summary || ''))}</div>
+              </div>
+            `).join('')}
+        </div>`
+      : '';
+
+    const fixPanelHtml = `
+      <section class="prism-glass-card rounded-2xl p-4 space-y-2.5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold">${_bi('安全自动修复 (Dry-Run 优先)', 'Safe Auto-Fix (Dry-Run First)')}</h3>
+            <p class="text-[11px] opacity-70 mt-0.5">${_bi('仅修复 Tab 缩进、超大 alwaysApply 降级与空白/缺失 description；绝不修改规则正文或安全告警。', 'Only fixes leading tabs, bloated alwaysApply flags, and blank/missing descriptions; never alters rule bodies or security findings.')}</p>
+          </div>
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <button id="auditFixPreviewBtn" type="button" data-oms-on-click="runAuditSafeFixes(true)" ${auditState.fixLoading ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 transition">${auditState.fixLoading ? _bi('处理中...', 'Working...') : _bi('预览修复 (Dry-Run)', 'Preview Fixes')}</button>
+            <button id="auditFixApplyBtn" type="button" data-oms-on-click="runAuditSafeFixes(false)" ${auditState.fixLoading || !auditState.fixDryRunPassed || fixActions.length === 0 ? 'disabled' : ''} class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-45 text-white transition">${_bi('确认应用修复', 'Apply Safe Fixes')}</button>
+          </div>
+        </div>
+        ${auditState.fixError ? `<div class="rounded-xl px-3 py-2 text-xs border border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300">${escapeHtml(auditState.fixError)}</div>` : ''}
+        ${fixReportHtml}
+      </section>
+    `;
+
     resultWrap.innerHTML = `
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="prism-glass-card rounded-2xl p-4 flex items-center justify-between gap-3 min-w-0">
@@ -261,6 +307,7 @@
           <pre id="auditRouterPreview" class="rounded-xl p-3 text-[11px] font-mono leading-relaxed whitespace-pre-wrap break-words max-h-[420px] overflow-y-auto border" style="background: var(--surface-subtle); border-color: var(--border-subtle);">${escapeHtml(targetPrompt || _bi('当前目标无编译结果', 'No compiled output for this target'))}</pre>
         </section>
       </div>
+      ${fixPanelHtml}
       ${exportPanelHtml}
     `;
   }
@@ -296,6 +343,9 @@
     auditState.exportReport = null;
     auditState.exportError = '';
     auditState.exportDryRunPassed = false;
+    auditState.fixReport = null;
+    auditState.fixError = '';
+    auditState.fixDryRunPassed = false;
     saveDir(dir);
     renderAuditView();
     try {
@@ -369,6 +419,50 @@
     }
   }
 
+  async function runAuditSafeFixes(dryRun = true) {
+    if (!auditState.dir) {
+      auditState.fixError = _bi('请先输入并审计项目目录。', 'Please audit a project directory first.');
+      renderAuditView();
+      return;
+    }
+    if (typeof EngineBridge === 'undefined' || typeof EngineBridge.fixDirectoryRules !== 'function') {
+      auditState.fixError = _bi('当前环境未加载规则自动修复能力。', 'Rule auto-fix bridge is unavailable.');
+      renderAuditView();
+      return;
+    }
+    auditState.fixLoading = true;
+    auditState.fixError = '';
+    renderAuditView();
+    try {
+      const report = await EngineBridge.fixDirectoryRules(auditState.dir, Boolean(dryRun));
+      auditState.fixReport = report || { dry_run: Boolean(dryRun), actions: [], modified_files: 0, skipped_files: 0 };
+      const actionCount = Array.isArray(auditState.fixReport.actions) ? auditState.fixReport.actions.length : 0;
+      if (dryRun) {
+        auditState.fixDryRunPassed = true;
+      } else {
+        auditState.fixDryRunPassed = false;
+        if (typeof EngineBridge.auditDirectory === 'function') {
+          const refreshed = await EngineBridge.auditDirectory(auditState.dir);
+          auditState.result = normalizeAuditResult(refreshed);
+        }
+      }
+      if (typeof window !== 'undefined' && typeof window.showToast === 'function') {
+        window.showToast(
+          dryRun
+            ? _bi(`预览完成：${actionCount} 项安全修复`, `Previewed ${actionCount} safe fix(es)`)
+            : _bi(`已修复 ${Number(auditState.fixReport.modified_files || 0)} 个规则文件`, `Fixed ${Number(auditState.fixReport.modified_files || 0)} rule file(s)`),
+          'success'
+        );
+      }
+    } catch (err) {
+      auditState.fixError = String((err && err.message) || err || _bi('自动修复失败', 'Auto-fix failed'));
+      if (dryRun) auditState.fixDryRunPassed = false;
+    } finally {
+      auditState.fixLoading = false;
+      renderAuditView();
+    }
+  }
+
   async function copyAuditRouterPrompt() {
     if (!auditState.result) return;
     const text = auditState.result.routers[auditState.target] || '';
@@ -393,6 +487,7 @@
     window.selectAuditTarget = selectAuditTarget;
     window.selectAuditExportTarget = selectAuditExportTarget;
     window.runAuditProjectExport = runAuditProjectExport;
+    window.runAuditSafeFixes = runAuditSafeFixes;
     window.copyAuditRouterPrompt = copyAuditRouterPrompt;
     window.addEventListener('ohmyskills:langchange', () => {
       const view = document.getElementById('tab-view-audit');

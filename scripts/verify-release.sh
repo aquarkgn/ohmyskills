@@ -209,8 +209,8 @@ assert len(frames) == 3, f"expected 3 frames (notification has no reply), got {l
 assert frames[0]["result"]["protocolVersion"] == "2024-11-05"
 tools = frames[1]["result"]["tools"]
 tool_names = {t["name"] for t in tools}
-assert len(tools) == 7, f"expected 7 MCP tools, got {len(tools)}: {sorted(tool_names)}"
-assert {"list_sources", "export_project_rules"}.issubset(tool_names)
+assert len(tools) == 8, f"expected 8 MCP tools, got {len(tools)}: {sorted(tool_names)}"
+assert {"list_sources", "export_project_rules", "doctor_summary"}.issubset(tool_names)
 sarif = json.loads(frames[2]["result"]["content"][0]["text"])
 assert sarif["version"] == "2.1.0"
 print("OK")

@@ -162,7 +162,7 @@ pub fn run(query: &str, limit: usize) -> i32 {
     }
     match route(query, limit) {
         RouteOutcome::Rows(rows) if rows.is_empty() => {
-            println!("没有命中技能：换个说法，或先运行 `ohmyskills scan` 刷新索引。");
+            println!("没有命中技能：{}", ohmyskills_core::explain_no_match(query));
             0
         }
         RouteOutcome::Rows(rows) => {

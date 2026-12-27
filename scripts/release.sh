@@ -29,11 +29,22 @@ release_version() {
 
 check() {
   local ok=0
-  local cargo_v plugin_v tauri_v
+  local cargo_v plugin_v tauri_v vscode_v plan_v
   cargo_v="$(release_version)"
   [ "$cargo_v" = "$VERSION" ] || { echo "  MISMATCH Cargo.workspace.package.version = $cargo_v"; ok=1; }
   tauri_v="$(node -p "require('./src/desktop/tauri/tauri.conf.json').version")"
   [ "$tauri_v" = "$VERSION" ] || { echo "  MISMATCH src/desktop/tauri/tauri.conf.json version = $tauri_v"; ok=1; }
+  if [ -f "integrations/vscode-extension/package.json" ]; then
+    vscode_v="$(node -p "require('./integrations/vscode-extension/package.json').version")"
+    [ "$vscode_v" = "$VERSION" ] || { echo "  MISMATCH integrations/vscode-extension/package.json version = $vscode_v"; ok=1; }
+  fi
+  if [ -f "docs/PROJECT_PLAN.md" ]; then
+    plan_v="$(sed -n 's/^> \*\*当前基线\*\*：`v\([0-9][0-9.]*\)`.*/\1/p' docs/PROJECT_PLAN.md | head -n 1)"
+    if [ -n "$plan_v" ] && [ "$plan_v" != "$VERSION" ]; then
+      echo "  MISMATCH docs/PROJECT_PLAN.md baseline = v$plan_v (expected v$VERSION)"
+      ok=1
+    fi
+  fi
   plugin_v="$(node -p "require('./integrations/dsh-plugin/src/package.json').version")"
   [ "$plugin_v" = "0.0.0" ] || { echo "  note: integrations/dsh-plugin/src/package.json version is $plugin_v (overwritten by VERSION at build time)"; }
   if ! node "$ROOT/scripts/validate-editors.js"; then

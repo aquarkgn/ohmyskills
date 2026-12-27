@@ -1,10 +1,12 @@
 mod discovery;
+mod fix;
 mod globs;
 mod injection;
 mod refs;
 mod sarif;
 
 pub use discovery::{collect_rule_files, collect_rule_files_with_options, is_rule_file_candidate};
+pub use fix::{apply_rule_fixes, plan_rule_fixes, RuleFixAction, RuleFixReport};
 pub use sarif::format_sarif;
 
 use globs::{find_glob_line, find_overlapping_glob_pair, platforms_compatible, split_globs};

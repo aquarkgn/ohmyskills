@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.6.0",
-  "tag": "v0.6.0",
+  "version": "0.7.0",
+  "tag": "v0.7.0",
   "repo": "aquarkgn/ohmyskills",
-  "generated_at": "2026-12-26",
+  "generated_at": "2026-12-27",
   "releases": [
+    {
+      "version": "0.7.0",
+      "tag_name": "v0.7.0",
+      "name": "v0.7.0",
+      "published_at": "2026-12-27",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.7.0",
+      "source": "bundled_changelog",
+      "body": "- Add deterministic, idempotent safe rule auto-fix (`src/crates/ohmyskills-core/src/doctor/fix.rs`, `src/crates/ohmyskills-cli/src/commands/audit.rs`, `src/desktop/tauri/src/commands/workbench.rs`, `web/shared/audit.js`): support `ohmyskills audit [dir] --fix [--dry-run]` to normalize tab indentation, downgrade `ALWAYS_APPLY_BLOAT`, and populate missing/blank `description` fields without overwriting user descriptions or injection bodies; integrate desktop `fix_directory_rules` with Dry-Run preview, explicit confirmation, and automatic re-audit.\n- Add private skill source diff and multi-source conflict detection (`src/crates/ohmyskills-core/src/registry_source.rs`, `src/crates/ohmyskills-cli/src/commands/source.rs`, `src/desktop/tauri/src/commands/registry.rs`, `web/shared/views/registry.js`, `web/shared/bridge.js`, `web/shared/i18n.js`): add `ohmyskills source diff [name] [--json]` and `ohmyskills source conflicts [--json]`, attach `conflicts` to `source status --json`, and expose `diff_skill_sources` / `detect_skill_source_conflicts` in the desktop Private Registry panel under strict CSP (`script-src-attr 'none'`, 204 verified delegated event specs).\n- Improve routing explainability and ranking precision (`src/crates/ohmyskills-core/src/ranking.rs`, `src/crates/ohmyskills-cli/src/route.rs`): add `explain_no_match` hints for empty, short, and unmatched queries, and tighten ASCII `common_run` matching via `runs_match` so random ASCII noise and mixed CJK+ASCII fragments no longer match accidental 2-letter overlaps while preserving English stem matching.\n- Expand MCP server, IDE extension, and CI/distribution tooling (`src/crates/ohmyskills-cli/src/mcp.rs`, `scripts/verify-release.sh`, `integrations/vscode-extension/`, `.github/actions/audit/action.yml`, `scripts/gen-windows-manifests.sh`, `scripts/release.sh`, `SECURITY.md`, `docs/{PROJECT_PLAN,DEPLOY}.md`): add read-only `doctor_summary` MCP tool (8 tools total), add VS Code/Cursor extension status bar health grade and `ohmyskills.fixRules` command with mtime-aware real CLI integration tests, add Windows runner support to the Audit Action, add offline Scoop/Winget manifest generator, add `SECURITY.md`, and extend `release.sh --check` to verify extension and `PROJECT_PLAN.md` baseline parity.\n- Refactor CLI subcommands and strengthen unit tests (`src/crates/ohmyskills-cli/src/commands/{mod,audit,source}.rs`, `src/crates/ohmyskills-cli/src/main.rs`, `src/crates/ohmyskills-core/src/{security,router,ranking,registry_source}.rs`, `tests/web/audit-helpers.test.mjs`): extract `audit` and `source` CLI modules out of `main.rs` and expand Rust + Web test coverage (101 Rust tests, 10/10 `audit-helpers`, 6/6 VS Code extension tests)."
+    },
     {
       "version": "0.6.0",
       "tag_name": "v0.6.0",

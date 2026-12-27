@@ -128,11 +128,7 @@ pub fn score_skill(name: &str, triggers: &[&str], description: &str, query: &str
             let scope_runs = cjk_runs(&scope, 2);
             let hits: Vec<String> = probe_runs
                 .iter()
-                .filter(|run| {
-                    scope_runs
-                        .iter()
-                        .any(|cand| cand.contains(run.as_str()) || run.contains(cand.as_str()) || common_run(run, cand) >= 2)
-                })
+                .filter(|run| scope_runs.iter().any(|cand| runs_match(run, cand)))
                 .cloned()
                 .collect();
             if hits.is_empty() {
@@ -188,6 +184,26 @@ where
     scored
 }
 
+/// Explain why a route query produced zero catalog matches so users can refine intent.
+pub fn explain_no_match(query: &str) -> String {
+    let trimmed = query.trim();
+    if trimmed.is_empty() {
+        return "查询内容为空，请输入 2 个以上关键词（例如：周报、数据库迁移、security audit）。".to_string();
+    }
+    let probe = strip_filler(&trimmed.to_lowercase());
+    let probe_len = probe.chars().count();
+    if probe_len < 2 {
+        return format!(
+            "去掉常见口语词后有效关键词不足 2 个字符（原查询: \"{}\"），请补充具体领域词或技能名。",
+            trimmed
+        );
+    }
+    format!(
+        "未命中包含「{}」的触发词、名称或描述；可尝试 `ohmyskills tree` 查看全部技能或缩短为 2-4 字核心词。",
+        probe
+    )
+}
+
 /// Apply past-usage weighting on top of a semantic score.
 pub fn usage_multiplier(count: u32, last_used_epoch: i64, now_epoch: i64) -> f64 {
     if count == 0 || last_used_epoch <= 0 {
@@ -233,23 +249,57 @@ fn cjk_runs(text: &str, min: usize) -> Vec<String> {
     runs
 }
 
-/// Longest common contiguous run between two strings, in characters.
-fn common_run(a: &str, b: &str) -> usize {
+/// Match a query run against a description candidate run.
+/// CJK keeps 2-char overlap sensitivity, while pure-ASCII tokens require
+/// exact match, a >=3-char substring match, or a strong shared stem
+/// (>=4 chars covering >=60% of the shorter token) to avoid random 2-letter hits.
+fn runs_match(query_run: &str, cand_run: &str) -> bool {
+    if query_run == cand_run {
+        return true;
+    }
+    if query_run.is_ascii() && cand_run.is_ascii() {
+        let q_len = query_run.len();
+        let c_len = cand_run.len();
+        let min_len = q_len.min(c_len);
+        if min_len >= 3 && (cand_run.contains(query_run) || query_run.contains(cand_run)) {
+            return true;
+        }
+        let cr = common_run(query_run, cand_run).0;
+        return cr >= 4 && (cr as f64) / (min_len.max(1) as f64) >= 0.6;
+    }
+    if cand_run.contains(query_run) || query_run.contains(cand_run) {
+        return true;
+    }
+    let (cr_len, cr_is_ascii) = common_run(query_run, cand_run);
+    if cr_is_ascii {
+        cr_len >= 4
+    } else {
+        cr_len >= 2
+    }
+}
+
+/// Longest common contiguous run between two strings: `(char_len, is_all_ascii)`.
+fn common_run(a: &str, b: &str) -> (usize, bool) {
     let a: Vec<char> = a.chars().collect();
     let b: Vec<char> = b.chars().collect();
     let mut best = 0usize;
+    let mut best_end = 0usize;
     let mut prev = vec![0usize; b.len() + 1];
     for i in 1..=a.len() {
         let mut cur = vec![0usize; b.len() + 1];
         for j in 1..=b.len() {
             if a[i - 1] == b[j - 1] {
                 cur[j] = prev[j - 1] + 1;
-                best = best.max(cur[j]);
+                if cur[j] > best {
+                    best = cur[j];
+                    best_end = i;
+                }
             }
         }
         prev = cur;
     }
-    best
+    let all_ascii = best > 0 && a[(best_end - best)..best_end].iter().all(|c| c.is_ascii());
+    (best, all_ascii)
 }
 
 fn round2(v: f64) -> f64 {
@@ -335,5 +385,27 @@ mod tests {
             5,
         );
         assert_eq!(rows[0].name, "a-skill");
+    }
+
+    #[test]
+    fn explain_no_match_covers_empty_short_and_unmatched_queries() {
+        assert!(explain_no_match("   ").contains("为空"));
+        assert!(explain_no_match("帮我").contains("不足 2 个字符"));
+        assert!(explain_no_match("量子拓扑编译").contains("量子拓扑编译"));
+    }
+
+    #[test]
+    fn random_ascii_strings_do_not_match_on_two_letter_overlap() {
+        let desc = "Database migration safety guide for PostgreSQL schemas and documentation.";
+        for noise in ["xqzwkrptvmbnjhy", "abqwertyuiop", "zzinzz", "quantumxyz"] {
+            let (score, reason) = score_skill("pg-safety", &["postgres"], desc, noise);
+            assert_eq!(score, 0.0, "noise query '{}' unexpectedly matched: {} ({})", noise, score, reason);
+        }
+        // Real English stems must still match.
+        let (stem_score, _) = score_skill("pg-safety", &[], desc, "migrate");
+        assert!(stem_score > 0.0, "stem query 'migrate' should still match 'migration'");
+        // Mixed CJK+ASCII must not match on accidental 2-letter ASCII fragment like "in".
+        let (mixed_noise, _) = score_skill("pg-safety", &[], desc, "测试in无关");
+        assert_eq!(mixed_noise, 0.0, "mixed query should not match on 2-letter ASCII fragment");
     }
 }
