@@ -20,10 +20,7 @@ pub(crate) fn is_draft_workspace_file(stem: &str, trimmed_content: &str) -> bool
         return true;
     }
     let has_cjk = stem.chars().any(|c| ('\u{4e00}'..='\u{9fff}').contains(&c));
-    if !has_cjk && stem.trim().len() <= 8 {
-        return true;
-    }
-    false
+    !has_cjk && stem.trim().len() <= 8
 }
 
 pub(crate) fn scan_doubao_chat_workspace(

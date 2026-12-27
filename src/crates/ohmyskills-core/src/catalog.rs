@@ -714,10 +714,7 @@ fn should_exclude_dir(name: &str, exclude_dirs: &[String]) -> bool {
     {
         return true;
     }
-    if name.starts_with('.') && !is_known_assistant_dot_dir(name) {
-        return true;
-    }
-    false
+    name.starts_with('.') && !is_known_assistant_dot_dir(name)
 }
 
 pub fn scan_dir_with_rule_for_editor(

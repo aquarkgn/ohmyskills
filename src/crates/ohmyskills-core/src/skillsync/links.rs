@@ -141,18 +141,16 @@ pub(crate) fn link_one(
 
 /// 判断元数据是否指向符号链接（含 Windows 目录联接点 NTFS Junction）。
 pub fn is_link_or_junction(meta: &fs::Metadata) -> bool {
-    if meta.file_type().is_symlink() {
-        return true;
-    }
     #[cfg(windows)]
     {
         use std::os::windows::fs::MetadataExt;
         const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
-        if (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0 {
-            return true;
-        }
+        meta.file_type().is_symlink() || (meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT) != 0
     }
-    false
+    #[cfg(not(windows))]
+    {
+        meta.file_type().is_symlink()
+    }
 }
 
 /// 跨平台创建目录/文件软链接；Windows 非特权模式下目录自动回退为 NTFS Junction，文件回退硬链接。
