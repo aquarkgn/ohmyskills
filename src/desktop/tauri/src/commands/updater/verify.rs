@@ -5,7 +5,9 @@ use minisign_verify::{PublicKey, Signature};
 use sha2::{Digest, Sha256};
 use std::fs;
 use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(target_os = "macos")]
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 pub(crate) fn compute_file_sha256_with_progress<F>(

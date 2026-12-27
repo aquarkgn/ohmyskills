@@ -3,6 +3,8 @@ use super::{
     SourceSkill, SyncEntry,
 };
 use std::fs;
+#[cfg(windows)]
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn backup_link(editor_id: &str, dest: &Path, previous: &str) -> std::io::Result<PathBuf> {

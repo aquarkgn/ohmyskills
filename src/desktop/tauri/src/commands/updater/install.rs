@@ -1,8 +1,10 @@
 use super::{
     is_safe_asset_name, normalize_version_str,
-    verify::{compute_file_sha256, find_current_app_bundle, is_signature_required_asset},
+    verify::{compute_file_sha256, is_signature_required_asset},
     PreparedUpdateRecord, READY_METADATA_FILE,
 };
+#[cfg(target_os = "macos")]
+use super::verify::find_current_app_bundle;
 use ohmyskills_core::catalog::get_ohmyskills_dir;
 use std::fs;
 use std::path::{Path, PathBuf};

@@ -15,9 +15,11 @@ pub(crate) use install::{
     shell_single_quote, validate_prepared_update,
 };
 pub(crate) use verify::{
-    find_current_app_bundle, resolve_effective_signature_url,
-    verify_downloaded_sha256_with_progress, verify_downloaded_signature_with_progress,
+    resolve_effective_signature_url, verify_downloaded_sha256_with_progress,
+    verify_downloaded_signature_with_progress,
 };
+#[cfg(target_os = "macos")]
+pub(crate) use verify::find_current_app_bundle;
 #[cfg(test)]
 pub(crate) use verify::{
     compute_file_sha256, decode_minisign_pubkey, embedded_updater_pubkey,

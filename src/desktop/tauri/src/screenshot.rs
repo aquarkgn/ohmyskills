@@ -2,8 +2,12 @@
 //! 正常用户启动桌面应用时完全不触发任何行为。
 
 use serde::Deserialize;
-use std::path::{Path, PathBuf};
-use std::sync::{mpsc, Arc, Mutex};
+use std::path::PathBuf;
+#[cfg(target_os = "macos")]
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+#[cfg(target_os = "macos")]
+use std::sync::mpsc;
 use std::time::Duration;
 use tauri::{AppHandle, Listener, LogicalSize, Manager, Size, WebviewWindow};
 
