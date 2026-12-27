@@ -1976,7 +1976,7 @@ const AnalyticsEngine = (() => {
   function switchTab(tab, updateHash = true, navOpts = {}) {
     currentTab = tab === "editors" ? "skills" : (tab || "dashboard");
 
-    const tabs = ["dashboard", "guide", "scenarios", "skills", "sessions", "scans", "audit", "faq", "about"];
+    const tabs = ["dashboard", "guide", "scenarios", "skills", "sessions", "scans", "audit", "workflows", "faq", "about"];
     tabs.forEach(t => {
       const view = document.getElementById(`tab-view-${t}`);
       if (view) {
@@ -2033,6 +2033,10 @@ const AnalyticsEngine = (() => {
     } else if (currentTab === "audit") {
       if (typeof window.renderAuditView === 'function') {
         window.renderAuditView();
+      }
+    } else if (currentTab === "workflows") {
+      if (typeof window.renderWorkflowsView === 'function') {
+        window.renderWorkflowsView();
       }
     } else if (currentTab === "faq") {
       // FAQ static content is ready

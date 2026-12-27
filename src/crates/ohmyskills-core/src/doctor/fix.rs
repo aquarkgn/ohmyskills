@@ -81,11 +81,20 @@ fn derive_safe_description(name: &str, body: &str) -> String {
     format!("Rule guidance for {}", name.replace('"', "'"))
 }
 
-fn compute_file_fixes(skill: &SkillModel, content: &str) -> (String, Vec<RuleFixAction>) {
+fn compute_file_fixes(
+    skill: &SkillModel,
+    content: &str,
+    bloat_threshold: usize,
+    allowed_codes: Option<&BTreeSet<String>>,
+) -> (String, Vec<RuleFixAction>) {
     let Some((mut fm_lines, body, nl, _)) = split_frontmatter_lines(content) else {
         return (content.to_string(), Vec::new());
     };
 
+    let code_allowed = |code: &str| match allowed_codes {
+        Some(set) => set.contains(code),
+        None => true,
+    };
     let mut actions = Vec::new();
     let mut changed = false;
     let trailing_nl = content.ends_with(nl);
@@ -93,15 +102,17 @@ fn compute_file_fixes(skill: &SkillModel, content: &str) -> (String, Vec<RuleFix
     // 1. Replace leading tabs in frontmatter with two spaces (YAML spec disallows tab indentation).
     let mut tab_before = Vec::new();
     let mut tab_after = Vec::new();
-    for line in &mut fm_lines {
-        if line.starts_with('\t') {
-            let before = line.clone();
-            let leading_tabs = line.chars().take_while(|c| *c == '\t').count();
-            let rest = &line[leading_tabs..];
-            *line = format!("{}{}", "  ".repeat(leading_tabs), rest);
-            tab_before.push(before);
-            tab_after.push(line.clone());
-            changed = true;
+    if code_allowed("FRONTMATTER_INVALID") {
+        for line in &mut fm_lines {
+            if line.starts_with('\t') {
+                let before = line.clone();
+                let leading_tabs = line.chars().take_while(|c| *c == '\t').count();
+                let rest = &line[leading_tabs..];
+                *line = format!("{}{}", "  ".repeat(leading_tabs), rest);
+                tab_before.push(before);
+                tab_after.push(line.clone());
+                changed = true;
+            }
         }
     }
     if !tab_before.is_empty() {
@@ -116,8 +127,8 @@ fn compute_file_fixes(skill: &SkillModel, content: &str) -> (String, Vec<RuleFix
         });
     }
 
-    // 2. Downgrade bloated alwaysApply rules (> 1500 tokens) to on-demand.
-    if skill.always_apply && skill.token_count > 1500 {
+    // 2. Downgrade bloated alwaysApply rules (> bloat_threshold tokens) to on-demand.
+    if code_allowed("ALWAYS_APPLY_BLOAT") && skill.always_apply && skill.token_count > bloat_threshold {
         for line in &mut fm_lines {
             let trimmed = line.trim();
             let (key, val) = match trimmed.split_once(':') {
@@ -135,12 +146,12 @@ fn compute_file_fixes(skill: &SkillModel, content: &str) -> (String, Vec<RuleFix
                     path: skill.path.clone(),
                     rule_code: "ALWAYS_APPLY_BLOAT".to_string(),
                     summary: format!(
-                        "Switch {} from true to false ({} tokens exceeds 1500 threshold).",
-                        key_owned, skill.token_count
+                        "Switch {} from true to false ({} tokens exceeds {} threshold).",
+                        key_owned, skill.token_count, bloat_threshold
                     ),
                     summary_zh: format!(
-                        "将 {} 从 true 调整为 false（当前 {} Tokens，超过 1500 阈值）。",
-                        key_owned, skill.token_count
+                        "将 {} 从 true 调整为 false（当前 {} Tokens，超过 {} 阈值）。",
+                        key_owned, skill.token_count, bloat_threshold
                     ),
                     before_snippet: before,
                     after_snippet: line.clone(),
@@ -152,52 +163,54 @@ fn compute_file_fixes(skill: &SkillModel, content: &str) -> (String, Vec<RuleFix
     }
 
     // 3. Populate missing or blank `description:` without overwriting user-written descriptions.
-    let desc_idx = fm_lines.iter().position(|line| {
-        line.trim_start()
-            .split_once(':')
-            .map(|(k, _)| k.trim() == "description")
-            .unwrap_or(false)
-    });
-    let has_blank_desc = match desc_idx {
-        None => true,
-        Some(idx) => {
-            let val = fm_lines[idx]
+    if code_allowed("MISSING_DESCRIPTION") {
+        let desc_idx = fm_lines.iter().position(|line| {
+            line.trim_start()
                 .split_once(':')
-                .map(|(_, v)| v.trim().trim_matches('"').trim_matches('\''))
-                .unwrap_or("");
-            val.is_empty()
-        }
-    };
-    if has_blank_desc && !body.trim().is_empty() {
-        let suggested = derive_safe_description(&skill.name, &body);
-        let new_line = format!("description: \"{}\"", suggested);
-        match desc_idx {
-            None => {
-                fm_lines.push(new_line.clone());
-                actions.push(RuleFixAction {
-                    path: skill.path.clone(),
-                    rule_code: "MISSING_DESCRIPTION".to_string(),
-                    summary: "Insert missing description field derived from rule content.".to_string(),
-                    summary_zh: "补齐缺失的 description 字段（基于正文首行生成）。".to_string(),
-                    before_snippet: "(missing description)".to_string(),
-                    after_snippet: new_line,
-                    applied: false,
-                });
-                changed = true;
-            }
+                .map(|(k, _)| k.trim() == "description")
+                .unwrap_or(false)
+        });
+        let has_blank_desc = match desc_idx {
+            None => true,
             Some(idx) => {
-                let before = fm_lines[idx].clone();
-                fm_lines[idx] = new_line.clone();
-                actions.push(RuleFixAction {
-                    path: skill.path.clone(),
-                    rule_code: "MISSING_DESCRIPTION".to_string(),
-                    summary: "Populate empty description field derived from rule content.".to_string(),
-                    summary_zh: "补齐空白的 description 字段（基于正文首行生成）。".to_string(),
-                    before_snippet: before,
-                    after_snippet: new_line,
-                    applied: false,
-                });
-                changed = true;
+                let val = fm_lines[idx]
+                    .split_once(':')
+                    .map(|(_, v)| v.trim().trim_matches('"').trim_matches('\''))
+                    .unwrap_or("");
+                val.is_empty()
+            }
+        };
+        if has_blank_desc && !body.trim().is_empty() {
+            let suggested = derive_safe_description(&skill.name, &body);
+            let new_line = format!("description: \"{}\"", suggested);
+            match desc_idx {
+                None => {
+                    fm_lines.push(new_line.clone());
+                    actions.push(RuleFixAction {
+                        path: skill.path.clone(),
+                        rule_code: "MISSING_DESCRIPTION".to_string(),
+                        summary: "Insert missing description field derived from rule content.".to_string(),
+                        summary_zh: "补齐缺失的 description 字段（基于正文首行生成）。".to_string(),
+                        before_snippet: "(missing description)".to_string(),
+                        after_snippet: new_line,
+                        applied: false,
+                    });
+                    changed = true;
+                }
+                Some(idx) => {
+                    let before = fm_lines[idx].clone();
+                    fm_lines[idx] = new_line.clone();
+                    actions.push(RuleFixAction {
+                        path: skill.path.clone(),
+                        rule_code: "MISSING_DESCRIPTION".to_string(),
+                        summary: "Populate empty description field derived from rule content.".to_string(),
+                        summary_zh: "补齐空白的 description 字段（基于正文首行生成）。".to_string(),
+                        before_snippet: before,
+                        after_snippet: new_line,
+                        applied: false,
+                    });
+                    changed = true;
+                }
             }
         }
     }
@@ -210,24 +223,58 @@ fn compute_file_fixes(skill: &SkillModel, content: &str) -> (String, Vec<RuleFix
 
 /// Plan safe deterministic fixes without mutating disk files.
 pub fn plan_rule_fixes(skills: &[SkillModel]) -> RuleFixReport {
-    apply_rule_fixes_internal(skills, true)
+    apply_rule_fixes_internal(skills, true, 1500, None)
 }
 
 /// Apply (or preview when `dry_run` is true) safe deterministic fixes to rule files on disk.
 pub fn apply_rule_fixes(skills: &[SkillModel], dry_run: bool) -> RuleFixReport {
-    apply_rule_fixes_internal(skills, dry_run)
+    apply_rule_fixes_internal(skills, dry_run, 1500, None)
 }
 
-fn apply_rule_fixes_internal(skills: &[SkillModel], dry_run: bool) -> RuleFixReport {
+/// Apply or preview safe deterministic fixes with optional bloat threshold and `path::rule_code` allowlist.
+pub fn apply_rule_fixes_filtered(
+    skills: &[SkillModel],
+    dry_run: bool,
+    bloat_threshold: Option<usize>,
+    selected_keys: Option<&[String]>,
+) -> RuleFixReport {
+    let threshold = bloat_threshold.unwrap_or(1500).clamp(100, 200_000);
+    apply_rule_fixes_internal(skills, dry_run, threshold, selected_keys)
+}
+
+fn apply_rule_fixes_internal(
+    skills: &[SkillModel],
+    dry_run: bool,
+    bloat_threshold: usize,
+    selected_keys: Option<&[String]>,
+) -> RuleFixReport {
     let mut seen_paths = BTreeSet::new();
     let mut actions = Vec::new();
     let mut modified_files = 0usize;
     let mut skipped_files = 0usize;
+    let selected_map: Option<std::collections::HashMap<String, BTreeSet<String>>> = selected_keys.map(|keys| {
+        let mut map: std::collections::HashMap<String, BTreeSet<String>> = std::collections::HashMap::new();
+        for key in keys {
+            if let Some((path, code)) = key.rsplit_once("::") {
+                map.entry(path.to_string())
+                    .or_default()
+                    .insert(code.trim().to_ascii_uppercase());
+            }
+        }
+        map
+    });
 
     for skill in skills {
         if skill.path.is_empty() || !seen_paths.insert(skill.path.clone()) {
             continue;
         }
+        let allowed_codes = match selected_map.as_ref() {
+            Some(map) => match map.get(&skill.path) {
+                Some(set) if !set.is_empty() => Some(set),
+                _ => continue,
+            },
+            None => None,
+        };
         let p = Path::new(&skill.path);
         if !p.is_file() {
             skipped_files += 1;
@@ -237,7 +284,8 @@ fn apply_rule_fixes_internal(skills: &[SkillModel], dry_run: bool) -> RuleFixRep
             skipped_files += 1;
             continue;
         };
-        let (updated, mut file_actions) = compute_file_fixes(skill, &content);
+        let (updated, mut file_actions) =
+            compute_file_fixes(skill, &content, bloat_threshold, allowed_codes);
         if file_actions.is_empty() || updated == content {
             continue;
         }
@@ -325,6 +373,36 @@ mod tests {
         assert!(report.actions.is_empty());
         assert_eq!(report.modified_files, 0);
         assert_eq!(fs::read_to_string(&file).unwrap(), raw);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn selective_fix_applies_only_checked_rule_codes_and_respects_threshold() {
+        let dir = temp_dir("selective");
+        let file = dir.join("sel.mdc");
+        let body = format!("# Selective Fix Test\n{}", "Rule detail sentence. ".repeat(120));
+        let raw = format!("---\nname: sel\n\talwaysApply: true\n---\n{body}\n");
+        fs::write(&file, &raw).expect("write rule");
+
+        let parsed = parse_file("sel.mdc", &raw, &file.to_string_lossy());
+        let key = format!("{}::MISSING_DESCRIPTION", file.to_string_lossy());
+        let report = apply_rule_fixes_filtered(
+            std::slice::from_ref(&parsed),
+            false,
+            Some(200),
+            Some(&[key]),
+        );
+        assert_eq!(report.modified_files, 1);
+        assert_eq!(report.actions.len(), 1);
+        assert_eq!(report.actions[0].rule_code, "MISSING_DESCRIPTION");
+
+        let after = fs::read_to_string(&file).unwrap();
+        assert!(after.contains("description: \"Selective Fix Test\""));
+        assert!(after.contains("\talwaysApply: true"), "unselected tab/bloat fixes must stay untouched");
+
+        let preview_bloat = apply_rule_fixes_filtered(&[parsed], true, Some(200), None);
+        assert!(preview_bloat.actions.iter().any(|a| a.rule_code == "ALWAYS_APPLY_BLOAT"));
 
         let _ = fs::remove_dir_all(&dir);
     }

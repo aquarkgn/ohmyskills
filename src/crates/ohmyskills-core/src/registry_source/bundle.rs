@@ -38,13 +38,13 @@ pub struct SkillBundleReport {
     pub dry_run: bool,
 }
 
-fn sha256_bytes(bytes: &[u8]) -> String {
+pub(crate) fn sha256_bytes(bytes: &[u8]) -> String {
     let mut hasher = Sha256::new();
     hasher.update(bytes);
     hasher.finalize_hex()
 }
 
-fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
+pub(crate) fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
     let clean: Vec<u8> = input
         .bytes()
         .filter(|b| !b.is_ascii_whitespace())
@@ -83,7 +83,7 @@ fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-fn validate_bundle_rel_path(raw: &str) -> Result<PathBuf, String> {
+pub(crate) fn validate_bundle_rel_path(raw: &str) -> Result<PathBuf, String> {
     if raw.is_empty() || raw.starts_with('/') || raw.starts_with('\\') || raw.contains('\\') || raw.contains(':') {
         return Err(format!("Unsafe bundle file path: '{raw}'"));
     }
@@ -101,7 +101,7 @@ fn validate_bundle_rel_path(raw: &str) -> Result<PathBuf, String> {
     Ok(normalized)
 }
 
-fn temp_staging_dir(skill_name: &str) -> PathBuf {
+pub(crate) fn temp_staging_dir(skill_name: &str) -> PathBuf {
     let nonce = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_nanos())

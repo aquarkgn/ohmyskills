@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "pack_id": "starter-frontend-engineer",
+  "name": "Frontend Engineer Starter Pack",
+  "role": "前端组件开发、样式规范、可访问性与前端构建验证",
+  "description": "面向 React/Next.js/Tailwind 项目的通用角色清单，配合 Meta-Router 按需加载规则。",
+  "recommended_skills": ["mermaid-skill", "one-click-flowchart"],
+  "rule_guidelines": [
+    "仅在匹配 .tsx/.css 等 globs 时加载前端规范，避免 alwaysApply 常驻膨胀。",
+    "改动 UI 与构建配置后优先运行类型检查、构建脚本与组件单测。"
+  ],
+  "recommended_mcp_tools": ["route_skills", "audit_project_rules", "doctor_summary"],
+  "security_policy": {
+    "fail_closed": true,
+    "allow_plaintext_secrets": false,
+    "require_dry_run_preview": true
+  },
+  "estimated_static_tokens_saved": 2400
+}

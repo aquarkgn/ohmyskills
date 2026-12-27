@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "pack_id": "starter-backend-api",
+  "name": "Backend API Starter Pack",
+  "role": "接口契约设计、错误处理、数据库迁移与安全基线检查",
+  "description": "面向 Go/Python/Rust/Node 服务端的通用角色清单，强调契约兼容与Fail-Closed安全审查。",
+  "recommended_skills": ["one-click-uml", "requirement-research"],
+  "rule_guidelines": [
+    "接口与本地 schema 变动须标注兼容窗口并补充负例校验。",
+    "禁止在规则、示例或日志中写入明文密钥与生产凭据。"
+  ],
+  "recommended_mcp_tools": ["route_skills", "audit_project_rules", "list_sources", "doctor_summary"],
+  "security_policy": {
+    "fail_closed": true,
+    "allow_plaintext_secrets": false,
+    "require_dry_run_preview": true
+  },
+  "estimated_static_tokens_saved": 2800
+}

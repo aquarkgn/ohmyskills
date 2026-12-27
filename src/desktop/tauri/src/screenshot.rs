@@ -129,6 +129,7 @@ fn run_capture_sequence(
     let prep_js = r#"
       try {
         window.__OMS_DISABLE_STARTUP_SCAN = true;
+        window.__OMS_SCREENSHOT_MODE__ = true;
         localStorage.setItem('ohmyskills_guided', 'true');
         window.initUpdateChecker = function() {};
         window.__OMS_CSP_VIOLATIONS = [];

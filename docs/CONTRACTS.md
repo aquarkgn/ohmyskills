@@ -17,6 +17,9 @@ This document freezes the backward-compatible v1 contracts enforced across OhMyS
 | `sources.json` | `SOURCES_SCHEMA_VERSION = 1` | User-managed config | `schema_version`, `sources[]` (`name`, `kind`: `local_dir`\|`git_repo`, `location`, optional `git_ref`/`subdir`/`auth_env`/`priority`, `enabled`). Plaintext secrets are forbidden (`auth_env` stores env var names only). |
 | `skills.lock.json` | `LOCKFILE_SCHEMA_VERSION = 1` | Managed by `source sync` | `schema_version`, `entries[]` (pinned `source_name`, `skill_name`, `sha256`, optional `commit_sha`) |
 | `*.omskill.json` | `SKILL_BUNDLE_SCHEMA_VERSION = 1` | Portable single-skill bundle | `schema_version`, `skill_name`, `tree_sha256`, `files[]` (`path`, `sha256`, `size`, `content_base64`). Fail-closed traversal + SHA-256 + `scan_skill_security` checks on unpack. |
+| `*.ompack.json` *(additive)* | `TEAM_PACK_SCHEMA_VERSION = 1` | Portable multi-skill TeamPack bundle | `schema_version`, `manifest` (`pack_id`, `name`, `role`, `recommended_mcp_tools`, `security_policy`), `pack_sha256`, `skills[]` (`skill_name`, `tree_sha256`, `files[]`). Fail-closed security + SHA-256 + dry-run preview required. |
+| `handoff` output *(additive)* | `HANDOFF_SCHEMA_VERSION = 1` | Redacted cross-tool Context Handoff Card | `schema_version`, `session_id`, `editor`, `goal`, `skills_used[]`, `constraints[]`, `recent_turns[]`, `open_questions[]`, `redacted_count`, `estimated_tokens`, `truncated`. |
+| `routines_report.json` *(additive)* | `ROUTINES_SCHEMA_VERSION = 1` | Read-only derived governance snapshot | `schema_version`, `generated_at`, `project_dir`, `health_score`, `dead_ref_count`, `injection_risk_count`, `lock_drift_count`, `source_conflicts_count`, `checks[]`, `read_only: true`. |
 
 ## 3. CLI JSON & Exit-Code Contracts
 
@@ -28,10 +31,13 @@ This document freezes the backward-compatible v1 contracts enforced across OhMyS
 - `ohmyskills source upgrade [name] --dry-run --json`: read-only array of `{ source_name, source_kind, status, current_ref, locked_commit_sha, latest_tag, latest_commit_sha, note }`.
 - `ohmyskills skill pack <dir> --out <file> --json` / `unpack <file> --dir <target> [--dry-run] [--force] --json`: returns `SkillBundleReport` (`skill_name`, `tree_sha256`, `file_count`, `total_bytes`, `bundle_path`, `target_dir`, `dry_run`).
 - `ohmyskills skill check [path] --json`: exits `1` when any `error` security finding exists (never echoes matched secret values).
+- `ohmyskills pack <init|export|inspect|install> [--dry-run] [--apply] [--sha256 <pin>] [--json]`: `install` defaults to `dry_run=true` unless `--apply` is explicitly supplied; `ohmyskills://install?...` deep links reject non-HTTPS and unpinned remote URLs and never auto-download/execute.
+- `ohmyskills handoff --session <id> [--editor <id>] [--max-tokens N] [--format json|md] [--out <file>]`: outputs redacted, token-budgeted Context Handoff Card (JSON or Markdown).
+- `ohmyskills routines [--dir <project>] [--save] [--json]`: strictly read-only governance snapshot (`read_only: true`).
 
 ## 4. Stdio MCP Server Contract (`ohmyskills mcp`, protocol `2024-11-05`)
 
-The server exposes **8** tools over newline-delimited JSON-RPC 2.0 on stdin/stdout:
+The server preserves the frozen **8** v1 tools and adds **3** read-only/redacted workflow tools (**11** total) over newline-delimited JSON-RPC 2.0 on stdin/stdout:
 
 1. `route_skills` — rank local skills for a user query.
 2. `get_skill_doc` — read a skill's `SKILL.md` document.
@@ -41,6 +47,9 @@ The server exposes **8** tools over newline-delimited JSON-RPC 2.0 on stdin/stdo
 6. `list_sources` — read-only private source and drift overview (no secrets).
 7. `export_project_rules` — export project rules (`dry_run` defaults to `true`).
 8. `doctor_summary` — read-only combined rule health + source drift/conflict counts.
+9. `list_packs` — read-only list of starter/local `*.pack.json` or `*.ompack.json` manifests.
+10. `create_handoff` — redacted, token-budgeted Context Handoff Card from local `analytics.json`.
+11. `routines_summary` — read-only governance routines snapshot for a directory.
 
 ## 5. Regression Verification
 

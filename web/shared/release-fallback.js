@@ -2,11 +2,20 @@
 // Do not edit manually; run `node scripts/gen-release-fallback.js` or `bash scripts/build-web.sh`.
 (function (global) {
   global.OMS_RELEASE_FALLBACK = {
-  "version": "0.7.3",
-  "tag": "v0.7.3",
+  "version": "0.7.4",
+  "tag": "v0.7.4",
   "repo": "aquarkgn/ohmyskills",
   "generated_at": "2026-12-27",
   "releases": [
+    {
+      "version": "0.7.4",
+      "tag_name": "v0.7.4",
+      "name": "v0.7.4",
+      "published_at": "2026-12-27",
+      "html_url": "https://github.com/aquarkgn/ohmyskills/releases/tag/v0.7.4",
+      "source": "bundled_changelog",
+      "body": "- **Rule Audit workbench redesign & temp-path leak fix (`web/shared/audit.js`, `src/desktop/tauri/src/commands/workbench.rs`, `src/crates/ohmyskills-core/src/doctor/{discovery,fix,mod}.rs`, `web/app/app.html`, `web/shared/bridge.js`, `web/shared/views/scans.js`)**:\n  - Replace barebones single-input Rule Audit UI with folder picker (`选择目录...`), open-folder action, auto-run on pick, quick targets, removable recent directories, batch project comparison, scan-scope/advanced options, 4 focused sub-tabs (`问题明细`, `Meta-Router 编译`, `安全自动修复`, `项目级导出与报告`), issue search/filter, locate/open file actions, SARIF/Markdown/JSON export, and safe `write_router_to_project` with backup & dry-run support.\n  - Add `window.__OMS_SCREENSHOT_MODE__` persistence guard (`isScreenshotMode()`) and stale `/tmp/oms-shots.*` cleanup so automated screenshot runs never pollute real user `localStorage`.\n- **Control-plane positioning, registry hygiene & Starter Packs (`PLAN-25` Phase A)**:\n  - Align `README.md`, `web/landing/index.html`, `web/shared/i18n/{en,zh}.js`, `SECURITY.md`, `docs/PROJECT_PLAN.md`, and `docs/MIGRATION.md` around the MIT local AI Agent control-plane positioning and empirical scanner status (`14/44` verified targets; `10` verified session scanners; Cursor/CodeBuddy log sampling pending).\n  - Remove private/internal entries (`本地主机资源 CTX`, `_gstack-command`, `gstack`) from `data/registry.json` (`77 -> 74` skills), add private-host/internal-entry/domain-sum guards to `scripts/build-web.sh`, and add 5 general-purpose Starter Pack manifests under `examples/starter-packs/`.\n- **TeamPack, Context Handoff, Routines & Workflows Tab (`PLAN-25` Phase B, additive v1-compatible)**:\n  - Add `team_pack.rs` (`TEAM_PACK_SCHEMA_VERSION = 1`, `*.ompack.json` fail-closed bundling/inspection/install), `handoff.rs` (`HANDOFF_SCHEMA_VERSION = 1`, redacted & token-budgeted cross-tool Context Handoff Cards reusing `security::redact_sensitive_text`), and `routines.rs` (`ROUTINES_SCHEMA_VERSION = 1`, strictly read-only `routines_report.json` snapshots).\n  - Add CLI `pack` (including strict pinned-HTTPS `ohmyskills://install?...` validation), `handoff`, and `routines` subcommands; preserve all 8 frozen v1 MCP tools and add 3 read-only/redacted tools (`list_packs`, `create_handoff`, `routines_summary` → 11 total); update `docs/CONTRACTS.md`, `tests/web/contracts.test.mjs`, and `scripts/verify-release.sh`.\n  - Add Tauri `commands/workflow.rs`, `web/shared/views/workflows.js`, and `#tab-view-workflows` with bilingual `data-i18n-placeholder` support (verified `0 securitypolicyviolation events` in real macOS `WKWebView` across ZH & EN views).\n  - Clear remaining `clippy -D warnings` issues in `doctor/discovery.rs` and `commands/workbench.rs`."
+    },
     {
       "version": "0.7.3",
       "tag_name": "v0.7.3",

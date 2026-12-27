@@ -69,7 +69,7 @@ cargo test --release -p ohmyskills-core bench_1200_sessions_cold_vs_warm_scan --
 | 项目 | 当前状态 | 所需外部条件 | 接入位置 / 验证方式 |
 | :--- | :--- | :--- | :--- |
 | 正式主域名 `ohmyskills.dev` | 待绑定 | 域名 DNS 与 Vercel 项目绑定 | `web/seo/build-seo-pages.js` `BASE_URL` 及 landing/app 链接 |
-| `cursor` / `codebuddy` 会话扫描器 | 待样本 | 真实本地 Cursor `workspaceStorage` 与 `~/.codebuddy` 会话库样本 | 新增 `scanner/{cursor,codebuddy}.rs` 并附实测单测 |
+| `cursor` / `codebuddy` 会话扫描器 | 待样本（2026-12-27 实测本机 `~/.cursor` 仅含 `mcp.json`/`rules`/`skills`，`~/.codebuddy` 仅含 `diagnostics`/`logs`/`skills`，均无会话库；`sync` 软链同步已实证） | 真实本地 Cursor `workspaceStorage` 与 `~/.codebuddy` 会话库样本 | 新增 `scanner/{cursor,codebuddy}.rs` 并附实测单测 |
 | 剩余 `30/44` 编辑器实证 | 待实证 | 目标编辑器真实安装与路径/同步验证记录 | `data/editors.json`（仅在实证后标记 `verified: true`） |
 | Windows / Linux 物理机桌面 GUI 验收 | 待真机 | Windows / Linux 物理桌面环境 | 安装 Release 包核验托盘、导航、更新弹窗与 WebView 渲染 |
 | Apple Developer 公证签名 | 待 Secret | `APPLE_CERTIFICATE`、`APPLE_CERTIFICATE_PASSWORD`、`APPLE_SIGNING_IDENTITY` 及 `APPLE_API_*` 或 `APPLE_ID` | `.github/workflows/release.yml` macOS 公证步骤 |

@@ -1,7 +1,7 @@
 # OhMySkills (ohmyskills) 项目全景开发计划手册
 
 > **项目代号**：OhMySkills (`ohmyskills`)  
-> **当前基线**：`v0.7.3`（2026-12-27；合并 `PLAN-24` 与 4 核心大文件拆分、`app.html` 零内联脚本并移除 Tauri CSP `script-src 'unsafe-inline'`、冻结 v1 契约与 `contracts.test.mjs`、CI 启用 `clippy -D warnings`、新增 1,200 会话性能基准与 `docs/MIGRATION.md`；此前 `v0.7.2` / `v0.7.1` / `v0.7.0` 全量能力均已保留；许可证为 MIT）。  
+> **当前基线**：`v0.7.4`（2026-12-27；落地桌面端“规则体检”全面重构与截图临时路径隔离、完成 `PLAN-25` 控制面定位统一与 `data/registry.json` 净化、`TeamPack`/`HandoffCard`/`Routines` 核心与 CLI/Tauri/MCP 11 工具增量扩展、桌面端“工作流”Tab 双语验收及零 `clippy -D warnings` 告警；此前 `v0.7.3` / `v0.7.2` / `v0.7.1` / `v0.7.0` 全量能力均已保留；许可证为 MIT）。
 > **核心定位**：对标 `oh-my-zsh` 开发者心智的零后端极简纯前端 AI 技能与规则治理工作台 + 跨平台原生 CLI / Tauri 2 桌面端引擎，专注解决多 AI 助手共存下的上下文膨胀、规则冲突、跨端软链漂移、会话日志离散与缺乏可视化溯源的痛点。
 
 ---
@@ -56,7 +56,7 @@ OhMySkills 采用**双引擎协同架构**：纯客户端浏览器工作台（We
 
 ### 仓库物理布局（v0.5 基线）
 
-页面按职责物理分离：`web/landing/` 构建至 Vercel 静态站点 `dist-site/`，`web/app/` 与 `web/shared/`（含 `audit.js`、`analytics.js`、`bridge.js`、`editors.js`、`i18n.js`、`release-fallback.js`）构建至 Tauri 2 桌面端离线产物 `dist-app/`（`bash scripts/build-web.sh --all`）。Rust 工作区位于 `src/crates/`（`ohmyskills-core`、`ohmyskills-cli`），桌面端位于 `src/desktop/tauri/`，DSH 插件位于 `integrations/dsh-plugin/`，编辑器唯一真值源位于 `data/editors.json`（44 项，13 项 `verified`，61 个唯一 alias）。完整目录见 `docs/PROJECT_INFO.md` 第 2 节。
+页面按职责物理分离：`web/landing/` 构建至 Vercel 静态站点 `dist-site/`，`web/app/` 与 `web/shared/`（含 `audit.js`、`analytics.js`、`bridge.js`、`editors.js`、`i18n.js`、`release-fallback.js`）构建至 Tauri 2 桌面端离线产物 `dist-app/`（`bash scripts/build-web.sh --all`）。Rust 工作区位于 `src/crates/`（`ohmyskills-core`、`ohmyskills-cli`），桌面端位于 `src/desktop/tauri/`，DSH 插件位于 `integrations/dsh-plugin/`，编辑器唯一真值源位于 `data/editors.json`（44 项；当前 `v0.7.3` 为 14 项 `verified`、`v0.5` 基线为 13 项，61 个唯一 alias）。完整目录见 `docs/PROJECT_INFO.md` 第 2 节。
 
 
 ---

@@ -4,6 +4,7 @@
 
 pub mod catalog;
 pub mod doctor;
+pub mod handoff;
 pub mod history;
 pub mod models;
 pub mod parser;
@@ -11,17 +12,21 @@ pub mod paths;
 pub mod ranking;
 pub mod registry_source;
 pub mod router;
+pub mod routines;
 pub mod scanner;
 pub mod security;
 pub mod skillsync;
 pub mod sponsor;
+pub mod team_pack;
 
 pub use models::UpdateState;
 pub use doctor::{
-    apply_rule_fixes, collect_rule_files, collect_rule_files_with_options, diagnose_skills,
+    apply_rule_fixes, apply_rule_fixes_filtered, collect_rule_files,
+    collect_rule_files_with_config, collect_rule_files_with_options, diagnose_skills,
     diagnose_skills_in_dir, diagnose_skills_with_options, format_sarif, is_rule_file_candidate,
     plan_rule_fixes, rule_catalog, DiagnoseOptions, DiagnosticIssue, DiagnosticReport,
-    RuleFixAction, RuleFixReport, RuleSpec,
+    RuleDiscoveryOptions, RuleFixAction, RuleFixReport, RuleSpec,
+    DEFAULT_ALWAYS_APPLY_BLOAT_THRESHOLD, DEFAULT_RULE_SCAN_SKIP_DIRS,
 };
 pub use parser::{
     estimate_tokens, infer_domain, parse_file, validate_frontmatter, FrontmatterError, SkillModel,
@@ -40,8 +45,20 @@ pub use registry_source::{
     SourceUpgradePlanItem, SourcesConfig, SKILL_BUNDLE_SCHEMA_VERSION,
 };
 pub use router::{compile_router, ROUTER_TARGETS};
-pub use security::{scan_skill_security, SecurityFinding};
+pub use handoff::{
+    build_handoff_card, load_session_for_handoff, render_handoff_markdown, HandoffCard,
+    HandoffOptions, HandoffTurn, HANDOFF_SCHEMA_VERSION,
+};
+pub use routines::{
+    load_routines_report, run_routines_snapshot, save_routines_report, RoutineCheckItem,
+    RoutinesReport, ROUTINES_REPORT_FILE, ROUTINES_SCHEMA_VERSION,
+};
+pub use security::{redact_sensitive_text, scan_skill_security, SecurityFinding};
 pub use sponsor::{get_default_sponsor, SponsorInfo};
+pub use team_pack::{
+    inspect_team_pack, install_team_pack, pack_team_pack, TeamPack, TeamPackInspectReport,
+    TeamPackManifest, TeamPackSecurityPolicy, TeamPackSkillEntry, TEAM_PACK_SCHEMA_VERSION,
+};
 
 use std::fs;
 use std::path::Path;

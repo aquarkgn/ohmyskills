@@ -1,7 +1,7 @@
 # OhMySkills ⚡
 
-> **The Oh-My-Zsh for your Multi-Editor AI Agent Skills & Rules.**  
-> Open-source (MIT), privacy-first. Sync one canonical skill library across Cursor, Claude Code, Codex, and Antigravity, analyze cross-editor session invocations, route skills on demand, and audit project `.cursor/rules/` in one unified Tauri desktop workbench & Rust CLI.
+> **The MIT-licensed local control plane for multi-editor AI Agent skills, context, and security.**
+> Privacy-first and zero-backend. Manage one canonical skill library, sync across Cursor, Claude Code, Codex, Antigravity (plus 40+ targets), audit project rules with fail-closed security gates, route skills on demand, and inspect verified cross-editor session timelines in one Tauri desktop workbench & Rust CLI.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Open Source](https://img.shields.io/badge/Open--Source-MIT-blue.svg)](LICENSE)
@@ -38,9 +38,9 @@ As AI coding workflows evolve from simple prompts to dozens of `.cursor/rules/*.
 
 | Pain Point | What OhMySkills Does | Instant Command / Surface |
 | :--- | :--- | :--- |
-| **3,000 ~ 6,000 tokens wasted per turn** | Audits `.cursor/rules/*.mdc`, `CLAUDE.md`, and `AGENTS.md` (A~F grade) and compiles a lean Meta-Router | `ohmyskills audit .` / `ohmyskills compile` |
-| **Skills out of sync across editors** | Maintains one canonical skill library and syncs absolute symlinks across Cursor, Claude Code, Codex & Antigravity | `ohmyskills sync --dry-run` / `ohmyskills sync` |
-| **Forgotten prompts & scattered chats** | Indexes local session history across editors and routes skills on demand with history-weighted scoring | `ohmyskills route "<intent>"` / `ohmyskills open` |
+| **3,000 ~ 6,000 tokens wasted per turn** | Audits `.cursor/rules/*.mdc`, `CLAUDE.md`, and `AGENTS.md` (A~F grade, SARIF 2.1.0) and compiles a lean Meta-Router | `ohmyskills audit .` / `ohmyskills compile` |
+| **Skills & private sources out of sync** | Syncs canonical skills via absolute symlinks (with backups) and governs private registries with lockfile drift/conflict checks | `ohmyskills sync --dry-run` / `ohmyskills source status` |
+| **Unverified prompts & scattered sessions** | Enforces fail-closed security scanning (`skill check`), indexes verified local session logs (10 scanners; Cursor/CodeBuddy log sampling pending), and routes skills on demand | `ohmyskills route "<intent>"` / `ohmyskills open` |
 
 > **100% Local & Privacy-First**: The CLI binary and desktop workbench run 100% locally with zero cloud backend and zero telemetry, open-source under the MIT License. Only `install.sh` sends a single anonymous install ping (`os`, `arch`, `version`) after setup succeeds, which can be disabled with `OHMYSKILLS_NO_TELEMETRY=1` or `DO_NOT_TRACK=1`.
 
@@ -52,7 +52,7 @@ As AI coding workflows evolve from simple prompts to dozens of `.cursor/rules/*.
 ## 🚀 Key Features
 
 - **🔄 Cross-Editor Skill Library Sync (`ohmyskills sync`)**: Maintain one canonical skill library and converge absolute symlinks across **Cursor**, **Claude Code**, **Codex**, and **Antigravity** (plus optional targets via `--only`), with automatic backups and conflict protection.
-- **📊 Multi-Editor Session Analytics**: Incrementally parses local session logs across Antigravity, Claude Code, Codex, Qoder, WorkBuddy, QwenWorkCN, Doubao/DoubaoWork, and OpenCode with file/directory fingerprint caching (`~/.ohmyskills/scan_cache.json`) into `~/.ohmyskills/analytics.json` (`ohmyskills scan [--full]`).
+- **📊 Multi-Editor Session Analytics (10 Verified Scanners)**: Incrementally parses local session logs across Antigravity, Claude Code, Codex, Copilot, DeepSeek, Doubao/DoubaoWork, OpenCode, Qoder, QwenWorkCN, and WorkBuddy (`~/.ohmyskills/scan_cache.json` -> `~/.ohmyskills/analytics.json`, `ohmyskills scan [--full]`). Cursor and CodeBuddy symlink sync are verified; their session-log scanners remain pending real sample libraries.
 - **🧭 On-Demand Skill Routing (`ohmyskills route`)**: Ranks skills in milliseconds with history-weighted scoring so you always find the right capability without loading monolithic prompts.
 - **🩺 Project Rule Audit & Meta-Router (`ohmyskills audit` / `compile` & Desktop Rule Audit Tab)**: Scans project `.cursor/rules/*.mdc`, `CLAUDE.md`, and `AGENTS.md` to quantify per-turn token waste (A~F grade) and compile lean dynamic Meta-Router prompts.
 - **📦 Project-Level Rule Export (`ohmyskills export`)**: Exports canonical skills into project-scoped rule files for `project_export` / `rule_file` targets (`devin`, `tabnine`, `replit`, `bolt`, `v0`, etc.) without writing into your home directory (`--dry-run` supported).

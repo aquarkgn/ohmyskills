@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "pack_id": "starter-product-research",
+  "name": "Product Research Starter Pack",
+  "role": "竞品分析、需求拆解、流程建模与证据化方案评审",
+  "description": "面向产品与技术负责人的轻量调研角色包，输出表格化对比与可执行路线图。",
+  "recommended_skills": ["requirement-research", "mermaid-skill", "one-click-mindmap"],
+  "rule_guidelines": [
+    "区分公开可验证事实与推测判断，标明来源路径或链接。",
+    "方案对比优先输出决策矩阵与兼容性边界。"
+  ],
+  "recommended_mcp_tools": ["route_skills", "search_sessions", "get_skill_doc"],
+  "security_policy": {
+    "fail_closed": true,
+    "allow_plaintext_secrets": false,
+    "require_dry_run_preview": true
+  },
+  "estimated_static_tokens_saved": 1500
+}

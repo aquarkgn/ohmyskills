@@ -24,8 +24,26 @@ const skillKeys = Object.keys(reg.skills || {});
 if (!reg.total || reg.total !== skillKeys.length) {
   throw new Error("invalid data/registry.json: total mismatch (" + reg.total + " vs " + skillKeys.length + ")");
 }
+const domainCounts = {};
+const privatePattern = /(Ubuntu\/A66|A66\/A88|SSH\/FRP|FRP\s*映射|macOS\s*工作站|本地主机资源|内网\s*IP|192\.168\.|100\.92\.|Tailscale)/i;
 for (const [k, s] of Object.entries(reg.skills)) {
   if (s.path) throw new Error("private path leak in data/registry.json: " + k);
+  if (k.startsWith("_")) throw new Error("internal placeholder entry in data/registry.json: " + k);
+  const blob = JSON.stringify({ k, desc: s.description || "", triggers: s.triggers || [], prompts: s.prompts || [] });
+  if (privatePattern.test(blob)) {
+    throw new Error("private host metadata leak in data/registry.json: " + k);
+  }
+  const d = s.domain || "other";
+  domainCounts[d] = (domainCounts[d] || 0) + 1;
+}
+const declaredDomainSum = Object.values(reg.domains || {}).reduce((acc, n) => acc + Number(n || 0), 0);
+if (declaredDomainSum !== reg.total) {
+  throw new Error("invalid data/registry.json: domains sum mismatch (" + declaredDomainSum + " vs " + reg.total + ")");
+}
+for (const [d, count] of Object.entries(domainCounts)) {
+  if ((reg.domains || {})[d] !== count) {
+    throw new Error("invalid data/registry.json: domain count mismatch for " + d + " (" + (reg.domains || {})[d] + " vs " + count + ")");
+  }
 }
 const sp = JSON.parse(fs.readFileSync("data/sponsor.json", "utf8"));
 if (sp.sponsor && sp.sponsor.enabled) {

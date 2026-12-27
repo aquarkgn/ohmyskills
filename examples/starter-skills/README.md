@@ -35,3 +35,4 @@ ohmyskills sync
 
 - 本包内容来自作者的日常自用技能库，已做脱敏整理；技能中的脚本仅调用公开资源（如 Mermaid CLI、Hugging Face）。
 - 未启用 `skills/` 下的 one-click 系列时，可只复制 `mermaid-skill` 主目录。
+- 若需要按研发角色一次启用多技能与安全约束模板，请参见 [../starter-packs/README.md](../starter-packs/README.md)。

@@ -8,7 +8,10 @@ use ohmyskills_core::registry_source::{
     list_source_statuses_with_paths, RegistryPaths,
 };
 use ohmyskills_core::skillsync::export_project_rules;
-use ohmyskills_core::{diagnose_skills_in_dir, format_sarif};
+use ohmyskills_core::{
+    build_handoff_card, diagnose_skills_in_dir, format_sarif, load_session_for_handoff,
+    render_handoff_markdown, run_routines_snapshot, scanner, HandoffOptions,
+};
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
 use std::path::Path;
@@ -133,6 +136,40 @@ fn tool_definitions() -> Value {
                 "type": "object",
                 "properties": {
                     "dir": { "type": "string", "description": "Optional project directory path to audit.", "default": "." }
+                }
+            }
+        },
+        {
+            "name": "list_packs",
+            "description": "Read-only list of starter or local TeamPack manifest JSON files (*.pack.json / *.ompack.json) without installing anything.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "dir": { "type": "string", "description": "Optional directory containing pack JSON files.", "default": "examples/starter-packs" }
+                }
+            }
+        },
+        {
+            "name": "create_handoff",
+            "description": "Build a redacted, token-budgeted Context Handoff Card from local session history for cross-tool continuation.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "session_id": { "type": "string", "description": "Session ID from local analytics.json." },
+                    "editor": { "type": "string", "description": "Optional editor ID filter (e.g. codex, claude, antigravity)." },
+                    "max_tokens": { "type": "integer", "description": "Maximum token budget (150-8000).", "default": 1200 },
+                    "format": { "type": "string", "enum": ["markdown", "json"], "default": "markdown" }
+                },
+                "required": ["session_id"]
+            }
+        },
+        {
+            "name": "routines_summary",
+            "description": "Read-only governance routines snapshot covering rule drift, dead refs, prompt injection alerts, and private source drift/conflicts.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "dir": { "type": "string", "description": "Optional project directory path to inspect.", "default": "." }
                 }
             }
         }
@@ -314,6 +351,108 @@ fn call_tool(name: &str, args: &Value) -> Value {
                 false,
             )
         }
+        "list_packs" => {
+            let dir = args
+                .get("dir")
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .unwrap_or("examples/starter-packs");
+            let path = Path::new(dir);
+            if !path.is_dir() {
+                return tool_text_result(
+                    serde_json::to_string_pretty(&json!({ "dir": dir, "packs": [] }))
+                        .unwrap_or_else(|_| "{}".to_string()),
+                    false,
+                );
+            }
+            let mut packs = Vec::new();
+            if let Ok(entries) = std::fs::read_dir(path) {
+                for entry in entries.flatten() {
+                    let p = entry.path();
+                    let fname = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+                    if !(fname.ends_with(".pack.json") || fname.ends_with(".ompack.json")) {
+                        continue;
+                    }
+                    let Ok(raw) = std::fs::read_to_string(&p) else { continue };
+                    let Ok(val) = serde_json::from_str::<Value>(&raw) else { continue };
+                    let manifest = val.get("manifest").unwrap_or(&val);
+                    packs.push(json!({
+                        "file": fname,
+                        "pack_id": manifest.get("pack_id").and_then(|v| v.as_str()).unwrap_or(""),
+                        "name": manifest.get("name").and_then(|v| v.as_str()).unwrap_or(""),
+                        "role": manifest.get("role").and_then(|v| v.as_str()).unwrap_or(""),
+                        "schema_version": val.get("schema_version").and_then(|v| v.as_u64()).unwrap_or(1)
+                    }));
+                }
+            }
+            packs.sort_by(|a, b| {
+                a.get("file")
+                    .and_then(|v| v.as_str())
+                    .cmp(&b.get("file").and_then(|v| v.as_str()))
+            });
+            tool_text_result(
+                serde_json::to_string_pretty(&json!({ "dir": dir, "packs": packs }))
+                    .unwrap_or_else(|_| "{}".to_string()),
+                false,
+            )
+        }
+        "create_handoff" => {
+            let session_id = args
+                .get("session_id")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .trim();
+            if session_id.is_empty() {
+                return tool_text_result("missing required argument: session_id".to_string(), true);
+            }
+            let editor = args.get("editor").and_then(|v| v.as_str());
+            let max_tokens = args
+                .get("max_tokens")
+                .and_then(|v| v.as_u64())
+                .map(|n| n as usize)
+                .unwrap_or(1200);
+            let format = args
+                .get("format")
+                .and_then(|v| v.as_str())
+                .unwrap_or("markdown");
+            let analytics_path = scanner::get_analytics_path();
+            match load_session_for_handoff(&analytics_path, session_id, editor) {
+                Ok(session) => {
+                    let card = build_handoff_card(
+                        &session,
+                        &HandoffOptions {
+                            max_tokens,
+                            max_messages: 6,
+                            include_assistant_summary: true,
+                        },
+                    );
+                    let out = if format.eq_ignore_ascii_case("json") {
+                        serde_json::to_string_pretty(&card).unwrap_or_else(|_| "{}".to_string())
+                    } else {
+                        render_handoff_markdown(&card)
+                    };
+                    tool_text_result(out, false)
+                }
+                Err(e) => tool_text_result(e, true),
+            }
+        }
+        "routines_summary" => {
+            let dir = args
+                .get("dir")
+                .and_then(|v| v.as_str())
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .unwrap_or(".");
+            let paths = RegistryPaths::default_paths();
+            match run_routines_snapshot(Path::new(dir), &paths) {
+                Ok(report) => tool_text_result(
+                    serde_json::to_string_pretty(&report).unwrap_or_else(|_| "{}".to_string()),
+                    false,
+                ),
+                Err(e) => tool_text_result(e, true),
+            }
+        }
         other => tool_text_result(format!("unknown tool: {}", other), true),
     }
 }
@@ -413,7 +552,7 @@ mod tests {
         let list = handle_request(r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#)
             .expect("tools/list reply");
         let tools = list["result"]["tools"].as_array().expect("tools array");
-        assert_eq!(tools.len(), 8);
+        assert_eq!(tools.len(), 11);
         let names: Vec<&str> = tools.iter().filter_map(|t| t["name"].as_str()).collect();
         for expected in [
             "route_skills",
@@ -424,6 +563,9 @@ mod tests {
             "list_sources",
             "export_project_rules",
             "doctor_summary",
+            "list_packs",
+            "create_handoff",
+            "routines_summary",
         ] {
             assert!(names.contains(&expected), "missing tool {}", expected);
         }

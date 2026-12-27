@@ -198,6 +198,9 @@ function renderScanRuleDirCard(item, idx, def, esc) {
           <button type="button" data-oms-on-click="toggleScanRuleOverrideEditor(${idx})" class="px-2.5 py-1 rounded-lg border text-[11px] font-medium transition hover:border-sky-500/45 ${isEditing ? 'border-sky-500 text-sky-600 dark:text-sky-300 bg-sky-500/10' : ''}" style="border-color: var(--border-subtle);">
             ${isEditing ? _bi('收起规则', 'Hide Rules') : _bi('高级规则', 'Advanced')}
           </button>
+          <button type="button" data-oms-on-click="auditScanRuleDir(${idx})" class="px-2.5 py-1 rounded-lg border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 text-[11px] font-medium transition" title="${_bi('跳转到规则体检并扫描该目录', 'Open in Rule Audit and scan this folder')}">
+            ${_bi('去体检', 'Audit')}
+          </button>
           ${item.kind === 'custom' ? `
             <button type="button" data-oms-on-click="removeScanRuleDir(${idx})" title="${_bi('移除自定义目录', 'Remove custom folder')}" class="p-1.5 rounded-lg text-rose-500/80 hover:text-rose-500 hover:bg-rose-500/10 transition">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -560,6 +563,15 @@ function removeScanRuleDir(idx) {
   if (_scanRulesOverrideEditingIdx === idx) _scanRulesOverrideEditingIdx = -1;
   updateScanRulesSummaryBadge();
   renderScanRulesDirList();
+}
+
+function auditScanRuleDir(idx) {
+  if (!_scanRulesDraft || !_scanRulesDraft.directories[idx]) return;
+  const dir = _scanRulesDraft.directories[idx].path;
+  if (!dir) return;
+  if (typeof window !== 'undefined' && typeof window.openAuditForDirectory === 'function') {
+    window.openAuditForDirectory(dir);
+  }
 }
 
 async function saveScanRulesFromUI(andScan = false) {

@@ -245,9 +245,13 @@
     /**
      * Audit a project directory (.cursor/rules, CLAUDE.md, AGENTS.md) and compile Meta-Router prompts
      */
-    async auditDirectory(dir) {
+    async auditDirectory(dir, options = null) {
       if (this.isNative()) {
-        return await this._invoke('audit_directory', { dir });
+        const args = { dir };
+        if (options && typeof options === 'object') {
+          args.options = options;
+        }
+        return await this._invoke('audit_directory', args);
       }
       throw new Error((typeof I18n !== 'undefined' && I18n.getLang && I18n.getLang() === 'en')
         ? 'Directory audit requires desktop app or `ohmyskills audit <dir>`'
@@ -257,16 +261,124 @@
     /**
      * Preview or apply safe deterministic rule fixes inside a project directory
      */
-    async fixDirectoryRules(dir, dryRun = true) {
+    async fixDirectoryRules(dir, dryRun = true, options = null, selectedKeys = null) {
       if (this.isNative()) {
-        return await this._invoke('fix_directory_rules', {
+        const args = {
           dir: String(dir || ''),
           dryRun: Boolean(dryRun)
-        });
+        };
+        if (options && typeof options === 'object') {
+          args.options = options;
+        }
+        if (Array.isArray(selectedKeys)) {
+          args.selectedKeys = selectedKeys;
+        }
+        return await this._invoke('fix_directory_rules', args);
       }
       throw new Error((typeof I18n !== 'undefined' && I18n.getLang && I18n.getLang() === 'en')
         ? 'Rule auto-fix requires desktop app or `ohmyskills audit <dir> --fix [--dry-run]`'
         : '规则自动修复需在桌面端运行或执行 `ohmyskills audit <dir> --fix [--dry-run]`');
+    },
+
+    async batchAuditDirectories(dirs, options = null) {
+      if (this.isNative()) {
+        const args = { dirs: Array.isArray(dirs) ? dirs : [] };
+        if (options && typeof options === 'object') {
+          args.options = options;
+        }
+        return await this._invoke('batch_audit_directories', args);
+      }
+      throw new Error((typeof I18n !== 'undefined' && I18n.getLang && I18n.getLang() === 'en')
+        ? 'Batch directory audit requires desktop app'
+        : '批量规则体检需在桌面端运行');
+    },
+
+    async getAuditRuleCatalog() {
+      if (this.isNative()) {
+        try {
+          return await this._invoke('get_audit_rule_catalog');
+        } catch (err) {
+          console.warn('[EngineBridge] Native get_audit_rule_catalog failed:', err);
+        }
+      }
+      return null;
+    },
+
+    async getAuditQuickDirs() {
+      if (this.isNative()) {
+        try {
+          return await this._invoke('get_audit_quick_dirs');
+        } catch (err) {
+          console.warn('[EngineBridge] Native get_audit_quick_dirs failed:', err);
+        }
+      }
+      return [];
+    },
+
+    async checkDirectoryExists(dir) {
+      if (this.isNative()) {
+        try {
+          return Boolean(await this._invoke('check_directory_exists', { dir: String(dir || '') }));
+        } catch (_) {
+          return true;
+        }
+      }
+      return true;
+    },
+
+    async openPathInOS(targetPath, reveal = false) {
+      if (this.isNative()) {
+        return await this._invoke('open_path_in_os', {
+          path: String(targetPath || ''),
+          reveal: Boolean(reveal)
+        });
+      }
+      throw new Error((typeof I18n !== 'undefined' && I18n.getLang && I18n.getLang() === 'en')
+        ? 'Opening local paths requires desktop app'
+        : '打开本地文件或目录需在桌面端运行');
+    },
+
+    async exportAuditReport(dir, format = 'json', options = null, saveWithDialog = false) {
+      if (this.isNative()) {
+        const args = {
+          dir: String(dir || ''),
+          format: String(format || 'json'),
+          saveWithDialog: Boolean(saveWithDialog)
+        };
+        if (options && typeof options === 'object') {
+          args.options = options;
+        }
+        return await this._invoke('export_audit_report', args);
+      }
+      throw new Error((typeof I18n !== 'undefined' && I18n.getLang && I18n.getLang() === 'en')
+        ? 'Exporting audit reports requires desktop app'
+        : '导出体检报告需在桌面端运行');
+    },
+
+    async saveTextWithDialog(defaultName, content, title = null) {
+      if (this.isNative()) {
+        const args = {
+          defaultName: String(defaultName || 'meta-router.md'),
+          content: String(content || '')
+        };
+        if (title) args.title = String(title);
+        return await this._invoke('save_text_with_dialog', args);
+      }
+      return null;
+    },
+
+    async writeRouterToProject(projectDir, target, content, dryRun = true) {
+      if (this.isNative()) {
+        return await this._invoke('write_router_to_project', {
+          projectDir: String(projectDir || ''),
+          target: String(target || ''),
+          content: String(content || ''),
+          dryRun: Boolean(dryRun)
+        });
+      }
+      throw new Error((typeof I18n !== 'undefined' && I18n.getLang && I18n.getLang() === 'en')
+        ? 'Writing router files requires desktop app'
+        : '写入路由文件需在桌面端运行');
     },
 
     /**
@@ -365,6 +477,77 @@
         });
       }
       throw new Error('Private skill sources require the desktop app or `ohmyskills source sync`');
+    },
+
+    /**
+     * Read-only inspection and fail-closed security check for a *.ompack.json TeamPack
+     */
+    async inspectTeamPack(packPath, expectedSha256 = null) {
+      if (this.isNative()) {
+        return await this._invoke('inspect_team_pack_cmd', {
+          packPath: String(packPath || ''),
+          expectedSha256: expectedSha256 ? String(expectedSha256) : null
+        });
+      }
+      throw new Error('TeamPack inspection requires the desktop app or `ohmyskills pack inspect <file>`');
+    },
+
+    /**
+     * Two-step TeamPack install (defaults to dryRun=true)
+     */
+    async installTeamPack(packPath, targetDir = null, expectedSha256 = null, dryRun = true, force = false) {
+      if (this.isNative()) {
+        return await this._invoke('install_team_pack_cmd', {
+          packPath: String(packPath || ''),
+          targetDir: targetDir ? String(targetDir) : null,
+          expectedSha256: expectedSha256 ? String(expectedSha256) : null,
+          dryRun: Boolean(dryRun),
+          force: Boolean(force)
+        });
+      }
+      throw new Error('TeamPack install requires the desktop app or `ohmyskills pack install <file> --apply`');
+    },
+
+    /**
+     * Build a redacted, token-budgeted Context Handoff Card from local analytics.json
+     */
+    async buildSessionHandoff(sessionId, editor = null, maxTokens = 1200, maxMessages = 6) {
+      if (this.isNative()) {
+        return await this._invoke('build_session_handoff_cmd', {
+          sessionId: String(sessionId || ''),
+          editor: editor ? String(editor) : null,
+          maxTokens: Number(maxTokens) || 1200,
+          maxMessages: Number(maxMessages) || 6
+        });
+      }
+      throw new Error('Handoff generation requires the desktop app or `ohmyskills handoff --session <id>`');
+    },
+
+    /**
+     * Preview or launch a target CLI with a redacted handoff card (argument array only)
+     */
+    async deliverHandoffToApp(target, handoffMarkdown, dryRun = true) {
+      if (this.isNative()) {
+        return await this._invoke('deliver_handoff_to_app_cmd', {
+          target: String(target || 'codex'),
+          handoffMarkdown: String(handoffMarkdown || ''),
+          dryRun: Boolean(dryRun)
+        });
+      }
+      throw new Error('CLI handoff delivery requires the desktop app');
+    },
+
+    /**
+     * Read-only governance routines snapshot
+     */
+    async getRoutinesSummary(projectDir = null, refresh = false) {
+      if (this.isNative()) {
+        return await this._invoke('get_routines_summary_cmd', {
+          projectDir: projectDir ? String(projectDir) : null,
+          refresh: Boolean(refresh)
+        });
+      }
+      throw new Error('Routines snapshot requires the desktop app or `ohmyskills routines --json`');
     },
 
     /**
@@ -689,9 +872,10 @@
       return clean;
     },
 
-    async pickScanDirectory() {
+    async pickScanDirectory(title = null) {
       if (this.isNative()) {
-        return await this._invoke('pick_scan_directory');
+        const args = title ? { title: String(title) } : {};
+        return await this._invoke('pick_scan_directory', args);
       }
       return null;
     },

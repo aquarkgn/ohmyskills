@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "pack_id": "starter-testing-qa",
+  "name": "Testing & QA Starter Pack",
+  "role": "按风险分级的测试设计、真实验证与契约回归检查",
+  "description": "帮助团队按一级/二级/三级风险选择最小有效验证集合，减少伪造 mock 与过度测试。",
+  "recommended_skills": ["one-click-business-process"],
+  "rule_guidelines": [
+    "单点修复仅验证改动点；涉及契约与安全边界时覆盖正例与负例。",
+    "报告中必须保留真实命令、退出码与关键输出证据。"
+  ],
+  "recommended_mcp_tools": ["audit_project_rules", "record_skill_usage", "doctor_summary"],
+  "security_policy": {
+    "fail_closed": true,
+    "allow_plaintext_secrets": false,
+    "require_dry_run_preview": true
+  },
+  "estimated_static_tokens_saved": 1600
+}

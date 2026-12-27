@@ -5,8 +5,13 @@ mod injection;
 mod refs;
 mod sarif;
 
-pub use discovery::{collect_rule_files, collect_rule_files_with_options, is_rule_file_candidate};
-pub use fix::{apply_rule_fixes, plan_rule_fixes, RuleFixAction, RuleFixReport};
+pub use discovery::{
+    collect_rule_files, collect_rule_files_with_config, collect_rule_files_with_options,
+    is_rule_file_candidate, RuleDiscoveryOptions, DEFAULT_RULE_SCAN_SKIP_DIRS,
+};
+pub use fix::{
+    apply_rule_fixes, apply_rule_fixes_filtered, plan_rule_fixes, RuleFixAction, RuleFixReport,
+};
 pub use sarif::format_sarif;
 
 use globs::{find_glob_line, find_overlapping_glob_pair, platforms_compatible, split_globs};
@@ -20,8 +25,10 @@ use crate::parser::{
     validate_frontmatter, SkillModel,
 };
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
+
+pub const DEFAULT_ALWAYS_APPLY_BLOAT_THRESHOLD: usize = 1500;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DiagnosticIssue {
@@ -52,6 +59,16 @@ pub struct DiagnosticReport {
 #[derive(Debug, Clone, Default)]
 pub struct DiagnoseOptions {
     pub root_dir: Option<PathBuf>,
+    pub bloat_token_threshold: Option<usize>,
+    pub disabled_rules: Vec<String>,
+}
+
+impl DiagnoseOptions {
+    pub fn effective_bloat_threshold(&self) -> usize {
+        self.bloat_token_threshold
+            .unwrap_or(DEFAULT_ALWAYS_APPLY_BLOAT_THRESHOLD)
+            .clamp(100, 200_000)
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -143,6 +160,7 @@ pub fn diagnose_skills_in_dir(skills: &[SkillModel], root_dir: &Path) -> Diagnos
         skills,
         &DiagnoseOptions {
             root_dir: Some(root_dir.to_path_buf()),
+            ..DiagnoseOptions::default()
         },
     )
 }
@@ -151,6 +169,13 @@ pub fn diagnose_skills_with_options(
     skills: &[SkillModel],
     options: &DiagnoseOptions,
 ) -> DiagnosticReport {
+    let bloat_threshold = options.effective_bloat_threshold();
+    let disabled_rules: BTreeSet<String> = options
+        .disabled_rules
+        .iter()
+        .map(|s| s.trim().to_ascii_uppercase())
+        .filter(|s| !s.is_empty())
+        .collect();
     let mut issues = Vec::new();
     let mut total_tokens = 0;
     let mut always_apply_tokens = 0;
@@ -170,24 +195,26 @@ pub fn diagnose_skills_with_options(
         // Duplicate name check
         let lower = s.name.to_lowercase();
         if let Some(prev_path) = seen_names.get(&lower) {
-            issues.push(DiagnosticIssue {
-                level: "error".to_string(),
-                code: "DUPLICATE_NAME".to_string(),
-                skill_id: s.id.clone(),
-                skill_name: s.name.clone(),
-                message: format!("Duplicate rule name '{}' detected (also defined in {}).", s.name, prev_path),
-                message_zh: format!("检测到重复规则名称 '{}' (在 {} 中已存在)。", s.name, prev_path),
-                fix: "Rename one of the rules to keep identifiers unique.".to_string(),
-                fix_zh: "重命名其中一条规则以保持唯一标识。".to_string(),
-                path: s.path.clone(),
-                line: Some(1),
-            });
+            if !disabled_rules.contains("DUPLICATE_NAME") {
+                issues.push(DiagnosticIssue {
+                    level: "error".to_string(),
+                    code: "DUPLICATE_NAME".to_string(),
+                    skill_id: s.id.clone(),
+                    skill_name: s.name.clone(),
+                    message: format!("Duplicate rule name '{}' detected (also defined in {}).", s.name, prev_path),
+                    message_zh: format!("检测到重复规则名称 '{}' (在 {} 中已存在)。", s.name, prev_path),
+                    fix: "Rename one of the rules to keep identifiers unique.".to_string(),
+                    fix_zh: "重命名其中一条规则以保持唯一标识。".to_string(),
+                    path: s.path.clone(),
+                    line: Some(1),
+                });
+            }
         } else {
             seen_names.insert(lower, s.path.clone());
         }
 
         // Missing description check
-        if s.description.trim().len() < 8 {
+        if !disabled_rules.contains("MISSING_DESCRIPTION") && s.description.trim().len() < 8 {
             issues.push(DiagnosticIssue {
                 level: "error".to_string(),
                 code: "MISSING_DESCRIPTION".to_string(),
@@ -203,14 +230,34 @@ pub fn diagnose_skills_with_options(
         }
 
         // Bloat warning
-        if s.always_apply && s.token_count > 1500 {
+        if !disabled_rules.contains("ALWAYS_APPLY_BLOAT")
+            && s.always_apply
+            && s.token_count > bloat_threshold
+        {
+            let (msg_en, msg_zh) = if bloat_threshold == DEFAULT_ALWAYS_APPLY_BLOAT_THRESHOLD {
+                (
+                    format!("Rule '{}' has alwaysApply: true with {} tokens.", s.name, s.token_count),
+                    format!("规则 '{}' 设为始终生效，消耗 {} Tokens。", s.name, s.token_count),
+                )
+            } else {
+                (
+                    format!(
+                        "Rule '{}' has alwaysApply: true with {} tokens (threshold {}).",
+                        s.name, s.token_count, bloat_threshold
+                    ),
+                    format!(
+                        "规则 '{}' 设为始终生效，消耗 {} Tokens（超过阈值 {}）。",
+                        s.name, s.token_count, bloat_threshold
+                    ),
+                )
+            };
             issues.push(DiagnosticIssue {
                 level: "warning".to_string(),
                 code: "ALWAYS_APPLY_BLOAT".to_string(),
                 skill_id: s.id.clone(),
                 skill_name: s.name.clone(),
-                message: format!("Rule '{}' has alwaysApply: true with {} tokens.", s.name, s.token_count),
-                message_zh: format!("规则 '{}' 设为始终生效，消耗 {} Tokens。", s.name, s.token_count),
+                message: msg_en,
+                message_zh: msg_zh,
                 fix: "Set alwaysApply: false and rely on dynamic on-demand meta-router.".to_string(),
                 fix_zh: "设为按需加载，避免在每次调用中浪费上下文。".to_string(),
                 path: s.path.clone(),
@@ -231,26 +278,31 @@ pub fn diagnose_skills_with_options(
         }
 
         // Frontmatter syntax and schema validation
-        let fm_errors = validate_frontmatter(&s.raw_content, fname);
         let unclosed_fm = has_unclosed_frontmatter(&s.raw_content, fname);
-        for err in fm_errors.into_iter().take(5) {
-            issues.push(DiagnosticIssue {
-                level: "error".to_string(),
-                code: "FRONTMATTER_INVALID".to_string(),
-                skill_id: s.id.clone(),
-                skill_name: s.name.clone(),
-                message: err.message,
-                message_zh: err.message_zh,
-                fix: "Fix YAML frontmatter syntax (delimiters, spaces indentation, quotes, brackets, booleans).".to_string(),
-                fix_zh: "修复 YAML Frontmatter 语法（闭合分隔符、空格缩进、引号、括号与布尔值）。".to_string(),
-                path: s.path.clone(),
-                line: Some(err.line),
-            });
+        if !disabled_rules.contains("FRONTMATTER_INVALID") {
+            let fm_errors = validate_frontmatter(&s.raw_content, fname);
+            for err in fm_errors.into_iter().take(5) {
+                issues.push(DiagnosticIssue {
+                    level: "error".to_string(),
+                    code: "FRONTMATTER_INVALID".to_string(),
+                    skill_id: s.id.clone(),
+                    skill_name: s.name.clone(),
+                    message: err.message,
+                    message_zh: err.message_zh,
+                    fix: "Fix YAML frontmatter syntax (delimiters, spaces indentation, quotes, brackets, booleans).".to_string(),
+                    fix_zh: "修复 YAML Frontmatter 语法（闭合分隔符、空格缩进、引号、括号与布尔值）。".to_string(),
+                    path: s.path.clone(),
+                    line: Some(err.line),
+                });
+            }
         }
 
         // Empty or comment-only rule body
         let (yaml_opt, body) = extract_frontmatter_and_body(&s.raw_content);
-        if !unclosed_fm && strip_html_comments(body).trim().is_empty() {
+        if !disabled_rules.contains("EMPTY_BODY")
+            && !unclosed_fm
+            && strip_html_comments(body).trim().is_empty()
+        {
             let body_line = yaml_opt
                 .map(|y| y.lines().count() + 2)
                 .unwrap_or(1);
@@ -269,7 +321,8 @@ pub fn diagnose_skills_with_options(
         }
 
         // Dead local path references (requires root_dir)
-        if let Some(root_dir) = options.root_dir.as_deref() {
+        if !disabled_rules.contains("DEAD_PATH_REF") {
+            if let Some(root_dir) = options.root_dir.as_deref() {
             let body_start_line = body_start_line_number(&s.raw_content, body);
             let rule_parent = rule_parent_dir(root_dir, &s.path);
             for (line_no, raw_ref, prefer_root) in extract_path_references(body, body_start_line) {
@@ -288,60 +341,65 @@ pub fn diagnose_skills_with_options(
                     });
                 }
             }
+            }
         }
 
         // Prompt injection / stealth Unicode / exfiltration risk scan
-        for risk in detect_prompt_injection_risks(&s.raw_content) {
-            issues.push(DiagnosticIssue {
-                level: "error".to_string(),
-                code: "PROMPT_INJECTION_RISK".to_string(),
-                skill_id: s.id.clone(),
-                skill_name: s.name.clone(),
-                message: risk.message,
-                message_zh: risk.message_zh,
-                fix: "Remove untrusted override directives, hidden Unicode controls, or exfiltration commands.".to_string(),
-                fix_zh: "移除可疑越权指令、隐藏控制字符或敏感信息外传命令。".to_string(),
-                path: s.path.clone(),
-                line: Some(risk.line),
-            });
+        if !disabled_rules.contains("PROMPT_INJECTION_RISK") {
+            for risk in detect_prompt_injection_risks(&s.raw_content) {
+                issues.push(DiagnosticIssue {
+                    level: "error".to_string(),
+                    code: "PROMPT_INJECTION_RISK".to_string(),
+                    skill_id: s.id.clone(),
+                    skill_name: s.name.clone(),
+                    message: risk.message,
+                    message_zh: risk.message_zh,
+                    fix: "Remove untrusted override directives, hidden Unicode controls, or exfiltration commands.".to_string(),
+                    fix_zh: "移除可疑越权指令、隐藏控制字符或敏感信息外传命令。".to_string(),
+                    path: s.path.clone(),
+                    line: Some(risk.line),
+                });
+            }
         }
     }
 
     // Pairwise overlapping glob conflict detection
-    for i in 0..skills.len() {
-        let (explicit_a, ref globs_a) = parsed_globs[i];
-        if !explicit_a || globs_a.is_empty() {
-            continue;
-        }
-        for j in (i + 1)..skills.len() {
-            let (explicit_b, ref globs_b) = parsed_globs[j];
-            if !explicit_b || globs_b.is_empty() {
+    if !disabled_rules.contains("GLOB_CONFLICT") {
+        for i in 0..skills.len() {
+            let (explicit_a, ref globs_a) = parsed_globs[i];
+            if !explicit_a || globs_a.is_empty() {
                 continue;
             }
-            let a = &skills[i];
-            let b = &skills[j];
-            if a.path == b.path || !platforms_compatible(&a.platform, &b.platform) {
-                continue;
-            }
-            if let Some((ga, gb)) = find_overlapping_glob_pair(a, globs_a, b, globs_b) {
-                issues.push(DiagnosticIssue {
-                    level: "warning".to_string(),
-                    code: "GLOB_CONFLICT".to_string(),
-                    skill_id: b.id.clone(),
-                    skill_name: b.name.clone(),
-                    message: format!(
-                        "Glob '{}' in '{}' overlaps with '{}' in '{}' ({}).",
-                        gb, b.name, ga, a.name, a.path
-                    ),
-                    message_zh: format!(
-                        "规则 '{}' 的 glob '{}' 与规则 '{}'（{}）的 '{}' 存在范围重叠。",
-                        b.name, gb, a.name, a.path, ga
-                    ),
-                    fix: "Narrow the glob patterns to disjoint paths or merge the overlapping rules.".to_string(),
-                    fix_zh: "收窄 glob 匹配范围避免重叠，或合并职责重复的规则。".to_string(),
-                    path: b.path.clone(),
-                    line: Some(find_glob_line(&b.raw_content)),
-                });
+            for j in (i + 1)..skills.len() {
+                let (explicit_b, ref globs_b) = parsed_globs[j];
+                if !explicit_b || globs_b.is_empty() {
+                    continue;
+                }
+                let a = &skills[i];
+                let b = &skills[j];
+                if a.path == b.path || !platforms_compatible(&a.platform, &b.platform) {
+                    continue;
+                }
+                if let Some((ga, gb)) = find_overlapping_glob_pair(a, globs_a, b, globs_b) {
+                    issues.push(DiagnosticIssue {
+                        level: "warning".to_string(),
+                        code: "GLOB_CONFLICT".to_string(),
+                        skill_id: b.id.clone(),
+                        skill_name: b.name.clone(),
+                        message: format!(
+                            "Glob '{}' in '{}' overlaps with '{}' in '{}' ({}).",
+                            gb, b.name, ga, a.name, a.path
+                        ),
+                        message_zh: format!(
+                            "规则 '{}' 的 glob '{}' 与规则 '{}'（{}）的 '{}' 存在范围重叠。",
+                            b.name, gb, a.name, a.path, ga
+                        ),
+                        fix: "Narrow the glob patterns to disjoint paths or merge the overlapping rules.".to_string(),
+                        fix_zh: "收窄 glob 匹配范围避免重叠，或合并职责重复的规则。".to_string(),
+                        path: b.path.clone(),
+                        line: Some(find_glob_line(&b.raw_content)),
+                    });
+                }
             }
         }
     }
@@ -580,5 +638,78 @@ mod tests {
         assert_eq!(all_found.len(), 11);
 
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn test_collect_rule_files_custom_exclude_depth_and_nested_git() {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let root = std::env::temp_dir().join(format!("oms_rule_cfg_{nonce}"));
+        let _ = fs::remove_dir_all(&root);
+
+        for rel in [
+            "AGENTS.md",
+            "vendor/AGENTS.md",
+            "sub/.git/HEAD",
+            "sub/CLAUDE.md",
+            "deep/a/b/CLAUDE.md",
+        ] {
+            let p = root.join(rel);
+            if let Some(parent) = p.parent() {
+                fs::create_dir_all(parent).unwrap();
+            }
+            fs::write(p, "content").unwrap();
+        }
+
+        let opts = RuleDiscoveryOptions {
+            include_all_md: false,
+            exclude_dirs: Some(vec!["vendor".to_string()]),
+            max_depth: Some(1),
+            skip_nested_git_repos: true,
+        };
+        let found: Vec<String> = collect_rule_files_with_config(&root, &opts)
+            .into_iter()
+            .map(|p| {
+                p.strip_prefix(&root)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/")
+            })
+            .collect();
+        assert_eq!(found, vec!["AGENTS.md"]);
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn test_diagnose_options_threshold_and_disabled_rules() {
+        let long_body = "Detailed rule text. ".repeat(120);
+        let raw = format!("---\nname: sample\ndescription: Valid rule description\nalwaysApply: true\n---\n{long_body}");
+        let skill = parse_file("sample.mdc", &raw, "/tmp/proj/.cursor/rules/sample.mdc");
+        assert!(skill.token_count > 300 && skill.token_count < 1500);
+
+        let default_rep = diagnose_skills(std::slice::from_ref(&skill));
+        assert!(!default_rep.issues.iter().any(|i| i.code == "ALWAYS_APPLY_BLOAT"));
+
+        let strict_rep = diagnose_skills_with_options(
+            std::slice::from_ref(&skill),
+            &DiagnoseOptions {
+                bloat_token_threshold: Some(200),
+                ..DiagnoseOptions::default()
+            },
+        );
+        assert!(strict_rep.issues.iter().any(|i| i.code == "ALWAYS_APPLY_BLOAT"));
+
+        let suppressed_rep = diagnose_skills_with_options(
+            &[skill],
+            &DiagnoseOptions {
+                bloat_token_threshold: Some(200),
+                disabled_rules: vec!["always_apply_bloat".to_string()],
+                ..DiagnoseOptions::default()
+            },
+        );
+        assert!(!suppressed_rep.issues.iter().any(|i| i.code == "ALWAYS_APPLY_BLOAT"));
     }
 }

@@ -459,4 +459,229 @@ function createAuditHarness(options = {}) {
   assert.ok(hFix.elements.get("auditResultContainer").innerHTML.includes(">A<"));
 }
 
-console.log("web/audit-helpers: 10/10 checks passed");
+// 11. 新增纯辅助函数：百分比、相对路径、选项构建、问题筛选、最近目录去重
+{
+  assert.equal(mod.computeSavingsPercent({ always_apply_tokens: 1000, estimated_savings: 850 }), 85);
+  assert.equal(mod.computeSavingsPercent({ always_apply_tokens: 0, estimated_savings: 0 }), 0);
+  assert.equal(mod.getRouterTargetMeta("copilot").file, ".github/copilot-instructions.md");
+  assert.equal(mod.getRelativeIssuePath("/tmp/proj", "/tmp/proj/.cursor/rules/a.mdc"), ".cursor/rules/a.mdc");
+  assert.equal(mod.formatFixActionKey({ path: "/a.mdc", rule_code: "missing_description" }), "/a.mdc::MISSING_DESCRIPTION");
+  assert.deepEqual(mod.addUniqueDir(["/a", "/b", "/c"], "/b", 3), ["/b", "/a", "/c"]);
+
+  const issues = [
+    { level: "error", code: "DUPLICATE_NAME", skill_name: "dup", message_zh: "重复" },
+    { level: "warning", code: "EMPTY_BODY", skill_name: "empty", message_zh: "空正文" }
+  ];
+  assert.equal(mod.filterAuditIssues(issues, { level: "warning" }).length, 1);
+  assert.equal(mod.filterAuditIssues(issues, { code: "DUPLICATE_NAME" }).length, 1);
+  assert.equal(mod.filterAuditIssues(issues, { query: "空正" }).length, 1);
+
+  const opts = mod.buildAuditOptionsPayload({
+    includeAllMd: true,
+    excludeDirs: [" vendor ", ""],
+    maxDepth: 2,
+    bloatThreshold: 500,
+    disabledRules: ["empty_body"],
+    includeSubprojects: false
+  });
+  assert.deepEqual(opts, {
+    include_all_md: true,
+    exclude_dirs: ["vendor"],
+    max_depth: 2,
+    bloat_token_threshold: 500,
+    disabled_rules: ["EMPTY_BODY"],
+    include_subprojects: false
+  });
+}
+
+// 12. P0: 原生目录选择、快捷/最近入口、自动体检与清空
+{
+  const pickTitles = [];
+  const auditCalls = [];
+  const opened = [];
+  const hPick = createAuditHarness({
+    engineBridge: {
+      async pickScanDirectory(title) {
+        pickTitles.push(title);
+        return "/tmp/picked-proj";
+      },
+      async auditDirectory(dir, opts) {
+        auditCalls.push({ dir, opts });
+        return {
+          directory: dir,
+          report: { health_score: "B", total_skills: 2, total_tokens: 400, always_apply_tokens: 200, estimated_savings: 50, issues: [] },
+          routers: { cursor: "ok" }
+        };
+      },
+      async openPathInOS(p, reveal) {
+        opened.push({ p, reveal });
+      }
+    }
+  });
+  hPick.elements.set("auditClearDirBtn", createElementStub("auditClearDirBtn", ["hidden"]));
+  hPick.elements.set("auditOpenDirBtn", createElementStub("auditOpenDirBtn"));
+  hPick.elements.set("auditQuickDirsRow", createElementStub("auditQuickDirsRow"));
+  hPick.elements.set("auditOptionsPanel", createElementStub("auditOptionsPanel"));
+  hPick.elements.set("auditNoticeBox", createElementStub("auditNoticeBox", ["hidden"]));
+  hPick.elements.set("auditBatchPanel", createElementStub("auditBatchPanel", ["hidden"]));
+
+  await hPick.window.pickAuditDirectory();
+  assert.equal(pickTitles.length, 1);
+  assert.equal(auditCalls.length, 1);
+  assert.equal(auditCalls[0].dir, "/tmp/picked-proj");
+  assert.equal(hPick.elements.get("auditDirInput").value, "/tmp/picked-proj");
+
+  await hPick.window.openAuditCurrentDir();
+  assert.deepEqual(opened, [{ p: "/tmp/picked-proj", reveal: false }]);
+
+  hPick.window.clearAuditDirectory();
+  assert.equal(hPick.elements.get("auditDirInput").value, "");
+  assert.equal(hPick.elements.get("auditClearDirBtn").classList.contains("hidden"), true);
+}
+
+// 13. P0: 失效持久化路径静默清理 + 体检失败清空旧结果
+{
+  const hStale = createAuditHarness({
+    savedDir: "/tmp/oms-shots.stale/demo-project",
+    engineBridge: {
+      async checkDirectoryExists(dir) {
+        return dir !== "/tmp/oms-shots.stale/demo-project";
+      }
+    }
+  });
+  hStale.elements.set("auditNoticeBox", createElementStub("auditNoticeBox", ["hidden"]));
+  hStale.window.renderAuditView();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(hStale.store.get("ohmyskills_audit_last_dir"), "");
+  assert.equal(hStale.elements.get("auditNoticeBox").classList.contains("hidden"), false);
+  assert.equal(hStale.elements.get("auditErrorBox").classList.contains("hidden"), true);
+
+  let shouldFail = false;
+  const hClearOnFail = createAuditHarness({
+    engineBridge: {
+      async auditDirectory(dir) {
+        if (shouldFail) throw new Error("not found");
+        return {
+          directory: dir,
+          report: { health_score: "A", total_skills: 1, total_tokens: 100, always_apply_tokens: 0, estimated_savings: 0, issues: [] },
+          routers: { cursor: "r" }
+        };
+      }
+    }
+  });
+  hClearOnFail.elements.get("auditDirInput").value = "/tmp/good";
+  await hClearOnFail.window.runProjectAudit();
+  assert.ok(hClearOnFail.elements.get("auditResultContainer").innerHTML.includes("/tmp/good"));
+  shouldFail = true;
+  hClearOnFail.elements.get("auditDirInput").value = "/tmp/bad";
+  await hClearOnFail.window.runProjectAudit();
+  assert.equal(hClearOnFail.elements.get("auditResultContainer").innerHTML.includes("/tmp/good"), false);
+}
+
+// 14. P0: 截图模式禁止污染 localStorage
+{
+  const hShot = createAuditHarness({
+    engineBridge: {
+      async auditDirectory(dir) {
+        return {
+          directory: dir,
+          report: { health_score: "A", total_skills: 1, total_tokens: 50, always_apply_tokens: 0, estimated_savings: 0, issues: [] },
+          routers: { cursor: "demo" }
+        };
+      }
+    }
+  });
+  hShot.window.__OMS_SCREENSHOT_MODE__ = true;
+  hShot.elements.get("auditDirInput").value = "/tmp/oms-shots.test/demo-project";
+  await hShot.window.runProjectAudit();
+  assert.equal(hShot.store.has("ohmyskills_audit_last_dir"), false);
+  assert.equal(hShot.store.has("ohmyskills_audit_recent_dirs"), false);
+}
+
+// 15. P1: Diff 预览与勾选单条修复
+{
+  let capturedKeys = null;
+  const hSelFix = createAuditHarness({
+    engineBridge: {
+      async auditDirectory(dir) {
+        return {
+          directory: dir,
+          report: { health_score: "C", total_skills: 1, total_tokens: 2000, always_apply_tokens: 2000, estimated_savings: 1850, issues: [] },
+          routers: { cursor: "c" }
+        };
+      },
+      async fixDirectoryRules(dir, dryRun, _opts, selectedKeys) {
+        if (!dryRun) capturedKeys = selectedKeys;
+        return {
+          dry_run: dryRun,
+          modified_files: dryRun ? 0 : 1,
+          skipped_files: 0,
+          actions: [
+            { path: "/p/a.mdc", rule_code: "MISSING_DESCRIPTION", summary_zh: "补描述", before_snippet: "(missing)", after_snippet: "description: \"ok\"", applied: !dryRun },
+            { path: "/p/a.mdc", rule_code: "ALWAYS_APPLY_BLOAT", summary_zh: "降级", before_snippet: "alwaysApply: true", after_snippet: "alwaysApply: false", applied: !dryRun }
+          ]
+        };
+      }
+    }
+  });
+  hSelFix.elements.get("auditDirInput").value = "/p";
+  await hSelFix.window.runProjectAudit();
+  await hSelFix.window.runAuditSafeFixes(true);
+  const diffHtml = hSelFix.elements.get("auditResultContainer").innerHTML;
+  assert.ok(diffHtml.includes("alwaysApply: true") && diffHtml.includes("alwaysApply: false"));
+  hSelFix.window.toggleAuditFixSelection(1, false);
+  await hSelFix.window.runAuditSafeFixes(false);
+  assert.deepEqual(Array.from(capturedKeys), ["/p/a.mdc::MISSING_DESCRIPTION"]);
+}
+
+// 16. P1/P2: 报告导出、路由写入、批量对比与跨页联动
+{
+  const calls = { export: [], write: [], batch: [], nav: [] };
+  const hAll = createAuditHarness({
+    engineBridge: {
+      async auditDirectory(dir) {
+        return {
+          directory: dir,
+          report: { health_score: "A", total_skills: 1, total_tokens: 100, always_apply_tokens: 0, estimated_savings: 0, issues: [] },
+          routers: { cursor: "router body" }
+        };
+      },
+      async exportAuditReport(dir, format, _opts, saveWithDialog) {
+        calls.export.push({ dir, format, saveWithDialog });
+        return { format, filename: "out.sarif", content: "{}", saved_path: saveWithDialog ? "/tmp/out.sarif" : null };
+      },
+      async writeRouterToProject(projectDir, target, content, dryRun) {
+        calls.write.push({ projectDir, target, dryRun });
+        return { dry_run: dryRun, target, relative_path: ".cursor/rules/ohmyskills-meta-router.mdc", full_path: `${projectDir}/.cursor/rules/ohmyskills-meta-router.mdc`, exists: false, bytes: content.length, written: !dryRun };
+      },
+      async batchAuditDirectories(dirs) {
+        calls.batch.push(dirs);
+        return dirs.map((d) => ({ directory: d, exists: true, error: null, health_score: "A", total_skills: 2, total_tokens: 300, always_apply_tokens: 0, estimated_savings: 0, error_count: 0, warning_count: 0 }));
+      }
+    }
+  });
+  hAll.elements.set("auditBatchPanel", createElementStub("auditBatchPanel", ["hidden"]));
+  hAll.window.selectSidebarNav = (tab) => calls.nav.push(tab);
+
+  await hAll.window.openAuditForDirectory("/tmp/link-proj");
+  assert.deepEqual(calls.nav, ["audit"]);
+  assert.equal(hAll.elements.get("auditDirInput").value, "/tmp/link-proj");
+
+  await hAll.window.exportAuditReportAction("sarif", true);
+  assert.deepEqual(calls.export, [{ dir: "/tmp/link-proj", format: "sarif", saveWithDialog: true }]);
+
+  await hAll.window.runAuditRouterWrite(true);
+  await hAll.window.runAuditRouterWrite(false);
+  assert.deepEqual(calls.write, [
+    { projectDir: "/tmp/link-proj", target: "cursor", dryRun: true },
+    { projectDir: "/tmp/link-proj", target: "cursor", dryRun: false }
+  ]);
+
+  hAll.window.toggleAuditBatchPanel();
+  hAll.window.updateBatchDirsInput("/tmp/p1\n/tmp/p2");
+  await hAll.window.runBatchAudit();
+  assert.deepEqual(calls.batch.map((arr) => Array.from(arr)), [["/tmp/p1", "/tmp/p2"]]);
+  assert.ok(hAll.elements.get("auditBatchPanel").innerHTML.includes("/tmp/p2"));
+}
+
+console.log("web/audit-helpers: 16/16 checks passed");

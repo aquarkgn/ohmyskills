@@ -265,11 +265,11 @@ pub(crate) fn unix_now() -> u64 {
         .unwrap_or(0)
 }
 
-mod bundle;
+pub(crate) mod bundle;
 mod diff;
-mod lockfile;
+pub(crate) mod lockfile;
 mod sync;
-mod validate;
+pub(crate) mod validate;
 
 pub use bundle::{
     pack_skill_bundle, unpack_skill_bundle, SkillBundle, SkillBundleFile, SkillBundleReport,

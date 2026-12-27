@@ -95,15 +95,32 @@ pub(crate) fn get_default_scan_targets() -> Vec<DetectedEditor> {
         .collect()
 }
 
+fn normalize_dialog_title(title: Option<&str>, fallback: &str) -> String {
+    let cleaned: String = title
+        .unwrap_or("")
+        .chars()
+        .filter(|c| !c.is_control())
+        .collect();
+    let trimmed = cleaned.trim();
+    if trimmed.is_empty() {
+        fallback.to_string()
+    } else {
+        trimmed.chars().take(80).collect()
+    }
+}
+
 #[tauri::command]
-pub(crate) async fn pick_scan_directory() -> Result<Option<String>, String> {
+pub(crate) async fn pick_scan_directory(title: Option<String>) -> Result<Option<String>, String> {
+    let prompt = normalize_dialog_title(title.as_deref(), "选择自定义技能扫描目录");
     #[cfg(target_os = "macos")]
     {
-        let output = tauri::async_runtime::spawn_blocking(|| {
+        let output = tauri::async_runtime::spawn_blocking(move || {
             std::process::Command::new("osascript")
                 .args([
                     "-e",
-                    r#"POSIX path of (choose folder with prompt "选择自定义技能扫描目录")"#,
+                    "on run argv\nPOSIX path of (choose folder with prompt (item 1 of argv))\nend run",
+                    "--",
+                    &prompt,
                 ])
                 .output()
         })
@@ -124,12 +141,12 @@ pub(crate) async fn pick_scan_directory() -> Result<Option<String>, String> {
     }
     #[cfg(target_os = "windows")]
     {
-        let output = tauri::async_runtime::spawn_blocking(|| {
+        let output = tauri::async_runtime::spawn_blocking(move || {
             let script = r#"
 Add-Type -AssemblyName System.Windows.Forms
 $owner = New-Object System.Windows.Forms.Form -Property @{ TopMost = $true; ShowInTaskbar = $false; Width = 1; Height = 1; StartPosition = 'Manual'; Location = New-Object System.Drawing.Point(-32000, -32000) }
 $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
-$dlg.Description = '选择自定义技能扫描目录'
+$dlg.Description = $env:OMS_PICK_TITLE
 $dlg.UseDescriptionForTitle = $true
 if ($dlg.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) {
   [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -139,6 +156,7 @@ $owner.Dispose()
 "#;
             let mut cmd = std::process::Command::new("powershell");
             hide_console_window(&mut cmd);
+            cmd.env("OMS_PICK_TITLE", &prompt);
             cmd.args(["-NoProfile", "-Sta", "-Command", script])
                 .output()
         })
@@ -156,12 +174,13 @@ $owner.Dispose()
     }
     #[cfg(target_os = "linux")]
     {
-        let res = tauri::async_runtime::spawn_blocking(|| -> Result<Option<String>, String> {
+        let res = tauri::async_runtime::spawn_blocking(move || -> Result<Option<String>, String> {
+            let zenity_title = format!("--title={prompt}");
             match std::process::Command::new("zenity")
                 .args([
                     "--file-selection",
                     "--directory",
-                    "--title=选择自定义技能扫描目录",
+                    &zenity_title,
                 ])
                 .output()
             {
@@ -184,7 +203,7 @@ $owner.Dispose()
                     "--getexistingdirectory",
                     &home.to_string_lossy(),
                     "--title",
-                    "选择自定义技能扫描目录",
+                    &prompt,
                 ])
                 .output()
             {

@@ -158,6 +158,42 @@ pub fn scan_skill_security(target: &Path) -> Result<Vec<SecurityFinding>, String
     Ok(findings)
 }
 
+/// Redact potential plaintext secrets/tokens from arbitrary text using the shared security patterns.
+/// Returns `(sanitized_text, replacement_count)`.
+pub fn redact_sensitive_text(text: &str) -> (String, usize) {
+    static BEARER_RE: OnceLock<Regex> = OnceLock::new();
+    let bearer = BEARER_RE.get_or_init(|| {
+        Regex::new(r"(?i)\bBearer\s+[A-Za-z0-9._\-+/=]{16,}")
+            .expect("valid bearer token regex")
+    });
+
+    let mut out = text.to_string();
+    let mut total = 0usize;
+    let mut bearer_count = 0usize;
+    out = bearer
+        .replace_all(&out, |_caps: &regex::Captures<'_>| {
+            bearer_count += 1;
+            "Bearer [REDACTED_TOKEN]"
+        })
+        .into_owned();
+    total += bearer_count;
+    for pat in security_patterns() {
+        if pat.code != "PLAINTEXT_SECRET" {
+            continue;
+        }
+        let mut count = 0usize;
+        out = pat
+            .regex
+            .replace_all(&out, |_caps: &regex::Captures<'_>| {
+                count += 1;
+                "[REDACTED_SECRET]"
+            })
+            .into_owned();
+        total += count;
+    }
+    (out, total)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

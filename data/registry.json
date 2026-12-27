@@ -1,10 +1,10 @@
 {
-  "total": 77,
+  "total": 74,
   "updated_at": "2026-12-13",
   "domains": {
-    "gstack": 59,
+    "gstack": 57,
     "efficiency": 8,
-    "governance": 9,
+    "governance": 8,
     "hardware": 1
   },
   "skills": {
@@ -484,24 +484,6 @@
         }
       ]
     },
-    "gstack": {
-      "name": "gstack",
-      "description": "Router for the gstack skill suite. (gstack)",
-      "domain": "gstack",
-      "domain_name": "研发与质量工作流",
-      "triggers": [
-        "route this with gstack",
-        "which gstack skill",
-        "gstack"
-      ],
-      "prompts": [
-        {
-          "title": "研发流程执行",
-          "prompt": "调用 gstack 进行代码审查与自动化质量验收",
-          "scenario": "工程质量"
-        }
-      ]
-    },
     "gstack-ship": {
       "name": "gstack-ship",
       "description": "Ship workflow: detect + merge base branch, run tests, review diff, bump VERSION, update CHANGELOG, commit, push, create PR. (gstack)",
@@ -520,23 +502,6 @@
           "title": "研发流程执行",
           "prompt": "调用 gstack-ship 进行代码审查与自动化质量验收",
           "scenario": "工程质量"
-        }
-      ]
-    },
-    "本地主机资源 CTX": {
-      "name": "本地主机资源 CTX",
-      "description": "本机 macOS 工作站的资源索引、项目定位、远程主机访问和开发运行时安全规范。需要查找本地模型、代码、技能、MCP、notes、SSH/FRP、代理或 Ubuntu/A66/A88 资源时使用。",
-      "domain": "governance",
-      "domain_name": "技能治理与开发底座",
-      "triggers": [
-        "本地主机资源 ctx",
-        "安全"
-      ],
-      "prompts": [
-        {
-          "title": "执行 本地主机资源 CTX",
-          "prompt": "帮我运行技能 本地主机资源 CTX：本机 macOS 工作站的资源索引、项目定位、远程主机访问和",
-          "scenario": "常用操作"
         }
       ]
     },
@@ -756,26 +721,6 @@
         {
           "title": "研发流程执行",
           "prompt": "调用 gstack-spec 进行代码审查与自动化质量验收",
-          "scenario": "工程质量"
-        }
-      ]
-    },
-    "_gstack-command": {
-      "name": "_gstack-command",
-      "description": "Router for the gstack skill suite. (gstack)",
-      "domain": "gstack",
-      "domain_name": "研发与质量工作流",
-      "triggers": [
-        "route this with gstack",
-        "which gstack skill",
-        "_gstack-command",
-        "gstack",
-        "command"
-      ],
-      "prompts": [
-        {
-          "title": "研发流程执行",
-          "prompt": "调用 _gstack-command 进行代码审查与自动化质量验收",
           "scenario": "工程质量"
         }
       ]

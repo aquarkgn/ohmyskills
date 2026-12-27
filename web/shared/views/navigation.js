@@ -240,6 +240,7 @@
       sessions: ['对话历史', 'Sessions'],
       scans: ['扫描记录', 'Scan History'],
       audit: ['规则体检', 'Rule Audit'],
+      workflows: ['工作流', 'Workflows'],
       faq: ['常见问题', 'FAQ'],
       about: ['设置与更新', 'Settings & Updates']
     };

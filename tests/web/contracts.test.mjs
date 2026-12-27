@@ -13,12 +13,15 @@ const root = path.resolve(here, "../..");
 
 const EXPECTED_MCP_TOOLS = [
   "audit_project_rules",
+  "create_handoff",
   "doctor_summary",
   "export_project_rules",
   "get_skill_doc",
+  "list_packs",
   "list_sources",
   "record_skill_usage",
   "route_skills",
+  "routines_summary",
   "search_sessions"
 ];
 
@@ -27,17 +30,26 @@ test("docs/CONTRACTS.md matches frozen schema version constants", () => {
   const scannerMod = fs.readFileSync(path.join(root, "src/crates/ohmyskills-core/src/scanner/mod.rs"), "utf8");
   const regMod = fs.readFileSync(path.join(root, "src/crates/ohmyskills-core/src/registry_source/mod.rs"), "utf8");
   const bundleMod = fs.readFileSync(path.join(root, "src/crates/ohmyskills-core/src/registry_source/bundle.rs"), "utf8");
+  const teamPackMod = fs.readFileSync(path.join(root, "src/crates/ohmyskills-core/src/team_pack.rs"), "utf8");
+  const handoffMod = fs.readFileSync(path.join(root, "src/crates/ohmyskills-core/src/handoff.rs"), "utf8");
+  const routinesMod = fs.readFileSync(path.join(root, "src/crates/ohmyskills-core/src/routines.rs"), "utf8");
 
   assert.match(scannerMod, /pub const SCAN_CACHE_SCHEMA_VERSION: u32 = 4;/);
   assert.match(regMod, /pub const SOURCES_SCHEMA_VERSION: u32 = 1;/);
   assert.match(regMod, /pub const LOCKFILE_SCHEMA_VERSION: u32 = 1;/);
   assert.match(bundleMod, /pub const SKILL_BUNDLE_SCHEMA_VERSION: u32 = 1;/);
+  assert.match(teamPackMod, /pub const TEAM_PACK_SCHEMA_VERSION: u32 = 1;/);
+  assert.match(handoffMod, /pub const HANDOFF_SCHEMA_VERSION: u32 = 1;/);
+  assert.match(routinesMod, /pub const ROUTINES_SCHEMA_VERSION: u32 = 1;/);
 
   for (const token of [
     "SCAN_CACHE_SCHEMA_VERSION = 4",
     "SOURCES_SCHEMA_VERSION = 1",
     "LOCKFILE_SCHEMA_VERSION = 1",
     "SKILL_BUNDLE_SCHEMA_VERSION = 1",
+    "TEAM_PACK_SCHEMA_VERSION = 1",
+    "HANDOFF_SCHEMA_VERSION = 1",
+    "ROUTINES_SCHEMA_VERSION = 1",
     "2024-11-05",
     ...EXPECTED_MCP_TOOLS
   ]) {
@@ -45,7 +57,7 @@ test("docs/CONTRACTS.md matches frozen schema version constants", () => {
   }
 });
 
-test("mcp.rs tool definitions match the frozen 8-tool contract", () => {
+test("mcp.rs tool definitions match the frozen 8 v1 tools + 3 additive workflow tools", () => {
   const mcpSrc = fs.readFileSync(path.join(root, "src/crates/ohmyskills-cli/src/mcp.rs"), "utf8");
   const start = mcpSrc.indexOf("fn tool_definitions()");
   const end = mcpSrc.indexOf("fn call_tool(");
@@ -94,6 +106,11 @@ test("real CLI JSON outputs satisfy frozen v1 contracts", (t) => {
     for (const k of ["health_score", "total_skills", "total_tokens", "always_apply_tokens", "estimated_savings"]) {
       assert.ok(k in audit.report, `audit --format json report missing '${k}'`);
     }
+
+    const routines = JSON.parse(execFileSync(bin, ["routines", "--dir", fixtures, "--json"], { env, encoding: "utf8" }));
+    assert.equal(routines.schema_version, 1);
+    assert.equal(routines.read_only, true);
+    assert.ok(Array.isArray(routines.checks));
   } finally {
     fs.rmSync(tmpHome, { recursive: true, force: true });
   }

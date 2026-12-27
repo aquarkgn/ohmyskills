@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "pack_id": "starter-code-review",
+  "name": "Code Review Starter Pack",
+  "role": "最小改动评审、安全边界审计、回归风险定位与证据核验",
+  "description": "跨编辑器复用的代码审查角色清单，关注根因、权限边界与未覆盖风险。",
+  "recommended_skills": ["requirement-research"],
+  "rule_guidelines": [
+    "审查结论必须引用真实文件路径与行号，严禁猜测未读取实现。",
+    "发现命令拼接、路径穿越或凭据泄漏风险时优先阻断合并。"
+  ],
+  "recommended_mcp_tools": ["audit_project_rules", "search_sessions", "doctor_summary"],
+  "security_policy": {
+    "fail_closed": true,
+    "allow_plaintext_secrets": false,
+    "require_dry_run_preview": true
+  },
+  "estimated_static_tokens_saved": 1800
+}

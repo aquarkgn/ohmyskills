@@ -150,6 +150,13 @@ fn install_macos_launchagent() -> std::io::Result<()> {
         Ok(s) if s.success() => println!("已完成一次技能全局目录同步 (ohmyskills sync)。"),
         _ => eprintln!("提示: 首次技能全局目录同步未成功，可手动执行 `ohmyskills sync` 排查。"),
     }
+    let routines_status = Command::new(&bin_path)
+        .args(["routines", "--save"])
+        .status();
+    match routines_status {
+        Ok(s) if s.success() => println!("已生成只读治理巡检快照 (routines_report.json)。"),
+        _ => eprintln!("提示: 初始巡检快照未生成，可手动执行 `ohmyskills routines --save` 查看。"),
+    }
 
     let _ = Command::new("launchctl")
         .args(["unload", plist_path.to_str().unwrap_or_default()])

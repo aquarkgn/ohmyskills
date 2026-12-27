@@ -7,6 +7,9 @@ mod server;
 mod telemetry;
 
 use commands::audit::{parse_audit_args, print_audit_help, run_audit};
+use commands::handoff::handle_handoff;
+use commands::pack::handle_pack;
+use commands::routines::handle_routines;
 use commands::source::handle_source;
 use ohmyskills_core::catalog::{
     self, get_catalog_dir, get_registry_path, load_registry, scan_and_rebuild_registry,
@@ -262,6 +265,24 @@ fn main() {
                 std::process::exit(code);
             }
         }
+        "pack" => {
+            let code = handle_pack(&args[2..]);
+            if code != 0 {
+                std::process::exit(code);
+            }
+        }
+        "handoff" => {
+            let code = handle_handoff(&args[2..]);
+            if code != 0 {
+                std::process::exit(code);
+            }
+        }
+        "routines" => {
+            let code = handle_routines(&args[2..]);
+            if code != 0 {
+                std::process::exit(code);
+            }
+        }
         "mcp" => {
             if args.get(2).map(String::as_str) == Some("config") {
                 let target = args
@@ -345,7 +366,7 @@ fn print_help() {
   ohmyskills daemon <install|uninstall>
                                    注册或卸载跨平台后台定时扫描服务
   ohmyskills serve [--port N]      启动本地 HTTP 服务 (默认 127.0.0.1:39091)
-  ohmyskills mcp                   启动本地无端口 stdio JSON-RPC 2.0 MCP Server（8 个工具）
+  ohmyskills mcp                   启动本地无端口 stdio JSON-RPC 2.0 MCP Server（11 个工具）
   ohmyskills mcp config --target <cursor|claude|codex|antigravity>
                                    输出对应助手的 MCP 配置片段
   ohmyskills skill init <name> [--dir <parent>]
@@ -362,6 +383,12 @@ fn print_help() {
                                    同步私有源至冷库（默认 fail-closed 安全拦截）并更新 lockfile
   ohmyskills source remove <name> [--json]
                                    移除已登记私有源及其缓存
+  ohmyskills pack <init|export|inspect|install> ...
+                                   团队角色包 (*.ompack.json) 打包、校验、深链解析与默认 dry-run 安装
+  ohmyskills handoff --session <id> [--editor <id>] [--max-tokens N] [--format json|md] [--out <file>]
+                                   提炼跨工具脱敏会话交接卡 (Context Handoff Card)
+  ohmyskills routines [--dir <project>] [--save] [--json]
+                                   只读治理巡检快照（规则漂移/死链/注入/私有源更新与冲突）
 
 项目级规则审计与元路由编译:
   ohmyskills audit [dir] [--json] [--format <text|json|sarif>] [--fail-on <none|error|warning|info>] [--fix] [--dry-run]
