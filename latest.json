@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "repo": "aquarkgn/ohmyskills",
-  "date": "2026-12-27",
-  "generated_at": "2026-12-27T05:14:43.077Z",
+  "date": "2026-12-28",
+  "generated_at": "2026-12-28T05:44:46.973Z",
   "repo_metrics": {
     "stars": 5,
     "forks": 1,
@@ -12,34 +12,34 @@
   "delta": {
     "stars": 0,
     "forks": 0,
-    "installer_downloads": 171
+    "installer_downloads": 81
   },
   "downloads": {
-    "release_count": 31,
-    "installer_downloads": 769,
-    "metadata_downloads": 645,
+    "release_count": 33,
+    "installer_downloads": 850,
+    "metadata_downloads": 769,
     "by_product": {
-      "cli": 235,
-      "desktop": 534
+      "cli": 263,
+      "desktop": 587
     },
     "by_platform": {
-      "macos": 295,
-      "linux": 269,
-      "windows": 199,
-      "other": 6
+      "macos": 324,
+      "linux": 296,
+      "windows": 220,
+      "other": 10
     },
     "by_arch": {
-      "aarch64": 327,
-      "x86_64": 369,
-      "other": 73
+      "aarch64": 359,
+      "x86_64": 408,
+      "other": 83
     },
     "releases": [
       {
-        "tag": "v0.7.3",
-        "published_at": "2026-12-27T05:07:34Z",
+        "tag": "v0.7.5",
+        "published_at": "2026-12-27T10:45:35Z",
         "prerelease": false,
-        "installer_downloads": 0,
-        "metadata_downloads": 0,
+        "installer_downloads": 26,
+        "metadata_downloads": 40,
         "assets": [
           {
             "name": "latest-darwin-aarch64-app.json",
@@ -47,7 +47,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "latest-darwin-universal-app.json",
@@ -55,7 +55,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "latest-darwin-x86_64-app.json",
@@ -63,7 +63,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "latest-linux-aarch64-appimage.json",
@@ -71,7 +71,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "latest-linux-aarch64-deb.json",
@@ -79,7 +79,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "latest-linux-aarch64-rpm.json",
@@ -87,7 +87,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "latest-linux-x86_64-appimage.json",
@@ -95,7 +95,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "latest-linux-x86_64-deb.json",
@@ -103,7 +103,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "latest-linux-x86_64-rpm.json",
@@ -111,7 +111,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "latest-windows-aarch64-nsis.json",
@@ -119,7 +119,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "latest-windows-x86_64-msi.json",
@@ -127,7 +127,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "latest-windows-x86_64-nsis.json",
@@ -135,7 +135,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "latest.json",
@@ -143,7 +143,953 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
+            "download_count": 12
+          },
+          {
+            "name": "linuxdeploy-07333c6-aarch64.AppImage",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "linux",
+            "arch": "aarch64",
             "download_count": 0
+          },
+          {
+            "name": "linuxdeploy-07333c6-x86_64.AppImage",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "linux",
+            "arch": "x86_64",
+            "download_count": 0
+          },
+          {
+            "name": "linuxdeploy-plugin-appimage.AppImage",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "linux",
+            "arch": "other",
+            "download_count": 0
+          },
+          {
+            "name": "OhMySkills-0.7.5-1.aarch64.rpm",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "linux",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills-0.7.5-1.aarch64.rpm.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills-0.7.5-1.x86_64.rpm",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "linux",
+            "arch": "x86_64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills-0.7.5-1.x86_64.rpm.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "ohmyskills-aarch64-apple-darwin.tar.gz",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "macos",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "ohmyskills-aarch64-pc-windows-msvc.zip",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "windows",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "ohmyskills-aarch64-unknown-linux-gnu.tar.gz",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "linux",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "ohmyskills-cli_0.7.5_darwin_aarch64.tar.gz",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "macos",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "ohmyskills-cli_0.7.5_darwin_x86_64.tar.gz",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "macos",
+            "arch": "x86_64",
+            "download_count": 1
+          },
+          {
+            "name": "ohmyskills-cli_0.7.5_linux_aarch64.tar.gz",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "linux",
+            "arch": "aarch64",
+            "download_count": 0
+          },
+          {
+            "name": "ohmyskills-cli_0.7.5_linux_x86_64.tar.gz",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "linux",
+            "arch": "x86_64",
+            "download_count": 2
+          },
+          {
+            "name": "ohmyskills-cli_0.7.5_windows_aarch64.zip",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "windows",
+            "arch": "aarch64",
+            "download_count": 0
+          },
+          {
+            "name": "ohmyskills-cli_0.7.5_windows_x86_64.zip",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "windows",
+            "arch": "x86_64",
+            "download_count": 2
+          },
+          {
+            "name": "ohmyskills-vscode_0.7.5.vsix",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "other",
+            "arch": "other",
+            "download_count": 1
+          },
+          {
+            "name": "ohmyskills-x86_64-apple-darwin.tar.gz",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "macos",
+            "arch": "x86_64",
+            "download_count": 0
+          },
+          {
+            "name": "ohmyskills-x86_64-pc-windows-msvc.zip",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "windows",
+            "arch": "x86_64",
+            "download_count": 0
+          },
+          {
+            "name": "ohmyskills-x86_64-unknown-linux-gnu.tar.gz",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "linux",
+            "arch": "x86_64",
+            "download_count": 0
+          },
+          {
+            "name": "OhMySkills_0.7.5_aarch64.AppImage",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "linux",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.5_aarch64.AppImage.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.5_aarch64.dmg",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "macos",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.5_amd64.AppImage",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "linux",
+            "arch": "x86_64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.5_amd64.AppImage.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.5_amd64.deb",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "linux",
+            "arch": "x86_64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.5_amd64.deb.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.5_arm64-setup.exe",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "windows",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.5_arm64-setup.exe.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.5_arm64.deb",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "linux",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.5_arm64.deb.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.5_universal.dmg",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "macos",
+            "arch": "other",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.5_x64-portable.zip",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "windows",
+            "arch": "x86_64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.5_x64-setup.exe",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "windows",
+            "arch": "x86_64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.5_x64-setup.exe.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.5_x64.dmg",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "macos",
+            "arch": "x86_64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.5_x64_en-US.msi",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "windows",
+            "arch": "x86_64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.5_x64_en-US.msi.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_aarch64.app.tar.gz",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "macos",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_aarch64.app.tar.gz.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_universal.app.tar.gz",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "macos",
+            "arch": "other",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_universal.app.tar.gz.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_x64.app.tar.gz",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "macos",
+            "arch": "x86_64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_x64.app.tar.gz.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "SHA256SUMS.txt",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 4
+          }
+        ]
+      },
+      {
+        "tag": "v0.7.4",
+        "published_at": "2026-12-27T07:49:09Z",
+        "prerelease": false,
+        "installer_downloads": 26,
+        "metadata_downloads": 42,
+        "assets": [
+          {
+            "name": "latest-darwin-aarch64-app.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-darwin-universal-app.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-darwin-x86_64-app.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-linux-aarch64-appimage.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-linux-aarch64-deb.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-linux-aarch64-rpm.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-linux-x86_64-appimage.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-linux-x86_64-deb.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-linux-x86_64-rpm.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-windows-aarch64-nsis.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-windows-x86_64-msi.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-windows-x86_64-nsis.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 14
+          },
+          {
+            "name": "linuxdeploy-07333c6-aarch64.AppImage",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "linux",
+            "arch": "aarch64",
+            "download_count": 0
+          },
+          {
+            "name": "linuxdeploy-07333c6-x86_64.AppImage",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "linux",
+            "arch": "x86_64",
+            "download_count": 0
+          },
+          {
+            "name": "linuxdeploy-plugin-appimage.AppImage",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "linux",
+            "arch": "other",
+            "download_count": 0
+          },
+          {
+            "name": "OhMySkills-0.7.4-1.aarch64.rpm",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "linux",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills-0.7.4-1.aarch64.rpm.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills-0.7.4-1.x86_64.rpm",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "linux",
+            "arch": "x86_64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills-0.7.4-1.x86_64.rpm.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "ohmyskills-aarch64-apple-darwin.tar.gz",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "macos",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "ohmyskills-aarch64-pc-windows-msvc.zip",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "windows",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "ohmyskills-aarch64-unknown-linux-gnu.tar.gz",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "linux",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "ohmyskills-cli_0.7.4_darwin_aarch64.tar.gz",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "macos",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "ohmyskills-cli_0.7.4_darwin_x86_64.tar.gz",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "macos",
+            "arch": "x86_64",
+            "download_count": 1
+          },
+          {
+            "name": "ohmyskills-cli_0.7.4_linux_aarch64.tar.gz",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "linux",
+            "arch": "aarch64",
+            "download_count": 0
+          },
+          {
+            "name": "ohmyskills-cli_0.7.4_linux_x86_64.tar.gz",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "linux",
+            "arch": "x86_64",
+            "download_count": 2
+          },
+          {
+            "name": "ohmyskills-cli_0.7.4_windows_aarch64.zip",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "windows",
+            "arch": "aarch64",
+            "download_count": 0
+          },
+          {
+            "name": "ohmyskills-cli_0.7.4_windows_x86_64.zip",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "windows",
+            "arch": "x86_64",
+            "download_count": 2
+          },
+          {
+            "name": "ohmyskills-vscode_0.7.4.vsix",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "other",
+            "arch": "other",
+            "download_count": 1
+          },
+          {
+            "name": "ohmyskills-x86_64-apple-darwin.tar.gz",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "macos",
+            "arch": "x86_64",
+            "download_count": 0
+          },
+          {
+            "name": "ohmyskills-x86_64-pc-windows-msvc.zip",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "windows",
+            "arch": "x86_64",
+            "download_count": 0
+          },
+          {
+            "name": "ohmyskills-x86_64-unknown-linux-gnu.tar.gz",
+            "kind": "installer",
+            "product": "cli",
+            "platform": "linux",
+            "arch": "x86_64",
+            "download_count": 0
+          },
+          {
+            "name": "OhMySkills_0.7.4_aarch64.AppImage",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "linux",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.4_aarch64.AppImage.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.4_aarch64.dmg",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "macos",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.4_amd64.AppImage",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "linux",
+            "arch": "x86_64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.4_amd64.AppImage.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.4_amd64.deb",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "linux",
+            "arch": "x86_64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.4_amd64.deb.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.4_arm64-setup.exe",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "windows",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.4_arm64-setup.exe.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.4_arm64.deb",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "linux",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.4_arm64.deb.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.4_universal.dmg",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "macos",
+            "arch": "other",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.4_x64-portable.zip",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "windows",
+            "arch": "x86_64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.4_x64-setup.exe",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "windows",
+            "arch": "x86_64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.4_x64-setup.exe.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.4_x64.dmg",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "macos",
+            "arch": "x86_64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.4_x64_en-US.msi",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "windows",
+            "arch": "x86_64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_0.7.4_x64_en-US.msi.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_aarch64.app.tar.gz",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "macos",
+            "arch": "aarch64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_aarch64.app.tar.gz.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_universal.app.tar.gz",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "macos",
+            "arch": "other",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_universal.app.tar.gz.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_x64.app.tar.gz",
+            "kind": "installer",
+            "product": "desktop",
+            "platform": "macos",
+            "arch": "x86_64",
+            "download_count": 1
+          },
+          {
+            "name": "OhMySkills_x64.app.tar.gz.sig",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "SHA256SUMS.txt",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 4
+          }
+        ]
+      },
+      {
+        "tag": "v0.7.3",
+        "published_at": "2026-12-27T05:07:34Z",
+        "prerelease": false,
+        "installer_downloads": 29,
+        "metadata_downloads": 42,
+        "assets": [
+          {
+            "name": "latest-darwin-aarch64-app.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-darwin-universal-app.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-darwin-x86_64-app.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-linux-aarch64-appimage.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-linux-aarch64-deb.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-linux-aarch64-rpm.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-linux-x86_64-appimage.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-linux-x86_64-deb.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-linux-x86_64-rpm.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-windows-aarch64-nsis.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-windows-x86_64-msi.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest-windows-x86_64-nsis.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 1
+          },
+          {
+            "name": "latest.json",
+            "kind": "metadata",
+            "product": "metadata",
+            "platform": "none",
+            "arch": "none",
+            "download_count": 10
           },
           {
             "name": "linuxdeploy-07333c6-aarch64.AppImage",
@@ -175,7 +1121,7 @@
             "product": "desktop",
             "platform": "linux",
             "arch": "aarch64",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills-0.7.3-1.aarch64.rpm.sig",
@@ -183,7 +1129,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills-0.7.3-1.x86_64.rpm",
@@ -191,7 +1137,7 @@
             "product": "desktop",
             "platform": "linux",
             "arch": "x86_64",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills-0.7.3-1.x86_64.rpm.sig",
@@ -199,7 +1145,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "ohmyskills-aarch64-apple-darwin.tar.gz",
@@ -207,7 +1153,7 @@
             "product": "cli",
             "platform": "macos",
             "arch": "aarch64",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "ohmyskills-aarch64-pc-windows-msvc.zip",
@@ -215,7 +1161,7 @@
             "product": "cli",
             "platform": "windows",
             "arch": "aarch64",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "ohmyskills-aarch64-unknown-linux-gnu.tar.gz",
@@ -223,7 +1169,7 @@
             "product": "cli",
             "platform": "linux",
             "arch": "aarch64",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "ohmyskills-cli_0.7.3_darwin_aarch64.tar.gz",
@@ -231,7 +1177,7 @@
             "product": "cli",
             "platform": "macos",
             "arch": "aarch64",
-            "download_count": 0
+            "download_count": 2
           },
           {
             "name": "ohmyskills-cli_0.7.3_darwin_x86_64.tar.gz",
@@ -239,7 +1185,7 @@
             "product": "cli",
             "platform": "macos",
             "arch": "x86_64",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "ohmyskills-cli_0.7.3_linux_aarch64.tar.gz",
@@ -255,7 +1201,7 @@
             "product": "cli",
             "platform": "linux",
             "arch": "x86_64",
-            "download_count": 0
+            "download_count": 2
           },
           {
             "name": "ohmyskills-cli_0.7.3_windows_aarch64.zip",
@@ -271,7 +1217,7 @@
             "product": "cli",
             "platform": "windows",
             "arch": "x86_64",
-            "download_count": 0
+            "download_count": 2
           },
           {
             "name": "ohmyskills-vscode_0.7.3.vsix",
@@ -279,7 +1225,7 @@
             "product": "desktop",
             "platform": "other",
             "arch": "other",
-            "download_count": 0
+            "download_count": 2
           },
           {
             "name": "ohmyskills-x86_64-apple-darwin.tar.gz",
@@ -311,7 +1257,7 @@
             "product": "desktop",
             "platform": "linux",
             "arch": "aarch64",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_0.7.3_aarch64.AppImage.sig",
@@ -319,7 +1265,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_0.7.3_aarch64.dmg",
@@ -327,7 +1273,7 @@
             "product": "desktop",
             "platform": "macos",
             "arch": "aarch64",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_0.7.3_amd64.AppImage",
@@ -335,7 +1281,7 @@
             "product": "desktop",
             "platform": "linux",
             "arch": "x86_64",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_0.7.3_amd64.AppImage.sig",
@@ -343,7 +1289,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_0.7.3_amd64.deb",
@@ -351,7 +1297,7 @@
             "product": "desktop",
             "platform": "linux",
             "arch": "x86_64",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_0.7.3_amd64.deb.sig",
@@ -359,7 +1305,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_0.7.3_arm64-setup.exe",
@@ -367,7 +1313,7 @@
             "product": "desktop",
             "platform": "windows",
             "arch": "aarch64",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_0.7.3_arm64-setup.exe.sig",
@@ -375,7 +1321,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_0.7.3_arm64.deb",
@@ -383,7 +1329,7 @@
             "product": "desktop",
             "platform": "linux",
             "arch": "aarch64",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_0.7.3_arm64.deb.sig",
@@ -391,7 +1337,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_0.7.3_universal.dmg",
@@ -399,7 +1345,7 @@
             "product": "desktop",
             "platform": "macos",
             "arch": "other",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_0.7.3_x64-portable.zip",
@@ -407,7 +1353,7 @@
             "product": "desktop",
             "platform": "windows",
             "arch": "x86_64",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_0.7.3_x64-setup.exe",
@@ -415,7 +1361,7 @@
             "product": "desktop",
             "platform": "windows",
             "arch": "x86_64",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_0.7.3_x64-setup.exe.sig",
@@ -423,7 +1369,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_0.7.3_x64.dmg",
@@ -431,7 +1377,7 @@
             "product": "desktop",
             "platform": "macos",
             "arch": "x86_64",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_0.7.3_x64_en-US.msi",
@@ -439,7 +1385,7 @@
             "product": "desktop",
             "platform": "windows",
             "arch": "x86_64",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_0.7.3_x64_en-US.msi.sig",
@@ -447,7 +1393,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_aarch64.app.tar.gz",
@@ -455,7 +1401,7 @@
             "product": "desktop",
             "platform": "macos",
             "arch": "aarch64",
-            "download_count": 0
+            "download_count": 2
           },
           {
             "name": "OhMySkills_aarch64.app.tar.gz.sig",
@@ -463,7 +1409,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 2
           },
           {
             "name": "OhMySkills_universal.app.tar.gz",
@@ -471,7 +1417,7 @@
             "product": "desktop",
             "platform": "macos",
             "arch": "other",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_universal.app.tar.gz.sig",
@@ -479,7 +1425,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_x64.app.tar.gz",
@@ -487,7 +1433,7 @@
             "product": "desktop",
             "platform": "macos",
             "arch": "x86_64",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "OhMySkills_x64.app.tar.gz.sig",
@@ -495,7 +1441,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 1
           },
           {
             "name": "SHA256SUMS.txt",
@@ -503,7 +1449,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 0
+            "download_count": 7
           }
         ]
       },
@@ -12117,19 +13063,19 @@
   },
   "traffic": {
     "available": true,
-    "views_14d": 150,
-    "uniques_14d": 49,
-    "clones_14d": 726,
-    "clone_uniques_14d": 227,
+    "views_14d": 145,
+    "uniques_14d": 55,
+    "clones_14d": 909,
+    "clone_uniques_14d": 245,
     "top_referrers": [
       {
         "referrer": "github.com",
-        "count": 21,
+        "count": 22,
         "uniques": 8
       },
       {
         "referrer": "ohmyskills-ten.vercel.app",
-        "count": 11,
+        "count": 6,
         "uniques": 1
       },
       {
@@ -12142,20 +13088,14 @@
       {
         "path": "/aquarkgn/ohmyskills",
         "title": "Overview",
-        "count": 55,
+        "count": 54,
         "uniques": 18
       },
       {
         "path": "/aquarkgn/ohmyskills/releases",
         "title": "/releases",
-        "count": 17,
+        "count": 13,
         "uniques": 2
-      },
-      {
-        "path": "/aquarkgn/ohmyskills/actions",
-        "title": "/actions",
-        "count": 6,
-        "uniques": 1
       },
       {
         "path": "/aquarkgn/ohmyskills/actions/runs/51735400702",
@@ -12164,16 +13104,16 @@
         "uniques": 2
       },
       {
-        "path": "/aquarkgn/ohmyskills/actions/workflows/release.yml",
-        "title": "/actions/workflows/release.yml",
+        "path": "/aquarkgn/ohmyskills/actions",
+        "title": "/actions",
         "count": 4,
         "uniques": 1
       },
       {
-        "path": "/aquarkgn/ohmyskills/releases/tag/v0.3.4",
-        "title": "/releases/tag/v0.3.4",
+        "path": "/aquarkgn/ohmyskills/actions/workflows/release.yml",
+        "title": "/actions/workflows/release.yml",
         "count": 3,
-        "uniques": 3
+        "uniques": 1
       },
       {
         "path": "/aquarkgn/ohmyskills/stargazers",
@@ -12196,6 +13136,12 @@
       {
         "path": "/aquarkgn/ohmyskills/releases/tag/v0.3.5",
         "title": "/releases/tag/v0.3.5",
+        "count": 2,
+        "uniques": 2
+      },
+      {
+        "path": "/aquarkgn/ohmyskills/releases/tag/v0.3.6",
+        "title": "/releases/tag/v0.3.6",
         "count": 2,
         "uniques": 2
       }
