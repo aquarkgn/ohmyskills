@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "repo": "aquarkgn/ohmyskills",
-  "date": "2026-12-28",
-  "generated_at": "2026-12-28T05:44:46.973Z",
+  "date": "2026-12-29",
+  "generated_at": "2026-12-29T06:45:07.835Z",
   "repo_metrics": {
     "stars": 5,
     "forks": 1,
@@ -12,12 +12,12 @@
   "delta": {
     "stars": 0,
     "forks": 0,
-    "installer_downloads": 81
+    "installer_downloads": 0
   },
   "downloads": {
     "release_count": 33,
     "installer_downloads": 850,
-    "metadata_downloads": 769,
+    "metadata_downloads": 784,
     "by_product": {
       "cli": 263,
       "desktop": 587
@@ -39,7 +39,7 @@
         "published_at": "2026-12-27T10:45:35Z",
         "prerelease": false,
         "installer_downloads": 26,
-        "metadata_downloads": 40,
+        "metadata_downloads": 55,
         "assets": [
           {
             "name": "latest-darwin-aarch64-app.json",
@@ -143,7 +143,7 @@
             "product": "metadata",
             "platform": "none",
             "arch": "none",
-            "download_count": 12
+            "download_count": 27
           },
           {
             "name": "linuxdeploy-07333c6-aarch64.AppImage",
@@ -13063,19 +13063,19 @@
   },
   "traffic": {
     "available": true,
-    "views_14d": 145,
-    "uniques_14d": 55,
-    "clones_14d": 909,
-    "clone_uniques_14d": 245,
+    "views_14d": 149,
+    "uniques_14d": 58,
+    "clones_14d": 1048,
+    "clone_uniques_14d": 268,
     "top_referrers": [
       {
         "referrer": "github.com",
-        "count": 22,
+        "count": 24,
         "uniques": 8
       },
       {
         "referrer": "ohmyskills-ten.vercel.app",
-        "count": 6,
+        "count": 4,
         "uniques": 1
       },
       {
@@ -13094,20 +13094,20 @@
       {
         "path": "/aquarkgn/ohmyskills/releases",
         "title": "/releases",
-        "count": 13,
+        "count": 12,
         "uniques": 2
+      },
+      {
+        "path": "/aquarkgn/ohmyskills/actions",
+        "title": "/actions",
+        "count": 5,
+        "uniques": 1
       },
       {
         "path": "/aquarkgn/ohmyskills/actions/runs/51735400702",
         "title": "/actions/runs/51735400702",
         "count": 4,
         "uniques": 2
-      },
-      {
-        "path": "/aquarkgn/ohmyskills/actions",
-        "title": "/actions",
-        "count": 4,
-        "uniques": 1
       },
       {
         "path": "/aquarkgn/ohmyskills/actions/workflows/release.yml",
@@ -13134,14 +13134,14 @@
         "uniques": 2
       },
       {
-        "path": "/aquarkgn/ohmyskills/releases/tag/v0.3.5",
-        "title": "/releases/tag/v0.3.5",
+        "path": "/aquarkgn/ohmyskills/releases/tag/v0.4.1",
+        "title": "/releases/tag/v0.4.1",
         "count": 2,
         "uniques": 2
       },
       {
-        "path": "/aquarkgn/ohmyskills/releases/tag/v0.3.6",
-        "title": "/releases/tag/v0.3.6",
+        "path": "/aquarkgn/ohmyskills/releases/tag/v0.4.2",
+        "title": "/releases/tag/v0.4.2",
         "count": 2,
         "uniques": 2
       }
