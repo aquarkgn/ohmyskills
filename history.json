@@ -130,5 +130,17 @@
     "uniques_14d": 58,
     "clones_14d": 1048,
     "clone_uniques_14d": 268
+  },
+  {
+    "date": "2026-12-30",
+    "stars": 5,
+    "delta_stars": 0,
+    "forks": 1,
+    "installer_downloads": 850,
+    "delta_installer_downloads": 0,
+    "views_14d": 148,
+    "uniques_14d": 60,
+    "clones_14d": 1058,
+    "clone_uniques_14d": 275
   }
 ]
