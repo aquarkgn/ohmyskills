@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "repo": "aquarkgn/ohmyskills",
-  "date": "2026-12-30",
-  "generated_at": "2026-12-30T05:49:43.069Z",
+  "date": "2026-12-31",
+  "generated_at": "2026-12-31T05:51:34.053Z",
   "repo_metrics": {
     "stars": 5,
     "forks": 1,
@@ -13063,28 +13063,18 @@
   },
   "traffic": {
     "available": true,
-    "views_14d": 148,
-    "uniques_14d": 60,
-    "clones_14d": 1058,
-    "clone_uniques_14d": 275,
+    "views_14d": 134,
+    "uniques_14d": 57,
+    "clones_14d": 1013,
+    "clone_uniques_14d": 262,
     "top_referrers": [
       {
         "referrer": "github.com",
-        "count": 26,
+        "count": 25,
         "uniques": 9
       },
       {
-        "referrer": "linux.do",
-        "count": 2,
-        "uniques": 2
-      },
-      {
         "referrer": "Google",
-        "count": 1,
-        "uniques": 1
-      },
-      {
-        "referrer": "ohmyskills-ten.vercel.app",
         "count": 1,
         "uniques": 1
       }
@@ -13093,13 +13083,13 @@
       {
         "path": "/aquarkgn/ohmyskills",
         "title": "Overview",
-        "count": 54,
-        "uniques": 19
+        "count": 47,
+        "uniques": 18
       },
       {
         "path": "/aquarkgn/ohmyskills/releases",
         "title": "/releases",
-        "count": 9,
+        "count": 7,
         "uniques": 1
       },
       {
@@ -13133,12 +13123,6 @@
         "uniques": 2
       },
       {
-        "path": "/aquarkgn/ohmyskills/releases/tag/v0.3.10",
-        "title": "/releases/tag/v0.3.10",
-        "count": 2,
-        "uniques": 2
-      },
-      {
         "path": "/aquarkgn/ohmyskills/releases/tag/v0.4.1",
         "title": "/releases/tag/v0.4.1",
         "count": 2,
@@ -13147,6 +13131,12 @@
       {
         "path": "/aquarkgn/ohmyskills/releases/tag/v0.4.2",
         "title": "/releases/tag/v0.4.2",
+        "count": 2,
+        "uniques": 2
+      },
+      {
+        "path": "/aquarkgn/ohmyskills/releases/tag/v0.4.3",
+        "title": "/releases/tag/v0.4.3",
         "count": 2,
         "uniques": 2
       }

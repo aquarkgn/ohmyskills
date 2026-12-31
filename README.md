@@ -1,6 +1,6 @@
-# aquarkgn/ohmyskills 统计归档 (2026-12-30)
+# aquarkgn/ohmyskills 统计归档 (2026-12-31)
 
-最后更新时间：`2026-12-30T05:49:43.069Z`
+最后更新时间：`2026-12-31T05:51:34.053Z`
 
 ## 核心指标总览
 
@@ -43,37 +43,36 @@
 
 | 指标 | 最近 14 天合计 | 去重人数 |
 | :--- | ---: | ---: |
-| 仓库访问（Views） | 148 | 60 |
-| 仓库克隆（Clones） | 1058 | 275 |
+| 仓库访问（Views） | 134 | 57 |
+| 仓库克隆（Clones） | 1013 | 262 |
 
 **主要外部来源（Referrers）**
 
 | 来源域名 | 访问次数 | 去重人数 |
 | :--- | ---: | ---: |
-| `github.com` | 26 | 9 |
-| `linux.do` | 2 | 2 |
+| `github.com` | 25 | 9 |
 | `Google` | 1 | 1 |
-| `ohmyskills-ten.vercel.app` | 1 | 1 |
 
 **热门访问路径（Popular Paths）**
 
 | 路径 | 访问次数 | 去重人数 |
 | :--- | ---: | ---: |
-| `/aquarkgn/ohmyskills` | 54 | 19 |
-| `/aquarkgn/ohmyskills/releases` | 9 | 1 |
+| `/aquarkgn/ohmyskills` | 47 | 18 |
+| `/aquarkgn/ohmyskills/releases` | 7 | 1 |
 | `/aquarkgn/ohmyskills/actions` | 5 | 1 |
 | `/aquarkgn/ohmyskills/actions/runs/51735400702` | 4 | 2 |
 | `/aquarkgn/ohmyskills/actions/workflows/release.yml` | 3 | 1 |
 | `/aquarkgn/ohmyskills/stargazers` | 3 | 1 |
 | `/aquarkgn/ohmyskills/commit/dcf1f163fcccf2754da201a4ec73328a34ce2553` | 2 | 2 |
-| `/aquarkgn/ohmyskills/releases/tag/v0.3.10` | 2 | 2 |
 | `/aquarkgn/ohmyskills/releases/tag/v0.4.1` | 2 | 2 |
 | `/aquarkgn/ohmyskills/releases/tag/v0.4.2` | 2 | 2 |
+| `/aquarkgn/ohmyskills/releases/tag/v0.4.3` | 2 | 2 |
 
 ## 最近归档趋势（最新 14 条）
 
 | 日期 | Stars | 日增 Stars | 累计安装下载 | 日增安装下载 |
 | :--- | ---: | ---: | ---: | ---: |
+| 2026-12-31 | 5 | 0 | 850 | 0 |
 | 2026-12-30 | 5 | 0 | 850 | 0 |
 | 2026-12-29 | 5 | 0 | 850 | 0 |
 | 2026-12-28 | 5 | 0 | 850 | 81 |
